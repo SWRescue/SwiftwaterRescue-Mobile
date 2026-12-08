@@ -1,0 +1,832 @@
+// Zustand der nativen Einsatz-App eines Kontos (Gegenstück zum Polling in web/index.html): me, Rollen, Einrückoptionen,
+// incident/state alle 4 s (Nachrichten inkrementell über since), Alarme und Hinweise mit den Schlüsseln der Web-App (i:, m:, k:, e:),
+// Suchgebiet (area.dart), Standort teilen mit Erkennung «auf dem Gewässer» und «Suchgebiet erreicht» (incident/event).
+// Solange die Seite sichtbar ist, meldet ein Herzschlag (setForeground) das Konto als offen: Überwachung (monitor.dart) und
+// Standortdienst (track.dart) bleiben dann für dieses Konto still, die Seite teilt selbst. Pausiert die App, übernehmen sie wieder.
+// Parallele Einsätze (Issue #167, wie incWatch/setSel in index.html): Api.inc (X-Inc) wählt den angezeigten Einsatz (incsel_<Konto>),
+// incident/state mit oth=1 liefert incidents (alle sichtbaren laufenden), others (Lage der übrigen) und my_inc (eigene Teilnahme).
+// Man nimmt höchstens an einem teil; der Standort geht immer an den eigenen (der Server wählt ihn bei incident/location selbst).
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../accounts.dart';
+import '../api.dart';
+import '../beacon.dart';
+import '../demo.dart';
+import '../monitor.dart';
+import '../motion.dart';
+import '../notify.dart';
+import '../service.dart';
+import '../sys.dart';
+import '../track.dart';
+import 'area.dart';
+import 'docs.dart';
+import 'heading.dart' show headingWatch;
+import 'pois.dart' show poiPts, placePts;
+import 'rd.dart' show durS;
+import 'status.dart' show stNoPos;
+import 'swept.dart';
+import 'photos.dart' show IncPhotos;
+import 'util.dart';
+import 'voice.dart';
+
+part 'store_alarm.dart';
+part 'store_hydro.dart';
+part 'store_meteo.dart';
+part 'store_pos.dart';
+part 'store_swept.dart';
+
+/// Kategorien auf der Karte (VIEW in common.js): Schlüssel, Bezeichnung, Funktion
+const viewCatsAll = [
+  ('app', 'Einsatzkräfte mit App', ''),
+  ('cone', 'Richtungskegel (eigener Standort)', ''), // Issue #317
+  ('ext', 'Externe Einsatzkräfte', 'ext'),
+  ('res', 'Rettlinge', 'res'),
+  ('pls', 'PLS', ''),
+  ('place', 'Feste Standorte', 'place'),
+  ('area', 'Suchgebiet', 'area'),
+  ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
+  ('pt', 'Markierungen', 'poi'),
+  ('ar', 'Bereiche', 'poi'),
+  ('ln', 'Linien', 'poi'),
+  ('ph', 'Fotos', 'photos'), // Issue #305
+  ('mm', 'Nachrichten-Markierungen', 'msg'),
+  ('air', 'Helikopter', ''),
+  ('veh', 'Fahrzeuge', 'veh'),
+  ('hydro', 'Messstationen', 'hydro'),
+  ('flow', 'Fliessgeschwindigkeit je Abschnitt', 'hydro'), // Issue #254
+  ('meteo', 'Unwetterwarnungen (MeteoSchweiz)', 'meteo'), // Issue #247
+  ('geo', 'Geodaten (OpenStreetMap)', 'geo'), // Issue #182, zuerst ausgeblendet
+];
+
+/// Grundkarte (Issue #106, MAP_PROVIDERS/mapsSet in common.js): Liste vom Server (maps, map_def in me und incident/state), eingestellt in der Verwaltung,
+/// global und je Einsatztyp, je mit Abdeckung (bounds). Die eigene Vektorkarte (vec, PMTiles) gibt es nativ noch nicht.
+class MapProv {
+  MapProv(this.k, this.label, this.url, this.attr, this.nat, {this.sub = const [], this.bounds});
+  final String k, label, url, attr;
+  final int nat;
+  final List<String> sub;
+  final LatLngBounds? bounds;
+
+  /// Quellenangabe als Text (der Server liefert HTML für Leaflet)
+  String get attrText => attr.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll('&copy;', '©').replaceAll('&amp;', '&');
+
+  static MapProv? of(J j) {
+    if (j['vec'] != null && j['vec'] != 0) return null;
+    final b = j['bounds'] is List && (j['bounds'] as List).length == 2 ? (j['bounds'] as List).map((p) => p is List && p.length == 2 ? LatLng(jd(p[0]) ?? 0, jd(p[1]) ?? 0) : null).toList() : null;
+    final url = js(j['url']), k = js(j['k']);
+    if (k.isEmpty || url.isEmpty) return null;
+    return MapProv(k, js(j['label']), url, js(j['attr']), ji(j['nat']) ?? 19,
+        sub: js(j['sub']).split('').where((x) => x.isNotEmpty).toList(), bounds: b != null && b[0] != null && b[1] != null ? LatLngBounds(b[0]!, b[1]!) : null);
+  }
+}
+
+/// Rückfall, bis die Liste vom Server da ist (älterer Server)
+final mapFallback = [
+  MapProv('swisstopo_sat', 'Luftbild (swisstopo)', 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', '© swisstopo', 18),
+  MapProv('swisstopo', 'Landeskarte (swisstopo)', 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', '© swisstopo', 18),
+  MapProv('osm', 'OpenStreetMap', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap-Mitwirkende', 19),
+];
+const defaultBase = 'swisstopo_sat';
+
+class AlarmItem {
+  AlarmItem(this.title, this.body, this.key, this.lvl, [this.kind, this.ksnd]);
+  final String title, body, key, lvl;
+  final int? kind; // Einsatztyp und Vorgabe des Tons (kritisch, Issue #171)
+  final String? ksnd;
+}
+
+class Toast {
+  Toast(this.text, this.kind, [this.title]);
+  final String text, kind; // ok | info | err
+  final String? title;
+}
+
+class IncStore extends ChangeNotifier with WidgetsBindingObserver {
+  IncStore(this.acc);
+  final Account acc;
+  late final Api api = acc.api;
+
+  /// Demo-Modus (Issue #74): kein Server, kein Teilen im Hintergrund, kein Dienst, keine Überwachung, nichts gespeichert
+  late final bool demo = isDemoAcc(acc);
+
+  J? me;
+  List<J> roles = [], modes = [];
+  J? st; // letzter Stand von incident/state
+  double wtSkew = 0; // Wasserzeit (Issue #241): Serverzeit minus Gerätezeit, damit die Zeiten sekundengenau laufen
+  final msgs = <J>[];
+  int _lastMsg = 0;
+
+  // ---------- Verknüpfter Einsatz mit Partnerorganisationen (Issue #60, jointMerge in index.html) ----------
+  /// gemeinsamer Kanal: Nachrichten aller beteiligten Organisationen (inkrementell über jm)
+  final List<J> jMsgs = [];
+  int _jLast = 0;
+  int? _jId;
+
+  J? get joint => st?['joint'] is Map ? jm(st!['joint']) : null;
+  Map<String, String> _jmQ() => _jId != null ? {'jm': '$_jLast'} : {};
+  void _jointMerge(J nx) {
+    final j = nx['joint'] is Map ? jm(nx['joint']) : null;
+    if (j == null) {
+      jMsgs.clear();
+      _jLast = 0;
+      _jId = null;
+      return;
+    }
+    if (ji(j['id']) != _jId) {
+      _jId = ji(j['id']);
+      jMsgs.clear();
+      _jLast = 0;
+    }
+    for (final m in jl(j['msgs'])) {
+      final id = ji(m['id']) ?? 0;
+      if (id > _jLast) {
+        _jLast = id;
+        jMsgs.add(m);
+      }
+    }
+    if (jMsgs.length > 300) jMsgs.removeRange(0, jMsgs.length - 300);
+  }
+  int? _lastIncId;
+  bool _msgInit = false;
+  bool ready = false, offline = false, closed = false;
+  String? fatal; // Start fehlgeschlagen
+  int? offAt; // Zeitpunkt der letzten Verbindung (ms)
+  bool unauth = false; // Server hat den Schlüssel abgelehnt
+  bool mustChange = false;
+  bool pwWeak = false; // Issue #268: Passwort erfüllt die Regeln nicht
+  // Passwortregeln (Issue #268) als Hinweis aus me.pw_rules {min, user, common, classes, words}, ohne Angabe (ältere Server) die Vorgaben
+  List<String> get pwRules {
+    final v = me?['pw_rules'];
+    final Map r = v is Map ? v : const {'min': 10, 'user': 1, 'common': 1};
+    int n(String k) => (r[k] as num?)?.toInt() ?? 0;
+    return [
+      'Mindestens ${n('min')} Zeichen',
+      if (n('classes') > 0) 'mindestens ${n('classes')} der Zeichenarten Kleinbuchstaben, Grossbuchstaben, Ziffern und Sonderzeichen',
+      if (n('user') > 0) 'nicht der Benutzername',
+      if (n('common') > 0) 'kein häufiges Passwort',
+      if (n('words') > 0) 'keine von der Organisation verbotenen Begriffe',
+    ];
+  }
+
+  // Suchgebiet
+  final nets = <String, NetSlot>{};
+  int? _netsInc;
+  SearchArea? area;
+
+  /// ETA (Issue #258): wann das Suchgebiet eine Stelle flussabwärts erreicht (Uhrzeit und relativ); pts = Punkte einer Position (Bereiche und Linien:
+  /// Mitte und Eckpunkte, es zählt der früheste). Leer, wenn die Stelle schon im Suchgebiet liegt oder nicht flussabwärts davon (etaOf in index.html).
+  String etaTxt(Iterable<LatLng?> pts) {
+    final a = area;
+    if (a == null || inc == null) return '';
+    ({num at, double d, bool inside})? best;
+    for (final p in pts) {
+      if (p == null) continue;
+      final e = a.eta(p);
+      if (e == null) continue;
+      if (e.inside) return '';
+      if (best == null || e.at < best.at) best = e;
+    }
+    if (best == null) return '';
+    final at = best.at, t = at - now > 72000 ? fmtDT(at) : fmtHM(at);
+    return 'Suchgebiet hier ca. $t (in ${durS((at - now).toDouble())})';
+  }
+  final _areaLogged = <int>{};
+
+  // eigener Standort
+  Position? devPos;
+  LatLng? manualPos; // manuell gesetzt (Test), hat Vorrang
+  String locStatus = '', locErr = '';
+  StreamSubscription<Position>? _posSub;
+  int _lastSent = 0;
+  LatLng? _lastPos;
+  Timer? _hb, _poll, _fg;
+  bool _visible = true, _polling = false;
+
+  // Alarme und Hinweise
+  final alarmQ = <AlarmItem>[];
+  AlarmItem? alarm;
+  final toasts = StreamController<Toast>.broadcast();
+  final _acked = <String>{};
+
+  // Ansicht (pro Gerät, wie localStorage der Web-App)
+  SharedPreferences? _sp;
+  Set<String> viewHide = {};
+  String base = defaultBase;
+  List<MapProv> maps = mapFallback;
+  String mapDef = defaultBase;
+  String _mapsKey = '';
+  int? _baseInc;
+  bool autoView = false;
+  Set<String> poiHide = {};
+  int? _poiInc;
+  int msgSeen = 0;
+
+  /// Ereignisse an die Karte (z. B. Einsatz neu: Startansicht)
+  final events = StreamController<String>.broadcast();
+
+  /// Funk & Konferenz (Issue #113): Durchsagen, Mithören, Live-Konferenz (voice.dart)
+  late final VoiceStore vx = VoiceStore(this);
+
+  // ---------- Parallele Einsätze (Issue #167) ----------
+  /// Wunsch von aussen (Antippen einer Alarmmeldung, openAccount): (Konto, Einsatz) anzeigen
+  static final selReq = ValueNotifier<(String, int)?>(null);
+  int _selGen = 0; // Wahl geändert: laufende Abfrage verwerfen
+  bool _again = false;
+  List<J>? _incPrev; // laufende Einsätze der letzten Abfrage (Ende der übrigen melden)
+  Set<String> othHide = {}; // ausgeblendete übrige Einsätze (oth_hide_<Konto>, wie sw_othhide; Schlüssel othK)
+
+  /// Schlüssel eines Eintrags in others: verknüpfte Einsätze anderer Organisationen `o<Org>-<Einsatz>` (Issue #60), sonst die ID
+  static String othK(J o) => js(o['k']).isNotEmpty ? js(o['k']) : '${ji(o['id'])}';
+
+  /// alle laufenden Einsätze, die man sehen darf (leer bei älteren Servern und im Demo)
+  List<J> get incidents => jl(st?['incidents']);
+
+  /// Lage der übrigen laufenden Einsätze für die Karte (nur im Einsatz)
+  List<J> get others => inc == null ? <J>[] : jl(st?['others']);
+
+  /// Eintrag eines laufenden Einsatzes aus incidents
+  J? incOf(int? id) => incidents.where((x) => ji(x['id']) == id).firstOrNull;
+
+  /// Server mit parallelen Einsätzen? (liefert my_inc, auch als null)
+  bool get _par => st != null && st!.containsKey('my_inc');
+
+  /// eigene Teilnahme an einem laufenden Einsatz (id, mode, message, kind_name); ältere Server und Demo: nach me
+  J? get myInc {
+    if (_par) return st!['my_inc'] is Map ? jm(st!['my_inc']) : null;
+    return joined ? {'id': inc!['id'], 'mode': myPart!['mode'], 'message': inc!['message'], 'kind_name': kindOf(inc!).name} : null;
+  }
+
+  int? get myIncId => ji(myInc?['id']);
+
+  /// angezeigter Einsatz ist nicht der eigene (man nimmt an einem anderen teil)
+  bool get otherShown => inc != null && myIncId != null && myIncId != ji(inc!['id']);
+
+  /// angezeigten Einsatz wählen (setSel); 0 = der Server wählt
+  Future<void> setSel(int id) async {
+    if (api.inc == id && ji(inc?['id']) == id) return;
+    api.inc = id;
+    _sp?.setInt('incsel_${acc.id}', id);
+    _selGen++;
+    if (_polling) {
+      _again = true;
+      return;
+    }
+    await poll();
+  }
+
+  void _onSelReq() {
+    final r = selReq.value;
+    if (r == null || r.$1 != acc.id) return;
+    selReq.value = null;
+    unawaited(setSel(r.$2));
+  }
+
+  void setOthHide(String id, bool hide) {
+    hide ? othHide.add(id) : othHide.remove(id);
+    _sp?.setStringList('oth_hide_${acc.id}', othHide.toList());
+    notifyListeners();
+  }
+
+  /// Alarme und Ende der übrigen Einsätze melden (der angezeigte wie bisher); true = neu alarmiert ohne eigene Teilnahme, Anzeige gewechselt
+  bool _incWatch(J nx) {
+    if (nx['incidents'] is! List) return false;
+    final il = jl(nx['incidents']), cur = nx['incident'] is Map ? (ji(jm(nx['incident'])['id']) ?? 0) : 0;
+    var sw = false;
+    if (cur != 0 && api.inc != cur) {
+      api.inc = cur; // gewählter beendet bzw. erste Abfrage: der Server hat gewählt
+      _sp?.setInt('incsel_${acc.id}', cur);
+    }
+    final nme = nx['me'] is Map ? jm(nx['me']) : null, inNow = nme != null && nme['left_at'] == null && nme['mode'] != 'declined';
+    for (final x in il) {
+      final id = ji(x['id']) ?? 0, k = '${x['kind_name'] ?? 'Einsatz'}';
+      if (id == cur || !jb(x['alarm']) || jb(x['joined']) || _acked.contains('i:$id')) continue;
+      final lv = js(x['level']).isEmpty ? 'crit' : js(x['level']); // auch none: Vollbild in der App (Issue #226)
+      final kd = jl(nx['kinds']).where((y) => ji(y['id']) == ji(x['kind_id'])).firstOrNull;
+      notify(k.toUpperCase(), js(x['message']), 'i:$id', lv, kind: ji(x['kind_id']), ksnd: kd?['snd'] as String?);
+      if (!sw && nx['my_inc'] == null && !inNow) {
+        sw = true;
+        api.inc = id;
+        _sp?.setInt('incsel_${acc.id}', id);
+      }
+    }
+    final p = _incPrev, oid = ji(inc?['id']);
+    if (p != null) {
+      for (final x in p) {
+        final id = ji(x['id']);
+        if (il.any((y) => ji(y['id']) == id) || id == cur || (cur == 0 && id == oid)) continue;
+        final el = js(x['end_level']).isEmpty ? 'normal' : js(x['end_level']), k = '${x['kind_name'] ?? 'Einsatz'}';
+        if (jb(x['alarm']) || jb(x['mine'])) notify('${k.toUpperCase()} BEENDET', '$k beendet.', 'e:$id', el);
+      }
+    }
+    _incPrev = il;
+    return sw;
+  }
+
+  // Felder der Teil-Dateien store_hydro.dart und store_alarm.dart (Extensions haben keine Felder)
+  Map<String, J> hyData = {};
+  Map<String, J> hyFlow = {}; // Fliessgeschwindigkeit je Station (hydro/flow, Issue #254)
+  bool hyFlowOk = false;
+  String? hyErr;
+  List<J>? hyAll; // alle Stationen (Suche im Profil), einmal geladen
+  int _hyAt = 0;
+  String _hyKey = '';
+  bool _hyBusy = false;
+  // abgesuchte Strecken (Issue #243, store_swept.dart): Standortraster und Markierungen (incident/swept), Abschnitte aus dem Suchgebiet
+  final swPts = <String, List<num?>>{}, swMk = <String, List<num?>>{};
+  int? _swInc;
+  String? _swV;
+  num _swMax = 0;
+  bool _swBusy = false;
+  List<SwSeg> swSegs = [];
+  Map<String, SwRun> swRuns = {};
+  J? mtData; // Unwetterwarnungen (Issue #247, store_meteo.dart): Antwort der Route meteo
+  int _mtAt = 0;
+  bool _mtBusy = false;
+  String _mtMode = '';
+  bool flAll = false;
+  List<J> flMap = [];
+  String? _flMapV;
+  bool _flMapBusy = false;
+  Set<int>? _sosKnown;
+  bool dmMotion = false; // Totmann (Issue #242): ich werde überwacht und der Bewegungssensor ist eingeschaltet
+
+  /// notifyListeners für die Extensions in den Teil-Dateien (dort als @protected nicht erlaubt)
+  void _changed() => notifyListeners();
+
+  // ---------- Hilfen ----------
+  int get uid => ji(me?['id']) ?? acc.uid;
+  J? get inc => st?['incident'] is Map ? jm(st!['incident']) : null;
+  /// Kategorie des laufenden Einsatzes (Feedback zu #164): 0 Primäreinsatz, 1 Sekundäreinsatz, 2 Freies Ereignis; Einrückoptionen und Spezialrollen gelten je für eine Kategorie
+  int get incCat => inc?['kind'] is Map ? (ji(jm(inc!['kind'])['sec']) ?? 0) : 0;
+  List<J> get iModes => modes.where((x) => (ji(x['sec']) ?? 0) == incCat).toList();
+  List<J> get iRoles => roles.where((r) => (ji(r['sec']) ?? 0) == incCat).toList();
+  J? get myPart => st?['me'] is Map ? jm(st!['me']) : null;
+  num get now => jn(st?['now']) ?? DateTime.now().millisecondsSinceEpoch / 1000;
+  bool get joined {
+    final m = myPart;
+    return inc != null && m != null && m['left_at'] == null && m['mode'] != 'declined';
+  }
+
+  bool get canManage => jb(st?['can_manage']);
+  bool get exLead => jb(st?['ex_lead']);
+  List<J> get participants => jl(st?['participants']);
+  List<J> get externals => feat('ext') ? jl(st?['externals']) : [];
+  List<J> get rescuees => jl(st?['rescuees']);
+  List<J> get pois => jl(st?['pois']);
+  List<J> get places => feat('place') ? jl(st?['places']) : [];
+  List<J> get placeCats => jl(st?['place_cats']);
+
+  J modeOf(String? k) => modes.firstWhere((x) => x['code'] == k, orElse: () => {'code': k, 'name': k ?? '', 'share_location': 1, 'active': 0, 'lead_rights': 0, 'counts': 1});
+  bool shares(String? k) => jb(modeOf(k)['share_location']);
+  bool leadMode(String? k) => jb(modeOf(k)['lead_rights']);
+  J? roleOf(dynamic id) => id == null ? null : roles.where((r) => '${r['id']}' == '$id').firstOrNull;
+  bool can(String p) => (me?['perms'] is List) && (me!['perms'] as List).contains(p);
+  bool get isAdmin => jb(me?['is_admin']);
+
+  String get csys => js(me?['coord_sys']).isNotEmpty ? js(me!['coord_sys']) : (js(me?['coord_default']).isNotEmpty ? js(me!['coord_default']) : 'lv95');
+  String fc(dynamic lat, dynamic lon) => fmtC(jd(lat), jd(lon), csys);
+  /// Einheit der Geschwindigkeiten (Issue #259): eigene Wahl, sonst Standard der Organisation, sonst m/s
+  String get spdU => js(me?['speed_unit']).isNotEmpty ? js(me!['speed_unit']) : (js(me?['speed_default']).isNotEmpty ? js(me!['speed_default']) : 'ms');
+  String spd(dynamic ms) => fmtSpd(jd(ms), spdU);
+  String kmh(dynamic k) => fmtKmh(jd(k), spdU);
+  String fcs(dynamic lat, dynamic lon, [String pre = ' · ', String post = '']) {
+    final t = fc(lat, lon);
+    return t.isEmpty ? '' : '$pre$t$post';
+  }
+
+  /// Funktion an? Im Einsatz gemäss features, ohne Einsatz an, wenn für einen der Einsatztypen an (feat)
+  bool feat(String k) {
+    final i = inc, f = st?['features'];
+    if (i != null && f is Map) return f[k] != 0;
+    final m = (i == null && f is Map) ? f : me?['features'];
+    if (m is! Map || m.isEmpty) return true;
+    return m.values.any((x) => x is! Map || x[k] != 0);
+  }
+
+  List<(String, String, String)> viewCats() =>
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+
+  /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
+  List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();
+
+  /// aufgeklappte Gruppen im Fenster «Ansicht», pro Gerät (view_open; Unterlisten standardmässig zu, viewFold im Web)
+  Set<String> viewOpen = {};
+  void toggleViewOpen(String k) {
+    viewOpen.contains(k) ? viewOpen.remove(k) : viewOpen.add(k);
+    _sp?.setStringList('view_open', viewOpen.toList());
+    notifyListeners();
+  }
+
+  /// ausgeblendete Gefahrentypen der Unwetterwarnungen, pro Gerät (mt_off; nur Kartenebene)
+  Set<String> mtOff = {};
+  void setMtOff(String k, bool off) {
+    off ? mtOff.add(k) : mtOff.remove(k);
+    _sp?.setStringList('mt_off', mtOff.toList());
+    notifyListeners();
+  }
+
+  /// ausgeblendete Objektarten der Geodaten-Ebene, pro Gerät (geo_off)
+  Set<String> geoOff = {};
+  void setGeoOff(String k, bool off) {
+    off ? geoOff.add(k) : geoOff.remove(k);
+    _sp?.setStringList('geo_off', geoOff.toList());
+    notifyListeners();
+  }
+  bool vis(String k) => !viewHide.contains(k);
+
+  /// Art des Einsatzes (kindOf)
+  ({String name, String color}) kindOf(J x) => js(x['kind_name']).isNotEmpty
+      ? (name: js(x['kind_name']), color: js(x['kind_color']))
+      : (jb(x['is_exercise']) ? (name: 'Übung', color: '#1d7fd1') : (name: 'Einsatz', color: '#ff4d2e'));
+
+  // ---------- Start ----------
+  Future<void> start() async {
+    WidgetsBinding.instance.addObserver(this);
+    _sp = await SharedPreferences.getInstance();
+    _loadView();
+    api.inc = demo ? 0 : (_sp!.getInt('incsel_${acc.id}') ?? 0);
+    othHide = (_sp!.getStringList('oth_hide_${acc.id}') ?? []).toSet();
+    selReq.addListener(_onSelReq);
+    _onSelReq();
+    try {
+      final a = await accState(acc.id);
+      _acked.addAll((_sp!.getStringList('ack_${acc.id}') ?? []));
+      _acked.addAll(a.tags.where((t) => !t.startsWith('i:') && !t.startsWith('t:'))); // Alarme (auch Testalarm) zeigt die App trotzdem als Vollbild // Nachrichten und Einsatzende, die schon gemeldet wurden, nicht nochmals
+    } catch (_) {}
+    _beat();
+    _fg = Timer.periodic(const Duration(seconds: 5), (_) => _beat());
+    await boot();
+  }
+
+  Future<void> boot() async {
+    fatal = null;
+    try {
+      me = jm((await api.call('me'))['me']);
+      unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
+      unawaited(docOffSync(this)); // Dokumente offline (Issue #229)
+      mustChange = jb(me!['must_change']);
+      pwWeak = jb(me!['pw_weak']);
+      if (mustChange) {
+        ready = true;
+        notifyListeners();
+        return;
+      }
+      roles = jl((await api.call('roles'))['data']);
+      modes = jl((await api.call('modes'))['data']);
+      _sp?.setString('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes}));
+      offline = false;
+    } on ApiError catch (e) {
+      if (e.unauth) {
+        unauth = true;
+        notifyListeners();
+        return;
+      }
+      // offline: gemerkte Anmeldung und letzten Stand zeigen (bootOffline)
+      final b = _sp?.getString('boot_${acc.id}');
+      if (!e.offline || b == null) {
+        fatal = e.message;
+        notifyListeners();
+        _poll?.cancel();
+        _poll = Timer(const Duration(seconds: 5), boot);
+        return;
+      }
+      final j = jm(jsonDecode(b));
+      me = jm(j['me']);
+      roles = jl(j['roles']);
+      modes = jl(j['modes']);
+      final l = _sp?.getString('last_${acc.id}');
+      if (l != null) {
+        st = jm(jsonDecode(l));
+        msgs.addAll(jl(st!['messages']));
+        _lastMsg = msgs.fold(0, (a, m) => (ji(m['id']) ?? 0) > a ? ji(m['id'])! : a);
+        _lastIncId = ji(inc?['id']);
+        _msgInit = true;
+      }
+      offline = true;
+      offAt ??= _sp?.getInt('lastAt_${acc.id}') ?? DateTime.now().millisecondsSinceEpoch;
+    }
+    _mapsSet(me);
+    _baseSync();
+    ready = true;
+    notifyListeners();
+    await poll();
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 4), (_) => poll());
+  }
+
+  /// Nach geänderten persönlichen Einstellungen
+  Future<void> reloadMe() async {
+    try {
+      me = jm((await api.call('me'))['me']);
+      unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  void _loadView() {
+    final p = _sp!;
+    viewHide = (p.getStringList('v_hide') ?? []).toSet();
+    // Geodaten-Ebene (Issue #182) auf jedem Gerät zuerst ausgeblendet (VIEW_OFF)
+    if (!(p.getBool('v_def_geo') ?? false)) {
+      viewHide.add('geo');
+      p.setStringList('v_hide', viewHide.toList());
+      p.setBool('v_def_geo', true);
+    }
+    geoOff = (p.getStringList('geo_off') ?? []).toSet();
+    mtOff = (p.getStringList('mt_off') ?? []).toSet();
+    viewOpen = (p.getStringList('view_open') ?? []).toSet();
+    flAll = p.getBool('fl_all') ?? false;
+    final b = p.getString('v_base');
+    base = _hasMap(b) ? b! : defaultBase;
+    autoView = p.getBool('v_auto') ?? false;
+  }
+
+  void setVis(Iterable<String> keys, bool on) {
+    for (final k in keys) {
+      on ? viewHide.remove(k) : viewHide.add(k);
+    }
+    _sp?.setStringList('v_hide', viewHide.toList());
+    notifyListeners();
+    if (keys.contains('meteo')) unawaited(meteoPoll()); // Unwetterwarnungen erst laden, wenn eingeblendet (Issue #247)
+  }
+
+  /// Im Einsatz gilt die Wahl bis zum Einsatzende (`v_base_<Konto>_<Einsatz>`), ohne Einsatz `v_base`
+  void setBase(String k) {
+    if (!_hasMap(k)) return;
+    base = k;
+    _sp?.setString(_baseInc != null && _baseInc != 0 ? 'v_base_${acc.id}_$_baseInc' : 'v_base', k);
+    notifyListeners();
+  }
+
+  bool _hasMap(String? k) => k != null && maps.any((m) => m.k == k);
+  MapProv get prov => maps.firstWhere((m) => m.k == base, orElse: () => maps.first);
+
+  /// Liste vom Server übernehmen; true = geändert
+  bool _mapsSet(J? src) {
+    if (src == null || src['maps'] is! List) return false;
+    final key = jsonEncode([src['maps'], src['map_def']]);
+    if (key == _mapsKey) return false;
+    final l = jl(src['maps']).map(MapProv.of).whereType<MapProv>().toList();
+    if (l.isEmpty) return false;
+    _mapsKey = key;
+    maps = l;
+    mapDef = _hasMap(js(src['map_def'])) ? js(src['map_def']) : l.first.k;
+    return true;
+  }
+
+  /// Wie baseSync in index.html: beim ersten Mal in einem Einsatz die eigene Wahl für diesen Einsatz, sonst die Standardkarte des Einsatztyps;
+  /// ohne Einsatz v_base. Nicht mehr erlaubte Karten fallen auf den Standard zurück.
+  void _baseSync() {
+    final id = ji(inc?['id']) ?? 0, ch = _mapsSet(st);
+    if (!ch && id == _baseInc && _hasMap(base)) return;
+    if (!(id == _baseInc && _hasMap(base))) {
+      final sv = _sp?.getString(id != 0 ? 'v_base_${acc.id}_$id' : 'v_base');
+      base = _hasMap(sv) ? sv! : mapDef; // im Einsatz ohne eigene Wahl: Standard des Einsatztyps
+    }
+    if (st != null && _baseInc != id) {
+      for (final k in _sp?.getKeys().where((k) => k.startsWith('v_base_${acc.id}_') && k != 'v_base_${acc.id}_$id' && !incidents.any((x) => k == 'v_base_${acc.id}_${x['id']}')).toList() ?? <String>[]) {
+        _sp?.remove(k); // Wahl beendeter Einsätze verwerfen
+      }
+    }
+    _baseInc = id;
+  }
+
+  void setAuto(bool on) {
+    autoView = on;
+    _sp?.setBool('v_auto', on);
+    notifyListeners();
+  }
+
+  /// ausgeblendete Markierungen, Bereiche und feste Standorte je Einsatz (`sw_poihide_<id>`, ohne Einsatz 0)
+  void _poiHideLoad() {
+    final id = ji(inc?['id']) ?? 0;
+    if (_poiInc == id) return;
+    _poiInc = id;
+    poiHide = (_sp?.getStringList('poihide_${acc.id}_$id') ?? []).toSet();
+    msgSeen = _sp?.getInt('msgseen_${acc.id}_$id') ?? 0;
+  }
+
+  void setPoiHidden(Iterable<String> keys, bool hide) {
+    _poiHideLoad();
+    for (final k in keys) {
+      hide ? poiHide.add(k) : poiHide.remove(k);
+    }
+    _sp?.setStringList('poihide_${acc.id}_${_poiInc ?? 0}', poiHide.toList());
+    notifyListeners();
+  }
+
+  void setMsgSeen(int id) {
+    if (id <= msgSeen) return;
+    msgSeen = id;
+    _sp?.setInt('msgseen_${acc.id}_${_poiInc ?? 0}', id);
+  }
+
+  // ---------- Polling ----------
+  Future<void> poll() async {
+    if (_polling || closed || mustChange) return;
+    _polling = true;
+    final g = _selGen;
+    try {
+      var nx = await api.call('incident/state', query: {'since': '$_lastMsg', ...vx.query(), 'oth': '1', ..._jmQ()});
+      if (g != _selGen) {
+        _again = true; // Wahl inzwischen geändert: diese Antwort gilt nicht mehr
+        return;
+      }
+      // neu alarmiert zu einem anderen Einsatz ohne eigene Teilnahme: diesen anzeigen
+      if (_incWatch(nx)) nx = await api.call('incident/state', query: {'since': '0', ...vx.query(), 'oth': '1'});
+      _jointMerge(nx);
+      _askBt(nx);
+      if (nx['test_alarm'] is Map) { // persönlicher Testalarm (Issue #218), Stufe wie ein Alarm
+        final t = jm(nx['test_alarm']);
+        notify(js(t['t']), js(t['b']), js(t['tag']), js(t['lvl']));
+      }
+      // Wasserzeit (Issue #241): Warnungen an die Person und die Einsatzleitung, entdoppelt über den Schlüssel w:<id>:<Stufe>
+      if (jn(nx['now']) != null) wtSkew = jn(nx['now'])! - DateTime.now().millisecondsSinceEpoch / 1000;
+      for (final a in jl(nx['alerts'])) {
+        notify(js(a['t']), js(a['b']), js(a['tag']), js(a['lvl']));
+      }
+      _sosPoll(nx);
+      _dmPoll(nx); // Totmann (Issue #242)
+      final i = nx['incident'] is Map ? jm(nx['incident']) : null;
+      if (i != null) {
+        final id = ji(i['id'])!, lv = js(nx['level']).isEmpty ? 'crit' : js(nx['level']);
+        // Stufe für Nachrichten je Einsatztyp (Issue #168), ältere Server ohne msg_level wie bisher
+        final cr = js(nx['msg_level']).isNotEmpty ? js(nx['msg_level']) : (lv == 'none' ? 'low' : lv), kr = cr == 'none' ? 'low' : cr;
+        if (_lastIncId != id) {
+          _lastIncId = id;
+          _lastMsg = 0;
+          _msgInit = false;
+          msgs.clear();
+          if (nx['alarm'] != false && !(nx['me'] is Map && jm(nx['me'])['left_at'] == null && jm(nx['me'])['mode'] != 'declined')) {
+            notify(kindOf(i).name.toUpperCase(), js(i['message']), 'i:$id', lv, kind: ji(i['kind_id']), ksnd: i['kind'] is Map ? jm(i['kind'])['snd'] as String? : null);
+          }
+          events.add('inc');
+        }
+        final nm = nx['me'] is Map ? jm(nx['me']) : null;
+        final inNow = nm != null && nm['left_at'] == null && nm['mode'] != 'declined';
+        for (final m in jl(nx['messages'])) {
+          final mid = ji(m['id']) ?? 0;
+          if (mid > _lastMsg) _lastMsg = mid;
+          if (msgs.any((x) => x['id'] == m['id'])) continue;
+          msgs.add(m);
+          if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr);
+        }
+        _msgInit = true;
+        final was = ji(inc?['id']) == id ? myPart : null; // nur derselbe Einsatz (parallele Einsätze: Anzeige gewechselt)
+        if (was != null && was['left_at'] == null && was['mode'] != 'declined' && nm != null && nm['left_at'] != null && !selfLeft) {
+          notify('AUS EINSATZ ENTFERNT', 'Die Einsatzleitung hat dich aus dem Einsatz entfernt.', 'k:$id:${nm['left_at']}', kr);
+        }
+        st = nx;
+        _flowNote();
+        unawaited(vx.onState(nx));
+        final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
+        if (_joinedSeen != mine && mine != null) _trackNow(); // angenommen: Teilen im Hintergrund sofort vorbereiten, nicht erst beim nächsten Polling
+        _joinedSeen = mine;
+      } else {
+        final o = inc;
+        if (o != null) {
+          final k = kindOf(o).name, lv = js(st?['level']).isEmpty ? 'crit' : js(st!['level']);
+          final el = js(st?['end_level']).isNotEmpty ? js(st!['end_level']) : (lv == 'none' ? 'low' : lv); // Issue #168
+          unawaited(cancelIncNotes(acc.id, (o['id'] as num?)?.toInt())); // Issue #174, nur dieser Einsatz (#167): Meldungen des Einsatzes zurücknehmen
+          if (el != 'none' && (st?['alarm'] != false || st?['me'] != null)) notify('${k.toUpperCase()} BEENDET', '$k beendet.', 'e:${o['id']}', el);
+        }
+        st = nx;
+        unawaited(vx.onState(nx));
+        _joinedSeen = null;
+        _lastIncId = null;
+        msgs.clear();
+        _lastMsg = 0;
+      }
+      selfLeft = false;
+      _baseSync();
+      hyPoll();
+      unawaited(meteoPoll());
+      unawaited(sweptSync());
+      unawaited(phFlush()); // Fotos ohne Verbindung (Issue #305)
+      unawaited(flMapSync());
+      _poiHideLoad();
+      _calcArea();
+      _syncPos();
+      _checkArea();
+      _saveLast();
+      if (offline) {
+        offline = false;
+        offAt = null;
+      }
+    } on ApiError catch (e) {
+      if (e.unauth) {
+        unauth = true;
+        _poll?.cancel();
+      } else if (e.offline) {
+        offline = true;
+        offAt ??= _sp?.getInt('lastAt_${acc.id}') ?? DateTime.now().millisecondsSinceEpoch;
+      }
+    } catch (e) {
+      debugPrint('Poll $e');
+    } finally {
+      _polling = false;
+      if (_again && !closed) {
+        _again = false;
+        scheduleMicrotask(poll); // Wahl während der Abfrage geändert (setSel)
+      }
+    }
+    if (!closed) notifyListeners();
+  }
+
+  bool selfLeft = false; // selbst ausgetreten: keine Meldung «entfernt»
+  int? _joinedSeen; // Einsatz, an dem man zuletzt teilnahm
+
+  /// Stand des Kontos für die Überwachung sofort nachführen und das Teilen im Hintergrund starten (Issue #183). Vorher geschah das erst
+  /// beim nächsten Polling der App (Standard 15 s); unter iOS ist dieses im Hintergrund gestoppt, wer annahm und gleich sperrte, teilte nie.
+  /// Unter Android teilt der Vordergrunddienst in seinem eigenen Isolate, er erhält nur den Auftrag, sofort abzufragen.
+  /// Android (Issue #179): Mit Push läuft der Dienst nur im Einsatz (serviceNeeded); damit er gleich startet, zuerst die Teilnahme
+  /// im Stand der Überwachung festhalten (setJoined).
+  void _trackNow() {
+    if (demo) return;
+    if (Platform.isAndroid) {
+      unawaited(setJoined(acc.id, myIncId, true).then((_) => syncService()).catchError((Object e) => debugPrint('Dienst $e')));
+      return;
+    }
+    unawaited(pollOne(acc).then((_) => Tracker.sync()).catchError((Object e) => debugPrint('Tracker $e')));
+  }
+
+  void _saveLast() {
+    if (st == null || demo) return;
+    try {
+      _sp?.setString('last_${acc.id}', jsonEncode({...st!, 'messages': msgs}));
+      _sp?.setInt('lastAt_${acc.id}', DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  List<int> msgIds(J m) {
+    final r = m['recipients'];
+    if (r == null || r == '') return [];
+    try {
+      final l = r is String ? jsonDecode(r) : r;
+      return l is List ? l.map((e) => (e as num).toInt()).toList() : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  bool msgForMe(J m) {
+    final r = m['recipients'];
+    if (r == null || r == '') return true;
+    return msgIds(m).isEmpty || msgIds(m).contains(uid);
+  }
+
+  // ---------- Lebenszyklus ----------
+  void _beat() {
+    if (_visible && !closed && !demo) setForeground(acc.id);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _visible = true;
+      _beat();
+      poll();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      // Hintergrund: Überwachung und Standortdienst übernehmen (monitor.dart, track.dart)
+      _visible = false;
+      headingWatch(false); // Kompass nur im Vordergrund (Issue #317); beim nächsten Zeichnen wieder an
+      if (!demo) setForeground(null);
+      if (Platform.isIOS && !demo) {
+        // Erst das Teilen im Hintergrund anhängen, dann den eigenen Strom beenden: So läuft die Ortung ohne Unterbruch weiter
+        // (unter iOS darf sie mit «Beim Verwenden» nur im Vordergrund starten).
+        Tracker.sync().catchError((Object e) => debugPrint('Tracker $e')).whenComplete(() {
+          if (!_visible) _stopPos();
+        });
+      } else {
+        _stopPos();
+      }
+    }
+  }
+
+  bool get visible => _visible;
+
+  @override
+  void dispose() {
+    closed = true;
+    selReq.removeListener(_onSelReq);
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _fg?.cancel();
+    _stopPos();
+    if (!demo) setForeground(null);
+    vx.dispose();
+    toasts.close();
+    events.close();
+    super.dispose();
+  }
+}

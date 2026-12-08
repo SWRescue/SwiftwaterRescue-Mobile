@@ -1,0 +1,207 @@
+// Zustand der nativen Einsatz-App: Alarme, Hinweise und Notruf (Issue #90, #226, #240). Teil von store.dart (Extension auf IncStore; Felder und Overrides bleiben in der Klasse).
+part of 'store.dart';
+
+extension IncAlarm on IncStore {
+  // ---------- Alarme und Hinweise ----------
+  /// Alarmstufe (Issue #90): crit Vollbild mit Dauerton, high Vollbild mit einmaligem Ton, normal Hinweis mit Ton, low still, none nichts.
+  /// Issue #226: Alarm eines Einsatzes (i:) und Testalarm (t:) immer als Vollbild mit den Einrückoptionen, auch bei normal, low und none;
+  /// Ton und Meldung des Geräts folgen weiter der Stufe (_showAlarm).
+  void notify(String t, String b, String key, String lvl, {int? kind, String? ksnd}) {
+    final ia = RegExp(r'^[it]:').hasMatch(key);
+    if (lvl == 'none' && !ia) return;
+    if (_acked.contains(key)) return;
+    if (ia || lvl == 'crit' || lvl == 'high') {
+      if (alarm?.key == key || alarmQ.any((q) => q.key == key)) return;
+      alarmQ.add(AlarmItem(t, b, key, lvl, kind, ksnd));
+      _showAlarm();
+      return;
+    }
+    _ack(key);
+    toasts.add(Toast(b, 'info', t));
+    if (lvl != 'low') {
+      SystemSound.play(SystemSoundType.alert);
+      HapticFeedback.mediumImpact();
+    }
+    if (!_visible) showNote(acc.id, key, demo ? 'DEMO – $t' : t, b, lvl, sub: acc.label);
+  }
+
+  void _showAlarm() {
+    if (alarm != null || alarmQ.isEmpty) return;
+    alarm = alarmQ.removeAt(0);
+    final a = alarm!;
+    // Meldung des Geräts mit Weckton (kritisch) bzw. Alarmton; dieselbe Kennung wie die Überwachung, also nie doppelt.
+    // Tiefere Stufen (Issue #226) wie bisher ihre Hinweise: normal sichtbar mit kurzem Ton, sonst Meldung; low nur still als Meldung; none nur das Vollbild
+    final up = a.lvl == 'crit' || a.lvl == 'high';
+    markTag(acc.id, a.key);
+    if (!up && a.lvl == 'normal' && _visible) {
+      SystemSound.play(SystemSoundType.alert);
+      HapticFeedback.mediumImpact();
+    } else if (up || (a.lvl != 'none' && !_visible)) {
+      showNote(acc.id, a.key, demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd);
+    }
+    if (a.lvl == 'crit' && Platform.isIOS) HapticFeedback.heavyImpact();
+    _changed();
+  }
+
+  /// Alarm quittiert: Weckton aus, Meldung schliessen, nächsten zeigen
+  Future<void> ackAlarm() async {
+    final a = alarm;
+    if (a == null) return;
+    final sid = int.tryParse(RegExp(r'^x:(\d+)$').firstMatch(a.key)?.group(1) ?? '');
+    if (sid != null) unawaited(api.call('incident/sos/ack', body: {'id': sid}).then((_) => poll(), onError: (_) {})); // Notruf (Issue #240) quittieren
+    if (RegExp(r'^d:\d+$').hasMatch(a.key)) unawaited(dmOk()); // Totmann (Issue #242): Quittieren der Rückfrage = «Alles in Ordnung»
+    _ack(a.key);
+    alarm = null;
+    await cancelNote(acc.id, a.key);
+    await alarmStop();
+    _showAlarm();
+    _changed();
+  }
+
+  void _ack(String k) {
+    _acked.add(k);
+    markTag(acc.id, k);
+    final l = _acked.toList();
+    _sp?.setStringList('ack_${acc.id}', l.length > 300 ? l.sublist(l.length - 300) : l);
+  }
+
+  /// Fahrzeuge (Issue #177): im Einsatz mit Fahrzeugen einmal um Bluetooth bitten (Android 12+: «Geräte in der Nähe»), damit die App die Beacons sieht
+  static bool _btAsked = false;
+  void _askBt(J nx) {
+    final v = nx['veh'];
+    if (_btAsked || nx['incident'] is! Map || v is! Map || jl(v['list']).isEmpty) return;
+    final m = nx['me'];
+    if (m is! Map || m['left_at'] != null || m['mode'] == 'declined') return;
+    _btAsked = true;
+    requestBluetooth();
+  }
+
+  /// «Fahrzeuge jetzt scannen»: sofort nach Beacons suchen und melden. Im Einsatz mit geteiltem Standort sofort mit einer Standortmeldung,
+  /// sonst über beacon/report (manual, ohne Person; nur wenn die Verwaltung Meldungen ausserhalb von Einsätzen erlaubt).
+  /// Ergebnis: gefundene Fahrzeuge ([{id, rssi, name}]) und Text zum Stand der Meldung.
+  Future<({List<J> found, String msg, bool ok})> scanVehicles() async {
+    if (demo) return (found: <J>[], msg: 'Im Demo-Modus gibt es keine Beacons.', ok: false);
+    final bt = await requestBluetooth();
+    if (bt != 2) {
+      return (
+        found: <J>[],
+        msg: switch (bt) {
+          3 => 'iOS findet Beacons nur mit dem genauen Standort (Einstellungen → Swiftwater Rescue → Standort → «Genauer Standort»).',
+          1 => Platform.isIOS ? 'Die App darf den Standort nicht nutzen, ohne ihn sieht iOS keine Beacons.' : 'Die App darf Bluetooth nicht nutzen («Geräte in der Nähe» erlauben).',
+          _ => 'Bluetooth ist aus.',
+        },
+        ok: false
+      );
+    }
+    final found = await Beacons.scanNow(acc);
+    if (!found.any((b) => b['id'] != null)) return (found: found, msg: 'Kein Fahrzeug in der Nähe gefunden.', ok: true);
+    if (sharing && manualPos == null && _lastPos != null) {
+      await _sendPos(_lastPos!);
+      return (found: found, msg: 'Mit deinem Standort im Einsatz gemeldet.', ok: true);
+    }
+    try {
+      final n = await Beacons.reportNow(acc, found);
+      return (found: found, msg: n > 0 ? 'Standort gemeldet (ohne deinen Namen).' : 'Nicht gemeldet: Es gibt schon eine neuere Sichtung.', ok: true);
+    } catch (e) {
+      return (found: found, msg: 'Nicht gemeldet: ${e is ApiError ? e.message : '$e'.replaceFirst('Exception: ', '')}', ok: false);
+    }
+  }
+
+  // ---------- Notruf (SOS, Issue #240) ----------
+
+  /// laufende Notrufe: neue an mich als kritischer Alarm `x:<id>` (Vollbild), Kamera auf die Person, Ton in der Konferenz; beendete schliessen den Alarm
+  void _sosPoll(J nx) {
+    final l = nx['incident'] is Map && nx['sos'] is List ? jl(nx['sos']) : <J>[], ids = l.map((x) => ji(x['id'])!).toSet(), first = _sosKnown == null;
+    final known = _sosKnown ?? <int>{};
+    for (final x in l) {
+      final id = ji(x['id'])!;
+      if (!known.contains(id) && !jb(x['mine'])) {
+        if (!first) {
+          events.add('sos:$id');
+          if (jb(jm(nx['sos_cfg'] ?? {})['conf'])) unawaited(vx.sosTone());
+        }
+      }
+      if (jb(x['to_me']) && x['ack_by'] == null) notify('SOS', '${js(x['name'])} braucht Hilfe (Notruf)', 'x:$id', 'crit');
+    }
+    for (final id in known.difference(ids)) {
+      final k = 'x:$id';
+      alarmQ.removeWhere((q) => q.key == k);
+      if (alarm?.key == k) {
+        _ack(k);
+        alarm = null;
+        unawaited(cancelNote(acc.id, k).then((_) => alarmStop()));
+        _showAlarm();
+        toast('Notruf beendet', 'info');
+      }
+    }
+    _sosKnown = ids;
+  }
+
+  Future<void> sosSend() async {
+    final p = selfAt;
+    final r = await act('incident/sos', {'on': 1, if (p != null) 'lat': p.latitude, if (p != null) 'lon': p.longitude});
+    if (r != null) toast('Notruf gesendet', 'ok');
+  }
+
+  Future<void> sosEnd(int? id) async => act('incident/sos', {'on': 0, 'id': ?id}, 'Notruf beendet');
+
+  Future<void> sosAck(int? id) async {
+    final k = 'x:$id';
+    if (alarm?.key == k) return ackAlarm();
+    _ack(k);
+    alarmQ.removeWhere((q) => q.key == k);
+    await act('incident/sos/ack', {'id': id});
+  }
+
+  // ---------- Totmann (Issue #242) ----------
+
+  /// eigene Rückfrage beantworten («OK – alles in Ordnung»)
+  Future<void> dmOk() async {
+    try {
+      await api.call('incident/dman/ok', body: {});
+      toast('Danke, alles in Ordnung.', 'ok');
+      unawaited(poll());
+    } catch (e) {
+      toast('Antwort fehlgeschlagen: ${e is ApiError ? e.message : e} – bitte über Funk melden!', 'err');
+    }
+  }
+
+  /// Einsatzleitung: Kontakt hergestellt
+  Future<void> dmEnd(int? id) async => act('incident/dman/end', {'id': id}, 'Totmann-Meldung beendet');
+
+  /// erledigte eigene Rückfragen (bewegt, OK auf einem anderen Gerät, Notruf) schliessen das Alarm-Vollbild
+  void _dmPoll(J nx) {
+    final d = nx['dman'] is Map ? jm(nx['dman']) : null, open = jl(d?['list']).where((x) => jb(x['mine'])).map((x) => 'd:${ji(x['id'])}').toSet();
+    bool gone(String k) => RegExp(r'^d:\d+$').hasMatch(k) && !open.contains(k);
+    alarmQ.removeWhere((q) => gone(q.key));
+    final a = alarm;
+    if (a != null && gone(a.key)) {
+      _ack(a.key);
+      alarm = null;
+      unawaited(cancelNote(acc.id, a.key).then((_) => alarmStop()));
+      _showAlarm();
+    }
+    dmMotion = d != null && jb(d['watch']) && jb(d['motion']);
+    Motion.want(dmMotion);
+  }
+
+  void toast(String text, [String kind = 'ok']) => toasts.add(Toast(text, kind));
+
+  /// neu zeichnen (z. B. Einsatzkonzepte, Issue #260: Vorschau und Auswahl in cc.dart)
+  void ping() => _changed();
+  void fail(Object e) => toasts.add(Toast(e is ApiError ? e.message : '$e', 'err'));
+
+  /// Aktion ausführen: Fehler als Hinweis, danach neu laden. Rückgabe: Antwort oder null bei Fehler.
+  Future<J?> act(String route, [J? body, String? ok]) async {
+    try {
+      final r = await api.call(route, body: body ?? {});
+      if (ok != null) toast(ok);
+      await poll();
+      return r;
+    } catch (e) {
+      fail(e);
+      await poll();
+      return null;
+    }
+  }
+}

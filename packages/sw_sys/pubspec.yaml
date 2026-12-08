@@ -1,0 +1,21 @@
+name: sw_sys
+description: Systemfunktionen der App Swiftwater Rescue (Android; iOS nur Beacons der Fahrzeuge), in jedem Isolate verfügbar, auch im Vordergrunddienst.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: ch.swiftwaterrescue.sys
+        pluginClass: SwSysPlugin
+      ios:
+        pluginClass: SwSysPlugin
+
+dependencies:
+  flutter:
+    sdk: flutter

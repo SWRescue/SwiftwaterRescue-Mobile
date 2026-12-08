@@ -1,0 +1,511 @@
+// Native Einsatz-App: Kartenebenen (Lage, Markierungen, Rettlinge, Helikopter, weitere Einsätze). Teil von map_page.dart (Extension auf _IncPageState, Felder und Overrides bleiben in der Klasse).
+part of 'map_page.dart';
+
+extension _IncLayers on _IncPageState {
+  Widget _label(String t, {Color? bg}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      decoration: BoxDecoration(color: (bg ?? Colors.black).withValues(alpha: .65), borderRadius: BorderRadius.circular(4)),
+      child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11)));
+
+  // Bereiche und Linien (Issue #176): kein Symbol in der Mitte wie in der Web-App, nur die Bezeichnung; unsichtbare Fläche zum Antippen
+  static const Widget _noDot = SizedBox(width: 24, height: 18);
+
+  Marker _dotMk(LatLng p, Widget dot, String? label, VoidCallback onTap, {double w = 120}) => Marker(
+      point: p,
+      width: w,
+      height: 56,
+      alignment: Alignment.center,
+      child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.translucent,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 10),
+            dot,
+            if (label != null && label.isNotEmpty) _label(label),
+          ])));
+
+  /// Markierung mit Einsatzsymbol (Issue #146): Symbol mit der Mitte bzw. dem unteren Rand (sym_foot, z. B. Einsatzleitung) auf dem Punkt, Name darunter
+  Marker _symMk(LatLng p, J m, VoidCallback onTap) {
+    const sz = 32.0, h = 96.0;
+    final foot = m['sym_foot'] == 1, label = js(m['label']).isEmpty ? js(m['name']) : js(m['label']);
+    return Marker(
+        point: p,
+        width: 130,
+        height: h,
+        alignment: Alignment.center,
+        child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.translucent,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(height: foot ? h / 2 - sz : h / 2 - sz / 2),
+              symPic(s, js(m['sym']), size: sz),
+              if (label.isNotEmpty) _label(label),
+            ])));
+  }
+
+  List<Widget> _layers(BuildContext c) {
+    final i = s.inc, out = <Widget>[];
+    // Unwetterwarnungen (Issue #247): Warngebiete zuunterst, ⚠ öffnet die Warnungen des Gebiets
+    out.addAll(meteoLayers(s, (name, ws) => _sheet(name, const [mtSrc], extra: (c) => ws.map((w) => mtRow(s, w)).toList())));
+    // feste Standorte
+    if (s.vis('place')) {
+      final pl = s.places.where((p) => placeShown(s, p) && !s.poiHide.contains('f${p['id']}')).toList();
+      final lbl = pcLbl(s);
+      final areas = pl.where(placeArea).toList(), lines = pl.where(placeLine).toList();
+      // feste Linien (Issue #134, z. B. Fahrrinnen): breiter gestrichelter Strich, Marker und Navigation auf halber Länge
+      if (lines.isNotEmpty) {
+        out.add(PolylineLayer(
+            polylines: lines
+                .map((p) =>
+                    Polyline(points: placePts(p), color: hexColor(p['color']), strokeWidth: 4, pattern: StrokePattern.dashed(segments: const [14, 7])))
+                .toList()));
+      }
+      if (areas.isNotEmpty) {
+        out.add(PolygonLayer(
+            polygons: areas
+                .map((p) => Polygon(
+                    points: placePts(p),
+                    color: hexColor(p['color']).withValues(alpha: .15),
+                    borderColor: hexColor(p['color']),
+                    borderStrokeWidth: 2,
+                    pattern: StrokePattern.dashed(segments: const [8, 6])))
+                .toList()));
+      }
+      out.add(MarkerLayer(
+          markers: pl.map((p) {
+        final ll = llOf(p)!, col = hexColor(p['color']), area = placeArea(p), line = placeLine(p);
+        return _dotMk(
+            ll,
+            area || line
+                ? _noDot
+                : Container(
+                    width: 28,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.white, width: 2)),
+                    child: Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: 10, fontWeight: FontWeight.bold))),
+            lbl ? '${placeBadge(s, p)}${js(p['name'])}' : null,
+            () => _placeSheet(p));
+      }).toList()));
+    }
+    // Geodaten-Ebene (Issue #182): grau, gestrichelt, Kürzel der Objektart
+    // mc.camera erst nach onMapReady: beim ersten Aufbau ist die Karte noch nicht gezeichnet, der Zugriff wirft und die Seite bleibt grau
+    final gi = _mapReady ? geo.items(mc.camera) : const <J>[];
+    if (gi.isNotEmpty) {
+      const gc = Color(0xFF5C677D);
+      final gl = gi.where((it) => it['pts'] is List && jb(it['line'])).toList(), ga = gi.where((it) => it['pts'] is List && !jb(it['line'])).toList();
+      List<LatLng> pts(J it) => (it['pts'] as List).whereType<List>().map((q) => LatLng(jd(q[0])!, jd(q[1])!)).toList();
+      if (gl.isNotEmpty) out.add(PolylineLayer(polylines: gl.map((it) => Polyline(points: pts(it), color: gc, strokeWidth: 2, pattern: StrokePattern.dashed(segments: const [3, 5]))).toList()));
+      if (ga.isNotEmpty) {
+        out.add(PolygonLayer(
+            polygons: ga.map((it) => Polygon(points: pts(it), color: gc.withValues(alpha: .08), borderColor: gc, borderStrokeWidth: 2, pattern: StrokePattern.dashed(segments: const [3, 5]))).toList()));
+      }
+      out.add(MarkerLayer(
+          markers: gi
+              .map((it) => _dotMk(
+                  LatLng(jd(it['lat'])!, jd(it['lon'])!),
+                  Container(
+                      width: 24,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: gc.withValues(alpha: .85), borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.white, width: 1.5)),
+                      child: Text(js(geo.kindOf(js(it['kind']))?['abbr']), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold))),
+                  null,
+                  () => _geoSheet(it)))
+              .toList()));
+    }
+    // Messstationen Pegel & Abfluss (Issue #165), auch ohne Einsatz (persönliche)
+    final hy = hydroLayer(s, (id) {
+      final st = s.hyStation(id);
+      if (st != null) {
+        _sheet(hyName(st), hyPopLines(s, id),
+            lat: jd(st['lat']),
+            lon: jd(st['lon']),
+            actions: (c) => [
+              OutlinedButton(onPressed: () => hyOpenBafu(id), child: const Text('Stationsseite BAFU')),
+              if (s.hyFlow[id] != null && !s.demo) OutlinedButton(onPressed: () => openWeb(c, s, 'kennlinie.html?st=$id'), child: const Text('Kennlinie')),
+            ],
+            extra: (c) => hyFpExtra(c, s, id, hyName(st), (v, src) => s.act('incident/flow', {'flow_ms': v, 'src': src}, 'Fliessgeschwindigkeit übernommen')));
+      }
+    });
+    out.addAll(flowLayers(s)); // Fliessgeschwindigkeit je Abschnitt (Issue #254), unter den Stationen
+    if (hy != null) out.add(hy);
+    // Fahrzeuge (Issue #177): je Kette ein Marker beim obersten Fahrzeug, auch ohne Einsatz (Sichtbarkeit bestimmt der Server)
+    if (s.vis('veh') && vehOf(s) != null) {
+      out.add(MarkerLayer(
+          markers: vehGroups(s).map((g) {
+        // getrennt am selben Ort stehende Ketten untereinander in einem Marker
+        final r = g.first, cs = [for (final x in g) (x, vehKids(s, ji(x['id'])))], all = [for (final c in cs) ...[c.$1, ...c.$2]];
+        final n = cs.map((c) => 1 + c.$2.length).reduce((a, b) => a > b ? a : b);
+        return Marker(
+            point: llOf(r)!,
+            width: 60.0 + 70 * n,
+            height: 14.0 + 28 * g.length,
+            alignment: Alignment.topCenter, // Spitze unten am Standort
+            child: GestureDetector(
+                onTap: () => _sheet(cs.map((c) => [c.$1, ...c.$2].map((v) => js(v['name'])).join(' + ')).join(' · '),
+                    [for (final c in cs) ...vehSheetLines(s, c.$1, c.$2), if (g.length > 1) 'Getrennt am selben Ort'],
+                    lat: jd(r['lat']), lon: jd(r['lon']), actions: (c) => [for (final v in all) ...vehBtns(context, s, v, before: () => Navigator.pop(c))]),
+                child: Align(alignment: Alignment.bottomCenter, child: vehGroupChip(s, g))));
+      }).toList()));
+    }
+    if (i == null) {
+      _selfLayer(out);
+      return out;
+    }
+    _othLayers(out); // übrige laufende Einsätze (Issue #167), unter der Lage des angezeigten
+    // Suchgebiet
+    final a = s.area;
+    if (a != null && s.vis('area')) {
+      if (a.circles.isNotEmpty) {
+        out.add(CircleLayer(
+            circles: a.circles
+                .map((x) => CircleMarker(
+                    point: x.c, radius: x.r, useRadiusInMeter: true, color: accRed.withValues(alpha: .12), borderColor: accRed, borderStrokeWidth: 2))
+                .toList()));
+      }
+      if (a.polys.isNotEmpty) {
+        out.add(PolygonLayer(
+            polygons: a.polys.map((pl) => Polygon(points: pl, color: accRed.withValues(alpha: .28), borderColor: accRed, borderStrokeWidth: 1)).toList()));
+      }
+      if (a.lines.isNotEmpty) out.add(PolylineLayer(polylines: a.lines.map((l) => Polyline(points: l, color: accRed, strokeWidth: 3)).toList()));
+    }
+    // abgesuchte Strecken (Issue #243): grün = abgesucht (verblasst über st.swept.h Stunden), grau gestrichelt = nie bzw. zurückgesetzt; Antippen in _onTap
+    if (a != null && s.swOn && s.vis('sw') && s.swSegs.isNotEmpty) {
+      final fade = s.swFade;
+      out.add(PolygonLayer(
+          polygons: s.swSegs.map((x) {
+            if (x.at == null) {
+              return Polygon(
+                  points: corridor(x.pts, bankM),
+                  color: const Color(0xFF8A8F98).withValues(alpha: .3),
+                  borderColor: const Color(0xCC8A8F98),
+                  borderStrokeWidth: 1,
+                  pattern: StrokePattern.dashed(segments: const [4, 4]));
+            }
+            final f = ((s.now - x.at!) / fade).clamp(0.0, 1.0);
+            return Polygon(
+                points: corridor(x.pts, bankM),
+                color: const Color(0xFF22C55E).withValues(alpha: .6 - .42 * f),
+                borderColor: const Color(0xFF16A34A).withValues(alpha: .9 - .6 * f),
+                borderStrokeWidth: 1);
+          }).toList()));
+    }
+    // Bereiche und Markierungen
+    final ps = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true && !s.poiHide.contains('${p['id']}')).toList();
+    final ars = ps.where((p) => js(p['kind']) == 'area' && s.vis('ar')).toList(), pts = ps.where((p) => js(p['kind']) == 'point' && s.vis('pt')).toList();
+    // Linien der Einsatzleitung (Issue #150): durchgezogen (feste Linien gestrichelt), Marker und Navigation auf halber Länge
+    final lns = ps.where((p) => js(p['kind']) == 'line' && s.vis('ln')).toList();
+    if (lns.isNotEmpty) {
+      out.add(PolylineLayer(polylines: lns.map((p) => Polyline(points: poiPts(p), color: hexColor(p['color']), strokeWidth: 4)).toList()));
+    }
+    if (ars.isNotEmpty) {
+      out.add(PolygonLayer(
+          polygons: ars
+              .map((p) => Polygon(points: poiPts(p), color: hexColor(p['color']).withValues(alpha: .25), borderColor: hexColor(p['color']), borderStrokeWidth: 2))
+              .toList()));
+    }
+    out.add(MarkerLayer(markers: [
+      ...ars.map((p) {
+        final ll = poiPt(p)!;
+        return _dotMk(ll, _noDot, js(p['label']).isEmpty ? js(p['name']) : js(p['label']),
+            () => _poiSheet(p, ll));
+      }),
+      ...lns.map((p) {
+        final ll = poiPt(p)!;
+        return _dotMk(ll, _noDot, js(p['label']).isEmpty ? js(p['name']) : js(p['label']), () => _poiSheet(p, ll));
+      }),
+      ...pts.where((p) => p['sym'] != null).map((p) => _symMk(poiPt(p)!, p, () => _poiSheet(p, poiPt(p)!))),
+      ...pts.where((p) => p['sym'] == null).map((p) {
+        final ll = poiPt(p)!, col = hexColor(p['color']);
+        return _dotMk(
+            ll,
+            Container(width: 18, height: 18, decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3))),
+            js(p['label']).isEmpty ? js(p['name']) : js(p['label']),
+            () => _poiSheet(p, ll));
+      }),
+    ]));
+    out.addAll(photoLayers(s, this)); // Fotos (Issue #305): Vorschaubild und Blickkegel
+    // PLS
+    if (s.vis('pls')) {
+      out.add(MarkerLayer(
+          markers: s
+              .plsList()
+              .map((p) => Marker(
+                  point: LatLng(p.lat, p.lon),
+                  width: 26,
+                  height: 26,
+                  child: GestureDetector(
+                      onTap: () => _navAsk(p.lat, p.lon, p.label, ['Beginn der Drift ${fmtDT(p.at ?? jn(i['alarm_at']))}', if (!p.on) 'zählt nicht fürs Suchgebiet']),
+                      child: Opacity(
+                          opacity: p.on ? 1 : .45,
+                          child: Container(
+                              decoration: BoxDecoration(
+                                  color: accRed, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 3)]),
+                              child: const Center(child: Icon(Icons.close, size: 14, color: Colors.white)))))))
+              .toList()));
+    }
+    // Rettlinge und frühere Rettling-Markierungen
+    if (s.vis('res') && s.feat('res')) {
+      out.add(MarkerLayer(markers: [
+        ...s.rescuees.where((r) => r['lat'] != null).map((r) {
+          final ok = r['rescued_at'] != null, ll = llOf(r)!;
+          return _dotMk(
+              ll,
+              Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: ok ? okGreen : accOrange, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                  child: Text(ok ? '✓' : 'R', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+              js(r['name']),
+              () => _sheet(js(r['name']), [js(r['description']), ok ? 'Gerettet ${fmtT(jn(r['rescued_at']))}' : 'Standort bekannt'],
+                  lat: ll.latitude, lon: ll.longitude, actions: (c) => [OutlinedButton(onPressed: () {
+                        Navigator.pop(c);
+                        openPanel('res');
+                      }, child: const Text('Rettlinge'))]),
+              w: 130);
+        }),
+        ...jl(s.st?['marks']).where((x) => x['lat'] != null).map((x) {
+          final ll = llOf(x)!;
+          return _dotMk(
+              ll,
+              Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: accRed, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                  child: const Text('R', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+              null,
+              () => _navAsk(ll.latitude, ll.longitude, 'Rettling', ['Rettling – ${jb(x['manual']) ? 'manuell (Einsatzleitung)' : js(x['name'])} · ${fmtT(jn(x['ts']))}']));
+        }),
+      ]));
+    }
+    // Nachrichten-Markierungen
+    if (s.vis('mm') && s.feat('msg')) {
+      out.add(MarkerLayer(
+          markers: jl(s.st?['msg_marks'])
+              .map((x) => Marker(
+                  point: llOf(x)!,
+                  width: 30,
+                  height: 30,
+                  child: GestureDetector(
+                      onTap: () => _sheet(js(x['from_name']), ['Nachricht · ${fmtT(jn(x['created']))}', js(x['text'])],
+                          lat: jd(x['lat']),
+                          lon: jd(x['lon']),
+                          navName: 'Markierung von ${js(x['from_name'])}',
+                          actions: (c) => [
+                                if (ji(x['from_user']) == s.uid || s.canManage)
+                                  OutlinedButton(
+                                      onPressed: () async {
+                                        Navigator.pop(c);
+                                        if (await confirmDlg(context, 'Kartenmarkierung dieser Nachricht entfernen? Die Nachricht selbst bleibt erhalten.')) {
+                                          await s.act('incident/message/unmark', {'id': x['id']});
+                                        }
+                                      },
+                                      child: const Text('Markierung entfernen'))
+                              ]),
+                      child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: const Color(0xFF1D7FD1), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white, width: 2)),
+                          child: const Text('✉', style: TextStyle(color: Colors.white))))))
+              .toList()));
+    }
+    // Einsatzkräfte und Externe (gruppiert)
+    out.add(Builder(builder: _peopleLayer));
+    // Personeninfo (Issue #105) über der Person
+    final pi = _pinfoLayer();
+    if (pi != null) out.add(pi);
+    // Helikopter
+    if (_airOn && s.vis('air') && _air != null) {
+      final now = jn(_air!['now']) ?? s.now;
+      out.add(MarkerLayer(
+          markers: jl(_air!['air']).where((x) => x['lat'] != null).map((x) {
+        final resc = js(x['rescue']).isNotEmpty, heli = resc || x['cat'] == 'A7';
+        final col = resc ? const Color(0xFFE30613) : (heli ? const Color(0xFFFFD23F) : const Color(0xFF7FC8FF));
+        final name = resc ? '${js(x['rescue'])}${js(x['cs']).isNotEmpty ? ' ${js(x['cs'])}' : ''}' : (js(x['cs']).isNotEmpty ? js(x['cs']) : (js(x['reg']).isNotEmpty ? js(x['reg']) : js(x['hex']).toUpperCase()));
+        final alt = jb(x['gnd']) ? 'am Boden' : (x['alt'] == null ? 'Höhe ?' : '${((jd(x['alt']) ?? 0) * .3048).round()} m');
+        final old = now - (jn(x['at']) ?? now) > 20;
+        return Marker(
+            point: llOf(x)!,
+            width: 120,
+            height: 50,
+            child: GestureDetector(
+                onTap: () => _sheet(name, [
+                      resc ? 'Rettungshelikopter' : (heli ? 'Helikopter' : 'Luftfahrzeug'),
+                      [js(x['type']), js(x['reg'])].where((e) => e.isNotEmpty).join(' · '),
+                      'Höhe $alt${x['gs'] != null ? ' · ${s.kmh(((jd(x['gs']) ?? 0) * 1.852).round())}' : ''}',
+                      if (x['at'] != null) 'Stand ${fmtT(jn(x['at']))}',
+                    ], lat: jd(x['lat']), lon: jd(x['lon'])),
+                child: Opacity(
+                    opacity: old ? .5 : 1,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Transform.rotate(
+                          angle: deg2rad((jd(x['trk']) ?? 0)),
+                          child: Icon(heli ? Icons.navigation : Icons.flight, color: col, size: 26, shadows: const [Shadow(color: Colors.black, blurRadius: 3)])),
+                      _label('$name · $alt'),
+                    ]))));
+      }).toList()));
+    }
+    // Flussdistanz
+    if (_panel == 'rd' || rd.a != null) out.addAll(rdLayers(rd));
+    out.addAll(ccPreviewLayers(s, _panel)); // Vorschau eines Einsatzkonzepts (Issue #260)
+    // Bereich zeichnen
+    if (_draw != null && _drawPts.isNotEmpty) {
+      out.add(PolylineLayer(polylines: [Polyline(points: [..._drawPts, if (_drawPts.length > 2 && !_drawLine) _drawPts.first], color: _drawCol, strokeWidth: 3)]));
+      out.add(CircleLayer(circles: _drawPts.map((p) => CircleMarker(point: p, radius: 6, color: _drawCol, borderColor: Colors.white, borderStrokeWidth: 2)).toList()));
+    }
+    _selfLayer(out);
+    final dm = dmLayer(s); // Totmann (Issue #242)
+    if (dm != null) out.add(dm);
+    final so = sosLayer(s); // Notruf (Issue #240) zuoberst
+    if (so != null) out.add(so);
+    return out;
+  }
+
+  /// eigener Standort (blauer Punkt, Issue #118), auch ohne Einsatz (Issue #172: stand bisher hinter dem Abbruch ohne Einsatz)
+  void _selfLayer(List<Widget> out) {
+    final me = s.selfAt;
+    // Richtungskegel (Issue #317) unter dem Punkt; Kompass erst nach dem Zeichnen ein- bzw. ausschalten
+    final cone = s.vis('cone');
+    WidgetsBinding.instance.addPostFrameCallback((_) => headingWatch(cone && mounted && s.selfAt != null));
+    if (me == null) return;
+    final acc = s.manualPos == null ? s.devPos?.accuracy : null;
+    if (cone) out.add(MarkerLayer(markers: [coneMarker(me, s.manualPos == null ? s.devPos : null)]));
+    out.add(CircleLayer(circles: [
+      if (acc != null && acc > 5) CircleMarker(point: me, radius: acc, useRadiusInMeter: true, color: const Color(0x332196F3), borderColor: const Color(0x662196F3), borderStrokeWidth: 1),
+      CircleMarker(point: me, radius: 8, color: const Color(0xFF2196F3), borderColor: Colors.white, borderStrokeWidth: 3),
+    ]));
+  }
+
+  void _poiSheet(J p, LatLng ll) {
+    final what = p['sym'] != null ? js(p['sym_name']) : poiKindName(p); // Einsatzsymbol (Issue #146): Name des Symbols
+    _sheet(js(p['label']).isEmpty ? js(p['name']) : js(p['label']), [what, js(p['by_name']).isNotEmpty ? 'von ${js(p['by_name'])}' : ''],
+        lat: ll.latitude,
+        lon: ll.longitude,
+        eta: s.etaTxt(p['kind'] == 'point' ? poiPts(p) : [poiPt(p), ...poiPts(p)]),
+        actions: (c) => [
+              if (s.canManage)
+                OutlinedButton(
+                    onPressed: () async {
+                      Navigator.pop(c);
+                      if (await confirmDlg(context, '$what entfernen?', danger: true, ok: 'Entfernen')) {
+                        await s.act('incident/poi/remove', {'id': p['id']});
+                      }
+                    },
+                    child: const Text('Entfernen')),
+            ]);
+  }
+
+  // ---------- Parallele Einsätze (Issue #167, drawOthers in index.html) ----------
+  /// Lage der übrigen laufenden Einsätze: blass, Rand in der Farbe des Einsatztyps; Antippen → «Diesen Einsatz anzeigen»
+  void _othLayers(List<Widget> out) {
+    final os = s.others.where((o) => !jb(o['down']) && !s.othHide.contains(IncStore.othK(o))).toList();
+    if (os.isEmpty) return;
+    final polys = <Polygon>[], lines = <Polyline>[], mks = <Marker>[];
+    String ini(dynamic n) {
+      final t = js(n).trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).map((w) => w[0]).take(3).join().toUpperCase();
+      return t.isEmpty ? '?' : t;
+    }
+    for (final o in os) {
+      // verknüpfter Einsatz einer Partnerorganisation (Issue #60): Angaben stehen im Eintrag selbst, nicht in incidents
+      final jt = jb(o['joint']), id = ji(o['id'])!, x = jt ? o : (s.incOf(id) ?? {}), col = hexColor(js(x['kind_color']).isEmpty ? '#888888' : x['kind_color']);
+      final nm = '${jt ? '${js(o['org_name'])} · ' : ''}${js(x['kind_name']).isEmpty ? 'Einsatz' : js(x['kind_name'])}${js(x['message']).isNotEmpty ? ': ${js(x['message'])}' : ''}';
+      void tap(String t, LatLng p) => _sheet(t, [nm, if (jt) 'Partnerorganisation (eigener verknüpfter Einsatz)'], lat: p.latitude, lon: p.longitude, actions: (c) => [
+            if (!jt)
+              OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(c);
+                    s.setSel(id);
+                  },
+                  child: const Text('Diesen Einsatz anzeigen')),
+          ]);
+      Widget chip(String t, {bool sq = false}) => Opacity(
+          opacity: .8,
+          child: Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(sq ? 3 : 11), border: Border.all(color: col, width: 3)),
+              child: Text(t, style: const TextStyle(color: Color(0xFF333333), fontSize: 10, fontWeight: FontWeight.bold))));
+      void mk(LatLng p, Widget w, String t) => mks.add(Marker(point: p, width: 44, height: 26, child: GestureDetector(onTap: () => tap(t, p), child: Center(child: w))));
+      for (final p in jl(o['pls'])) {
+        final ll = llOf(p);
+        if (ll == null) continue;
+        mk(
+            ll,
+            Opacity(
+                opacity: .6,
+                child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                    child: const Center(child: Icon(Icons.close, size: 12, color: Colors.white)))),
+            'PLS');
+      }
+      for (final p in jl(o['pois'])) {
+        final pts = poiPts(p), k = js(p['kind']), name = js(p['name']).isNotEmpty ? js(p['name']) : (js(p['sym_name']).isNotEmpty ? js(p['sym_name']) : 'Markierung');
+        if (pts.isEmpty) continue;
+        if (k == 'area' && pts.length > 2) {
+          polys.add(Polygon(points: pts, color: col.withValues(alpha: .06), borderColor: col, borderStrokeWidth: 2, pattern: StrokePattern.dashed(segments: const [4, 4])));
+          final c = poiPt(p);
+          if (c != null) mks.add(Marker(point: c, width: 30, height: 30, child: GestureDetector(onTap: () => tap(name, c), behavior: HitTestBehavior.translucent, child: const SizedBox())));
+        } else if (k == 'line' && pts.length > 1) {
+          lines.add(Polyline(points: pts, color: col.withValues(alpha: .7), strokeWidth: 3, pattern: StrokePattern.dashed(segments: const [4, 6])));
+          final c = poiPt(p);
+          if (c != null) mks.add(Marker(point: c, width: 30, height: 30, child: GestureDetector(onTap: () => tap(name, c), behavior: HitTestBehavior.translucent, child: const SizedBox())));
+        } else {
+          mk(pts.first, chip('⚑'), name);
+        }
+      }
+      for (final r in jl(o['res'])) {
+        final ll = llOf(r);
+        if (ll != null) mk(ll, chip(jb(r['rescued']) ? '✓' : 'R'), 'Rettling ${js(r['name'])}');
+      }
+      // Einsatzkräfte und Externe der Partner: Antippen öffnet wie bei den eigenen die Personeninfo (Folgen, 🧭, Anruf)
+      void pk(LatLng p, Widget w, String t, J e) => mks.add(Marker(
+          point: p,
+          width: 44,
+          height: 26,
+          child: GestureDetector(onTap: () => s.feat('pinfo') ? _pinfoOpen([(e, e['ext'] != null)]) : tap(t, p), child: Center(child: w))));
+      final jp = jt ? jointPpl(o) : <J>[];
+      for (final r in jl(o['ext'])) {
+        final ll = llOf(r);
+        if (ll == null) continue;
+        final w = chip(js(r['abbr']).isNotEmpty ? js(r['abbr']) : ini(r['name']), sq: true), t = '${js(r['name'])} (extern)';
+        final e = jp.where((x) => x['ext'] != null && ji(x['id']) == ji(r['id'])).firstOrNull;
+        e != null ? pk(ll, w, t, e) : mk(ll, w, t);
+      }
+      for (final p in jl(o['ppl'])) {
+        final ll = llOf(p);
+        if (ll == null) continue;
+        final w = chip(ini(p['name'])), t = '${js(p['name'])}${js(p['role']).isNotEmpty ? ' (${js(p['role'])})' : ''}';
+        final e = jp.where((x) => x['ext'] == null && ji(x['id']) == ji(p['id'])).firstOrNull;
+        e != null ? pk(ll, w, t, e) : mk(ll, w, t);
+      }
+      // feste Standorte und Fahrzeuge der Partnerorganisation (Issue #60)
+      for (final f in jl(o['places'])) {
+        final pts = poiPts(f);
+        final c = llOf(f), fc = js(f['color']).isNotEmpty ? hexColor(f['color']) : col, name = js(f['name']);
+        if (pts.length > 1 && jb(f['line'])) {
+          lines.add(Polyline(points: pts, color: fc.withValues(alpha: .7), strokeWidth: 3, pattern: StrokePattern.dashed(segments: const [12, 6])));
+          if (c != null) mks.add(Marker(point: c, width: 30, height: 30, child: GestureDetector(onTap: () => tap(name, c), behavior: HitTestBehavior.translucent, child: const SizedBox())));
+        } else if (pts.length > 2) {
+          polys.add(Polygon(points: pts, color: fc.withValues(alpha: .06), borderColor: fc, borderStrokeWidth: 2, pattern: StrokePattern.dashed(segments: const [12, 6])));
+          if (c != null) mks.add(Marker(point: c, width: 30, height: 30, child: GestureDetector(onTap: () => tap(name, c), behavior: HitTestBehavior.translucent, child: const SizedBox())));
+        } else if (c != null) {
+          mk(c, chip(js(f['abbr']).isNotEmpty ? js(f['abbr']) : ini(name), sq: true), name);
+        }
+      }
+      final vl = o['veh'] is Map ? jl(o['veh']['list']) : jl(o['veh']);
+      for (final v in vl.where((v) => v['carrier_id'] == null)) {
+        final ll = llOf(v);
+        if (ll != null) mk(ll, chip(js(v['abbr']).isNotEmpty ? js(v['abbr']) : '🚐', sq: true), '${js(v['name'])} (Fahrzeug)');
+      }
+    }
+    if (lines.isNotEmpty) out.add(PolylineLayer(polylines: lines));
+    if (polys.isNotEmpty) out.add(PolygonLayer(polygons: polys));
+    if (mks.isNotEmpty) out.add(MarkerLayer(markers: mks));
+  }
+}

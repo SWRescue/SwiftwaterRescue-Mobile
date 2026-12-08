@@ -1,0 +1,361 @@
+// Datenschicht der App für die neue API (ASP.NET Core, Issue #315, Etappe 5).
+// Bewusst getrennt von lib/api.dart (PHP-Server): Die Oberfläche stellt Bereich für Bereich um.
+// Anmeldung mit Zugriffs- und Erneuerungstoken (Authorization: Bearer), Fehler als ProblemDetails mit «code».
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Fehler der API: HTTP-Status und Fehlercode («bereich.fall»), Übersetzungsschlüssel `fehler.<code>`.
+class ApiFehler implements Exception {
+  ApiFehler(this.status, this.code, [this.titel]);
+
+  /// 0 = keine Verbindung.
+  final int status;
+  final String code;
+  final String? titel;
+
+  String get schluessel => 'fehler.$code';
+
+  @override
+  String toString() => 'ApiFehler($status, $code)';
+}
+
+/// Tokens einer Sitzung (KO-08: je Gerät eine Sitzung).
+class Tokens {
+  Tokens({
+    required this.zugriff,
+    required this.gueltigBis,
+    required this.erneuerung,
+    required this.sitzung,
+  });
+
+  factory Tokens.ausJson(Map<String, dynamic> j) => Tokens(
+    zugriff: j['zugriffstoken'] as String,
+    gueltigBis: DateTime.parse(j['zugriffstokenGueltigBis'] as String),
+    erneuerung: j['erneuerungstoken'] as String,
+    sitzung: j['sitzungId'] as String,
+  );
+
+  final String zugriff;
+  final DateTime gueltigBis;
+  final String erneuerung;
+  final String sitzung;
+
+  Map<String, dynamic> alsJson() => {
+    'zugriffstoken': zugriff,
+    'zugriffstokenGueltigBis': gueltigBis.toUtc().toIso8601String(),
+    'erneuerungstoken': erneuerung,
+    'sitzungId': sitzung,
+  };
+}
+
+/// Ergebnis des ersten Anmeldeschritts: Tokens oder ein Vorgang für den Zwei-Faktor-Code.
+class Anmeldung {
+  Anmeldung({this.tokens, this.zweiFaktorVorgang});
+
+  final Tokens? tokens;
+  final String? zweiFaktorVorgang;
+
+  bool get brauchtCode => tokens == null && zweiFaktorVorgang != null;
+}
+
+/// Organisation des angemeldeten Kontos (Mitgliedschaft oder offene Einladung).
+class MeineOrganisation {
+  MeineOrganisation({
+    required this.id,
+    required this.kennung,
+    required this.name,
+    required this.eingeladen,
+    required this.zweiFaktorNoetig,
+  });
+
+  factory MeineOrganisation.ausJson(Map<String, dynamic> j) =>
+      MeineOrganisation(
+        id: j['id'] as String,
+        kennung: j['kennung'] as String,
+        name: j['name'] as String,
+        eingeladen: j['eingeladen'] == true,
+        zweiFaktorNoetig: j['zweiFaktorNoetig'] == true,
+      );
+
+  final String id;
+  final String kennung;
+  final String name;
+  final bool eingeladen;
+  final bool zweiFaktorNoetig;
+
+  /// Wählbar ist eine Organisation mit angenommener Mitgliedschaft, ohne fehlende Zwei-Faktor-Anmeldung.
+  bool waehlbar(bool zweiFaktorAktiv) =>
+      !eingeladen && (!zweiFaktorNoetig || zweiFaktorAktiv);
+}
+
+/// Angemeldetes Konto.
+class Ich {
+  Ich({
+    required this.id,
+    required this.anmeldename,
+    required this.name,
+    required this.zweiFaktorAktiv,
+    required this.passwortWechselNoetig,
+    required this.sprache,
+    required this.organisationen,
+  });
+
+  factory Ich.ausJson(Map<String, dynamic> j) => Ich(
+    id: j['id'] as String,
+    anmeldename: j['anmeldename'] as String,
+    name: j['name'] as String,
+    zweiFaktorAktiv: j['zweiFaktorAktiv'] == true,
+    passwortWechselNoetig: j['passwortWechselNoetig'] == true,
+    sprache: j['sprache'] as String?,
+    organisationen: [
+      for (final o in (j['organisationen'] as List? ?? []))
+        MeineOrganisation.ausJson(o as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+  final String anmeldename;
+  final String name;
+  final bool zweiFaktorAktiv;
+  final bool passwortWechselNoetig;
+  final String? sprache;
+  final List<MeineOrganisation> organisationen;
+
+  List<MeineOrganisation> get waehlbar =>
+      organisationen.where((o) => o.waehlbar(zweiFaktorAktiv)).toList();
+}
+
+/// Eintrag der Einsatzliste.
+class EinsatzKurz {
+  EinsatzKurz({
+    required this.id,
+    required this.typname,
+    required this.typfarbe,
+    required this.kategorie,
+    required this.meldung,
+    required this.alarmzeit,
+    required this.beendet,
+    required this.teilnehmend,
+    required this.aufgeboten,
+    required this.teilnehmende,
+  });
+
+  factory EinsatzKurz.ausJson(Map<String, dynamic> j) => EinsatzKurz(
+    id: j['id'] as String,
+    typname: j['typname'] as String,
+    typfarbe: j['typfarbe'] as String,
+    kategorie: j['kategorie'] as String,
+    meldung: j['meldung'] as String,
+    alarmzeit: DateTime.parse(j['alarmzeit'] as String),
+    beendet: j['beendet'] == null
+        ? null
+        : DateTime.parse(j['beendet'] as String),
+    teilnehmend: j['teilnehmend'] == true,
+    aufgeboten: j['aufgeboten'] == true,
+    teilnehmende:
+        (j['teilnehmende'] as num?)?.toInt() ??
+        int.tryParse('${j['teilnehmende']}') ??
+        0,
+  );
+
+  final String id;
+  final String typname;
+  final String typfarbe;
+  final String kategorie;
+  final String meldung;
+  final DateTime alarmzeit;
+  final DateTime? beendet;
+  final bool teilnehmend;
+  final bool aufgeboten;
+  final int teilnehmende;
+
+  bool get laufend => beendet == null;
+}
+
+/// Zugriff auf die neue API eines Servers. Erneuert das Zugriffstoken selbst, wenn es abläuft oder der Server 401 meldet.
+class NeueApi {
+  NeueApi(
+    String basis, {
+    http.Client? client,
+    this.tokens,
+    this.gespeichert,
+    DateTime Function()? uhr,
+  }) : basis = Uri.parse(basis.endsWith('/') ? basis : '$basis/'),
+       _client = client ?? http.Client(),
+       _uhr = uhr ?? DateTime.now;
+
+  /// Adresse des Servers, z. B. https://swiftwater.example.ch/
+  final Uri basis;
+  final http.Client _client;
+  final DateTime Function() _uhr;
+
+  /// Aktuelle Tokens; null = abgemeldet.
+  Tokens? tokens;
+
+  /// Wird nach jeder Anmeldung und Erneuerung aufgerufen (Ablage im sicheren Speicher); null nach der Abmeldung.
+  final void Function(Tokens?)? gespeichert;
+
+  Future<void>? _erneuerung;
+
+  Uri _url(String pfad) =>
+      basis.resolve(pfad.startsWith('/') ? pfad.substring(1) : pfad);
+
+  /// Erster Schritt der Anmeldung (KO-01): Tokens oder Vorgang für den Zwei-Faktor-Code.
+  Future<Anmeldung> anmelden(
+    String anmeldename,
+    String passwort, {
+    String? geraet,
+    String? appVersion,
+  }) async {
+    final j = await _senden('POST', 'api/konto/anmelden', {
+      'anmeldename': anmeldename,
+      'passwort': passwort,
+      'geraeteart': 'App',
+      'geraet': geraet,
+      'appVersion': appVersion,
+    }, ohneToken: true) as Map<String, dynamic>;
+    final t = j['token'];
+    if (t is Map<String, dynamic>) {
+      _setzen(Tokens.ausJson(t));
+    }
+    return Anmeldung(
+      tokens: tokens,
+      zweiFaktorVorgang: j['zweiFaktorVorgang'] as String?,
+    );
+  }
+
+  /// Zweiter Schritt (KO-14): sechsstelliger Code oder Wiederherstellungscode.
+  Future<Tokens> zweiFaktor(String vorgang, String code) async {
+    final j = await _senden('POST', 'api/konto/anmelden/zwei-faktor', {
+      'vorgang': vorgang,
+      'code': code.replaceAll(' ', ''),
+    }, ohneToken: true);
+    final t = Tokens.ausJson(j as Map<String, dynamic>);
+    _setzen(t);
+    return t;
+  }
+
+  /// Sitzung auf dem Server beenden und Tokens verwerfen; Fehler beim Server zählen nicht.
+  Future<void> abmelden() async {
+    if (tokens != null) {
+      try {
+        await _senden('POST', 'api/konto/abmelden', null);
+      } on ApiFehler {
+        // Die Sitzung gilt lokal trotzdem als beendet.
+      }
+    }
+    _setzen(null);
+  }
+
+  Future<Ich> ich() async => Ich.ausJson(
+    await _senden('GET', 'api/konto/ich', null) as Map<String, dynamic>,
+  );
+
+  /// Einsätze einer Organisation (EI-01): laufende und kürzlich beendete.
+  Future<List<EinsatzKurz>> einsaetze(String mandant) async {
+    final j = await _senden(
+      'GET',
+      'api/t/${Uri.encodeComponent(mandant)}/einsaetze',
+      null,
+    ) as List;
+    return [for (final e in j) EinsatzKurz.ausJson(e as Map<String, dynamic>)];
+  }
+
+  void _setzen(Tokens? t) {
+    tokens = t;
+    gespeichert?.call(t);
+  }
+
+  Future<void> _erneuern() {
+    return _erneuerung ??= () async {
+      try {
+        final t = tokens;
+        if (t == null) {
+          throw ApiFehler(401, 'anmeldung.noetig');
+        }
+        try {
+          final j = await _senden('POST', 'api/konto/erneuern', {
+            'erneuerungstoken': t.erneuerung,
+          }, ohneToken: true);
+          _setzen(Tokens.ausJson(j as Map<String, dynamic>));
+        } on ApiFehler catch (f) {
+          if (f.status == 400 || f.status == 401) {
+            _setzen(null);
+          }
+          rethrow;
+        }
+      } finally {
+        _erneuerung = null;
+      }
+    }();
+  }
+
+  Future<dynamic> _senden(
+    String methode,
+    String pfad,
+    Object? body, {
+    bool ohneToken = false,
+    bool wiederholt = false,
+  }) async {
+    if (!ohneToken) {
+      final t = tokens;
+      if (t == null) {
+        throw ApiFehler(401, 'anmeldung.noetig');
+      }
+      // Eine halbe Minute Reserve, damit das Token unterwegs nicht abläuft.
+      if (!wiederholt &&
+          t.gueltigBis.isBefore(_uhr().add(const Duration(seconds: 30)))) {
+        await _erneuern();
+      }
+    }
+    final anfrage = http.Request(methode, _url(pfad))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Accept-Language'] = 'de';
+    if (!ohneToken && tokens != null) {
+      anfrage.headers['Authorization'] = 'Bearer ${tokens!.zugriff}';
+    }
+    if (body != null) {
+      anfrage.headers['Content-Type'] = 'application/json';
+      anfrage.body = jsonEncode(body);
+    }
+    final http.Response antwort;
+    try {
+      antwort = await http.Response.fromStream(
+        await _client.send(anfrage).timeout(const Duration(seconds: 30)),
+      );
+    } on ApiFehler {
+      rethrow;
+    } catch (_) {
+      throw ApiFehler(0, 'allgemein.offline');
+    }
+    if (antwort.statusCode == 401 && !ohneToken && !wiederholt) {
+      await _erneuern();
+      return _senden(methode, pfad, body, wiederholt: true);
+    }
+    if (antwort.statusCode >= 400) {
+      throw _fehler(antwort);
+    }
+    if (antwort.statusCode == 204 || antwort.body.isEmpty) {
+      return null;
+    }
+    return jsonDecode(utf8.decode(antwort.bodyBytes));
+  }
+
+  static final _code = RegExp(r'^[a-z_]+\.[a-z_]+$');
+
+  ApiFehler _fehler(http.Response r) {
+    try {
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j is Map<String, dynamic>) {
+        final code = j['code'];
+        if (code is String && _code.hasMatch(code)) {
+          return ApiFehler(r.statusCode, code, j['title'] as String?);
+        }
+      }
+    } on FormatException {
+      // Keine ProblemDetails (z. B. Fehlerseite eines Proxys).
+    }
+    return ApiFehler(r.statusCode, 'allgemein.unerwartet');
+  }
+}
