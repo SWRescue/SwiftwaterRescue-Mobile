@@ -28,6 +28,20 @@ void main() {
     expect((await api.call('push/key', body: {'token': 'x'}))['native'], anyOf(0, 1));
     await api.call('reach/report', body: {'kind': 'android', 'st': {'notif': 1, 'crit': 0, 'loc': 2}, 'push_on': 0});
     await api.call('reach/report', body: {'kind': 'android', 'ack': 1});
+    // Abwesenheit, Regel, Ausbildung, Applog, Testalarm
+    final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await api.call('absence/save', body: {'from': jetzt + 86400, 'until': jetzt + 2 * 86400, 'kind': 'abs', 'note': 'Ferien'});
+    final abw = ((await api.call('absences'))['data'] as List).cast<Map>().where((x) => x['note'] == 'Ferien').toList();
+    expect(abw, isNotEmpty);
+    await api.call('absence/remove', body: {'id': abw.first['id']});
+    await api.call('avail/rule/save', body: {'mode': 'on', 'days': 31, 'from': 420, 'to': 1020, 'note': 'Arbeit'});
+    final regel = ((await api.call('avail/rules'))['rules'] as List).cast<Map>().firstWhere((x) => x['note'] == 'Arbeit');
+    expect([regel['mode'], regel['days'], regel['t_from'], regel['t_to']], ['on', 31, 420, 1020]);
+    await api.call('avail/rule/remove', body: {'id': regel['id']});
+    expect((await api.call('me/skills'))['items'], isA<List>());
+    await api.call('applog/client', body: {'msg': 'Brückentest', 'lvl': 'warn', 'page': 'app/test', 'ver': 'test'});
+    expect((await api.call('me/testalarm', body: {'lvl': 'normal'}))['at'], greaterThan(jetzt));
+    await api.call('me/testalarm', body: {'lvl': ''});
 
     final kinds = me['kinds'] as List;
     final s = await api.call('incident/start', body: {'kind_id': (kinds.first as Map)['id'], 'message': 'Brückentest', 'lat': 47.0, 'lon': 7.5, 'invite_all': 1});

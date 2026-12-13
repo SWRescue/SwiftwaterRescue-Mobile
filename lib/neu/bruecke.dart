@@ -1324,6 +1324,203 @@ class Bruecke {
       await b._del('api/konto/sitzungen/${Ids.muss(body['id'])}');
       return _ok;
     },
+    // Abwesenheiten und regelmässige Einsatzzeiten (VF)
+    'absences': (b, _, _) async {
+      final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
+      final ich = b._ich ?? await b._get('api/konto/ich') as J;
+      final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      return {
+        'data': [
+          for (final a in (v['abwesenheiten'] as List? ?? []).cast<J>())
+            {
+              'id': Ids.zahl(a['id'] as String),
+              'kind': a['art'] == 'ausgesetzt' ? 'sus' : 'abs',
+              'from_at': sek(a['von']),
+              'until_at': sek(a['bis']),
+              'note': a['bemerkung'],
+              'name': ich['name'],
+              'by_name': ich['name'],
+              'now': (sek(a['von']) ?? 0) <= jetzt ? 1 : 0,
+              'removed': 0,
+            },
+        ],
+      };
+    },
+    'absence/save': (b, body, _) async {
+      final d = {
+        'art': body['kind'] == 'sus' ? 'ausgesetzt' : 'abwesend',
+        'von': iso(body['from']),
+        'bis': iso(body['until']),
+        'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
+        'mandanten': null,
+      };
+      final id = Ids.guid(body['id']);
+      if (id == null) {
+        await b._post(b._t('ich/abwesenheiten'), d);
+      } else {
+        await b._put(b._t('ich/abwesenheiten/$id'), d);
+      }
+      return _ok;
+    },
+    'absence/remove': (b, body, _) async {
+      await b._post(b._t('ich/abwesenheiten/${Ids.muss(body['id'])}/beenden'));
+      return _ok;
+    },
+    'avail/rules': (b, _, _) async {
+      final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
+      int min(Object? hm) {
+        final t = '${hm ?? ''}'.split(':');
+        return t.length < 2 ? 0 : (int.tryParse(t[0]) ?? 0) * 60 + (int.tryParse(t[1]) ?? 0);
+      }
+
+      return {
+        'rules': [
+          for (final r in (v['regeln'] as List? ?? []).cast<J>())
+            {
+              'id': Ids.zahl(r['id'] as String),
+              'mode': r['art'] == 'einsatzzeit' ? 'on' : 'off',
+              'days': zahl(r['tage'])?.round() ?? 0,
+              't_from': min(r['von']),
+              't_to': r['bis'] == null ? min(r['von']) : min(r['bis']),
+              'note': r['bemerkung'],
+            },
+        ],
+        'now': null,
+      };
+    },
+    'avail/rule/save': (b, body, _) async {
+      String hm(Object? m) {
+        final n = zahl(m)?.round() ?? 0;
+        return '${(n ~/ 60).toString().padLeft(2, '0')}:${(n % 60).toString().padLeft(2, '0')}';
+      }
+
+      final ganz = zahl(body['from']) == zahl(body['to']);
+      final d = {
+        'art': body['mode'] == 'on' ? 'einsatzzeit' : 'ausgesetzt',
+        'tage': zahl(body['days'])?.round() ?? 0,
+        'von': ganz ? null : hm(body['from']),
+        'bis': ganz ? null : hm(body['to']),
+        'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
+        'mandanten': null,
+      };
+      final id = Ids.guid(body['id']);
+      if (id == null) {
+        await b._post(b._t('ich/regeln'), d);
+      } else {
+        await b._put(b._t('ich/regeln/$id'), d);
+      }
+      return _ok;
+    },
+    'avail/rule/remove': (b, body, _) async {
+      await b._del(b._t('ich/regeln/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    // Ausbildung (AU)
+    'me/skills': (b, _, _) async {
+      final a = await b._get(b._t('ich/ausbildung')) as J;
+      final person = a['person'] as J? ?? const {};
+      final ich = b._ich ?? await b._get('api/konto/ich') as J;
+      final meine = Ids.zahl(ich['id'] as String);
+      final staende = {for (final x in (person['staende'] as List? ?? []).cast<J>()) x['faehigkeitId']: x};
+      final eintraege = (person['eintraege'] as List? ?? []).cast<J>();
+      const zustand = {'gueltig': 'ok', 'laeuft_bald_ab': 'warn', 'abgelaufen': 'exp', 'fehlt': 'miss'};
+      final zaehler = <String, int>{'exp': 0, 'warn': 0, 'miss': 0};
+      final items = <J>[];
+      for (final f in (a['faehigkeiten'] as List? ?? []).cast<J>()) {
+        final st = staende[f['id']];
+        if (st == null) continue;
+        final z = zustand[st['stand']] ?? 'none';
+        if (zaehler.containsKey(z)) zaehler[z] = zaehler[z]! + 1;
+        final hist = [for (final e in eintraege) if (e['faehigkeitId'] == f['id']) e];
+        items.add({
+          'skill': {
+            'id': Ids.zahl(f['id'] as String),
+            'name': f['name'],
+            'cat': f['kategorie'],
+            'descr': f['beschreibung'],
+            'req': wahr(st['pflicht']) ? 1 : 0,
+            'self': wahr(f['selbstErfassbar']) ? 1 : 0,
+            'exp': switch (f['gueltigkeit']) {
+              'monate' => 'months',
+              'jahresende' => 'year',
+              _ => 'none',
+            },
+            'n': zahl(f['gueltigkeitWert'])?.round() ?? 0,
+          },
+          'state': z,
+          'req': wahr(st['pflicht']) ? 1 : 0,
+          'exp': sek(st['ablauf']),
+          'done': sek(st['datum']),
+          'note': hist.isEmpty ? null : hist.first['bemerkung'],
+          'hist': [
+            for (final e in hist)
+              {
+                'id': Ids.zahl(e['id'] as String),
+                'done_at': sek(e['datum']),
+                'note': e['bemerkung'],
+                'created_by': wahr(e['selbstErfasst']) ? meine : 0,
+                'by_name': wahr(e['selbstErfasst']) ? ich['name'] : '',
+              },
+          ],
+        });
+      }
+      return {'items': items, 'exp': zaehler};
+    },
+    'skill/entry/save': (b, body, _) async {
+      final t = zahl(body['done']);
+      final d = t == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(t.round() * 1000);
+      await b._post(b._t('ich/ausbildung'), {
+        'faehigkeitId': Ids.muss(body['skill_id']),
+        'datum': '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+        'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
+      });
+      return _ok;
+    },
+    'skill/entry/remove': (b, body, _) async {
+      await b._del(b._t('ich/ausbildung/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    // Testalarm (ER-05): 30 s Verzögerung, damit die App geschlossen werden kann
+    'me/testalarm': (b, body, _) async {
+      const stufen = {'crit': 'Kritisch', 'high': 'Hoch', 'normal': 'Normal', 'low': 'Leise'};
+      final lvl = '${body['lvl'] ?? ''}';
+      if (lvl.isEmpty) {
+        await b._del(b._t('testalarm'));
+        return _ok;
+      }
+      await b._post(b._t('testalarm'), {'stufe': stufen[lvl] ?? 'Normal', 'verzoegerungSekunden': 30});
+      final at = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 30;
+      return {'ok': true, 'id': at, 'at': at};
+    },
+    'me/photo': (b, body, _) async {
+      final d = body['photo'];
+      await b._put('api/konto/profilbild', {'bild': d is String && d.isNotEmpty ? d : null});
+      b._ich = null;
+      return _ok;
+    },
+    // Zwei-Faktor-Anmeldung (KO-05)
+    'me/totp/setup': (b, body, _) async {
+      final r = await b._post('api/konto/zwei-faktor/einrichten', {'passwort': body['password'] ?? ''}) as J;
+      return {'uri': r['uri'], 'secret': r['schluessel']};
+    },
+    'me/totp/enable': (b, body, _) async {
+      final r = await b._post('api/konto/zwei-faktor/bestaetigen', {'code': body['code'] ?? ''}) as J;
+      return {'ok': true, 'codes': r['codes']};
+    },
+    'me/totp/recovery': (b, body, _) async {
+      final r = await b._post('api/konto/zwei-faktor/codes', {'passwort': body['password'] ?? '', 'code': body['code'] ?? ''}) as J;
+      return {'ok': true, 'codes': r['codes']};
+    },
+    'me/totp/disable': (b, body, _) async {
+      await b._post('api/konto/zwei-faktor/ausschalten', {'passwort': body['password'] ?? '', 'code': body['code'] ?? ''});
+      b._ich = null;
+      return _ok;
+    },
+    // Fehler der App ins Applikationslog (VW-06), ohne Koordinaten
+    'applog/client': (b, body, _) async {
+      await b._post(b._t('skriptfehler'), {'text': '${body['msg'] ?? ''} (${body['ver'] ?? ''})', 'ort': body['page'] ?? 'app'});
+      return _ok;
+    },
     'push/key': (b, body, _) async {
       final k = await b._get('api/push/konfiguration') as Map<String, dynamic>;
       return {'native': wahr(k['aktiv']) ? 1 : 0};
