@@ -88,6 +88,9 @@ class Bruecke {
   final Map<String, J> _lageEinst = {};
   DateTime _lageZeit = DateTime(2000);
 
+  /// Beacons der Fahrzeuge (Kennung der App → Fahrzeug mit uuid, major, minor) aus fahrzeuge/beacons.
+  final Map<int, J> _beacons = {};
+
   /// Einsatz, auf den sich die Aktionen beziehen (der zuletzt in incident/state gelieferte).
   String? einsatz;
 
@@ -144,6 +147,123 @@ class Bruecke {
     } on StateError {
       throw ApiError('Eintrag nicht mehr vorhanden', 404);
     }
+  }
+
+  /// Was die App nach Beacons sucht (me.beacon_cfg), aus fahrzeuge/beacons; leer ohne Fahrzeuge oder Recht.
+  Future<J> _beaconMe() async {
+    J k;
+    try {
+      k = await _get(_t('fahrzeuge/beacons')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status == 403 || f.status == 404) return {'beacon_cfg': null, 'beacon': 0};
+      rethrow;
+    }
+    final liste = [
+      for (final v in (k['fahrzeuge'] as List? ?? []).cast<J>())
+        {
+          'id': Ids.zahl(v['id'] as String),
+          'name': v['name'],
+          'uuid': '${v['uuid'] ?? ''}'.toUpperCase(),
+          'major': zahl(v['major'])?.round(),
+          'minor': zahl(v['minor'])?.round(),
+          'mac': v['mac'],
+          'water': 0,
+        },
+    ];
+    _beacons
+      ..clear()
+      ..addAll({for (final v in liste) v['id'] as int: v});
+    if (liste.isEmpty) return {'beacon_cfg': null, 'beacon': 0};
+    final rssi = zahl(k['insassenRssi'])?.round() ?? -70;
+    return {
+      'beacon_cfg': {
+        'uuids': [for (final u in (k['uuids'] as List? ?? [])) '$u'.toUpperCase()],
+        'list': liste,
+        'inc_s': zahl(k['abstandEinsatzS'])?.round() ?? 30,
+        'home': wahr(k['ausserhalbErlaubt']) ? 1 : 0,
+        'home_min': zahl(k['abstandAusserhalbMin'])?.round() ?? 15,
+        'assign': 1,
+        'link': 1,
+        'assign_rssi': rssi,
+        'link_rssi': rssi,
+      },
+      // Meldungen ausserhalb von Einsätzen regelt der neue Server allein über die Einstellung der Organisation
+      'beacon': wahr(k['ausserhalbErlaubt']) ? 1 : 0,
+    };
+  }
+
+  /// Gesehene Beacons ([{id, rssi}], Batterie [{id, pct}]) als Sichtung an fahrzeuge/sichtungen.
+  Future<J?> _sichtung(List seen, List? batt, Object? lat, Object? lon, Object? acc, String? einsatzId) async {
+    if (_beacons.isEmpty) await _beaconMe();
+    final pct = {for (final x in (batt ?? const []).whereType<Map>()) zahl(x['id'])?.round(): zahl(x['pct'])?.round()};
+    final beacons = [
+      for (final x in seen.whereType<Map>())
+        if (_beacons[zahl(x['id'])?.round()] case final v?)
+          {'uuid': v['uuid'], 'major': v['major'], 'minor': v['minor'], 'rssi': zahl(x['rssi'])?.round(), 'batterieProzent': pct[zahl(x['id'])?.round()]},
+    ];
+    if (beacons.isEmpty || zahl(lat) == null || zahl(lon) == null) return null;
+    return await _post(_t('fahrzeuge/sichtungen'), {
+      'einsatzId': einsatzId,
+      'breite': zahl(lat),
+      'laenge': zahl(lon),
+      'genauigkeitM': zahl(acc),
+      'beacons': beacons,
+    }) as J?;
+  }
+
+  /// Fahrzeuge der Lage (FahrzeugeDto) in der Form von incident/state «veh».
+  static J _fahrzeuge(J f, String? einsatzId) {
+    final l = (f['fahrzeuge'] as List? ?? []).cast<J>();
+    final arten = <String, J>{};
+    for (final v in l) {
+      arten[v['artId'] as String] = {
+        'id': Ids.zahl(v['artId'] as String),
+        'name': v['art'],
+        'sym': v['symbol'] ?? (wahr(v['wasserfahrzeug']) ? '🚤' : '🚐'),
+        'persons': wahr(v['nimmtPersonen']) ? 1 : 0,
+        'water': wahr(v['wasserfahrzeug']) ? 1 : 0,
+      };
+    }
+    // Platz je Träger: die DTO nennt je Fahrzeug die möglichen Träger, ohne Höchstzahl
+    final platz = <String, Map<String, J>>{};
+    for (final v in l) {
+      for (final t in (v['traeger'] as List? ?? []).cast<String>()) {
+        final art = '${Ids.zahl(v['artId'] as String)}';
+        platz.putIfAbsent(t, () => {})[art] = {'n': l.where((x) => x['traegerId'] == t && x['artId'] == v['artId']).length, 'max': null};
+      }
+    }
+    return {
+      'kinds': arten.values.toList(),
+      'list': [
+        for (final v in l)
+          {
+            'id': Ids.zahl(v['id'] as String),
+            'kind_id': Ids.zahl(v['artId'] as String),
+            'name': v['name'],
+            'abbr': v['kuerzel'],
+            'color': v['farbe'],
+            'lat': zahl(v['breite']),
+            'lon': zahl(v['laenge']),
+            'acc': zahl(v['genauigkeitM']),
+            'seen_at': sek(v['gesehen']),
+            'inc': einsatzId != null && v['gesehen'] != null ? 1 : 0,
+            'batt': zahl(v['batterieProzent'])?.round(),
+            'batt_at': null,
+            'batt_mv': null,
+            'carrier_id': Ids.zahl(v['traegerId'] as String?),
+            'carrier_manual': wahr(v['vonHand']) ? 1 : 0,
+            'room': platz[v['id']] ?? const <String, dynamic>{},
+            'room_all': {'n': l.where((x) => x['traegerId'] == v['id']).length, 'max': null},
+            'crew': [for (final k in (v['anBord'] as List? ?? []).cast<String>()) Ids.zahl(k)],
+            'unready': v['nichtEinsatzbereit'] != null ? 1 : 0,
+            'unready_note': v['nichtEinsatzbereit'],
+            'defects': v['maengel'] ?? const [],
+          },
+      ],
+      'hints': const [],
+      'stale_min': zahl(f['blassMin'])?.round() ?? 30,
+      'can_link': wahr(f['verbindbar']) ? 1 : 0,
+    };
   }
 
   /// Fotos eines Einsatzes (FotosDto) in der Form von incident/state «photos».
@@ -326,6 +446,7 @@ class Bruecke {
         'version': null,
         'session': 1,
         ..._karten(einst),
+        ...await _beaconMe(),
       }
     };
   }
@@ -444,6 +565,15 @@ class Bruecke {
     if (F['check'] == 1 && teilnehmendVorab(lage)) {
       try {
         checks = _checklisten(await _get(_e('checklisten')) as J);
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
+    J? fahrzeuge;
+    if (F['veh'] == 1) {
+      try {
+        final f = await _get(_e('fahrzeuge')) as J;
+        if (wahr(f['sichtbar'])) fahrzeuge = _fahrzeuge(f, einsatz);
       } on ApiFehler catch (f) {
         if (f.status != 403 && f.status != 404) rethrow;
       }
@@ -616,6 +746,7 @@ class Bruecke {
       'status': F['status'] == 1 ? _statusListe(lage) : null,
       'checks': checks,
       'photos': fotos,
+      'veh': fahrzeuge,
       if (bild['absuche'] is J)
         'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
@@ -996,6 +1127,13 @@ class Bruecke {
         'abstandGewaesser': zahl(body['wd']),
         'bewegung': wahr(body['mv']) ? 'bewegt' : null,
       });
+      if (body['beacons'] is List && b.einsatz != null) {
+        try {
+          await b._sichtung(body['beacons'] as List, body['batt'] as List?, body['lat'], body['lon'], body['acc'], b.einsatz);
+        } on ApiFehler catch (f) {
+          if (f.status != 403 && f.status != 404) rethrow;
+        }
+      }
       return _ok;
     },
     'incident/message': (b, body, _) async {
@@ -1519,6 +1657,52 @@ class Bruecke {
     // Fehler der App ins Applikationslog (VW-06), ohne Koordinaten
     'applog/client': (b, body, _) async {
       await b._post(b._t('skriptfehler'), {'text': '${body['msg'] ?? ''} (${body['ver'] ?? ''})', 'ort': body['page'] ?? 'app'});
+      return _ok;
+    },
+    // Fahrzeuge (FZ): Sichtungen ausserhalb von Einsätzen, Verladen, Beacons zuordnen
+    'beacon/report': (b, body, _) async {
+      final seen = (body['seen'] as List? ?? const []).whereType<Map>().toList();
+      if (seen.isEmpty) return {'ok': true, 'n': 0};
+      final r = await b._sichtung(seen, body['batt'] as List?, seen.first['lat'], seen.first['lon'], seen.first['acc'], null);
+      return {'ok': true, 'n': (r?['erkannt'] as List?)?.length ?? 0};
+    },
+    'incident/vehicle/link': (b, body, _) async {
+      await b._put(b._e('fahrzeuge/${Ids.muss(body['id'])}/traeger'), {'traegerId': Ids.guid(body['carrier'])});
+      return _ok;
+    },
+    'vehicle/link': (b, body, _) async {
+      await b._put(b._t('verwaltung/fahrzeuge/${Ids.muss(body['id'])}/traeger'), {'traegerId': Ids.guid(body['carrier'])});
+      return _ok;
+    },
+    'vehicles': (b, _, _) async {
+      final v = await b._get(b._t('verwaltung/fahrzeuge')) as J;
+      final e = v['einstellungen'] as J? ?? const {};
+      return {
+        'vehicles': [
+          for (final f in (v['fahrzeuge'] as List? ?? []).cast<J>())
+            {
+              'id': Ids.zahl(f['id'] as String),
+              'name': f['name'],
+              'kind_id': Ids.zahl(f['artId'] as String),
+              'uuid': f['uuid'] ?? '',
+              'major': zahl(f['major'])?.round(),
+              'minor': zahl(f['minor'])?.round(),
+              'mac': f['mac'],
+              'active': 1,
+            },
+        ],
+        'cfg': {'uuid': '${e['standardUuid'] ?? ''}'.toUpperCase(), 'uuids': e['weitereUuids'] ?? const []},
+      };
+    },
+    'vehicle/save': (b, body, _) async {
+      final mac = '${body['mac'] ?? ''}';
+      await b._put(b._t('verwaltung/fahrzeuge/${Ids.muss(body['id'])}/beacon'), {
+        'uuid': '${body['uuid'] ?? ''}'.isEmpty ? null : body['uuid'],
+        'major': zahl(body['major'])?.round() ?? 0,
+        'minor': zahl(body['minor'])?.round() ?? 0,
+        'mac': mac.isEmpty ? null : mac,
+      });
+      b._beacons.clear();
       return _ok;
     },
     'push/key': (b, body, _) async {

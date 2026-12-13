@@ -42,6 +42,8 @@ void main() {
     await api.call('applog/client', body: {'msg': 'Brückentest', 'lvl': 'warn', 'page': 'app/test', 'ver': 'test'});
     expect((await api.call('me/testalarm', body: {'lvl': 'normal'}))['at'], greaterThan(jetzt));
     await api.call('me/testalarm', body: {'lvl': ''});
+    expect((await api.call('vehicles'))['vehicles'], isA<List>());
+    expect((await api.call('me'))['me'], contains('beacon_cfg'));
 
     final kinds = me['kinds'] as List;
     final s = await api.call('incident/start', body: {'kind_id': (kinds.first as Map)['id'], 'message': 'Brückentest', 'lat': 47.0, 'lon': 7.5, 'invite_all': 1});
@@ -101,6 +103,7 @@ void main() {
       await api.call('incident/photo/save', body: {'id': ph['id'], 'note': 'Brücke'});
       await api.call('incident/photo/remove', body: {'id': ph['id']});
     }
+    if (f['veh'] == 1) expect(st['veh'], anyOf(isNull, isA<Map>()));
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
