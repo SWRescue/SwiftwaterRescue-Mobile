@@ -24,6 +24,11 @@ void main() {
     expect(modes, isNotEmpty);
     expect(((await api.call('roles'))['data'] as List), isNotEmpty);
 
+    // Push und Erreichbarkeit (ER-01 bis ER-04)
+    expect((await api.call('push/key', body: {'token': 'x'}))['native'], anyOf(0, 1));
+    await api.call('reach/report', body: {'kind': 'android', 'st': {'notif': 1, 'crit': 0, 'loc': 2}, 'push_on': 0});
+    await api.call('reach/report', body: {'kind': 'android', 'ack': 1});
+
     final kinds = me['kinds'] as List;
     final s = await api.call('incident/start', body: {'kind_id': (kinds.first as Map)['id'], 'message': 'Brückentest', 'lat': 47.0, 'lon': 7.5, 'invite_all': 1});
     expect(s['id'], isA<int>());

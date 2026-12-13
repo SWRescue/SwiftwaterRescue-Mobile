@@ -62,7 +62,8 @@ Future<void> reachReport(Account a, {int? ack, Map<String, dynamic>? st}) async 
     return;
   }
   st ??= await _state();
-  final body = <String, dynamic>{'kind': Platform.isIOS ? 'ios' : 'android', 'st': st, 'push_at': ?pa};
+  final pu = await prefs.getString('push_${a.id}');
+  final body = <String, dynamic>{'kind': Platform.isIOS ? 'ios' : 'android', 'st': st, 'push_at': ?pa, 'push_on': pu != null && pu != 'none' ? 1 : 0};
   final k = 'reach_${a.id}', sig = jsonEncode(st), now = DateTime.now().millisecondsSinceEpoch;
   final last = await prefs.getString(k);
   if (last != null) {

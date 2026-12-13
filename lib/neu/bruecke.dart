@@ -4,13 +4,33 @@
 // (Kennungen als Zahlen über Ids, Zeiten in Sekunden, Feldnamen der PHP-Version). Was die Brücke noch nicht kennt,
 // meldet sie als «noch nicht verfügbar»; die Oberfläche zeigt das wie jeden anderen Fehler an.
 import 'dart:io';
+import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../version.dart' show appVersion;
 import 'api.dart';
 import 'ids.dart';
 import 'sitzung.dart';
 
 typedef J = Map<String, dynamic>;
+
+/// Kennung dieser Installation für die Erreichbarkeit (bleibt bis zur Neuinstallation gleich).
+Future<String> geraeteKennung() async {
+  if (_kennung != null) return _kennung!;
+  final r = Random.secure(), k = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  try {
+    final p = SharedPreferencesAsync(), alt = await p.getString('geraet_kennung');
+    if (alt != null) return _kennung = alt;
+    await p.setString('geraet_kennung', k);
+  } catch (_) {
+    // ohne Speicher (Tests): Kennung nur für diesen Lauf
+  }
+  return _kennung = k;
+}
+
+String? _kennung;
 
 /// Zeit (ISO 8601) → Unix-Sekunden; null bleibt null.
 int? sek(Object? iso) {
@@ -349,6 +369,14 @@ class Bruecke {
       }
     }
     final orte = F['place'] == 1 ? await _standorte() : const <String, dynamic>{};
+    J? checks;
+    if (F['check'] == 1 && teilnehmendVorab(lage)) {
+      try {
+        checks = _checklisten(await _get(_e('checklisten')) as J);
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
     final typ = _typVon(ein['einsatztypId'] as String?);
     final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
     final pls = bild['pls'] as J?;
@@ -507,10 +535,70 @@ class Bruecke {
       'phone_cfg': wahr(lage['anrufen']) ? {'show': 1, 'call': 1} : null,
       'place_near_km': zahl(einst['standortNaeheKm']),
       'status': F['status'] == 1 ? _statusListe(lage) : null,
+      'checks': checks,
+      if (bild['absuche'] is J)
+        'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
       ...ortsteil,
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
+    };
+  }
+
+  static const _phasen = {'annehmen': 'Beim Annehmen', 'abfahrt': 'Vor der Abfahrt', 'ende': 'Nach Einsatzende', 'periodisch': 'Periodisch'};
+  static const _punktarten = {'haken': 'chk', 'zahl': 'num', 'text': 'txt'};
+
+  /// Checkliste eines Einsatzes (ChecklistenlaufDto) in der Form von chkItem der PHP-Version.
+  static J _checkliste(J l) {
+    final punkte = (l['punkte'] as List? ?? []).cast<J>();
+    final vals = <String, dynamic>{}, defects = <J>[];
+    for (final p in punkte) {
+      final id = Ids.zahl(_punktGuid(l, p['id'] as String));
+      final w = p['wert'] as String?;
+      if (w != null && w.isNotEmpty) vals['$id'] = p['art'] == 'haken' ? w == '1' : w;
+      for (final m in (p['maengel'] as List? ?? []).cast<J>()) {
+        defects.add({'id': Ids.zahl(m['id'] as String), 'item_id': id, 'note': m['bemerkung'], 'rel': wahr(m['einsatzrelevant']) ? 1 : 0, 'by': m['von'], 'fixed_at': null});
+      }
+    }
+    return {
+      'list_id': Ids.zahl(l['checklisteId'] as String),
+      'veh_id': Ids.zahl(l['fahrzeugId'] as String?),
+      'name': l['name'],
+      'descr': l['beschreibung'],
+      'veh': l['fahrzeug'],
+      'phase': l['zeitpunkt'],
+      'phase_name': _phasen[l['zeitpunkt']] ?? l['zeitpunkt'],
+      'items': [for (final p in punkte) {'id': Ids.zahl(_punktGuid(l, p['id'] as String)), 'k': _punktarten[p['art']] ?? 'txt', 't': p['text']}],
+      'vals': vals,
+      'defects': defects,
+      'n': punkte.where((p) => (p['wert'] as String? ?? '').isNotEmpty && p['wert'] != '0').length,
+      'total': punkte.length,
+      'done_at': sek(l['erledigt']),
+      'done_by': l['erledigtVon'],
+    };
+  }
+
+  /// Punkte haben kurze Kennungen je Liste; für die Zahl der App daraus eine GUID-artige Kennung bilden und merken.
+  static final Map<String, String> _punkte = {};
+  static String _punktGuid(J l, String punkt) {
+    final h = '${l['checklisteId']}|${l['fahrzeugId'] ?? ''}|$punkt'.hashCode.toUnsigned(48).toRadixString(16).padLeft(12, '0');
+    final g = '00000000-0000-4000-8000-$h';
+    _punkte[g] = punkt;
+    return g;
+  }
+
+  static J _checklisten(J c) {
+    final weitere = <String, J>{};
+    for (final l in (c['weitere'] as List? ?? []).cast<J>()) {
+      final f = l['fahrzeugId'] as String? ?? '';
+      final v = weitere.putIfAbsent(f, () => {'veh_id': Ids.zahl(f), 'name': l['fahrzeug'], 'lists': <J>[]});
+      (v['lists'] as List).add({'id': Ids.zahl(l['checklisteId'] as String), 'name': l['name'], 'phase_name': _phasen[l['zeitpunkt']] ?? l['zeitpunkt']});
+      _checkliste(l);
+    }
+    return {
+      'list': [for (final l in (c['listen'] as List? ?? []).cast<J>()) _checkliste(l)],
+      'more': weitere.values.toList(),
+      'can': 1,
     };
   }
 
@@ -940,6 +1028,62 @@ class Bruecke {
       await b._post(b._e('beenden'));
       return _ok;
     },
+    'incident/status/nav': (b, body, _) async {
+      // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
+      try {
+        await b._put(b._e('ziel'), {'kontoId': null, 'art': 'punkt', 'id': null, 'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'name': body['name']});
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 409) rethrow;
+      }
+      return _ok;
+    },
+    // Der neue Server erkennt «kein Standort» selbst (Status nopos)
+    'incident/status/nopos': (b, body, _) async => _ok,
+    'incident/event': (b, body, _) async {
+      if (body['kind'] == 'area') await b._post(b._e('suchgebiet-erreicht'));
+      return _ok;
+    },
+    'incident/swept': (b, body, _) async {
+      final seit = (body['since'] as num?)?.toInt() ?? 0;
+      final a = await b._get('${b._e('absuche')}${seit > 0 ? '?seit=${Uri.encodeQueryComponent(iso(seit)!)}' : ''}') as J;
+      return {
+        'pts': [
+          for (final p in (a['punkte'] as List? ?? []).cast<J>()) [zahl(p['breite']), zahl(p['laenge']), sek(p['zeit']), Ids.zahl(p['kontoId'] as String?)]
+        ],
+        'segs': [
+          for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)]
+        ],
+      };
+    },
+    'incident/swept/mark': (b, body, _) async {
+      await b._put(b._e('absuche'), {'abschnitte': [for (final k in body['keys'] as List? ?? []) '$k'], 'abgesucht': wahr(body['v']), 'laengeMeter': zahl(body['len'])});
+      return _ok;
+    },
+    'incident/check': (b, body, _) async {
+      final liste = Ids.muss(body['list_id']), fz = Ids.guid(body['veh_id']);
+      final pfad = b._e('checklisten/$liste'), q = fz == null ? '' : '?fahrzeug=$fz';
+      J? l;
+      if (body['item'] != null) {
+        final punkt = _punkte[Ids.muss(body['item'])] ?? (throw StateError('Unbekannter Punkt'));
+        final v = body['v'];
+        l = await b._put('$pfad/punkte/${Uri.encodeComponent(punkt)}$q', {'wert': v is bool ? (v ? '1' : null) : (v == null || '$v'.isEmpty ? null : '$v')}) as J;
+      } else if (body['defect'] is Map) {
+        final d = body['defect'] as Map;
+        final punkt = _punkte[Ids.muss(d['item'])] ?? (throw StateError('Unbekannter Punkt'));
+        l = await b._post('$pfad/maengel$q', {'punktId': punkt, 'bemerkung': d['note'] ?? '', 'einsatzrelevant': wahr(d['rel'])}) as J;
+      } else if (body['undefect'] != null) {
+        l = await b._del(b._e('checklisten/maengel/${Ids.muss(body['undefect'])}')) as J;
+      } else if (body['done'] != null) {
+        l = await b._put('$pfad/erledigt$q', {'erledigt': wahr(body['done'])}) as J;
+      } else {
+        // Liste eines weiteren Fahrzeugs öffnen
+        final c = await b._get(b._e('checklisten')) as J;
+        l = [...(c['listen'] as List? ?? []), ...(c['weitere'] as List? ?? [])]
+            .cast<J>()
+            .firstWhere((x) => x['checklisteId'] == liste && x['fahrzeugId'] == fz, orElse: () => throw ApiError('Eintrag nicht mehr vorhanden', 404));
+      }
+      return {'ok': true, 'item': _checkliste(l)};
+    },
     'incident/record': (b, body, _) async {
       await b._post(b._e('aufzeichnung'), {'aktion': body['action']});
       return _ok;
@@ -1059,6 +1203,35 @@ class Bruecke {
     },
     'me/session/remove': (b, body, _) async {
       await b._del('api/konto/sitzungen/${Ids.muss(body['id'])}');
+      return _ok;
+    },
+    'push/key': (b, body, _) async {
+      final k = await b._get('api/push/konfiguration') as Map<String, dynamic>;
+      return {'native': wahr(k['aktiv']) ? 1 : 0};
+    },
+    // Erreichbarkeit (ER-01 bis ER-04): Zustand des Geräts bzw. Quittung eines stillen Tests
+    'reach/report': (b, body, _) async {
+      final g = await geraeteKennung();
+      if (body['ack'] != null) {
+        await b._post(b._t('geraete/quittung'), {'geraet': g});
+        return _ok;
+      }
+      final st = (body['st'] as Map?) ?? const {}, pa = body['push_at'];
+      bool? ja(String k) => st[k] == null ? null : st[k] == 1;
+      final loc = st['loc'];
+      await b._post(b._t('geraete/zustand'), {
+        'geraet': g,
+        'plattform': Platform.isIOS ? 'Ios' : 'Android',
+        'modell': null,
+        'version': appVersion,
+        'benachrichtigungen': ja('notif') ?? true,
+        'push': wahr(body['push_on']),
+        'standort': loc == 2 ? 'immer' : (loc == 1 ? 'app' : 'nie'),
+        'kritisch': ja('crit') ?? false,
+        'akkuOptimiert': st['bat'] == null ? null : st['bat'] != 1,
+        'hintergrund': ja('svc'),
+        'letzterPush': pa is int ? DateTime.fromMillisecondsSinceEpoch(pa * 1000, isUtc: true).toIso8601String() : null,
+      });
       return _ok;
     },
     'push/native/subscribe': (b, body, _) async {

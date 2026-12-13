@@ -13,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'accounts.dart';
 import 'api.dart';
 import 'monitor.dart';
+import 'neu/ids.dart';
+import 'neu/sitzung.dart';
 import 'notify.dart';
 import 'reach.dart';
 import 'sounds.dart';
@@ -44,8 +46,44 @@ Future<bool> _initFirebase() async {
   }
 }
 
-/// Konto zur Nachricht finden: srv = Host und Pfad des Backends, uid = Empfänger.
+/// Push des neuen Servers ({art, mandant, stufe, titel, text, einsatzId, bezug, ton}) in die Form der PHP-Version
+/// umsetzen (Brücke, ADR 0043); Nachrichten der PHP-Version bleiben unverändert.
+Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
+  final art = d['art'], m = d['mandant'];
+  if (art is! String || m is! String) return d;
+  final e = Ids.zahl(d['einsatzId'] as String?), st = '${d['stufe'] ?? 'Normal'}';
+  final r = <String, dynamic>{'mandant': m, 't': d['titel'], 'b': d['text'], 'crit': st == 'Kritisch' ? '1' : '0', 'stay': st == 'Hoch' ? '1' : '0', 'silent': st == 'Leise' || st == 'Keine' ? '1' : '0'};
+  if (d['ton'] != null) r['ksnd'] = d['ton'];
+  switch (art) {
+    case 'stilltest':
+      return {'mandant': m, 'ping': '1'};
+    case 'alarm':
+      r['tag'] = e == null ? 'sw' : 'i:$e';
+    case 'nachricht':
+      final b = Ids.zahl(d['bezug'] as String?);
+      r['tag'] = b != null ? 'm:$b' : 'm:p${'${d['text']}'.hashCode}';
+    case 'ende':
+      r['tag'] = 'e:${e ?? 0}';
+      if (e != null) r['end'] = '$e';
+    case 'ruecknahme':
+      r['tag'] = e == null ? 'sw' : 'i:$e';
+      r['rt'] = '1';
+      if (e != null) r['end'] = '$e';
+    default:
+      r['tag'] = art;
+  }
+  return r;
+}
+
+/// Konto zur Nachricht finden: srv = Host und Pfad des Backends, uid = Empfänger; beim neuen Server die Organisation (mandant).
 Future<Account?> accountFor(Map<String, dynamic> d) async {
+  final mandant = d['mandant'];
+  if (mandant is String) {
+    for (final a in await Accounts.load()) {
+      if (NeuToken.aus(a.token)?.mandant == mandant) return a;
+    }
+    return null;
+  }
   final srv = '${d['srv'] ?? ''}'.toLowerCase(), uid = int.tryParse('${d['uid'] ?? ''}');
   final l = await Accounts.load();
   bool same(Account a) => hostPath(a.base).toLowerCase() == srv || hostPath(a.base).toLowerCase().replaceAll(RegExp(r'/$'), '') == srv.replaceAll(RegExp(r'/$'), '');
@@ -58,7 +96,7 @@ Future<Account?> accountFor(Map<String, dynamic> d) async {
 String _lvl(Map<String, dynamic> d) => d['crit'] == '1' ? 'crit' : (d['stay'] == '1' ? 'high' : (d['silent'] == '1' ? 'low' : 'normal'));
 
 Future<void> _show(RemoteMessage m) async {
-  final d = m.data;
+  final d = pushDaten(m.data);
   if (await reachPing(d)) return; // stiller Test der Erreichbarkeit (Issue #308)
   unawaited(reachPushSeen());
   final a = await accountFor(d);
@@ -80,7 +118,7 @@ Future<void> _show(RemoteMessage m) async {
 Future<void> pushBackground(RemoteMessage m) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!await _initFirebase()) return;
-  if (await reachPing(m.data)) return; // stiller Test (Issue #308), iOS als Hintergrund-Push
+  if (await reachPing(pushDaten(m.data))) return; // stiller Test (Issue #308), iOS als Hintergrund-Push
   if (Platform.isIOS) return; // iOS zeigt die Meldung selbst (aps.alert)
   await _show(m);
 }
@@ -91,10 +129,10 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
   FirebaseMessaging.onBackgroundMessage(pushBackground);
   FirebaseMessaging.onMessage.listen(_show);
   Future<void> open(RemoteMessage m) async {
-    final a = await accountFor(m.data);
+    final d = pushDaten(m.data), a = await accountFor(d);
     if (a != null) {
-      await markTag(a.id, '${m.data['tag'] ?? ''}');
-      onOpen(a.id, '${m.data['tag'] ?? ''}');
+      await markTag(a.id, '${d['tag'] ?? ''}');
+      onOpen(a.id, '${d['tag'] ?? ''}');
     }
   }
 
