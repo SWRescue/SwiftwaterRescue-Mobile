@@ -272,6 +272,8 @@ void main() {
     }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     expect(st['absent'], 0);
+    expect(st['ex_lead'], isFalse);
+    if (st['start_plans'] != null) expect(st['start_plans'], isA<List>());
     if (st['air_inc'] != null) {
       final vorher = st['air_inc'] as int;
       await api.call('incident/air/set', body: {'on': 1 - vorher});
@@ -281,6 +283,12 @@ void main() {
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
     expect(st3['incident'] == null || (st3['incident'] as Map)['id'] != s['id'], isTrue);
+    if (st3['incident'] == null) {
+      expect(st3['ex_plans'], isA<List>());
+      expect(st3['ex_sched'], isA<List>());
+      expect(st3['fb_open'], isA<int>());
+      expect(st3['chk_open'], isA<int>());
+    }
     expect(await istNeuerServer(url), isTrue);
     await api.call('logout');
   }, skip: url == null ? 'SWIFTWATER_URL fehlt' : null);

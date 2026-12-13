@@ -939,6 +939,102 @@ class Bruecke {
     return wahr(h['an']) ? 1 : 0;
   }
 
+  // ---- Planungen: startbare Planungen, Übungsplan, Übungsleitung ----
+
+  Future<J?> _planungen({bool frisch = false}) async => await _fliessHolen('planungen', _t('planungen'), 30, frisch: frisch) as J?;
+
+  static J _startbar(J p) => {'id': Ids.zahl(p['id'] as String), 'title': p['titel'], 'invited': wahr(p['aufgebot']) ? 1 : 0, 'sec': kat(p['kategorie']), 'at': sek(p['beginn'])};
+
+  static J _planeintrag(J p) {
+    final a = p['anmeldung'] as J?;
+    return {
+      'id': Ids.zahl(p['id'] as String),
+      'title': p['titel'],
+      'kind': {'name': p['typname'], 'color': p['typfarbe']},
+      'running': wahr(p['laeuft']) ? 1 : 0,
+      'at': sek(p['beginn']),
+      'end': sek(p['ende']),
+      'loc': p['ort'] ?? '',
+      'info': p['angaben'] ?? '',
+      'leads': p['leitung'] ?? const [],
+      'su': a == null
+          ? null
+          : {
+              'may': wahr(a['darf']) ? 1 : 0,
+              'open': wahr(a['offen']) ? 1 : 0,
+              'until': sek(a['schluss']),
+              'yes': zahl(a['ja'])?.round() ?? 0,
+              'no': zahl(a['nein'])?.round() ?? 0,
+              'groups': const [],
+              'mine': a['meine'] == null ? null : {'status': wahr(a['meine']) ? 'yes' : 'no', 'note': a['meineBemerkung'] ?? ''},
+              if (a['liste'] is List)
+                'list': [
+                  for (final r in (a['liste'] as List).cast<J>()) {'name': r['name'], 'status': wahr(r['teilnahme']) ? 'yes' : 'no', 'note': r['bemerkung'] ?? ''},
+                ],
+            },
+    };
+  }
+
+  Future<J> _planungenOhneEinsatz() async {
+    final p = await _planungen();
+    return {
+      'ex_plans': [for (final x in (p?['startbar'] as List? ?? []).cast<J>()) _startbar(x)],
+      'ex_sched': [for (final x in (p?['plan'] as List? ?? []).cast<J>()) _planeintrag(x)],
+    };
+  }
+
+  static const _elementArten = {'pls': 'pls', 'rettling': 'res', 'sichtung': 'seen', 'extern': 'ext', 'extern_weg': 'extdel'};
+
+  /// Übungsstand des Einsatzes: Übungsleitung, Elemente (ex_injects) und Einsatzplan
+  Future<J> _uebungEinsatz({bool frisch = false}) async {
+    final u = await _fliessHolen('uebung:$einsatz', _e('uebung'), 30, frisch: frisch) as J?;
+    final p = await _planungen();
+    final out = <String, dynamic>{
+      'ex_lead': u != null && wahr(u['leitung']),
+      'start_plans': p == null ? null : [for (final x in (p['startbar'] as List? ?? []).cast<J>()) _startbar(x)],
+    };
+    if (u == null || !wahr(u['uebung'])) return out;
+    out['ex_title'] = u['titel'];
+    var n = 0;
+    out['ex_injects'] = [
+      for (final x in (u['elemente'] as List? ?? []).cast<J>())
+        () {
+          final d = x['daten'] as J;
+          n++;
+          return {
+            'id': Ids.zahl(x['id'] as String),
+            'kind': _elementArten[d['art']] ?? d['art'],
+            'label': '$n',
+            'name': d['name'] ?? '',
+            'lat': zahl(d['breite']),
+            'lon': zahl(d['laenge']),
+            'msg': d['meldung'] ?? '',
+            'ago': zahl(d['vorlauf'])?.round(),
+            'auto': zahl(d['automatisch'])?.round(),
+            'ref_id': Ids.zahl(d['bezugId'] as String?),
+            'released': sek(x['freigegeben']),
+          };
+        }(),
+    ];
+    final plan = u['plan'] as J?;
+    if (plan != null) {
+      out['plan'] = {
+        'title': plan['titel'],
+        'doc': {
+          'at': sek(plan['beginn']),
+          'meet': plan['treffpunkt'] ?? '',
+          'goal': plan['auftrag'] ?? '',
+          'tasks': [
+            for (final z in '${plan['auftraege'] ?? ''}'.split('\n').map((z) => z.trim()).where((z) => z.isNotEmpty))
+              z.contains(':') ? {'who': z.substring(0, z.indexOf(':')).trim(), 'task': z.substring(z.indexOf(':') + 1).trim()} : {'who': '', 'task': z},
+          ],
+          'info': plan['angaben'] ?? '',
+        },
+      };
+    }
+    return out;
+  }
+
   // ---------- Einsatzlage ----------
 
   Future<J> _state(J b, Map<String, String> q) async {
@@ -996,6 +1092,7 @@ class Bruecke {
         'flow_map': await _fliessKarteInfo(),
         ...await _unwetterOhneEinsatz(),
         ...await _hinweise(),
+        ...await _planungenOhneEinsatz(),
         if (gesperrt) 'blocked': 1,
         'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ..._karten(einst),
@@ -1211,7 +1308,7 @@ class Bruecke {
       'alarm': wahr(e['aufgeboten']),
       ...await _abwesenheitJetzt(),
       'air_inc': await _helikopterSchalter(F['air'] == 1),
-      'ex_lead': false,
+      ...await _uebungEinsatz(),
       'phone_cfg': wahr(lage['anrufen']) ? {'show': 1, 'call': 1} : null,
       'place_near_km': zahl(einst['standortNaeheKm']),
       'status': F['status'] == 1 ? _statusListe(lage) : null,
@@ -2760,6 +2857,23 @@ class Bruecke {
         'at': sek(t['zeit']),
         'stale': wahr(t['veraltet']) ? 1 : 0,
       };
+    },
+    'ex/signup': (b, body, _) async {
+      final v = '${body['status'] ?? ''}';
+      await b._put(b._t('planungen/${Ids.muss(body['id'])}/anmeldung'), {'teilnahme': v.isEmpty ? null : v == 'yes', 'bemerkung': '${body['note'] ?? ''}'.isEmpty ? null : body['note']});
+      b._fliess.remove('planungen');
+      return _ok;
+    },
+    'ex/start': (b, body, _) async {
+      final r = await b._post(b._t('planungen/${Ids.muss(body['id'])}/start')) as J;
+      b._fliess.remove('planungen');
+      return {'ok': true, 'id': Ids.zahl(r['einsatzId'] as String)};
+    },
+    'ex/release': (b, body, _) async {
+      final ago = body['ago'];
+      await b._post(b._e('uebung/elemente/${Ids.muss(body['id'])}/freigabe'), {if (ago != null) 'minutenVorher': zahl(ago)?.round()});
+      b._fliess.remove('uebung:${b.einsatz}');
+      return _ok;
     },
     'incident/air/set': (b, body, _) async {
       await b._put(b._e('helikopter'), {'an': wahr(body['on'])});
