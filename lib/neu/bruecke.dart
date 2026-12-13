@@ -340,6 +340,15 @@ class Bruecke {
     } on ApiFehler catch (f) {
       if (f.status != 403 && f.status != 404) rethrow;
     }
+    J sicher = {};
+    if (teilnehmendVorab(lage) && (F['sos'] == 1 || F['wtime'] == 1 || F['dman'] == 1)) {
+      try {
+        sicher = await _get(_e('sicherheit')) as J;
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
+    final orte = F['place'] == 1 ? await _standorte() : const <String, dynamic>{};
     final typ = _typVon(ein['einsatztypId'] as String?);
     final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
     final pls = bild['pls'] as J?;
@@ -400,6 +409,9 @@ class Bruecke {
       'public': 0,
     };
 
+    final ortsteil = _orte(orte, bild, F['area'] == 1);
+    inc['stop_on'] = ortsteil.remove('stop_on');
+    inc['stop_off'] = ortsteil.remove('stop_off');
     return {
       'incident': inc,
       'incidents': [for (final x in laufend) kurz(x)],
@@ -495,10 +507,203 @@ class Bruecke {
       'phone_cfg': wahr(lage['anrufen']) ? {'show': 1, 'call': 1} : null,
       'place_near_km': zahl(einst['standortNaeheKm']),
       'status': F['status'] == 1 ? _statusListe(lage) : null,
+      ..._sicherheit(sicher, leitung),
+      ...ortsteil,
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
     };
   }
+
+  static bool teilnehmendVorab(J lage) => wahr((lage['ich'] as J?)?['teilnehmend']);
+
+  /// Notruf, Wasserzeit und Totmann (GET sicherheit) in der Form von sosPub, wtState und dmState der PHP-Version.
+  static J _sicherheit(J s, bool leitung) {
+    if (s.isEmpty) return const {'sos': <J>[], 'sos_cfg': null, 'wtime': null, 'dman': null, 'alerts': <J>[]};
+    final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final alerts = <J>[];
+    final nb = s['notrufbedienung'] as J? ?? const {};
+    final sos = [
+      for (final n in (s['notrufe'] as List? ?? []).cast<J>())
+        {
+          'id': Ids.zahl(n['id'] as String),
+          'user_id': Ids.zahl(n['kontoId'] as String),
+          'name': n['name'],
+          'at': sek(n['ausgeloest']),
+          'lat': zahl(n['breite']),
+          'lon': zahl(n['laenge']),
+          'loc_at': sek(n['ausgeloest']),
+          'ack_by': n['quittiert'] == null ? null : 1,
+          'ack_name': n['quittiertVon'],
+          'ack_at': sek(n['quittiert']),
+          'mine': wahr(n['eigener']) ? 1 : 0,
+          // Die Empfänger bestimmt der Server (Push); in der App sieht jede andere Einsatzkraft den Notruf.
+          'to_me': wahr(n['eigener']) ? 0 : 1,
+          'can_end': wahr(n['darfBeenden']) ? 1 : 0,
+        }
+    ];
+    J? wtime;
+    if (wahr(s['wasserzeitAn'])) {
+      final temp = s['temperatur'] as J?;
+      final run = <J>[], lim = <String, int>{};
+      for (final w in (s['wasserzeiten'] as List? ?? []).cast<J>()) {
+        run.add({
+          'id': Ids.zahl(w['id'] as String),
+          'user_id': Ids.zahl(w['kontoId'] as String),
+          'name': w['name'],
+          'start_at': sek(w['start']),
+          'lim_s': w['richtwertS'],
+          'suit': w['kaelteschutz'],
+          'suit_name': _schutz[w['kaelteschutz']] ?? w['kaelteschutz'],
+          'temp': zahl(temp?['grad']),
+          'src': temp?['quelle'] == 'manuell' ? 'manual' : 'bafu',
+          'warned': w['stufe'],
+          'auto': wahr(w['automatisch']) ? 1 : 0,
+        });
+        lim['${w['kaelteschutz']}'] = (w['richtwertS'] as num).toInt();
+      }
+      wtime = {
+        'auto': 1,
+        'warn': 75,
+        'suits': [for (final k in (s['kaelteschutze'] as List? ?? [])) {'k': k, 'name': _schutz[k] ?? k, 'hint': ''}],
+        'suit': s['meinKaelteschutz'],
+        'ps': {for (final k in (s['kaelteschutz'] as List? ?? []).cast<J>()) '${Ids.zahl(k['kontoId'] as String)}': k['kaelteschutz']},
+        'temp': zahl(temp?['grad']),
+        'temp_src': temp == null ? null : (temp['quelle'] == 'manuell' ? 'manual' : 'bafu'),
+        'temp_txt': temp?['station'] ?? '',
+        'temp_at': sek(temp?['zeit']),
+        'lim': lim,
+        'run': run,
+        'sum': <String, int>{},
+        'n': <String, int>{},
+        'can_temp': leitung ? 1 : 0,
+      };
+      for (final h in (s['hinweise'] as List? ?? []).cast<J>()) {
+        final erreicht = h['art'] == 'wasserzeit_richtwert';
+        alerts.add({
+          'tag': h['schluessel'],
+          't': erreicht ? 'Wasserzeit erreicht' : 'Wasserzeit',
+          'b': '${h['text']}: ${erreicht ? 'Richtwert der Wasserzeit erreicht' : 'Vorwarnung Wasserzeit'}',
+          'lvl': _stufen[h['stufe']] ?? 'high',
+        });
+      }
+    }
+    J? dman;
+    if (wahr(s['totmannAn'])) {
+      final list = <J>[];
+      for (final t in (s['totmann'] as List? ?? []).cast<J>()) {
+        final id = Ids.zahl(t['id'] as String), mine = wahr(t['eigene']), still = t['art'] == 'stillstand';
+        list.add({
+          'id': id,
+          'user_id': Ids.zahl(t['kontoId'] as String),
+          'name': t['name'],
+          'kind': still ? 'still' : 'lost',
+          'at': sek(t['beginn']),
+          'esc': wahr(t['eskaliert']) ? 1 : 0,
+          'lat': zahl(t['breite']),
+          'lon': zahl(t['laenge']),
+          'loc_at': sek(t['standortZeit']),
+          'mine': mine ? 1 : 0,
+        });
+        if (mine) {
+          alerts.add({'tag': 'd:$id', 't': 'Alles in Ordnung?', 'b': 'Du bewegst dich seit einiger Zeit nicht. Bitte bestätigen.', 'lvl': 'high'});
+        } else if (!still) {
+          alerts.add({'tag': 'd:$id:l', 't': 'Kein Kontakt', 'b': '${t['name']}: keine Standortmeldung', 'lvl': 'high'});
+        } else if (wahr(t['eskaliert'])) {
+          alerts.add({'tag': 'd:$id:e', 't': 'Totmann', 'b': '${t['name']} bewegt sich nicht und antwortet nicht. Bitte Kontakt aufnehmen.', 'lvl': 'high'});
+        }
+      }
+      dman = {'list': list, 'watch': wahr(s['ichUeberwacht']) ? 1 : 0, 'motion': 1, 'sos_s': 0, 'now': jetzt};
+    }
+    return {
+      'sos': sos,
+      'sos_cfg': wahr(s['notrufAn']) ? {'hold': nb['haltenS'], 'countdown': nb['countdownS'], 'conf': wahr(nb['bestaetigen']) ? 1 : 0} : null,
+      'wtime': wtime,
+      'dman': dman,
+      'alerts': alerts,
+    };
+  }
+
+  /// Feste Standorte des Einsatzes und Codes (60 s zwischengespeichert, sie ändern sich selten).
+  J? _orteCache;
+  String? _orteFuer;
+  DateTime _orteZeit = DateTime(2000);
+
+  Future<J> _standorte() async {
+    final id = einsatz;
+    if (_orteCache != null && _orteFuer == id && DateTime.now().difference(_orteZeit).inSeconds < 60) return _orteCache!;
+    final r = Map<String, dynamic>.of(await _get('${_t('lage/standorte')}?einsatz=$id') as J);
+    try {
+      r['codes'] = (await _get(_t('lage/standortcodes')) as J)['codes'];
+    } on ApiFehler catch (f) {
+      if (f.status != 403) rethrow;
+    }
+    _orteFuer = id;
+    _orteZeit = DateTime.now();
+    return _orteCache = r;
+  }
+
+  static const _wirkungen = {'Anzeige': 'none', 'Warnung': 'warn', 'Sperre': 'stop', 'Schwall': 'surge'};
+
+  /// places, place_cats, place_props, place_codes und stops wie placesOf, placeCats, placeProps und incStops der PHP-Version.
+  static J _orte(J o, J bild, bool gebiet) {
+    final props = [
+      for (final p in (o['eigenschaften'] as List? ?? []).cast<J>())
+        if (wahr(p['aktiv']))
+          {'id': Ids.zahl(p['id'] as String), 'name': p['name'], 'icon': p['symbol'], 'color': p['farbe'], 'effect': _wirkungen[p['wirkung']] ?? 'none', 'sort': p['sortierung'], 'active': 1}
+    ];
+    final places = <J>[];
+    for (final f in (o['standorte'] as List? ?? []).cast<J>()) {
+      if (!wahr(f['aktiv'])) continue;
+      final form = f['form'];
+      places.add({
+        'id': Ids.zahl(f['id'] as String),
+        'plan_id': null,
+        'cat_id': Ids.zahl(f['kategorieId'] as String?),
+        'name': f['name'],
+        'descr': f['beschreibung'],
+        'abbr': f['kuerzel'],
+        'color': f['farbe'],
+        'lat': zahl(f['breite']),
+        'lon': zahl(f['laenge']),
+        'pts': form == 'Punkt' ? null : f['punkte'],
+        'line': form == 'Linie' ? 1 : 0,
+        'sort': f['sortierung'],
+        'props': [for (final e in (f['eigenschaften'] as List? ?? [])) Ids.zahl(e as String)],
+        'nav': [for (final n in (f['navigation'] as List? ?? []).cast<J>()) {'lat': zahl(n['breite']), 'lon': zahl(n['laenge']), 'note': n['notiz'] ?? ''}],
+        'src_ref': (f['quelle'] as J?) == null ? null : 1,
+      });
+    }
+    final sperren = bild['flusssperren'] as J?;
+    final stops = <J>[];
+    if (gebiet && sperren != null && wahr(sperren['an'])) {
+      final aus = {for (final a in (sperren['aus'] as List? ?? [])) Ids.zahl(a as String)};
+      final wirkt = {for (final p in props) if (p['effect'] == 'stop') p['id']: p['name']};
+      for (final f in places) {
+        final why = [for (final i in f['props'] as List) if (wirkt.containsKey(i)) wirkt[i]];
+        if (why.isEmpty || aus.contains(f['id'])) continue;
+        stops.add({'id': f['id'], 'name': f['name'], 'why': why.first, 'lat': f['lat'], 'lon': f['lon'], 'pts': f['pts'], 'line': f['line']});
+      }
+    }
+    return {
+      'places': places,
+      'place_cats': [
+        for (final k in (o['kategorien'] as List? ?? []).cast<J>())
+          {'id': Ids.zahl(k['id'] as String), 'name': k['name'], 'def_on': wahr(k['eingeblendet']) ? 1 : 0, 'prio': wahr(k['priorisiert']) ? 1 : 0}
+      ],
+      'place_props': props,
+      'place_codes': o['codes'] == null
+          ? null
+          : [
+              for (final c in (o['codes'] as List).cast<J>())
+                {'id': Ids.zahl(c['id'] as String), 'place_id': Ids.zahl(c['standortId'] as String), 'label': c['bezeichnung'], 'note': c['bemerkung']}
+            ],
+      'stops': stops,
+      'stop_on': sperren == null || wahr(sperren['an']) ? 1 : 0,
+      'stop_off': [for (final a in (sperren?['aus'] as List? ?? [])) Ids.zahl(a as String)],
+    };
+  }
+
+  static const _schutz = {'none': 'Ohne', 'wet': 'Nassanzug', 'dry': 'Trockenanzug'};
 
   static J _rettlingPls(J bild, String id) {
     for (final p in (bild['rettlingPls'] as List? ?? [])) {

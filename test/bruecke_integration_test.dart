@@ -52,6 +52,26 @@ void main() {
     expect((st2['messages'] as List), isEmpty);
 
     await api.call('incident/rescuee/rescued', body: {'id': r['id'], 'rescued': 1});
+
+    // Sicherheit, feste Standorte (nur, wenn der Einsatztyp die Funktion hat)
+    final f = st['features'] as Map;
+    expect(st['places'], isA<List>());
+    expect(st['stops'], isA<List>());
+    if (f['sos'] == 1) {
+      expect(st['sos_cfg'], isA<Map>());
+      await api.call('incident/sos', body: {'on': 1, 'lat': 47.0, 'lon': 7.5});
+      final s2 = await api.call('incident/state', query: {'since': '0'});
+      expect(((s2['sos'] as List).single as Map)['mine'], 1);
+      await api.call('incident/sos', body: {'on': 0});
+      expect((await api.call('incident/state', query: {'since': '0'}))['sos'], isEmpty);
+    }
+    if (f['wtime'] == 1) {
+      final w = st['wtime'] as Map;
+      await api.call('incident/wtime/start', body: {'suit': w['suit']});
+      final s3 = await api.call('incident/state', query: {'since': '0'});
+      expect(((s3['wtime'] as Map)['run'] as List).single['lim_s'], greaterThan(0));
+      await api.call('incident/wtime/stop');
+    }
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
     expect(st3['incident'] == null || (st3['incident'] as Map)['id'] != s['id'], isTrue);

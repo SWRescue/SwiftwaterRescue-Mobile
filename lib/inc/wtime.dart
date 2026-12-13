@@ -126,7 +126,7 @@ Future<String?> _suitDlg(BuildContext c, IncStore s, String title, String? cur, 
                               dense: true,
                               contentPadding: EdgeInsets.zero,
                               value: js(x['k']),
-                              title: Text('${js(x['name'])} (${((ji(lim[x['k']]) ?? 0) / 60).round()} min)'),
+                              title: Text(lim[x['k']] == null ? js(x['name']) : '${js(x['name'])} (${((ji(lim[x['k']]) ?? 0) / 60).round()} min)'),
                               subtitle: Text(js(x['hint']), style: const TextStyle(fontSize: 12))),
                       ])),
                   actions: [
@@ -213,7 +213,7 @@ Widget? wtCard(BuildContext c, IncStore s) {
   ], children: [
     Mkv([
       (tr('Wassertemperatur'), tt),
-      (tr('Richtwerte'), suits.map((x) => '${tr(js(x['name']))} ${((ji(lim[x['k']]) ?? 0) / 60).round()} min').join(' · ')),
+      if (lim.isNotEmpty) (tr('Richtwerte'), suits.where((x) => lim[x['k']] != null).map((x) => '${tr(js(x['name']))} ${((ji(lim[x['k']]) ?? 0) / 60).round()} min').join(' · ')),
       if (s.joined) (tr('Mein Kälteschutz'), tr(suitName(my))),
     ]),
     if (mine != null)
