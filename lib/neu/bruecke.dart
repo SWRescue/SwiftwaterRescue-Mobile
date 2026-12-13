@@ -948,6 +948,7 @@ class Bruecke {
         'places': <J>[],
         'docs': await _dokumenteEinsatz(null, const []),
         'flow_map': await _fliessKarteInfo(),
+        ...await _unwetterOhneEinsatz(),
         'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ..._karten(einst),
       };
@@ -1170,6 +1171,8 @@ class Bruecke {
       'voice': funk,
       ...(F['hydro'] == 1 ? await _pegelEinsatz() : const {'hydro': <J>[]}),
       ...await _fliessEinsatz(bild, F['hydro'] == 1),
+      'meteo': F['meteo'] == 1 ? await _unwetterEinsatz() : null,
+      'meteo_types': F['meteo'] == 1 ? await _unwetterTypen() : const [],
       'cc': F['cc'] == 1 ? await _konzeptZustand() : null,
       'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
@@ -1659,6 +1662,113 @@ class Bruecke {
     _fliess.remove('abschnitte:$einsatz');
     _fliess.remove('vorhersage:$einsatz');
     return _ok;
+  }
+
+  // ---- Unwetterwarnungen ----
+
+  static const _unwetterNamen = {
+    'gewitter': 'Gewitter',
+    'regen': 'Regen',
+    'hochwasser': 'Hochwasser',
+    'regen_hochwasser': 'Regen und Hochwasser',
+    'wind': 'Wind',
+    'schnee': 'Schnee und Glätte',
+    'nebel': 'Nebel',
+    'hitze': 'Hitze',
+    'kaelte': 'Kälte',
+    'waldbrand': 'Waldbrand',
+    'lawinen': 'Lawinen',
+  };
+  static const _unwetterStufen = {'2': 'mässige Gefahr', '3': 'erhebliche Gefahr', '4': 'grosse Gefahr', '5': 'sehr grosse Gefahr'};
+
+  /// Alle Warnungen mit Gebieten (umwelt/unwetter), 5 min zwischengespeichert; null = ausgeschaltet.
+  Future<J?> _unwetterAlle() async => await _fliessHolen('unwetter:$einsatz', _t('umwelt/unwetter${einsatz == null ? '' : '?einsatz=$einsatz'}'), 300) as J?;
+
+  /// Warnung in der Form der PHP-Version (meteo.php): Texte je Sprache, Gebietsschlüssel in ak.
+  static J _unwetterWarnung(J w) => {
+    'id': w['id'],
+    'type': w['typ'],
+    'lvl': zahl(w['stufe'])?.toInt(),
+    'from': sek(w['beginn']),
+    'to': sek(w['ende']),
+    'area': w['gebiet'] ?? '',
+    'ak': w['gebiete'] ?? const [],
+    't': {
+      for (final t in (w['texte'] as List? ?? []).cast<J>()) '${t['sprache']}': {'ev': t['ereignis'] ?? '', 'hd': t['titel'] ?? '', 'ds': t['beschreibung'] ?? '', 'in': t['anweisung'] ?? ''},
+    },
+  };
+
+  /// meteo_types: eingeschaltete Gefahrentypen als [Schlüssel, Name].
+  Future<List> _unwetterTypen() async {
+    try {
+      final d = await _unwetterAlle();
+      return [
+        for (final t in (d?['typen'] as List? ?? const [])) ['$t', _unwetterNamen['$t'] ?? '$t'],
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// st.meteo im Einsatz: Warnungen, die PLS oder Einsatzkräfte betreffen.
+  Future<J?> _unwetterEinsatz() async {
+    try {
+      final d = await _fliessHolen('unwetter-einsatz:$einsatz', _e('unwetter'), 60) as J?;
+      if (d == null) return null;
+      return {
+        'warn': [
+          for (final w in (d['betroffen'] as List? ?? []).cast<J>())
+            {
+              ...(_unwetterWarnung(w)..remove('ak')),
+              'at': [if (wahr(w['pls'])) 'pls', if (wahr(w['kraefte'])) 'team'],
+            },
+        ],
+        'at': sek(d['abgerufen']),
+        'err': wahr(d['erreichbar']) ? null : 'Warnungen nicht abrufbar',
+      };
+    } catch (_) {
+      return {'warn': <J>[], 'at': null, 'err': 'Warnungen nicht abrufbar'};
+    }
+  }
+
+  /// meteo_home und meteo_types ohne Einsatz («Auch ohne Einsatz» in der Verwaltung; sonst antwortet der Server mit 403).
+  Future<J> _unwetterOhneEinsatz() async {
+    try {
+      final d = await _unwetterAlle();
+      if (d != null) return {'meteo_home': 1, 'meteo_types': await _unwetterTypen()};
+    } catch (_) {}
+    return const {'meteo_home': 0, 'meteo_types': []};
+  }
+
+  /// Route meteo: alle aktuellen Warnungen mit den benutzten Gebieten (Ringe [Breite, Länge] und Umriss).
+  Future<J> _unwetter() async {
+    final d = await _unwetterAlle();
+    if (d == null) throw ApiError('Unwetterwarnungen sind ausgeschaltet', 403);
+    final areas = <String, J>{};
+    for (final g in (d['gebiete'] as List? ?? []).cast<J>()) {
+      final ringe = (g['ringe'] as List? ?? []).cast<List>();
+      final la = <double>[], lo = <double>[];
+      for (final r in ringe) {
+        for (final p in r.cast<List>()) {
+          la.add(zahl(p[0])!.toDouble());
+          lo.add(zahl(p[1])!.toDouble());
+        }
+      }
+      if (la.isEmpty) continue;
+      areas['${g['schluessel']}'] = {
+        'name': g['name'],
+        'poly': ringe,
+        'bb': [la.reduce(min), lo.reduce(min), la.reduce(max), lo.reduce(max)],
+      };
+    }
+    return {
+      'warn': [for (final w in (d['warnungen'] as List? ?? []).cast<J>()) _unwetterWarnung(w)],
+      'areas': areas,
+      'at': sek(d['abgerufen']),
+      'types': _unwetterNamen,
+      'lvl': _unwetterStufen,
+      'err': wahr(d['erreichbar']) ? null : 'Warnungen nicht abrufbar',
+    };
   }
 
   // ---- Einsatzkonzepte ----
@@ -2415,6 +2525,7 @@ class Bruecke {
     'hydro': (b, body, _) => b._pegel(body),
     'hydro/flow': (b, body, _) => b._stationsgeschwindigkeit(body),
     'hydro/reaches/map': (b, _, _) => b._fliessKarte(),
+    'meteo': (b, _, _) => b._unwetter(),
     'hydro/along': (b, body, _) => b._fliessStrecke(body),
     'incident/flow/area': (b, body, _) => b._fliessBereich(body),
     'incident/concepts': (b, _, _) => b._konzepteListe(),

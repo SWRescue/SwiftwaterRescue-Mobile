@@ -222,6 +222,13 @@ void main() {
         await api.call('incident/concept/remove', body: {'id': c['id']});
       }
     }
+    // Unwetterwarnungen
+    if (st['meteo'] is Map) {
+      expect((st['meteo'] as Map)['warn'], isA<List>());
+      final m = await api.call('meteo');
+      expect(m['warn'], isA<List>());
+      expect(m['areas'], isA<Map>());
+    }
     // Pegel, Abfluss und Fliessgeschwindigkeit
     expect(st['flow_area'], isA<Map>());
     expect(st.containsKey('hydro'), isTrue);
