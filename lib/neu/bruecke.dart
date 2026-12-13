@@ -1153,6 +1153,46 @@ class Bruecke {
     return out;
   }
 
+  /// Übrige laufende eigene Einsätze blass auf der Karte (Issue #167): je Einsatz Lage und Lagebild, 30 s zwischengespeichert
+  Future<List<J>> _andereEinsaetze(List<J> laufend, String aktuell) async {
+    final out = <J>[];
+    for (final e in laufend.where((e) => e['id'] != aktuell).take(5)) {
+      final id = e['id'] as String;
+      final lage = await _fliessHolen('andere:$id', _t('einsaetze/$id'), 30) as J?;
+      if (lage == null) continue;
+      final bild = await _fliessHolen('andere-bild:$id', _t('einsaetze/$id/lagebild'), 30) as J? ?? const <String, dynamic>{};
+      final pls = bild['pls'] as J?;
+      out.add({
+        'id': Ids.zahl(id),
+        'k': 'i${Ids.zahl(id)}',
+        'kind_name': e['typname'],
+        'kind_color': e['typfarbe'],
+        'message': e['meldung'],
+        'down': 0,
+        'pls': [
+          if (pls != null) {'lat': zahl(pls['breite']), 'lon': zahl(pls['laenge'])},
+        ],
+        'pois': [
+          for (final m in (bild['markierungen'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(m['id'] as String), 'kind': _formen[m['form']] ?? 'point', 'name': m['name'], 'color': m['farbe'], 'sym': m['symbol'], 'pts': m['punkte']},
+        ],
+        'res': [
+          for (final r in (lage['rettlinge'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(r['id'] as String), 'name': r['name'] ?? 'Rettling ${r['nummer']}', 'lat': zahl(r['breite']), 'lon': zahl(r['laenge']), 'rescued': r['gerettet'] != null ? 1 : 0},
+        ],
+        'ppl': [
+          for (final p in (lage['einsatzkraefte'] as List? ?? []).cast<J>())
+            if (p['breite'] != null) {'id': Ids.zahl(p['kontoId'] as String), 'name': p['name'], 'role': '', 'lat': zahl(p['breite']), 'lon': zahl(p['laenge'])},
+        ],
+        'ext': [
+          for (final x in (lage['externe'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(x['id'] as String), 'name': x['name'], 'abbr': x['kuerzel'] ?? '', 'lat': zahl(x['breite']), 'lon': zahl(x['laenge'])},
+        ],
+      });
+    }
+    return out;
+  }
+
   // ---------- Einsatzlage ----------
 
   Future<J> _state(J b, Map<String, String> q) async {
@@ -1336,7 +1376,7 @@ class Bruecke {
     final st = {
       'incident': inc,
       'incidents': [for (final x in laufend) kurz(x)],
-      'others': lage['gemeinsam'] != null ? await _partnerlage() : <J>[],
+      'others': [...await _andereEinsaetze(laufend, ein['id'] as String), if (lage['gemeinsam'] != null) ...await _partnerlage()],
       'joint': _gemeinsam(lage, F),
       'my_inc': myInc,
       'kinds': typen,
