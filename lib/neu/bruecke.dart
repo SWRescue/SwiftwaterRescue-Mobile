@@ -101,6 +101,13 @@ class Bruecke {
   String? _konzepteEinsatz;
   DateTime _konzepteZeit = DateTime(2000);
 
+  /// Messstationen des BAFU (umwelt/messstationen), kurz zwischengespeichert; der Server hält die Werte 5 Minuten.
+  J? _stationen;
+  DateTime _stationenZeit = DateTime(2000);
+
+  /// Fliessabschnitte und Vorhersage des Einsatzes, alle Abschnitte der Verwaltung («Ganzer Flusslauf»), kurz zwischengespeichert.
+  final Map<String, (DateTime, Object?)> _fliess = {};
+
   /// Funk des aktuellen Einsatzes (einsaetze/{id}/funk), für Stummschaltungen beim Beitritt.
   J? _funk;
 
@@ -852,6 +859,7 @@ class Bruecke {
         ..._karten(einst),
         ...await _beaconMe(),
         ...await _dokumenteMe(),
+        'hydro': await _meineStationen(),
       },
     };
   }
@@ -939,6 +947,7 @@ class Bruecke {
         'features': {for (final t in typen) '${t['id']}': t['features']},
         'places': <J>[],
         'docs': await _dokumenteEinsatz(null, const []),
+        'flow_map': await _fliessKarteInfo(),
         'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ..._karten(einst),
       };
@@ -1159,6 +1168,8 @@ class Bruecke {
       'photos': fotos,
       'veh': fahrzeuge,
       'voice': funk,
+      ...(F['hydro'] == 1 ? await _pegelEinsatz() : const {'hydro': <J>[]}),
+      ...await _fliessEinsatz(bild, F['hydro'] == 1),
       'cc': F['cc'] == 1 ? await _konzeptZustand() : null,
       'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
@@ -1168,6 +1179,486 @@ class Bruecke {
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
     };
+  }
+
+  // ---- Pegel & Abfluss ----
+
+  /// Messstationen mit aktuellen Werten laden (höchstens jede Minute); null ohne Recht.
+  Future<J?> _stationenLaden({bool frisch = false}) async {
+    if (!frisch && _stationen != null && DateTime.now().difference(_stationenZeit).inSeconds < 60) return _stationen;
+    try {
+      _stationen = await _get(_t('umwelt/messstationen')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+      _stationen = null;
+    }
+    _stationenZeit = DateTime.now();
+    return _stationen;
+  }
+
+  Future<List<String>> _meineStationen() async {
+    try {
+      return ((await _stationenLaden())?['meine'] as List? ?? []).map((x) => '$x').toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Messstation in der Form von hydroRow der PHP-Version.
+  static J _station(J x) => {
+    'id': x['id'],
+    'name': x['name'],
+    'water': x['gewaesser'] ?? '',
+    'type': wahr(x['see']) ? 'lake' : 'river',
+    'lat': zahl(x['breite']),
+    'lon': zahl(x['laenge']),
+    'flow': zahl(x['abfluss']),
+    'height': zahl(x['pegelMeereshoehe']),
+    'level': zahl(x['pegel']),
+    'temp': zahl(x['temperatur']),
+    'danger': zahl(x['gefahrenstufe'])?.round(),
+    'cls': x['einordnung'],
+    'at': sek(x['messzeit']),
+  };
+
+  /// hydro: Stationen mit aktuellen Werten (ids = Auswahl, ohne ids alle).
+  Future<J> _pegel(J body) async {
+    final d = await _stationenLaden();
+    if (d == null) throw ApiError('Pegel & Abfluss ist ausgeschaltet', 403);
+    final alle = {for (final x in (d['stationen'] as List? ?? []).cast<J>()) '${x['id']}': x};
+    final ids = body['ids'] is List ? [for (final i in body['ids'] as List) '$i'].take(60) : alle.keys;
+    final l = (d['stationen'] as List? ?? []).isEmpty;
+    return {
+      'stations': [
+        for (final i in ids)
+          if (alle[i] != null) _station(alle[i]!),
+      ],
+      'at': sek(d['abgerufen']),
+      'err': l ? 'Messstationen des BAFU nicht abrufbar' : (wahr(d['erreichbar']) ? null : 'Messwerte des BAFU nicht abrufbar'),
+    };
+  }
+
+  /// st.hydro (Werte zu Beginn und am Ende) und st.hydro_rise (Warnung bei steigendem Pegel, Schwallbetriebe).
+  Future<J> _pegelEinsatz() async {
+    J d;
+    try {
+      d = await _get(_e('messstationen')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+      return {'hydro': <J>[]};
+    }
+    final orte = {for (final x in (d['stationen'] as List? ?? []).cast<J>()) '${x['id']}': x};
+    final u = d['ueberwachung'] as J?;
+    final jetzt = DateTime.now();
+    return {
+      'hydro': [
+        for (final m in (d['protokoll'] as List? ?? []).cast<J>())
+          {
+            'phase': m['phase'] == 'ende' ? 'end' : 'start',
+            'ts': sek(m['zeit']),
+            'station': m['stationId'],
+            'name': m['name'],
+            'water': orte['${m['stationId']}']?['gewaesser'] ?? '',
+            'lat': zahl(orte['${m['stationId']}']?['breite']),
+            'lon': zahl(orte['${m['stationId']}']?['laenge']),
+            'dist': zahl(m['distanzM'])?.round(),
+            'at': sek(m['messzeit']),
+            'danger': zahl(m['gefahrenstufe'])?.round(),
+            'v': {'flow': zahl(m['abfluss']), 'height': zahl(m['pegelMeereshoehe']), 'level': zahl(m['pegel']), 'temp': zahl(m['temperatur']), 'danger': zahl(m['gefahrenstufe'])?.round()},
+          },
+      ],
+      if (u != null)
+        'hydro_rise': {
+          'on': wahr(u['an']) ? 1 : 0,
+          'warn': [
+            for (final w in (u['warnungen'] as List? ?? []).cast<J>())
+              if (jetzt.difference(DateTime.tryParse('${w['zeit']}') ?? jetzt).inSeconds < 3600) _pegelwarnung(w),
+          ],
+          'st': [
+            for (final x in (u['stationen'] as List? ?? []).cast<J>()) {'id': x['id'], 'name': x['name'], 'up': wahr(x['flussaufwaerts']) ? 1 : 0},
+          ],
+          'surge': [
+            for (final x in (u['schwallbetriebe'] as List? ?? []).cast<J>())
+              {'id': Ids.zahl(x['id'] as String?), 'name': x['name'], 'dist': zahl(x['distanzM'])?.round(), 'lat': zahl(x['breite']), 'lon': zahl(x['laenge'])},
+          ],
+        },
+    };
+  }
+
+  static String _pegelZahl(num? v, int stellen) => v == null ? '?' : v.toStringAsFixed(stellen);
+
+  /// Warnung in der Form der PHP-Version (Titel t, Text b).
+  static J _pegelwarnung(J w) {
+    final von = zahl(w['von']), bis = zahl(w['bis']);
+    final (t, b) = switch (w['art']) {
+      'pegel' => ('Pegel steigt', '${w['name']} +${((bis ?? 0) - (von ?? 0)) * 100 ~/ 1} cm'),
+      'gefahrenstufe' => ('Höhere Gefahrenstufe', '${w['name']} Gefahrenstufe ${bis?.round()} (zuvor ${von?.round()})'),
+      _ => ('Abfluss steigt', '${w['name']} ${_pegelZahl(von, 1)} → ${_pegelZahl(bis, 1)} m³/s'),
+    };
+    return {'st': w['stationId'], 'k': w['art'], 't': t, 'b': '$b${wahr(w['flussaufwaerts']) ? ', flussaufwärts' : ''}.', 'up': wahr(w['flussaufwaerts']) ? 1 : 0, 'at': sek(w['zeit'])};
+  }
+
+  /// hydro/flow: Fliessgeschwindigkeit an den Stationen mit Kennlinie.
+  Future<J> _stationsgeschwindigkeit(J body) async {
+    final ids = body['ids'] is List ? {for (final i in body['ids'] as List) '$i'} : null;
+    final l = (await _get(_t('umwelt/fliessgeschwindigkeiten')) as List).cast<J>();
+    return {
+      'flow': {
+        for (final x in l)
+          if (ids == null || ids.contains('${x['stationId']}'))
+            '${x['stationId']}': {
+              'v': zahl(x['geschwindigkeit']),
+              'd0': zahl((x['drift'] as J?)?['tief']),
+              'd1': zahl((x['drift'] as J?)?['hoch']),
+              'h12': x['in12h'] is J ? [zahl((x['in12h'] as J)['tief']), zahl((x['in12h'] as J)['hoch'])] : null,
+              'src': x['quelle'],
+              'at': '',
+              'fc_at': null,
+            },
+      },
+    };
+  }
+
+  // ---- Fliessgeschwindigkeit je Abschnitt und Vorhersage ----
+
+  /// Abruf mit Zwischenspeicher (sekunden); 403/404 = null.
+  Future<Object?> _fliessHolen(String schluessel, String pfad, int sekunden, {bool frisch = false}) async {
+    final c = _fliess[schluessel];
+    if (!frisch && c != null && DateTime.now().difference(c.$1).inSeconds < sekunden) return c.$2;
+    Object? d;
+    try {
+      d = await _get(pfad);
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404 && f.status != 409) rethrow;
+    }
+    _fliess[schluessel] = (DateTime.now(), d);
+    return d;
+  }
+
+  Future<J?> _einsatzAbschnitte({bool frisch = false}) async => await _fliessHolen('abschnitte:$einsatz', _e('fliessabschnitte'), 60, frisch: frisch) as J?;
+
+  /// Alle Abschnitte der Schweiz (der Server liefert höchstens 3° × 4° je Abruf, darum zwei Hälften).
+  Future<List<J>> _alleAbschnitte() async {
+    final w = (await _fliessHolen('alle-w', _t('umwelt/fliessabschnitte?sued=45.7&west=5.8&nord=48&ost=8.3'), 300) as List?) ?? const [];
+    final o = (await _fliessHolen('alle-o', _t('umwelt/fliessabschnitte?sued=45.7&west=8.2&nord=48&ost=10.6'), 300) as List?) ?? const [];
+    return {
+      for (final a in [...w, ...o].cast<J>()) a['id']: a,
+    }.values.toList();
+  }
+
+  /// Abstand eines Punkts zu einer Linie [[Breite, Länge, …]] in m (eben genähert).
+  static double _linienAbstand(List l, double la, double lo) {
+    final k = cos(la * pi / 180) * 111320;
+    var d = double.infinity;
+    for (var i = 0; i < l.length; i++) {
+      final ax = ((zahl(l[i][1]) ?? 0) - lo) * k, ay = ((zahl(l[i][0]) ?? 0) - la) * 111320;
+      if (i == l.length - 1) {
+        d = min(d, sqrt(ax * ax + ay * ay));
+        break;
+      }
+      final bx = ((zahl(l[i + 1][1]) ?? 0) - lo) * k, by = ((zahl(l[i + 1][0]) ?? 0) - la) * 111320, dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy;
+      final t = q > 0 ? (-(ax * dx + ay * dy) / q).clamp(0.0, 1.0) : 0.0;
+      final ex = ax + t * dx, ey = ay + t * dy;
+      d = min(d, sqrt(ex * ex + ey * ey));
+    }
+    return d;
+  }
+
+  /// Abschnitt an einem Punkt (höchstens 120 m daneben, wie abschnittBei im Web).
+  static J? _abschnittBei(List<J> l, double la, double lo, [double grenze = 120]) {
+    J? best;
+    var bd = grenze;
+    for (final a in l) {
+      final d = _linienAbstand(a['punkte'] as List? ?? const [], la, lo);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  /// GEWISS-Adresse des nächsten Punkts einer Linie.
+  static double? _gewiss(J a, double la, double lo) {
+    double? g;
+    var bd = double.infinity;
+    for (final p in (a['punkte'] as List? ?? const []).cast<List>()) {
+      if (p.length < 3) continue;
+      final d = _linienAbstand([p], la, lo);
+      if (d < bd) {
+        bd = d;
+        g = zahl(p[2])?.toDouble();
+      }
+    }
+    return g;
+  }
+
+  /// Länge einer Linie in m.
+  static double _laenge(List l) {
+    var m = 0.0;
+    for (var i = 1; i < l.length; i++) {
+      m += _linienAbstand([l[i - 1]], zahl(l[i][0])!.toDouble(), zahl(l[i][1])!.toDouble());
+    }
+    return m;
+  }
+
+  static List _pkt(List? l) => [
+    for (final p in (l ?? const []).cast<List>()) [p[0], p[1]],
+  ];
+
+  /// st.flow_area, st.flow_pred und st.flow_map (flowAreaPub, flowIncPred, flowMapInfo der PHP-Version).
+  Future<J> _fliessEinsatz(J bild, bool an) async {
+    final fb = bild['fliessbereich'] as J? ?? const {};
+    final basis = zahl(bild['fliessgeschwindigkeit'])?.toDouble();
+    final ea = an ? await _einsatzAbschnitte() : null;
+    final vg = ea?['vorgaben'] as J? ?? const {};
+    final auto = fb['faktorenAuto'] == null ? wahr(vg['auto'] ?? true) : wahr(fb['faktorenAuto']);
+    final ovr = {for (final u in (fb['uebersteuerungen'] as List? ?? []).cast<J>()) u['abschnittId']: zahl(u['meterProSekunde'])};
+    final ausStationen = bild['fliessQuelle'] != null;
+    final abschnitte = (ea?['abschnitte'] as List? ?? []).cast<J>();
+    double? angewandt(J a) {
+      final o = ovr[a['id']];
+      if (o != null) return o.toDouble();
+      if (basis == null) return null;
+      if (!auto) return basis;
+      final v = ausStationen && zahl(a['stationMs']) != null && zahl(a['stationMs'])! > 0 ? zahl(a['stationMs'])!.toDouble() : basis;
+      return (v * (zahl(a['faktor']) ?? 1) * 100).round() / 100;
+    }
+
+    final pm = fb['punktmessung'] as J?;
+    final pmA = pm == null ? null : abschnitte.where((a) => a['id'] == pm['abschnittId']).firstOrNull;
+    return {
+      'flow_area': {
+        'pct': zahl(fb['zuschlagProzent']) ?? zahl(vg['zuschlagProzent']) ?? 0,
+        'pct_own': fb['zuschlagProzent'] == null ? 0 : 1,
+        'pct_def': zahl(vg['zuschlagProzent']) ?? 0,
+        'auto': auto ? 1 : 0,
+        'auto_own': fb['faktorenAuto'] == null ? 0 : 1,
+        'auto_def': wahr(vg['auto'] ?? true) ? 1 : 0,
+        'pt': pm == null
+            ? null
+            : {
+                'lat': zahl(pm['breite']),
+                'lon': zahl(pm['laenge']),
+                'v': zahl(pm['meterProSekunde']),
+                'at': sek(pm['zeit']),
+                'rid': Ids.zahl(pm['abschnittId'] as String?),
+                'rname': pmA?['name'],
+                'fac': auto && pmA != null ? zahl(pmA['faktor']) : 1,
+                'k': null,
+                'vst': null,
+              },
+        'reaches': [
+          for (final a in abschnitte)
+            {'id': Ids.zahl(a['id'] as String), 'name': a['name'], 'kind': a['art'], 'fac': zahl(a['faktor']), 'v': angewandt(a), 'o': ovr[a['id']] != null ? 1 : 0, 'pts': _pkt(a['punkte'] as List?)},
+        ],
+        'src': pm != null ? 'pt' : (basis != null ? 'man' : null),
+        'st': null,
+        'k': null,
+      },
+      'flow_pred': an ? await _fliessVorhersage(abschnitte, angewandt) : null,
+      'flow_map': an ? await _fliessKarteInfo() : null,
+    };
+  }
+
+  /// st.flow_pred: Driftspanne direkt vom Server; die Kennlinie a·Q^m wird mit a = m = 1 so gesetzt, dass fpDrift die Werte der Reihe unverändert zeigt.
+  Future<J?> _fliessVorhersage(List<J> abschnitte, double? Function(J) angewandt) async {
+    final v = await _fliessHolen('vorhersage:$einsatz', _e('fliessvorhersage'), 60) as J?;
+    if (v == null || v['zustand'] != 'bereit') return null;
+    final reihe = (v['reihe'] as List? ?? []).cast<J>();
+    final gemessen = reihe.where((x) => wahr(x['gemessen'])).toList();
+    final jetzt = gemessen.isNotEmpty ? sek(gemessen.last['zeit']) : sek(v['messzeit']);
+    final ab = v['abweichung'] as J?;
+    final geschw = await _stationsgeschwindigkeiten();
+    final l = v['letzte'] as J?;
+    return {
+      'station': v['stationId'],
+      'name': v['name'] ?? v['stationId'],
+      'water': v['gewaesser'] ?? '',
+      'lat': zahl(v['breite']),
+      'lon': zahl(v['laenge']),
+      'dist': zahl(v['distanzM'])?.round(),
+      'rel': v['lage'],
+      'a': 1,
+      'm': 1,
+      'surf': 1,
+      'f_lo': 1,
+      'f_hi': 1,
+      'mg': 0,
+      'src': v['quelle'],
+      'hor': zahl(v['horizontH']),
+      'q': zahl(v['abfluss']),
+      'at': jetzt,
+      'ser': [
+        for (final x in reihe) [sek(x['zeit']), zahl((x['drift'] as J?)?['mitte']), zahl((x['drift'] as J?)?['tief']), zahl((x['drift'] as J?)?['hoch'])],
+      ],
+      'fc_at': sek(v['vorhersageAusgabe']),
+      'reaches': [for (final a in abschnitte) _abschnittZeit(a, geschw, va: angewandt(a))],
+      'warn': ab == null
+          ? null
+          : {
+              'h': zahl(ab['stunden']),
+              'd0': zahl((ab['drift'] as J?)?['tief']),
+              'd1': zahl((ab['drift'] as J?)?['hoch']),
+              'q0': zahl(v['abfluss'])?.round(),
+              'q': zahl(ab['abfluss'])?.round(),
+              'fc': v['vorhersageAusgabe'] != null ? 1 : 0,
+              'up': (zahl((ab['drift'] as J?)?['mitte']) ?? 0) > (zahl(v['eingestellt']) ?? 0) ? 1 : 0,
+            },
+      // Meldungen sendet der Server als Push; in der offenen App nicht noch einmal melden (me 0)
+      'note': l == null ? null : {'id': '${l['zeit']}'.hashCode, 'kind': l['art'], 'at': sek(l['zeit']), 'title': l['titel'], 'text': l['text'], 'me': 0, 'lvl': 'normal'},
+    };
+  }
+
+  Future<Map<String, J>> _stationsgeschwindigkeiten() async {
+    final l = (await _fliessHolen('stationen', _t('umwelt/fliessgeschwindigkeiten'), 120) as List?) ?? const [];
+    return {for (final x in l.cast<J>()) '${x['stationId']}': x};
+  }
+
+  /// Abschnitt mit Länge, Driftspanne (Bezugsstation × Faktor) und Treibzeit in Minuten (flowReachV der PHP-Version).
+  static J _abschnittZeit(J a, Map<String, J> geschw, {double? va, double? laenge}) {
+    final g = geschw['${a['stationId']}'], f = (zahl(a['faktor']) ?? 1).toDouble();
+    final d = g?['drift'] as J?;
+    final v0 = d == null ? null : (zahl(d['tief'])! * f), v1 = d == null ? null : (zahl(d['hoch'])! * f);
+    final m = laenge ?? _laenge(a['punkte'] as List? ?? const []);
+    return {
+      'id': Ids.zahl(a['id'] as String),
+      'name': a['name'],
+      'kind': a['art'],
+      'fac': f,
+      'len_m': m.round(),
+      'v0': v0,
+      'v1': v1,
+      't0': v1 != null && v1 > 0 ? (m / v1 / 60).round() : null,
+      't1': v0 != null && v0 > 0 ? (m / v0 / 60).round() : null,
+      'va': va,
+      'pts': _pkt(a['punkte'] as List?),
+    };
+  }
+
+  /// st.flow_map: Anzahl und Stand aller Abschnitte der Verwaltung; null ohne Abschnitte.
+  Future<J?> _fliessKarteInfo() async {
+    try {
+      final l = await _alleAbschnitte();
+      if (l.isEmpty) return null;
+      return {'n': l.length, 'v': '${l.length}:${l.map((a) => '${a['id']}${a['faktor']}${(a['punkte'] as List? ?? []).length}').join().hashCode}'};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// hydro/reaches/map: alle Abschnitte mit Linie.
+  Future<J> _fliessKarte() async {
+    final l = await _alleAbschnitte();
+    return {
+      'reaches': [
+        for (final a in l)
+          if ((a['punkte'] as List? ?? []).length >= 2)
+            {
+              'id': Ids.zahl(a['id'] as String),
+              'grp': a['gwl'],
+              'name': a['name'],
+              'kind': a['art'],
+              'fac': zahl(a['faktor']),
+              'len_m': _laenge(a['punkte'] as List).round(),
+              'arm': a['lauf'],
+              'pts': _pkt(a['punkte'] as List),
+            },
+      ],
+      'v': (await _fliessKarteInfo())?['v'] ?? '',
+    };
+  }
+
+  /// hydro/along: Abschnitte zwischen A und B ([Breite, Länge]) am selben Gewässer mit Treibzeit.
+  Future<J> _fliessStrecke(J body) async {
+    final a = body['a'] as List?, b = body['b'] as List?;
+    if (a == null || b == null || a.length < 2 || b.length < 2) throw ApiError('Punkte fehlen', 400);
+    final la = zahl(a[0])!.toDouble(), loA = zahl(a[1])!.toDouble(), lb = zahl(b[0])!.toDouble(), loB = zahl(b[1])!.toDouble();
+    final l = await _alleAbschnitte();
+    final ra = _abschnittBei(l, la, loA, 1500), rb = _abschnittBei(l, lb, loB, 1500);
+    if (ra == null || rb == null || ra['gwl'] != rb['gwl']) return {'reaches': <J>[]};
+    final ga = _gewiss(ra, la, loA), gb = _gewiss(rb, lb, loB);
+    if (ga == null || gb == null) return {'reaches': <J>[]};
+    final oben = max(ga, gb), unten = min(ga, gb);
+    final geschw = await _stationsgeschwindigkeiten();
+    final teile = l.where((x) => x['gwl'] == ra['gwl'] && x['lauf'] == null && (zahl(x['gVon']) ?? 0) > unten && (zahl(x['gBis']) ?? 0) < oben).toList()
+      ..sort((x, y) => (zahl(y['gVon']) ?? 0).compareTo(zahl(x['gVon']) ?? 0));
+    return {
+      'reaches': [
+        for (final x in teile) {..._abschnittZeit(x, geschw, laenge: min(oben, (zahl(x['gVon']) ?? 0).toDouble()) - max(unten, (zahl(x['gBis']) ?? 0).toDouble()))}..remove('pts'),
+      ],
+      'station': ra['stationId'],
+    };
+  }
+
+  /// incident/flow/area: Zuschlag, Faktoren, Geschwindigkeit je Abschnitt, Punktmessung, aus den Messstationen übernehmen.
+  Future<J> _fliessBereich(J body) async {
+    final pfad = _e('fliessbereich');
+    final ea = await _einsatzAbschnitte();
+    final abschnitte = (ea?['abschnitte'] as List? ?? []).cast<J>();
+    final d = <String, dynamic>{'zuschlag': false, 'faktoren': false, 'punktmessungEntfernen': false};
+    if (body.containsKey('pct')) {
+      final p = body['pct'];
+      d['zuschlag'] = true;
+      d['zuschlagProzent'] = p == null || p == '' ? null : zahl(p)?.round();
+    }
+    if (body.containsKey('auto')) {
+      final v = body['auto'];
+      d['faktoren'] = true;
+      d['faktorenAuto'] = v == null || v == '' ? null : wahr(v);
+    }
+    if (d['zuschlag'] == true || d['faktoren'] == true) await _put(pfad, d);
+    if (wahr(body['ovr_clear'])) {
+      final bild = await _get(_e('lagebild')) as J;
+      for (final u in ((bild['fliessbereich'] as J?)?['uebersteuerungen'] as List? ?? []).cast<J>()) {
+        await _put(pfad, {'zuschlag': false, 'faktoren': false, 'punktmessungEntfernen': false, 'abschnittId': u['abschnittId'], 'abschnittMs': null});
+      }
+    }
+    if (body['ovr'] is Map) {
+      for (final e in (body['ovr'] as Map).entries) {
+        final id = Ids.muss(e.key);
+        final v = e.value == null || e.value == '' ? null : zahl(e.value);
+        if (v != null && (v <= 0 || v > 15)) throw ApiError('Fliessgeschwindigkeit muss zwischen 0 und 15 m/s liegen', 400);
+        await _put(pfad, {
+          'zuschlag': false,
+          'faktoren': false,
+          'punktmessungEntfernen': false,
+          'abschnittId': id,
+          'abschnittName': abschnitte.where((a) => a['id'] == id).firstOrNull?['name'],
+          'abschnittMs': v,
+        });
+      }
+    }
+    if (body['pt'] is Map) {
+      final p = (body['pt'] as Map).cast<String, dynamic>();
+      final la = zahl(p['lat'])?.toDouble(), lo = zahl(p['lon'])?.toDouble(), v = zahl(p['v'])?.toDouble();
+      if (la == null || lo == null) throw ApiError('Punkt fehlt', 400);
+      if (v == null || v <= 0 || v > 15) throw ApiError('Fliessgeschwindigkeit muss zwischen 0 und 15 m/s liegen', 400);
+      final a = _abschnittBei(abschnitte, la, lo);
+      await _put(pfad, {
+        'zuschlag': false,
+        'faktoren': false,
+        'punktmessungEntfernen': false,
+        'punktmessung': {'breite': la, 'laenge': lo, 'meterProSekunde': v, 'zeit': DateTime.now().toUtc().toIso8601String(), 'abschnittId': a?['id']},
+      });
+      final bild = await _get(_e('lagebild')) as J;
+      final fa = (bild['fliessbereich'] as J?)?['faktorenAuto'];
+      final auto = fa == null ? wahr((ea?['vorgaben'] as J?)?['auto'] ?? true) : wahr(fa);
+      final f = auto && a != null ? (zahl(a['faktor']) ?? 1).toDouble() : 1.0;
+      final basis = (v / (f > 0 ? f : 1) * 100).round() / 100;
+      if (basis <= 0 || basis > 15) throw ApiError('Die Grundgeschwindigkeit wäre ausserhalb von 0 bis 15 m/s', 400);
+      await _put(_e('fliessgeschwindigkeit'), {'meterProSekunde': basis, 'quelle': null});
+    }
+    if (wahr(body['st'])) {
+      final v = await _fliessHolen('vorhersage:$einsatz', _e('fliessvorhersage'), 0, frisch: true) as J?;
+      final m = zahl((v?['vorschlag'] as J?)?['mitte']);
+      if (m == null) throw ApiError('Keine Messstation mit Kennlinie beim PLS', 409);
+      await _put(_e('fliessgeschwindigkeit'), {'meterProSekunde': (m * 100).round() / 100, 'quelle': 'Messstation ${v?['name'] ?? v?['stationId']}'});
+      await _put(pfad, {'zuschlag': false, 'faktoren': false, 'punktmessungEntfernen': true});
+    }
+    _fliess.remove('abschnitte:$einsatz');
+    _fliess.remove('vorhersage:$einsatz');
+    return _ok;
   }
 
   // ---- Einsatzkonzepte ----
@@ -1921,6 +2412,11 @@ class Bruecke {
       b._gastTokens.remove(id);
       return _ok;
     },
+    'hydro': (b, body, _) => b._pegel(body),
+    'hydro/flow': (b, body, _) => b._stationsgeschwindigkeit(body),
+    'hydro/reaches/map': (b, _, _) => b._fliessKarte(),
+    'hydro/along': (b, body, _) => b._fliessStrecke(body),
+    'incident/flow/area': (b, body, _) => b._fliessBereich(body),
     'incident/concepts': (b, _, _) => b._konzepteListe(),
     'incident/concept/load': (b, body, _) => b._konzeptLaden(body),
     'incident/concept/run': (b, body, _) => b._konzeptOffen(body, true),
@@ -2149,6 +2645,13 @@ class Bruecke {
       return _ok;
     },
     'me/settings': (b, body, _) async {
+      if (body['hydro'] is List) {
+        await b._put(b._t('umwelt/meine-messstationen'), {
+          'stationen': [for (final x in body['hydro'] as List) '$x'],
+        });
+        await b._stationenLaden(frisch: true);
+        if (body.keys.every((k) => k == 'hydro')) return _ok;
+      }
       final ich = b._ich ?? await b._get('api/konto/ich') as J;
       await b._put('api/konto/profil', {
         'name': ich['name'],

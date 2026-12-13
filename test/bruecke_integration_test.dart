@@ -222,6 +222,23 @@ void main() {
         await api.call('incident/concept/remove', body: {'id': c['id']});
       }
     }
+    // Pegel, Abfluss und Fliessgeschwindigkeit
+    expect(st['flow_area'], isA<Map>());
+    expect(st.containsKey('hydro'), isTrue);
+    final hy = await api.call('hydro', body: {'ids': <String>[]});
+    expect(hy['stations'], isA<List>());
+    expect((await api.call('hydro/flow', body: {'ids': <String>[]}))['flow'], isA<Map>());
+    final hk = await api.call('hydro/reaches/map');
+    expect(hk['reaches'], isA<List>());
+    if ((hk['reaches'] as List).isNotEmpty) {
+      final r = (hk['reaches'] as List).first;
+      final pts = r['pts'] as List;
+      expect((await api.call('hydro/along', body: {'a': pts.first, 'b': pts.last}))['reaches'], isA<List>());
+    }
+    final fa0 = st['flow_area'] as Map;
+    await api.call('incident/flow/area', body: {'pct': 25});
+    expect(((await api.call('incident/state', query: {'since': '0'}))['flow_area'] as Map)['pct'], 25);
+    await api.call('incident/flow/area', body: {'pct': fa0['pct_own'] == 1 ? fa0['pct'] : null});
     try {
       final n = await api.call(
         'overpass',
