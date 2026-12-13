@@ -52,10 +52,10 @@ bool wahr(Object? v) => v == true || v == 1 || v == '1';
 
 /// Einsatzkategorie wie in der PHP-Version: 0 primär, 1 sekundär, 2 freies Ereignis.
 int kat(Object? k) => switch (k) {
-      'Sekundaer' => 1,
-      'FreiesEreignis' => 2,
-      _ => 0,
-    };
+  'Sekundaer' => 1,
+  'FreiesEreignis' => 2,
+  _ => 0,
+};
 
 const _stufen = {'Kritisch': 'crit', 'Hoch': 'high', 'Normal': 'normal', 'Leise': 'low', 'Keine': 'none'};
 const _formen = {'Punkt': 'point', 'Bereich': 'area', 'Linie': 'line'};
@@ -95,6 +95,11 @@ class Bruecke {
   /// Dokumentenablage (GET dokumente), kurz zwischengespeichert: incident/state und me brauchen sie bei jeder Abfrage.
   J? _ablage;
   DateTime _ablageZeit = DateTime(2000);
+
+  /// Einsatzkonzepte des aktuellen Einsatzes (einsaetze/{id}/konzepte), kurz zwischengespeichert.
+  J? _konzepte;
+  String? _konzepteEinsatz;
+  DateTime _konzepteZeit = DateTime(2000);
 
   /// Funk des aktuellen Einsatzes (einsaetze/{id}/funk), für Stummschaltungen beim Beitritt.
   J? _funk;
@@ -217,13 +222,7 @@ class Bruecke {
           {'uuid': v['uuid'], 'major': v['major'], 'minor': v['minor'], 'rssi': zahl(x['rssi'])?.round(), 'batterieProzent': pct[zahl(x['id'])?.round()]},
     ];
     if (beacons.isEmpty || zahl(lat) == null || zahl(lon) == null) return null;
-    return await _post(_t('fahrzeuge/sichtungen'), {
-      'einsatzId': einsatzId,
-      'breite': zahl(lat),
-      'laenge': zahl(lon),
-      'genauigkeitM': zahl(acc),
-      'beacons': beacons,
-    }) as J?;
+    return await _post(_t('fahrzeuge/sichtungen'), {'einsatzId': einsatzId, 'breite': zahl(lat), 'laenge': zahl(lon), 'genauigkeitM': zahl(acc), 'beacons': beacons}) as J?;
   }
 
   /// Fahrzeuge der Lage (FahrzeugeDto) in der Form von incident/state «veh».
@@ -288,7 +287,10 @@ class Bruecke {
     final f = _funk = await _get(_e('funk')) as J;
     if (!wahr(f['an'])) return null;
     J kanal(Object? k) => {'id': Ids.zahl((k as J)['id'] as String), 'name': k['name'], 'speak': wahr(k['sprechen']) ? 1 : 0};
-    final kanaele = [for (final k in (f['kanaele'] as List? ?? [])) if (wahr((k as J)['hoeren']) || wahr(k['sprechen'])) k];
+    final kanaele = [
+      for (final k in (f['kanaele'] as List? ?? []))
+        if (wahr((k as J)['hoeren']) || wahr(k['sprechen'])) k,
+    ];
     final items = <J>[];
     if (mitDurchsagen && wahr(f['durchsagen'])) {
       final l = await _get(_e('funk/durchsagen')) as List? ?? [];
@@ -321,8 +323,7 @@ class Bruecke {
       'ann': wahr(f['durchsagen']) ? 1 : 0,
       'conf': wahr(f['konferenz']) ? 1 : 0,
       'conf_list': [
-        if (_konfKanal != null && _konfIdent != null)
-          {'ch': Ids.zahl(_konfKanal), 'ident': _konfIdent, 'name': '', 'muted': stumm.contains('$_konfKanal:$_konfIdent') ? 1 : 0},
+        if (_konfKanal != null && _konfIdent != null) {'ch': Ids.zahl(_konfKanal), 'ident': _konfIdent, 'name': '', 'muted': stumm.contains('$_konfKanal:$_konfIdent') ? 1 : 0},
       ],
       'tr': 0,
       'max_s': f['maxSekunden'] ?? 60,
@@ -366,10 +367,21 @@ class Bruecke {
   };
   static const _anzeige = {
     'pdf': 'pdf',
-    'png': 'img', 'jpg': 'img', 'jpeg': 'img', 'gif': 'img', 'webp': 'img',
-    'txt': 'text', 'md': 'text', 'csv': 'text',
-    'mp3': 'audio', 'm4a': 'audio', 'wav': 'audio', 'ogg': 'audio',
-    'mp4': 'video', 'webm': 'video', 'mov': 'video',
+    'png': 'img',
+    'jpg': 'img',
+    'jpeg': 'img',
+    'gif': 'img',
+    'webp': 'img',
+    'txt': 'text',
+    'md': 'text',
+    'csv': 'text',
+    'mp3': 'audio',
+    'm4a': 'audio',
+    'wav': 'audio',
+    'ogg': 'audio',
+    'mp4': 'video',
+    'webm': 'video',
+    'mov': 'video',
   };
 
   /// Ablage laden (höchstens alle 30 s, frisch nach Änderungen); null ohne Recht.
@@ -422,9 +434,7 @@ class Bruecke {
       'updated': sek(e['geaendert']),
       'review_at': pruefen,
       'review': pruefen != null && pruefen < jetzt ? 1 : 0,
-      'file': art == 'file' && e['dateiname'] != null
-          ? {'name': e['dateiname'], 'ext': ext, 'bytes': e['groesse'], 'pages': null, 'sha': null, 'show': _anzeige[ext] ?? 'dl', 'text': 0}
-          : null,
+      'file': art == 'file' && e['dateiname'] != null ? {'name': e['dateiname'], 'ext': ext, 'bytes': e['groesse'], 'pages': null, 'sha': null, 'show': _anzeige[ext] ?? 'dl', 'text': 0} : null,
       'fav': wahr(e['favorit']) ? 1 : 0,
       // zuletzt geöffnet: der neue Server liefert die Reihenfolge, nicht die Zeit
       'seen': rang < 0 ? null : jetzt - rang,
@@ -438,18 +448,29 @@ class Bruecke {
   /// me.docs und me.docs_cfg (docMe, docCfgPub der PHP-Version).
   Future<J> _dokumenteMe() async {
     final a = await _ablageLaden();
-    if (a == null) return {'docs': {'on': 0, 'fav': <int>[], 'ack': <J>[], 'off': <J>[], 'edit': 0, 'sug_open': 0, 'sug': 0}, 'docs_cfg': null};
+    if (a == null) {
+      return {
+        'docs': {'on': 0, 'fav': <int>[], 'ack': <J>[], 'off': <J>[], 'edit': 0, 'sug_open': 0, 'sug': 0},
+        'docs_cfg': null,
+      };
+    }
     final ordner = [for (final o in (a['ordner'] as List? ?? [])) o as J];
     final eintraege = [for (final e in (a['eintraege'] as List? ?? [])) e as J];
     final acks = [
       for (final e in eintraege)
         if (_meinStand(e) case final m? when m['st'] != 'ok') {'id': Ids.zahl(e['id'] as String), 'title': e['titel'], 'due': m['due'], 'st': m['st']},
     ]..sort((x, y) => ((x['due'] as int?) ?? 1 << 40).compareTo((y['due'] as int?) ?? 1 << 40));
-    List<J> sicht(List? l) => [for (final k in l ?? []) if (_abschnitte[k] != null) {'k': _abschnitte[k], 'on': 1}];
+    List<J> sicht(List? l) => [
+      for (final k in l ?? [])
+        if (_abschnitte[k] != null) {'k': _abschnitte[k], 'on': 1},
+    ];
     return {
       'docs': {
         'on': ordner.isNotEmpty || eintraege.isNotEmpty ? 1 : 0,
-        'fav': [for (final e in eintraege) if (wahr(e['favorit'])) Ids.zahl(e['id'] as String)],
+        'fav': [
+          for (final e in eintraege)
+            if (wahr(e['favorit'])) Ids.zahl(e['id'] as String),
+        ],
         'ack': acks,
         'off': [
           for (final e in eintraege)
@@ -467,10 +488,7 @@ class Bruecke {
         'off_mb': a['offlineMb'],
         // eigene Anordnung der Abschnitte: der neue Server speichert sie nicht (Web-App: im Browser)
         'own': 0,
-        'view': {
-          '0': sicht(a['abschnitte'] as List?),
-          for (final t in (a['jeTyp'] as List? ?? [])) '${Ids.zahl((t as J)['einsatztypId'] as String)}': sicht(t['abschnitte'] as List?),
-        },
+        'view': {'0': sicht(a['abschnitte'] as List?), for (final t in (a['jeTyp'] as List? ?? [])) '${Ids.zahl((t as J)['einsatztypId'] as String)}': sicht(t['abschnitte'] as List?)},
         'secs': _abschnittTitel,
         'ext': {'on': 0, 'guest': 0, 'link': 0, 'dl': 0},
       },
@@ -487,7 +505,10 @@ class Bruecke {
     for (final e in (a['eintraege'] as List? ?? []).cast<J>()) {
       if (!wahr(e['aktiv'])) continue;
       final typ = typId != null && (e['einsatztypen'] as List? ?? []).contains(typId);
-      final pl = [for (final s in (e['standorte'] as List? ?? [])) if (hier.contains(Ids.zahl(s as String))) Ids.zahl(s)];
+      final pl = [
+        for (final s in (e['standorte'] as List? ?? []))
+          if (hier.contains(Ids.zahl(s as String))) Ids.zahl(s),
+      ];
       if (!typ && pl.isEmpty) continue;
       l.add({..._eintrag(e, zuletzt), 'places': pl, 'kind_hit': typ ? 1 : 0});
     }
@@ -564,7 +585,9 @@ class Bruecke {
       'created_by': null,
       'updated_by': null,
       'ext_ok': 0,
-      'path': [for (final p in (d['pfad'] as List? ?? [])) {'id': 0, 'name': p}],
+      'path': [
+        for (final p in (d['pfad'] as List? ?? [])) {'id': 0, 'name': p},
+      ],
       'my_ack': wahr(e['bestaetigt']) ? sek(e['geaendert']) : null,
     };
   }
@@ -583,7 +606,12 @@ class Bruecke {
   /// Gewässernetz im Format von Overpass (elements mit nodes und geometry); steht es noch aus, wie die PHP-Version
   /// 502 mit query und servers, damit das Gerät selbst fragt (overpassNet).
   Future<J> _gewaessernetz(J body) async {
-    final q = Uri(queryParameters: {for (final e in _ausschnitt(body).entries) if (e.value != null) e.key: '${e.value}'}).query;
+    final q = Uri(
+      queryParameters: {
+        for (final e in _ausschnitt(body).entries)
+          if (e.value != null) e.key: '${e.value}',
+      },
+    ).query;
     final n = await _get('api/geodaten/gewaessernetz?$q') as J;
     if (n['stand'] == 'Ausstehend') {
       throw ApiError('Gewässernetz nicht verfügbar', 502, {'query': n['abfrage'], 'servers': n['server'] ?? <String>[]});
@@ -595,7 +623,9 @@ class Bruecke {
             'type': 'way',
             'id': w['id'],
             'nodes': w['knoten'],
-            'geometry': [for (final p in (w['punkte'] as List? ?? []).cast<List>()) {'lat': p[0], 'lon': p[1]}],
+            'geometry': [
+              for (final p in (w['punkte'] as List? ?? []).cast<List>()) {'lat': p[0], 'lon': p[1]},
+            ],
             'tags': {'waterway': w['art'], 'name': w['name']},
           },
       ],
@@ -604,16 +634,16 @@ class Bruecke {
   }
 
   static J _objekt(J o) => {
-        'ref': o['ref'],
-        'kind': o['art'],
-        'name': o['name'] ?? '',
-        'water': o['gewaesser'],
-        'tags': o['merkmale'] ?? <String, dynamic>{},
-        'lat': zahl(o['breite']),
-        'lon': zahl(o['laenge']),
-        'pts': o['punkte'],
-        'line': wahr(o['linie']) ? 1 : 0,
-      };
+    'ref': o['ref'],
+    'kind': o['art'],
+    'name': o['name'] ?? '',
+    'water': o['gewaesser'],
+    'tags': o['merkmale'] ?? <String, dynamic>{},
+    'lat': zahl(o['breite']),
+    'lon': zahl(o['laenge']),
+    'pts': o['punkte'],
+    'line': wahr(o['linie']) ? 1 : 0,
+  };
 
   /// Arten der Objekte am Gewässer (geo_kinds), einmal je Sitzung.
   List<J>? _objektarten;
@@ -726,14 +756,21 @@ class Bruecke {
       'nat': k['nativZoom'],
       'max': k['maxZoom'],
       'sub': k['subdomains'] ?? '',
-      if (a is List && a.length == 4) 'bounds': [[a[0], a[1]], [a[2], a[3]]],
+      if (a is List && a.length == 4)
+        'bounds': [
+          [a[0], a[1]],
+          [a[2], a[3]],
+        ],
     };
   }
 
   static J _karten(J einst) => {
-        'maps': [for (final k in (einst['karten'] as List? ?? [])) if ((k as J)['art'] != 'vektor') _karte(k)],
-        'map_def': einst['standardKarte'],
-      };
+    'maps': [
+      for (final k in (einst['karten'] as List? ?? []))
+        if ((k as J)['art'] != 'vektor') _karte(k),
+    ],
+    'map_def': einst['standardKarte'],
+  };
 
   J _typ(J t) {
     final aus = (t['funktionenAus'] as List? ?? []).cast<String>();
@@ -751,7 +788,11 @@ class Bruecke {
       'open_all': wahr(t['fuerAlleSichtbar']) ? 1 : 0,
       'plans': wahr(t['planungen']) ? 1 : 0,
       'sec': kat(t['kategorie']),
-      'ref': switch (t['bezug']) { 'Pflicht' => 2, 'Optional' => 1, _ => 0 },
+      'ref': switch (t['bezug']) {
+        'Pflicht' => 2,
+        'Optional' => 1,
+        _ => 0,
+      },
       'snd': t['wirksamerTon'],
       'grp_off': [for (final g in (t['gruppenAus'] as List? ?? [])) Ids.zahl('$g')],
       'grp_def': [for (final g in (t['gruppenVorauswahl'] as List? ?? [])) Ids.zahl('$g')],
@@ -760,7 +801,10 @@ class Bruecke {
     };
   }
 
-  List<J> _typen(J k) => [for (final t in (k['einsatztypen'] as List? ?? [])) if (wahr((t as J)['aktiv'])) _typ(t)];
+  List<J> _typen(J k) => [
+    for (final t in (k['einsatztypen'] as List? ?? []))
+      if (wahr((t as J)['aktiv'])) _typ(t),
+  ];
 
   J? _typVon(String? id) {
     for (final t in (_konfig?['einsatztypen'] as List? ?? [])) {
@@ -798,8 +842,7 @@ class Bruecke {
         'nav_apps': einst['navigationsApps'] ?? [],
         'nav_default': einst['navigationStandard'],
         'symbols': [
-          for (final s in (einst['symbole'] as List? ?? []))
-            {'k': (s as J)['schluessel'], 'set': s['satz'], 'cat': s['kategorie'], 'name': s['name'], 'bottom': wahr(s['ankerUnten']) ? 1 : 0}
+          for (final s in (einst['symbole'] as List? ?? [])) {'k': (s as J)['schluessel'], 'set': s['satz'], 'cat': s['kategorie'], 'name': s['name'], 'bottom': wahr(s['ankerUnten']) ? 1 : 0},
         ],
         'sym_free': wahr(einst['ohneSymbol']) ? 1 : 0,
         'kinds': typen,
@@ -809,31 +852,31 @@ class Bruecke {
         ..._karten(einst),
         ...await _beaconMe(),
         ...await _dokumenteMe(),
-      }
+      },
     };
   }
 
   J _rolle(J r) => {
-        'id': Ids.zahl(r['id'] as String),
-        'name': r['name'],
-        'color': r['farbe'],
-        'is_lead': wahr(r['leitung']) ? 1 : 0,
-        'is_post': wahr(r['posten']) ? 1 : 0,
-        'can_message': r.containsKey('nachrichtenSenden') ? (wahr(r['nachrichtenSenden']) ? 1 : 0) : 1,
-        'can_voice': r.containsKey('funkSenden') ? (wahr(r['funkSenden']) ? 1 : 0) : 1,
-        'sec': kat(r['kategorie']),
-      };
+    'id': Ids.zahl(r['id'] as String),
+    'name': r['name'],
+    'color': r['farbe'],
+    'is_lead': wahr(r['leitung']) ? 1 : 0,
+    'is_post': wahr(r['posten']) ? 1 : 0,
+    'can_message': r.containsKey('nachrichtenSenden') ? (wahr(r['nachrichtenSenden']) ? 1 : 0) : 1,
+    'can_voice': r.containsKey('funkSenden') ? (wahr(r['funkSenden']) ? 1 : 0) : 1,
+    'sec': kat(r['kategorie']),
+  };
 
   J _option(J o) => {
-        'id': Ids.zahl(o['id'] as String),
-        'code': o['code'] ?? o['id'],
-        'name': o['name'],
-        'share_location': wahr(o['standortTeilen']) ? 1 : 0,
-        'active': wahr(o['aktiv']) ? 1 : 0,
-        'lead_rights': wahr(o['leitungsrechte']) ? 1 : 0,
-        'counts': wahr(o['zaehlt']) ? 1 : 0,
-        'sec': kat(o['kategorie']),
-      };
+    'id': Ids.zahl(o['id'] as String),
+    'code': o['code'] ?? o['id'],
+    'name': o['name'],
+    'share_location': wahr(o['standortTeilen']) ? 1 : 0,
+    'active': wahr(o['aktiv']) ? 1 : 0,
+    'lead_rights': wahr(o['leitungsrechte']) ? 1 : 0,
+    'counts': wahr(o['zaehlt']) ? 1 : 0,
+    'sec': kat(o['kategorie']),
+  };
 
   String? _optionCode(String? id) {
     for (final o in (_konfig?['einrueckoptionen'] as List? ?? [])) {
@@ -859,8 +902,7 @@ class Bruecke {
     final k = await _konfiguration();
     if (_ich == null) await _me();
     final liste = [for (final e in (await _get(_t('einsaetze')) as List)) e as J];
-    final laufend = liste.where((e) => e['beendet'] == null).toList()
-      ..sort((a, b) => '${b['alarmzeit']}'.compareTo('${a['alarmzeit']}'));
+    final laufend = liste.where((e) => e['beendet'] == null).toList()..sort((a, b) => '${b['alarmzeit']}'.compareTo('${a['alarmzeit']}'));
     final typen = _typen(k);
     J kurz(J e) {
       final t = _typVon(e['einsatztypId'] as String?);
@@ -884,9 +926,7 @@ class Bruecke {
     final eigener = laufend.where((e) => wahr(e['teilnehmend'])).firstOrNull;
     final gewaehlt = einsatz != null ? laufend.where((e) => e['id'] == einsatz).firstOrNull : null;
     final e = gewaehlt ?? eigener ?? laufend.firstOrNull;
-    final myInc = eigener == null
-        ? null
-        : {'id': Ids.zahl(eigener['id'] as String), 'mode': null, 'message': eigener['meldung'], 'kind_name': eigener['typname']};
+    final myInc = eigener == null ? null : {'id': Ids.zahl(eigener['id'] as String), 'mode': null, 'message': eigener['meldung'], 'kind_name': eigener['typname']};
     if (e == null) {
       einsatz = null;
       _lage = null;
@@ -1043,7 +1083,7 @@ class Bruecke {
             'st': p['status'],
             'st_at': sek(p['statusSeit']),
             'eta': sek(p['eta']),
-          }
+          },
       ],
       'me': !teilnehmend
           ? null
@@ -1068,7 +1108,7 @@ class Bruecke {
             'lon': zahl(r['laenge']),
             'rescued_at': sek(r['gerettet']),
             ..._rettlingPls(bild, r['id'] as String),
-          }
+          },
       ],
       'externals': [
         for (final x in (lage['externe'] as List? ?? []))
@@ -1081,7 +1121,7 @@ class Bruecke {
             'color': x['farbe'],
             'lat': zahl(x['breite']),
             'lon': zahl(x['laenge']),
-          }
+          },
       ],
       'pois': [
         for (final m in (bild['markierungen'] as List? ?? []))
@@ -1096,7 +1136,7 @@ class Bruecke {
             'created': sek(m['erstellt']),
             'cc_id': Ids.zahl(m['konzeptId'] as String?),
             'cc_role': Ids.zahl(m['auftragRolleId'] as String?),
-          }
+          },
       ],
       'marks': <J>[],
       'groups': <J>[],
@@ -1119,15 +1159,177 @@ class Bruecke {
       'photos': fotos,
       'veh': fahrzeuge,
       'voice': funk,
+      'cc': F['cc'] == 1 ? await _konzeptZustand() : null,
       'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
-      if (bild['absuche'] is J)
-        'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
+      if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
       ...ortsteil,
       'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
     };
+  }
+
+  // ---- Einsatzkonzepte ----
+
+  static const _konzeptArten = {
+    'posten': 'post',
+    'markierung': 'point',
+    'bereich': 'area',
+    'linie': 'line',
+    'extern': 'ext',
+    'nachricht': 'msg',
+    'nachbieten': 'invite',
+    'dokumente': 'doc',
+    'flusssperre': 'stop',
+    'funkkanaele': 'voice',
+    'einstellung': 'opt',
+  };
+  static const _konzeptZustaende = {'vorschlag': 'suggest', 'verworfen': 'dismissed', 'geladen': 'loaded', 'entfernt': 'removed'};
+
+  /// Konzepte des Einsatzes laden (höchstens alle 10 s, frisch nach Aktionen); null ohne Recht oder ohne Funktion.
+  Future<J?> _konzepteLaden({bool frisch = false}) async {
+    final e = einsatz;
+    if (e == null) return null;
+    if (!frisch && _konzepteEinsatz == e && DateTime.now().difference(_konzepteZeit).inSeconds < 10) return _konzepte;
+    try {
+      _konzepte = await _get(_e('konzepte')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+      _konzepte = null;
+    }
+    _konzepteEinsatz = e;
+    _konzepteZeit = DateTime.now();
+    return _konzepte;
+  }
+
+  static List<J> _konzeptListe(J? k) => [for (final x in (k?['konzepte'] as List? ?? [])) x as J];
+
+  /// Element eines Konzepts in der Form der PHP-Version (ccPub).
+  static J _konzeptElement(J x) {
+    final pts = [for (final p in (x['punkte'] as List? ?? [])) p as List];
+    final art = _konzeptArten[x['art']] ?? 'opt';
+    final punkt = pts.length == 1 && const {'post', 'point', 'ext'}.contains(art);
+    return {
+      'id': Ids.zahl(x['id'] as String?),
+      'kind': art,
+      'name': x['name'],
+      'lat': punkt ? zahl(pts[0][0]) : null,
+      'lon': punkt ? zahl(pts[0][1]) : null,
+      'pts': punkt ? null : pts,
+      'refs': {
+        'users': [for (final u in (x['personen'] as List? ?? [])) Ids.zahl(u as String)],
+        'groups': [for (final g in (x['gruppen'] as List? ?? [])) Ids.zahl(g as String)],
+        'off': wahr(x['ausnehmen']),
+      },
+      'role_id': Ids.zahl(x['spezialrolleId'] as String?),
+      'sym': x['symbol'],
+      'abbr': x['kuerzel'],
+      'color': x['farbe'],
+      'def_on': wahr(x['vorausgewaehlt']) ? 1 : 0,
+      'descr': x['art'] == 'einstellung' ? x['einstellung'] : null,
+      'text': x['text'],
+    };
+  }
+
+  /// Zustand «cc» in incident/state (ccState der PHP-Version).
+  Future<J?> _konzeptZustand() async {
+    final k = await _konzepteLaden();
+    if (k == null) return null;
+    final leitung = wahr(k['leitung']);
+    final l = _konzeptListe(k);
+    String name(J c, String id) => ((c['elemente'] as List? ?? []).cast<J>().where((x) => x['id'] == id).firstOrNull?['name'] ?? '') as String;
+    String art(J c, String id) => _konzeptArten[(c['elemente'] as List? ?? []).cast<J>().where((x) => x['id'] == id).firstOrNull?['art']] ?? 'opt';
+    J eintrag(J c) => {'id': Ids.zahl(c['id'] as String), 'concept_id': Ids.zahl(c['id'] as String), 'name': c['name'], 'at': sek(c['zeit']), 'auto': wahr(c['automatisch']) ? 1 : 0, 'by_name': null};
+    return {
+      'loaded': [
+        for (final c in l.where((c) => c['zustand'] == 'geladen'))
+          {
+            ...eintrag(c),
+            'n': (c['geladen'] as List? ?? []).length,
+            'docs': <int>[],
+            if (leitung)
+              'pend': [
+                for (final i in (c['offen'] as List? ?? []).cast<String>()) {'item': Ids.zahl(i), 'kind': art(c, i), 'name': name(c, i)},
+              ],
+          },
+      ],
+      'can': leitung ? 1 : 0,
+      if (leitung) ...{
+        'sug': [
+          for (final c in l.where((c) => c['zustand'] == 'vorschlag')) {...eintrag(c), 'n': (c['elemente'] as List? ?? []).length},
+        ],
+        'fit': [for (final c in l.where((c) => wahr(c['trifft']))) Ids.zahl(c['id'] as String)],
+        'dismissed': [for (final c in l.where((c) => c['zustand'] == 'verworfen')) Ids.zahl(c['id'] as String)],
+        'next': wahr(k['anschlussVorschlagen']) ? 1 : 0,
+        'ver': l.length + l.fold<int>(0, (n, c) => n + (c['elemente'] as List? ?? []).length * 7 + (c['name'] as String? ?? '').hashCode % 1000),
+      },
+    };
+  }
+
+  /// incident/concepts: alle passenden Konzepte mit Elementen und Geltungsbereich.
+  Future<J> _konzepteListe() async {
+    final k = await _konzepteLaden(frisch: true);
+    if (k == null) throw ApiError('Einsatzkonzepte nicht verfügbar', 403);
+    if (!wahr(k['leitung'])) throw ApiError('Nur die Einsatzleitung kann Einsatzkonzepte laden', 403);
+    return {
+      'list': [
+        for (final c in _konzeptListe(k))
+          {
+            'id': Ids.zahl(c['id'] as String),
+            'name': c['name'],
+            'descr': c['beschreibung'],
+            'scope': c['geltung'] == 'gewaesser' ? 'river' : 'area',
+            'area': c['bereich'] ?? const [],
+            'river': {'lines': c['linien'] ?? const [], 'buf': zahl(c['puffer']) ?? 150},
+            'items': [for (final x in (c['elemente'] as List? ?? [])) _konzeptElement(x as J)],
+            'fit': wahr(c['trifft']) ? 1 : 0,
+            'state': _konzeptZustaende[c['zustand']],
+            'cc': c['zustand'] == 'passend' ? null : Ids.zahl(c['id'] as String),
+            'done': [for (final i in (c['geladen'] as List? ?? [])) Ids.zahl(i as String)],
+            'mode': null,
+          },
+      ],
+      'post_m': 150,
+    };
+  }
+
+  /// Konzeptaktion (laden, offen, entfernen, verwerfen) und danach frisch laden.
+  Future<J> _konzeptAktion(dynamic id, String was, [Object? body]) async {
+    final r = await _post(_e('konzepte/${Ids.muss(id)}/$was'), body);
+    if (r is J) {
+      _konzepte = r;
+      _konzepteZeit = DateTime.now();
+    } else {
+      await _konzepteLaden(frisch: true);
+    }
+    return _ok;
+  }
+
+  /// Offene Elemente eines geladenen Konzepts auslösen oder verwerfen (items fehlt = alle).
+  Future<J> _konzeptOffen(J body, bool ausloesen) async {
+    final id = Ids.muss(body['id']);
+    final c = _konzeptListe(await _konzepteLaden(frisch: true)).where((c) => c['id'] == id).firstOrNull;
+    final offen = (c?['offen'] as List? ?? []).cast<String>();
+    final wahl = body['items'] is List ? [for (final i in body['items'] as List) Ids.guid(i)].whereType<String>().toList() : offen;
+    return _konzeptAktion(id, 'offen', {'elemente': wahl, 'ausloesen': ausloesen});
+  }
+
+  /// Konzept laden: items = Element-Kennungen, sonst die vorausgewählten, noch nicht geladenen.
+  Future<J> _konzeptLaden(J body) async {
+    final id = Ids.muss(body['id']);
+    List<String> wahl;
+    if (body['items'] is List) {
+      wahl = [for (final i in body['items'] as List) Ids.guid(i)].whereType<String>().toList();
+    } else {
+      final c = _konzeptListe(await _konzepteLaden(frisch: true)).where((c) => c['id'] == id).firstOrNull;
+      final da = (c?['geladen'] as List? ?? []).cast<String>().toSet();
+      wahl = [
+        for (final x in (c?['elemente'] as List? ?? []).cast<J>())
+          if (wahr(x['vorausgewaehlt']) && !da.contains(x['id'])) x['id'] as String,
+      ];
+    }
+    return _konzeptAktion(id, 'laden', {'elemente': wahl});
   }
 
   static const _phasen = {'annehmen': 'Beim Annehmen', 'abfahrt': 'Vor der Abfahrt', 'ende': 'Nach Einsatzende', 'periodisch': 'Periodisch'};
@@ -1153,7 +1355,9 @@ class Bruecke {
       'veh': l['fahrzeug'],
       'phase': l['zeitpunkt'],
       'phase_name': _phasen[l['zeitpunkt']] ?? l['zeitpunkt'],
-      'items': [for (final p in punkte) {'id': Ids.zahl(_punktGuid(l, p['id'] as String)), 'k': _punktarten[p['art']] ?? 'txt', 't': p['text']}],
+      'items': [
+        for (final p in punkte) {'id': Ids.zahl(_punktGuid(l, p['id'] as String)), 'k': _punktarten[p['art']] ?? 'txt', 't': p['text']},
+      ],
       'vals': vals,
       'defects': defects,
       'n': punkte.where((p) => (p['wert'] as String? ?? '').isNotEmpty && p['wert'] != '0').length,
@@ -1212,7 +1416,7 @@ class Bruecke {
           // Die Empfänger bestimmt der Server (Push); in der App sieht jede andere Einsatzkraft den Notruf.
           'to_me': wahr(n['eigener']) ? 0 : 1,
           'can_end': wahr(n['darfBeenden']) ? 1 : 0,
-        }
+        },
     ];
     J? wtime;
     if (wahr(s['wasserzeitAn'])) {
@@ -1237,7 +1441,9 @@ class Bruecke {
       wtime = {
         'auto': 1,
         'warn': 75,
-        'suits': [for (final k in (s['kaelteschutze'] as List? ?? [])) {'k': k, 'name': _schutz[k] ?? k, 'hint': ''}],
+        'suits': [
+          for (final k in (s['kaelteschutze'] as List? ?? [])) {'k': k, 'name': _schutz[k] ?? k, 'hint': ''},
+        ],
         'suit': s['meinKaelteschutz'],
         'ps': {for (final k in (s['kaelteschutz'] as List? ?? []).cast<J>()) '${Ids.zahl(k['kontoId'] as String)}': k['kaelteschutz']},
         'temp': zahl(temp?['grad']),
@@ -1322,7 +1528,7 @@ class Bruecke {
     final props = [
       for (final p in (o['eigenschaften'] as List? ?? []).cast<J>())
         if (wahr(p['aktiv']))
-          {'id': Ids.zahl(p['id'] as String), 'name': p['name'], 'icon': p['symbol'], 'color': p['farbe'], 'effect': _wirkungen[p['wirkung']] ?? 'none', 'sort': p['sortierung'], 'active': 1}
+          {'id': Ids.zahl(p['id'] as String), 'name': p['name'], 'icon': p['symbol'], 'color': p['farbe'], 'effect': _wirkungen[p['wirkung']] ?? 'none', 'sort': p['sortierung'], 'active': 1},
     ];
     final places = <J>[];
     for (final f in (o['standorte'] as List? ?? []).cast<J>()) {
@@ -1342,7 +1548,9 @@ class Bruecke {
         'line': form == 'Linie' ? 1 : 0,
         'sort': f['sortierung'],
         'props': [for (final e in (f['eigenschaften'] as List? ?? [])) Ids.zahl(e as String)],
-        'nav': [for (final n in (f['navigation'] as List? ?? []).cast<J>()) {'lat': zahl(n['breite']), 'lon': zahl(n['laenge']), 'note': n['notiz'] ?? ''}],
+        'nav': [
+          for (final n in (f['navigation'] as List? ?? []).cast<J>()) {'lat': zahl(n['breite']), 'lon': zahl(n['laenge']), 'note': n['notiz'] ?? ''},
+        ],
         'src_ref': (f['quelle'] as J?) == null ? null : 1,
       });
     }
@@ -1350,9 +1558,15 @@ class Bruecke {
     final stops = <J>[];
     if (gebiet && sperren != null && wahr(sperren['an'])) {
       final aus = {for (final a in (sperren['aus'] as List? ?? [])) Ids.zahl(a as String)};
-      final wirkt = {for (final p in props) if (p['effect'] == 'stop') p['id']: p['name']};
+      final wirkt = {
+        for (final p in props)
+          if (p['effect'] == 'stop') p['id']: p['name'],
+      };
       for (final f in places) {
-        final why = [for (final i in f['props'] as List) if (wirkt.containsKey(i)) wirkt[i]];
+        final why = [
+          for (final i in f['props'] as List)
+            if (wirkt.containsKey(i)) wirkt[i],
+        ];
         if (why.isEmpty || aus.contains(f['id'])) continue;
         stops.add({'id': f['id'], 'name': f['name'], 'why': why.first, 'lat': f['lat'], 'lon': f['lon'], 'pts': f['pts'], 'line': f['line']});
       }
@@ -1361,14 +1575,13 @@ class Bruecke {
       'places': places,
       'place_cats': [
         for (final k in (o['kategorien'] as List? ?? []).cast<J>())
-          {'id': Ids.zahl(k['id'] as String), 'name': k['name'], 'def_on': wahr(k['eingeblendet']) ? 1 : 0, 'prio': wahr(k['priorisiert']) ? 1 : 0}
+          {'id': Ids.zahl(k['id'] as String), 'name': k['name'], 'def_on': wahr(k['eingeblendet']) ? 1 : 0, 'prio': wahr(k['priorisiert']) ? 1 : 0},
       ],
       'place_props': props,
       'place_codes': o['codes'] == null
           ? null
           : [
-              for (final c in (o['codes'] as List).cast<J>())
-                {'id': Ids.zahl(c['id'] as String), 'place_id': Ids.zahl(c['standortId'] as String), 'label': c['bezeichnung'], 'note': c['bemerkung']}
+              for (final c in (o['codes'] as List).cast<J>()) {'id': Ids.zahl(c['id'] as String), 'place_id': Ids.zahl(c['standortId'] as String), 'label': c['bezeichnung'], 'note': c['bemerkung']},
             ],
       'stops': stops,
       'stop_on': sperren == null || wahr(sperren['an']) ? 1 : 0,
@@ -1395,14 +1608,7 @@ class Bruecke {
     return {
       'list': [
         for (final s in l.cast<J>())
-          {
-            'code': s['code'],
-            'name': s['name'],
-            'color': s['farbe'],
-            'sys': wahr(s['system']) ? s['code'] : '',
-            'avail': wahr(s['verfuegbar']) ? 1 : 0,
-            'pick': wahr(s['system']) ? 0 : 1,
-          }
+          {'code': s['code'], 'name': s['name'], 'color': s['farbe'], 'sys': wahr(s['system']) ? s['code'] : '', 'avail': wahr(s['verfuegbar']) ? 1 : 0, 'pick': wahr(s['system']) ? 0 : 1},
       ],
       'p': {
         for (final k in (lage['einsatzkraefte'] as List? ?? []).cast<J>())
@@ -1421,7 +1627,7 @@ class Bruecke {
                     }
                   : null,
               'next': (k['ziel'] as J?)?['folgeziel'],
-            }
+            },
       },
     };
   }
@@ -1432,11 +1638,18 @@ class Bruecke {
     'me': (b, _, _) => b._me(),
     'roles': (b, _, _) async {
       final k = await b._konfiguration();
-      return {'data': [for (final r in (k['spezialrollen'] as List? ?? [])) if (wahr((r as J)['aktiv'])) b._rolle(r)]};
+      return {
+        'data': [
+          for (final r in (k['spezialrollen'] as List? ?? []))
+            if (wahr((r as J)['aktiv'])) b._rolle(r),
+        ],
+      };
     },
     'modes': (b, _, _) async {
       final k = await b._konfiguration();
-      return {'data': [for (final o in (k['einrueckoptionen'] as List? ?? [])) b._option(o as J)]};
+      return {
+        'data': [for (final o in (k['einrueckoptionen'] as List? ?? [])) b._option(o as J)],
+      };
     },
     'version': (b, _, _) async => {'version': null, 'app_min': null, 'neu': 1},
     'org': (b, _, _) async => {'name': b._orgName},
@@ -1473,23 +1686,12 @@ class Bruecke {
       return _ok;
     },
     'incident/status': (b, body, _) async {
-      await b._put(b._e('status'), {
-        'kontoId': Ids.guid(body['user_id']),
-        'code': body['code'],
-        'etaMinuten': body['eta_min'],
-      });
+      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min']});
       return _ok;
     },
     'incident/status/target': (b, body, _) async {
       final art = _zielNeu['${body['kind'] ?? 'none'}'] ?? 'keins';
-      await b._put(b._e('ziel'), {
-        'kontoId': Ids.guid(body['user_id']),
-        'art': art,
-        'id': Ids.guid(body['id']),
-        'breite': zahl(body['lat']),
-        'laenge': zahl(body['lon']),
-        'name': body['name'],
-      });
+      await b._put(b._e('ziel'), {'kontoId': Ids.guid(body['user_id']), 'art': art, 'id': Ids.guid(body['id']), 'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'name': body['name']});
       return _ok;
     },
     'incident/location': (b, body, _) async {
@@ -1545,9 +1747,7 @@ class Bruecke {
       if (wahr(body['clear'])) {
         await b._put(b._e('rettlinge/$id/fundort'), {'breite': null, 'laenge': null});
       } else if (wahr(body['own'])) {
-        final ich = b._lage?['einsatzkraefte'] is List
-            ? (b._lage!['einsatzkraefte'] as List).cast<J>().where((x) => x['kontoId'] == b._ich?['id']).firstOrNull
-            : null;
+        final ich = b._lage?['einsatzkraefte'] is List ? (b._lage!['einsatzkraefte'] as List).cast<J>().where((x) => x['kontoId'] == b._ich?['id']).firstOrNull : null;
         if (ich?['breite'] == null) throw ApiError('Kein eigener Standort bekannt', 400);
         await b._put(b._e('rettlinge/$id/fundort'), {'breite': zahl(ich!['breite']), 'laenge': zahl(ich['laenge'])});
       } else {
@@ -1583,13 +1783,8 @@ class Bruecke {
       return _ok;
     },
     'incident/poi': (b, body, _) async {
-      final r = await b._post(b._e('markierungen'), {
-        'form': _formenNeu['${body['kind']}'] ?? 'Punkt',
-        'name': body['name'],
-        'farbe': body['color'],
-        'symbol': body['sym'],
-        'punkte': body['pts'],
-      }) as J;
+      final r =
+          await b._post(b._e('markierungen'), {'form': _formenNeu['${body['kind']}'] ?? 'Punkt', 'name': body['name'], 'farbe': body['color'], 'symbol': body['sym'], 'punkte': body['pts']}) as J;
       return {'ok': true, 'id': Ids.zahl(r['id'] as String)};
     },
     'incident/poi/remove': (b, body, _) async {
@@ -1640,10 +1835,10 @@ class Bruecke {
       final a = await b._get('${b._e('absuche')}${seit > 0 ? '?seit=${Uri.encodeQueryComponent(iso(seit)!)}' : ''}') as J;
       return {
         'pts': [
-          for (final p in (a['punkte'] as List? ?? []).cast<J>()) [zahl(p['breite']), zahl(p['laenge']), sek(p['zeit']), Ids.zahl(p['kontoId'] as String?)]
+          for (final p in (a['punkte'] as List? ?? []).cast<J>()) [zahl(p['breite']), zahl(p['laenge']), sek(p['zeit']), Ids.zahl(p['kontoId'] as String?)],
         ],
         'segs': [
-          for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)]
+          for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)],
         ],
       };
     },
@@ -1676,11 +1871,7 @@ class Bruecke {
     'incident/voice': (b, body, _) async {
       if ((zahl(body['inc']) ?? 0) > 0) b.einsatz = Ids.guid(body['inc']) ?? b.einsatz;
       final daten = base64Decode('${body['data'] ?? ''}');
-      final q = Uri(queryParameters: {
-        'kanal': Ids.muss(body['ch']),
-        'dauerMs': '${(zahl(body['dur']) ?? 0).round()}',
-        if (iso(body['rec_at']) != null) 'aufgenommen': iso(body['rec_at'])!,
-      }).query;
+      final q = Uri(queryParameters: {'kanal': Ids.muss(body['ch']), 'dauerMs': '${(zahl(body['dur']) ?? 0).round()}', if (iso(body['rec_at']) != null) 'aufgenommen': iso(body['rec_at'])!}).query;
       final d = await b.api.senden('POST', '${b._e('funk/durchsagen')}?$q', null, roh: (daten: daten, typ: '${body['mime'] ?? 'audio/mp4'}')) as J;
       return {'ok': 1, 'id': Ids.zahl(d['id'] as String)};
     },
@@ -1711,7 +1902,9 @@ class Bruecke {
     'incident/voice/channels': (b, body, _) async {
       final ids = body['ids'];
       if (ids is! List) throw ApiError('Auf dem neuen Server werden die Kanäle immer ausgewählt.', 400);
-      await b._put(b._e('funk/kanaele'), {'kanaele': [for (final i in ids) Ids.muss(i)]});
+      await b._put(b._e('funk/kanaele'), {
+        'kanaele': [for (final i in ids) Ids.muss(i)],
+      });
       return _ok;
     },
     'incident/voice/guest/save': (b, body, _) async {
@@ -1728,6 +1921,12 @@ class Bruecke {
       b._gastTokens.remove(id);
       return _ok;
     },
+    'incident/concepts': (b, _, _) => b._konzepteListe(),
+    'incident/concept/load': (b, body, _) => b._konzeptLaden(body),
+    'incident/concept/run': (b, body, _) => b._konzeptOffen(body, true),
+    'incident/concept/drop': (b, body, _) => b._konzeptOffen(body, false),
+    'incident/concept/remove': (b, body, _) => b._konzeptAktion(body['id'], 'entfernen'),
+    'incident/concept/dismiss': (b, body, _) => b._konzeptAktion(body['id'], 'verwerfen'),
     'docs': (b, _, q) => b._dokumente(q),
     'doc': (b, _, q) => b._dokument(Ids.muss(q['id'])),
     'doc/ack': (b, body, _) async {
@@ -1764,21 +1963,21 @@ class Bruecke {
         'list': [
           for (final x in l.cast<J>())
             if (wahr(x['eigener']))
-            {
-              'id': Ids.zahl(x['id'] as String),
-              'folder_id': Ids.zahl(x['ordnerId'] as String),
-              'folder': ordner[x['ordnerId']] ?? '',
-              'doc_id': Ids.zahl(x['eintragId'] as String?),
-              'doc_title': x['eintragTitel'],
-              'kind': x['art'] == 'neu' ? 'new' : 'note',
-              'title': x['titel'],
-              'note': x['text'],
-              'file': x['dateiname'],
-              'bytes': x['groesse'],
-              'state': _vorschlagStand[x['stand']] ?? x['stand'],
-              'reason': x['antwort'],
-              'at': sek(x['erstellt']),
-            },
+              {
+                'id': Ids.zahl(x['id'] as String),
+                'folder_id': Ids.zahl(x['ordnerId'] as String),
+                'folder': ordner[x['ordnerId']] ?? '',
+                'doc_id': Ids.zahl(x['eintragId'] as String?),
+                'doc_title': x['eintragTitel'],
+                'kind': x['art'] == 'neu' ? 'new' : 'note',
+                'title': x['titel'],
+                'note': x['text'],
+                'file': x['dateiname'],
+                'bytes': x['groesse'],
+                'state': _vorschlagStand[x['stand']] ?? x['stand'],
+                'reason': x['antwort'],
+                'at': sek(x['erstellt']),
+              },
         ],
       };
     },
@@ -1792,7 +1991,9 @@ class Bruecke {
               {
                 'id': e['id'],
                 'knoten': e['nodes'],
-                'punkte': [for (final p in (e['geometry'] as List).cast<Map>()) [zahl(p['lat']), zahl(p['lon'])]],
+                'punkte': [
+                  for (final p in (e['geometry'] as List).cast<Map>()) [zahl(p['lat']), zahl(p['lon'])],
+                ],
                 'art': '${(e['tags'] as Map?)?['waterway'] ?? 'river'}',
                 'name': (e['tags'] as Map?)?['name'],
               },
@@ -1833,7 +2034,11 @@ class Bruecke {
       };
     },
     'incident/swept/mark': (b, body, _) async {
-      await b._put(b._e('absuche'), {'abschnitte': [for (final k in body['keys'] as List? ?? []) '$k'], 'abgesucht': wahr(body['v']), 'laengeMeter': zahl(body['len'])});
+      await b._put(b._e('absuche'), {
+        'abschnitte': [for (final k in body['keys'] as List? ?? []) '$k'],
+        'abgesucht': wahr(body['v']),
+        'laengeMeter': zahl(body['len']),
+      });
       return _ok;
     },
     'incident/check': (b, body, _) async {
@@ -1855,9 +2060,10 @@ class Bruecke {
       } else {
         // Liste eines weiteren Fahrzeugs öffnen
         final c = await b._get(b._e('checklisten')) as J;
-        l = [...(c['listen'] as List? ?? []), ...(c['weitere'] as List? ?? [])]
-            .cast<J>()
-            .firstWhere((x) => x['checklisteId'] == liste && x['fahrzeugId'] == fz, orElse: () => throw ApiError('Eintrag nicht mehr vorhanden', 404));
+        l = [
+          ...(c['listen'] as List? ?? []),
+          ...(c['weitere'] as List? ?? []),
+        ].cast<J>().firstWhere((x) => x['checklisteId'] == liste && x['fahrzeugId'] == fz, orElse: () => throw ApiError('Eintrag nicht mehr vorhanden', 404));
       }
       return {'ok': true, 'item': _checkliste(l)};
     },
@@ -1888,15 +2094,7 @@ class Bruecke {
     },
     'start/options': (b, _, _) async {
       final k = await b._konfiguration();
-      return {
-        'kinds': b._typen(k),
-        'groups': <J>[],
-        'ext': <J>[],
-        'parents': <J>[],
-        'start': <String, dynamic>{},
-        'add': <String, dynamic>{},
-        'people': <J>[],
-      };
+      return {'kinds': b._typen(k), 'groups': <J>[], 'ext': <J>[], 'parents': <J>[], 'start': <String, dynamic>{}, 'add': <String, dynamic>{}, 'people': <J>[]};
     },
     'incident/sos': (b, body, _) async {
       if (wahr(body['on'])) {
@@ -1974,8 +2172,8 @@ class Bruecke {
               'last_seen': sek(s['zuletztVerwendetAm']),
               'current': wahr(s['aktuell']) ? 1 : 0,
               'app_ver': s['appVersion'],
-            }
-        ]
+            },
+        ],
       };
     },
     'me/session/remove': (b, body, _) async {
@@ -2089,7 +2287,10 @@ class Bruecke {
         if (st == null) continue;
         final z = zustand[st['stand']] ?? 'none';
         if (zaehler.containsKey(z)) zaehler[z] = zaehler[z]! + 1;
-        final hist = [for (final e in eintraege) if (e['faehigkeitId'] == f['id']) e];
+        final hist = [
+          for (final e in eintraege)
+            if (e['faehigkeitId'] == f['id']) e,
+        ];
         items.add({
           'skill': {
             'id': Ids.zahl(f['id'] as String),

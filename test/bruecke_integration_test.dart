@@ -27,7 +27,14 @@ void main() {
 
     // Push und Erreichbarkeit (ER-01 bis ER-04)
     expect((await api.call('push/key', body: {'token': 'x'}))['native'], anyOf(0, 1));
-    await api.call('reach/report', body: {'kind': 'android', 'st': {'notif': 1, 'crit': 0, 'loc': 2}, 'push_on': 0});
+    await api.call(
+      'reach/report',
+      body: {
+        'kind': 'android',
+        'st': {'notif': 1, 'crit': 0, 'loc': 2},
+        'push_on': 0,
+      },
+    );
     await api.call('reach/report', body: {'kind': 'android', 'ack': 1});
     // Abwesenheit, Regel, Ausbildung, Applog, Testalarm
     final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -55,7 +62,17 @@ void main() {
     await api.call('incident/location', body: {'lat': 47.001, 'lon': 7.501, 'manual': 0});
     await api.call('incident/message', body: {'text': 'Hallo', 'mark': 1, 'mark_lat': 47.0, 'mark_lon': 7.5});
     final r = await api.call('incident/rescuee/save', body: {'name': 'Person A', 'descr': 'rote Jacke'});
-    await api.call('incident/poi', body: {'kind': 'point', 'name': 'Posten', 'color': '#ff9f1c', 'pts': [[47.002, 7.502]]});
+    await api.call(
+      'incident/poi',
+      body: {
+        'kind': 'point',
+        'name': 'Posten',
+        'color': '#ff9f1c',
+        'pts': [
+          [47.002, 7.502],
+        ],
+      },
+    );
 
     final st = await api.call('incident/state', query: {'since': '0'});
     final inc = st['incident'] as Map;
@@ -95,7 +112,18 @@ void main() {
       await api.call('incident/wtime/stop');
     }
     if (f['photos'] == 1) {
-      final ph = await api.call('incident/photo', body: {'data': '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAYACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigD//Z', 'lat': 47.0, 'lon': 7.5, 'acc': 5, 'dir': 90, 'note': 'Ufer', 'at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+      final ph = await api.call(
+        'incident/photo',
+        body: {
+          'data': '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAYACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigD//Z',
+          'lat': 47.0,
+          'lon': 7.5,
+          'acc': 5,
+          'dir': 90,
+          'note': 'Ufer',
+          'at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        },
+      );
       final s4 = await api.call('incident/state', query: {'since': '0'});
       final l = (s4['photos'] as Map)['list'] as List;
       expect(l.single['id'], ph['id']);
@@ -112,8 +140,44 @@ void main() {
       final sprechen = (v['ch'] as List).where((c) => c['speak'] == 1).toList();
       if (v['ann'] == 1 && sprechen.isNotEmpty) {
         // 0,1 s Stille als WAV (8 kHz, 8 Bit, mono)
-        final wav = <int>[...'RIFF'.codeUnits, 0x44, 3, 0, 0, ...'WAVEfmt '.codeUnits, 16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0, ...'data'.codeUnits, 0x20, 3, 0, 0, ...List.filled(800, 128)];
-        final d = await api.call('incident/voice', body: {'ch': sprechen.first['id'], 'data': base64Encode(wav), 'mime': 'audio/wav', 'dur': 900, 'rec_at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+        final wav = <int>[
+          ...'RIFF'.codeUnits,
+          0x44,
+          3,
+          0,
+          0,
+          ...'WAVEfmt '.codeUnits,
+          16,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0x40,
+          0x1f,
+          0,
+          0,
+          0x40,
+          0x1f,
+          0,
+          0,
+          1,
+          0,
+          8,
+          0,
+          ...'data'.codeUnits,
+          0x20,
+          3,
+          0,
+          0,
+          ...List.filled(800, 128),
+        ];
+        final d = await api.call(
+          'incident/voice',
+          body: {'ch': sprechen.first['id'], 'data': base64Encode(wav), 'mime': 'audio/wav', 'dur': 900, 'rec_at': DateTime.now().millisecondsSinceEpoch ~/ 1000},
+        );
         final s5 = await api.call('incident/state', query: {'since': '0', 'vs': '0'});
         expect(((s5['voice'] as Map)['items'] as List).any((x) => x['id'] == d['id']), isTrue);
         expect((await api.datei('voice/get', {'id': '${d['id']}'})).daten, isNotEmpty);
@@ -141,14 +205,44 @@ void main() {
       }
       expect((await api.call('doc/sugs', query: {'mine': '1'}))['list'], isA<List>());
     }
+    if (st['cc'] is Map && (st['cc'] as Map)['can'] == 1) {
+      final kl = (await api.call('incident/concepts'))['list'] as List;
+      final frei = kl.where((x) => x['state'] == null && (x['items'] as List).isNotEmpty).toList();
+      if (frei.isNotEmpty) {
+        final c = frei.first;
+        await api.call(
+          'incident/concept/load',
+          body: {
+            'id': c['id'],
+            'items': [(c['items'] as List).first['id']],
+          },
+        );
+        final cc = (await api.call('incident/state', query: {'since': '0'}))['cc'] as Map;
+        expect((cc['loaded'] as List).map((x) => x['concept_id']), contains(c['id']));
+        await api.call('incident/concept/remove', body: {'id': c['id']});
+      }
+    }
     try {
-      final n = await api.call('overpass', body: {'around': [500, 46.95, 7.44]}, timeout: const Duration(seconds: 70));
+      final n = await api.call(
+        'overpass',
+        body: {
+          'around': [500, 46.95, 7.44],
+        },
+        timeout: const Duration(seconds: 70),
+      );
       expect(n['elements'], isA<List>());
     } on ApiError catch (e) {
       // Server erreicht keine Quelle: das Gerät soll selbst fragen
       expect(e.status, 502);
       expect(e.data?['query'], isA<String>());
-      await api.call('overpass/stat', body: {'results': [{'url': 'https://overpass.example/api/interpreter', 'ok': 0, 'ms': 12, 'err': 'Test'}]});
+      await api.call(
+        'overpass/stat',
+        body: {
+          'results': [
+            {'url': 'https://overpass.example/api/interpreter', 'ok': 0, 'ms': 12, 'err': 'Test'},
+          ],
+        },
+      );
     }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
