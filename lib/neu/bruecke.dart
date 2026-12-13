@@ -1054,6 +1054,105 @@ class Bruecke {
     ];
   }
 
+  // ---- Gemeinsamer Einsatz mit Partnerorganisationen (PO-06 bis PO-09) ----
+
+  /// joint in der Form von jointState: Partner, gemeinsamer Kanal und Konferenz
+  J? _gemeinsam(J lage, Map<String, int> f) {
+    final g = lage['gemeinsam'] as J?;
+    if (g == null) return null;
+    final beendet = g['beendet'] != null;
+    return {
+      'id': Ids.zahl(einsatz),
+      'host': wahr(g['gastgeber']) ? 1 : 0,
+      'ended': beendet ? 1 : 0,
+      'partners': [
+        for (final o in (g['organisationen'] as List? ?? []).cast<J>())
+          {'name': o['organisation'] ?? o['name'], 'host': wahr(o['gastgeber']) ? 1 : 0, 'down': o['fehler'] != null ? 1 : 0, 'ended': wahr(o['beendet']) ? 1 : 0, 'kind_name': ''},
+      ],
+      'msg': f['msg'] == 1 ? 1 : 0,
+      'can_msg': wahr(g['darfSchreiben']) ? 1 : 0,
+      'conf': f['voice'] == 1 ? 1 : 0,
+      'msgs': [
+        for (final m in (g['nachrichten'] as List? ?? []).cast<J>())
+          {'id': Ids.zahl(m['id'] as String), 'at': sek(m['zeit']), 'name': m['name'], 'org_name': m['organisation'], 'text': m['text'], 'mine': wahr(m['eigene']) ? 1 : 0},
+      ],
+    };
+  }
+
+  static List<List<double>> _punktListe(Object? v) => [
+    for (final p in (v as List? ?? []))
+      if (p is List && p.length >= 2 && zahl(p[0]) != null && zahl(p[1]) != null) [zahl(p[0])!, zahl(p[1])!],
+  ];
+
+  /// Lage der Partner als Einträge in others (joint = 1), nur lesend
+  Future<List<J>> _partnerlage() async {
+    final l = await _fliessHolen('partnerlage:$einsatz', _e('gemeinsam/lage'), 15) as List?;
+    final out = <J>[];
+    var i = 0;
+    for (final o in (l ?? []).cast<J>()) {
+      i++;
+      final pls = o['pls'] as J?;
+      final team = [
+        for (final k in (o['einsatzkraefte'] as List? ?? []).cast<J>())
+          {
+            'id': Ids.zahl(k['id'] as String),
+            'name': k['name'],
+            'role': k['rolle'] ?? '',
+            'role_color': k['farbe'],
+            'lat': zahl(k['breite']),
+            'lon': zahl(k['laenge']),
+            'pos_at': sek(k['standortZeit']),
+            'phone': k['telefon'] ?? '',
+          },
+      ];
+      out.add({
+        'joint': 1,
+        'k': 'o$i',
+        'id': -i,
+        'org_name': o['organisation'],
+        'kind_name': '',
+        'kind_color': '#888888',
+        'message': '',
+        'down': o['fehler'] != null ? 1 : 0,
+        'host': 0,
+        'phone_cfg': wahr(o['anrufen']) ? {'show': 1, 'call': 1} : null,
+        'pls': [
+          if (pls != null) {'lat': zahl(pls['breite']), 'lon': zahl(pls['laenge']), 'at': sek(pls['zeit'])},
+        ],
+        'pois': [
+          for (final m in (o['markierungen'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(m['id'] as String), 'kind': _formen[m['form']] ?? 'point', 'name': m['name'], 'color': m['farbe'], 'sym': m['symbol'], 'pts': _punktListe(m['punkte'])},
+        ],
+        'res': <J>[],
+        'ppl': team,
+        'team': team,
+        'ext': [
+          for (final x in (o['externe'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(x['id'] as String), 'name': x['name'], 'abbr': x['kuerzel'] ?? '', 'color': x['farbe'], 'lat': zahl(x['breite']), 'lon': zahl(x['laenge'])},
+        ],
+        'veh': [
+          for (final v in (o['fahrzeuge'] as List? ?? []).cast<J>())
+            {'id': Ids.zahl(v['id'] as String), 'name': v['name'], 'abbr': v['kuerzel'] ?? '', 'color': v['farbe'], 'lat': zahl(v['breite']), 'lon': zahl(v['laenge']), 'seen': sek(v['gesehen'])},
+        ],
+        'places': [
+          for (final p in (o['standorte'] as List? ?? []).cast<J>())
+            {
+              'id': Ids.zahl(p['id'] as String),
+              'name': p['name'],
+              'abbr': p['kuerzel'] ?? '',
+              'color': p['farbe'] ?? '',
+              'line': p['form'] == 'Linie' ? 1 : 0,
+              'area': p['form'] == 'Bereich' ? 1 : 0,
+              'pts': _punktListe(p['punkte']),
+              'lat': zahl(p['breite']),
+              'lon': zahl(p['laenge']),
+            },
+        ],
+      });
+    }
+    return out;
+  }
+
   // ---------- Einsatzlage ----------
 
   Future<J> _state(J b, Map<String, String> q) async {
@@ -1237,7 +1336,8 @@ class Bruecke {
     final st = {
       'incident': inc,
       'incidents': [for (final x in laufend) kurz(x)],
-      'others': <J>[],
+      'others': lage['gemeinsam'] != null ? await _partnerlage() : <J>[],
+      'joint': _gemeinsam(lage, F),
       'my_inc': myInc,
       'kinds': typen,
       'features': F,
@@ -2730,6 +2830,10 @@ class Bruecke {
       b._konfKanal = kanal;
       b._konfIdent = k['identitaet'] as String?;
       return {'url': k['url'], 'token': k['token'], 'speak': wahr(k['sprechen']) ? 1 : 0, 'muted': stumm.contains('$kanal:${k['identitaet']}') ? 1 : 0, 'ident': k['identitaet']};
+    },
+    'incident/jmsg': (b, body, _) async {
+      await b._post(b._e('gemeinsam/nachrichten'), {'text': '${body['text'] ?? ''}'});
+      return _ok;
     },
     'incident/voice/jjoin': (b, _, _) async {
       final k = await b._post(b._e('funk/konferenz/gemeinsam')) as J;

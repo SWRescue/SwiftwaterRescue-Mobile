@@ -274,6 +274,8 @@ void main() {
     expect(st['absent'], 0);
     expect(st['ex_lead'], isFalse);
     expect(st['ext_templates'], isA<List>());
+    expect(st['others'], isA<List>());
+    if (st['joint'] != null) expect((st['joint'] as Map)['msgs'], isA<List>());
     if (st['start_plans'] != null) expect(st['start_plans'], isA<List>());
     if (st['air_inc'] != null) {
       final vorher = st['air_inc'] as int;
