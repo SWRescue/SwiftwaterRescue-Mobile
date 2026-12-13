@@ -140,6 +140,35 @@ class Bruecke {
 
   static const _ok = <String, dynamic>{'ok': true};
 
+  /// Sitzung der Webansicht (NT-11): eigene Sitzung für die WebView, die vorherige dieser App endet dabei.
+  String? _webansicht;
+
+  /// Erneuerungstoken für die Web-App in der WebView (localStorage «sw.erneuerungstoken»).
+  Future<String> webansicht() async {
+    final t = await _post('api/konto/sitzungen/webansicht', {'vorherige': _webansicht}) as J;
+    _webansicht = t['sitzungId'] as String?;
+    return t['erneuerungstoken'] as String;
+  }
+
+  /// Seite der PHP-Version (admin.html#meine usw.) → Pfad der neuen Web-App.
+  String webPfad(String page) {
+    final m = Uri.encodeComponent(mandant);
+    final teile = page.split('#'), datei = teile.first.split('?').first, anker = teile.length > 1 ? teile[1] : '';
+    final q = Uri.splitQueryString(page.contains('?') ? page.split('?')[1].split('#').first : '');
+    return switch (datei) {
+      'admin.html' => switch (anker) {
+        'meine' => 'o/$m/meine-einsaetze',
+        'kalender' => 'o/$m/kalender',
+        _ => 'o/$m',
+      },
+      'hilfe.html' => 'hilfe',
+      'legal.html' => 'rechtliches/$m',
+      'kennlinie.html' => 'o/$m/sicherheit',
+      'lagebild.html' => Ids.guid(q['inc']) == null ? 'o/$m/einsaetze' : 'o/$m/einsaetze/${Ids.guid(q['inc'])}',
+      _ => 'o/$m',
+    };
+  }
+
   /// PLS aus dem Startformular, bis die startende Person ihn setzen darf.
   final _plsOffen = <String, J>{};
 
@@ -856,6 +885,7 @@ class Bruecke {
         'kinds': typen,
         'features': {for (final t in typen) '${t['id']}': t['features']},
         'version': null,
+        'app_min': await _appMin(),
         'session': 1,
         ..._karten(einst),
         ...await _beaconMe(),
@@ -1635,6 +1665,13 @@ class Bruecke {
   // ---- Fliessgeschwindigkeit je Abschnitt und Vorhersage ----
 
   /// Abruf mit Zwischenspeicher (sekunden); 403/404 = null.
+  /// Mindestversion der App aus der eigenen Erreichbarkeit (VS-08); null ohne Vorgabe oder Recht.
+  Future<String?> _appMin() async {
+    final e = await _fliessHolen('meine:erreichbarkeit', _t('meine/erreichbarkeit'), 300) as J?;
+    final v = '${e?['mindestversion'] ?? ''}'.trim();
+    return v.isEmpty ? null : v;
+  }
+
   Future<Object?> _fliessHolen(String schluessel, String pfad, int sekunden, {bool frisch = false}) async {
     final c = _fliess[schluessel];
     if (!frisch && c != null && DateTime.now().difference(c.$1).inSeconds < sekunden) return c.$2;
@@ -2639,7 +2676,7 @@ class Bruecke {
         'data': [for (final o in (k['einrueckoptionen'] as List? ?? [])) b._option(o as J)],
       };
     },
-    'version': (b, _, _) async => {'version': null, 'app_min': null, 'neu': 1},
+    'version': (b, _, _) async => {'version': null, 'app_min': await b._appMin(), 'neu': 1},
     'org': (b, _, _) async => {'name': b._orgName},
     'changes': (b, _, _) async => {'data': <J>[]},
     'logout': (b, _, _) async {

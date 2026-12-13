@@ -19,6 +19,8 @@ import '../push.dart';
 import '../service.dart';
 import 'store.dart';
 import '../i18n.dart';
+import '../neu/bruecke.dart';
+import '../neu/sitzung.dart';
 
 class WebPage extends StatefulWidget {
   const WebPage({super.key, required this.s, required this.page});
@@ -35,10 +37,25 @@ class _WebState extends State<WebPage> {
   late final Uri _origin = Uri.parse(widget.s.acc.base);
   late final Object? _alarm0 = widget.s.alarm;
 
+  /// Konto auf einem neuen Server (ADR 0043): Web-App mit eigener Sitzung der Webansicht (NT-11)
+  late final Bruecke? _neu = istNeu(widget.s.acc.token) ? Bruecke.fuer(widget.s.acc.base, widget.s.acc.token) : null;
+  String? _neuToken;
+  String? _fehler;
+
   @override
   void initState() {
     super.initState();
     widget.s.addListener(_onStore);
+    if (_neu != null) _neuLaden();
+  }
+
+  Future<void> _neuLaden() async {
+    try {
+      final t = await _neu!.webansicht();
+      if (mounted) setState(() => _neuToken = t);
+    } catch (e) {
+      if (mounted) setState(() => _fehler = e is ApiError ? e.message : '$e');
+    }
   }
 
   @override
@@ -67,6 +84,10 @@ class _WebState extends State<WebPage> {
   String get _js {
     final o = _origin;
     final origin = jsonEncode('${o.scheme}://${o.host}${o.hasPort && o.port != 80 && o.port != 443 ? ':${o.port}' : ''}');
+    if (_neu != null) {
+      // neue Web-App: Erneuerungstoken der Webansicht nur beim ersten Laden setzen, danach erneuert sie ihn selbst
+      return '(function(){try{if(location.origin!==$origin||sessionStorage.getItem("sw.app"))return;sessionStorage.setItem("sw.app","1");localStorage.setItem("sw.erneuerungstoken",${jsonEncode(_neuToken)})}catch(e){}})();';
+    }
     return '(function(){try{if(location.origin!==$origin)return;localStorage.setItem("sw_token",${jsonEncode(widget.s.acc.token)})}catch(e){}})();';
   }
 
@@ -97,7 +118,12 @@ class _WebState extends State<WebPage> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/$name');
       await f.writeAsBytes(base64Decode(a[2] as String));
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: a[1] is String ? a[1] as String : null)], title: name));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(f.path, mimeType: a[1] is String ? a[1] as String : null)],
+          title: name,
+        ),
+      );
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name konnte nicht gespeichert werden.')));
     }
@@ -118,56 +144,72 @@ class _WebState extends State<WebPage> {
       child: Scaffold(
         backgroundColor: const Color(0xFF0B3A5B),
         body: SafeArea(
-            child: Stack(children: [
-          InAppWebView(
-            initialUrlRequest: URLRequest(url: WebUri('${widget.s.acc.base}${widget.page}')),
-            initialUserScripts: UnmodifiableListView([UserScript(source: _js, injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START)]),
-            initialSettings: InAppWebViewSettings(
-              applicationNameForUserAgent: appUa,
-              javaScriptEnabled: true,
-              domStorageEnabled: true,
-              databaseEnabled: true,
-              useShouldOverrideUrlLoading: true,
-              supportMultipleWindows: false,
-              javaScriptCanOpenWindowsAutomatically: true,
-              isInspectable: false,
-              allowsBackForwardNavigationGestures: true,
-            ),
-            onWebViewCreated: (c) {
-              _c = c;
-              c.addJavaScriptHandler(handlerName: 'swLogout', callback: (_) => _logout());
-              c.addJavaScriptHandler(handlerName: 'swUnauth', callback: (_) => _close());
-              c.addJavaScriptHandler(handlerName: 'swSave', callback: _save);
-            },
-            onProgressChanged: (_, p) => setState(() => _prog = p / 100),
-            shouldOverrideUrlLoading: (c, nav) async {
-              final u = nav.request.url;
-              if (u == null) return NavigationActionPolicy.ALLOW;
-              if (_isApp(u)) {
-                _close();
-                return NavigationActionPolicy.CANCEL;
-              }
-              if ((u.scheme == 'http' || u.scheme == 'https') && _same(u)) return NavigationActionPolicy.ALLOW;
-              if (u.scheme == 'about' || u.scheme == 'data' || u.scheme == 'blob') return NavigationActionPolicy.ALLOW;
-              await _external(u);
-              return NavigationActionPolicy.CANCEL;
-            },
-            // target="_blank": eigene Seiten (Rechtliches, öffentliche Ansicht) in derselben WebView, fremde ausserhalb
-            onCreateWindow: (c, req) async {
-              final u = req.request.url;
-              if (u == null) return false;
-              if (_isApp(u)) {
-                _close();
-              } else if (_same(u)) {
-                await c.loadUrl(urlRequest: URLRequest(url: u));
-              } else {
-                await _external(u);
-              }
-              return false;
-            },
-          ),
-          if (_prog < 1) Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(value: _prog, minHeight: 2)),
-        ])),
+          child: _neu != null && _neuToken == null
+              ? Center(
+                  child: _fehler == null
+                      ? const CircularProgressIndicator()
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_fehler!, style: const TextStyle(color: Colors.white)),
+                            const SizedBox(height: 12),
+                            OutlinedButton(onPressed: _close, child: const Text('Schliessen')),
+                          ],
+                        ),
+                )
+              : Stack(
+                  children: [
+                    InAppWebView(
+                      initialUrlRequest: URLRequest(url: WebUri('${widget.s.acc.base}${_neu?.webPfad(widget.page) ?? widget.page}')),
+                      initialUserScripts: UnmodifiableListView([UserScript(source: _js, injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START)]),
+                      initialSettings: InAppWebViewSettings(
+                        applicationNameForUserAgent: appUa,
+                        javaScriptEnabled: true,
+                        domStorageEnabled: true,
+                        databaseEnabled: true,
+                        useShouldOverrideUrlLoading: true,
+                        supportMultipleWindows: false,
+                        javaScriptCanOpenWindowsAutomatically: true,
+                        isInspectable: false,
+                        allowsBackForwardNavigationGestures: true,
+                      ),
+                      onWebViewCreated: (c) {
+                        _c = c;
+                        c.addJavaScriptHandler(handlerName: 'swLogout', callback: (_) => _logout());
+                        c.addJavaScriptHandler(handlerName: 'swUnauth', callback: (_) => _close());
+                        c.addJavaScriptHandler(handlerName: 'swSave', callback: _save);
+                      },
+                      onProgressChanged: (_, p) => setState(() => _prog = p / 100),
+                      shouldOverrideUrlLoading: (c, nav) async {
+                        final u = nav.request.url;
+                        if (u == null) return NavigationActionPolicy.ALLOW;
+                        if (_isApp(u)) {
+                          _close();
+                          return NavigationActionPolicy.CANCEL;
+                        }
+                        if ((u.scheme == 'http' || u.scheme == 'https') && _same(u)) return NavigationActionPolicy.ALLOW;
+                        if (u.scheme == 'about' || u.scheme == 'data' || u.scheme == 'blob') return NavigationActionPolicy.ALLOW;
+                        await _external(u);
+                        return NavigationActionPolicy.CANCEL;
+                      },
+                      // target="_blank": eigene Seiten (Rechtliches, öffentliche Ansicht) in derselben WebView, fremde ausserhalb
+                      onCreateWindow: (c, req) async {
+                        final u = req.request.url;
+                        if (u == null) return false;
+                        if (_isApp(u)) {
+                          _close();
+                        } else if (_same(u)) {
+                          await c.loadUrl(urlRequest: URLRequest(url: u));
+                        } else {
+                          await _external(u);
+                        }
+                        return false;
+                      },
+                    ),
+                    if (_prog < 1) Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(value: _prog, minHeight: 2)),
+                  ],
+                ),
+        ),
       ),
     );
   }

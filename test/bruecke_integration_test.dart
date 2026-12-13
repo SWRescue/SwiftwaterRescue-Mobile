@@ -51,7 +51,7 @@ void main() {
     expect((await api.call('me/testalarm', body: {'lvl': 'normal'}))['at'], greaterThan(jetzt));
     await api.call('me/testalarm', body: {'lvl': ''});
     expect((await api.call('vehicles'))['vehicles'], isA<List>());
-    expect((await api.call('me'))['me'], contains('beacon_cfg'));
+    expect((await api.call('me'))['me'], allOf(contains('beacon_cfg'), contains('app_min')));
 
     final kinds = me['kinds'] as List;
     final s = await api.call('incident/start', body: {'kind_id': (kinds.first as Map)['id'], 'message': 'Brückentest', 'lat': 47.0, 'lon': 7.5, 'invite_all': 1});
