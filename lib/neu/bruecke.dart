@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../version.dart' show appVersion;
 import 'api.dart';
+import '../i18n.dart';
 import 'ids.dart';
 import 'sitzung.dart';
 
@@ -860,6 +861,7 @@ class Bruecke {
         ...await _beaconMe(),
         ...await _dokumenteMe(),
         'hydro': await _meineStationen(),
+        'ai': await _assistentMe(),
       },
     };
   }
@@ -1152,6 +1154,7 @@ class Bruecke {
       'groups': <J>[],
       'is_lead': leitung,
       'can_manage': leitung,
+      'ai': await _assistentEinsatz(),
       'can_flow': leitung,
       'can_message': wahr(ich['nachrichtenSenden']),
       'can_read_messages': wahr(ich['nachrichtenLesen']),
@@ -1769,6 +1772,61 @@ class Bruecke {
       'lvl': _unwetterStufen,
       'err': wahr(d['erreichbar']) ? null : 'Warnungen nicht abrufbar',
     };
+  }
+
+  // ---- AI-Assistent ----
+
+  static const _assistentModi = {'Aus': 'off', 'AufAbruf': 'cmd', 'Begleitend': 'comp'};
+  static const _assistentNamen = {
+    'aar': 'After Action Review',
+    'log': 'Zusammenfassung des Einsatzlogs',
+    'sit': 'Lagezusammenfassung im Einsatz',
+    'plan': 'Übungsvorbereitung',
+    'stats': 'Statistik in Worten',
+    'chat': 'Freie Fragen',
+  };
+
+  Future<J?> _assistentModiLaden() async {
+    try {
+      return await _fliessHolen('assistent:$einsatz', _t('assistent/modi${einsatz == null ? '' : '?einsatz=$einsatz'}'), 60) as J?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// me.ai: je Funktion Name, höchster erlaubter Modus und eigene Wahl; null ohne eingerichteten Assistenten.
+  Future<J?> _assistentMe() async {
+    final d = await _assistentModiLaden();
+    if (d == null || !wahr(d['bereit'])) return null;
+    final h = d['hoechst'] as J? ?? const {}, w = d['wahl'] as J? ?? const {};
+    return {
+      for (final e in h.entries)
+        if (e.value != 'Aus') e.key: {'name': _assistentNamen[e.key] ?? e.key, 'max': _assistentModi[e.value] ?? 'cmd', 'choice': w[e.key] == null ? '' : _assistentModi[w[e.key]] ?? ''},
+    };
+  }
+
+  /// st.ai: geltender Modus je Funktion im Einsatz.
+  Future<J?> _assistentEinsatz() async {
+    final d = await _assistentModiLaden();
+    if (d == null || !wahr(d['bereit'])) return null;
+    return {for (final e in (d['modi'] as J? ?? const {}).entries) e.key: _assistentModi[e.value] ?? 'off'};
+  }
+
+  /// ai/ask: Vorschlag einer Funktion (im Einsatz die Lagezusammenfassung) über assistent/fragen.
+  Future<J> _assistentFragen(J body) async {
+    final fn = '${body['fn'] ?? 'sit'}';
+    final id = body['id'] == null ? einsatz : Ids.guid(zahl(body['id'])?.toInt()) ?? einsatz;
+    final q = '${body['q'] ?? ''}'.trim();
+    final r = await _post(_t('assistent/fragen'), {
+      'funktion': fn,
+      'einsatzId': id,
+      'meine': false,
+      'wunsch': fn == 'chat' || q.isEmpty ? null : q,
+      'frage': fn == 'chat' ? q : null,
+      'begleitend': false,
+      'sprache': I18n.lang,
+    }) as J;
+    return {'text': r['text'] ?? '', 'ts': DateTime.now().millisecondsSinceEpoch ~/ 1000, 'tokens': null, 'cached': false, 'anon': wahr(r['anonymisiert']), 'fields': r['felder']};
   }
 
   // ---- Einsatzkonzepte ----
@@ -2526,6 +2584,7 @@ class Bruecke {
     'hydro/flow': (b, body, _) => b._stationsgeschwindigkeit(body),
     'hydro/reaches/map': (b, _, _) => b._fliessKarte(),
     'meteo': (b, _, _) => b._unwetter(),
+    'ai/ask': (b, body, _) => b._assistentFragen(body),
     'hydro/along': (b, body, _) => b._fliessStrecke(body),
     'incident/flow/area': (b, body, _) => b._fliessBereich(body),
     'incident/concepts': (b, _, _) => b._konzepteListe(),
@@ -2560,6 +2619,10 @@ class Bruecke {
         'titel': body['title'],
         'text': body['note'],
       });
+      return _ok;
+    },
+    'doc/sug/remove': (b, body, _) async {
+      await b._del(b._t('dokumente/vorschlaege/${Ids.muss(body['id'])}'));
       return _ok;
     },
     'doc/sugs': (b, _, _) async {
@@ -2756,6 +2819,15 @@ class Bruecke {
       return _ok;
     },
     'me/settings': (b, body, _) async {
+      if (body['ai_modes'] is Map) {
+        await b._put(b._t('assistent/wahl'), {
+          'wahl': {
+            for (final e in (body['ai_modes'] as Map).entries) '${e.key}': _assistentModi.entries.firstWhere((m) => m.value == '${e.value}', orElse: () => const MapEntry('AufAbruf', 'cmd')).key,
+          },
+        });
+        b._fliess.removeWhere((k, _) => k.startsWith('assistent'));
+        if (body.keys.every((k) => k == 'ai_modes')) return _ok;
+      }
       if (body['hydro'] is List) {
         await b._put(b._t('umwelt/meine-messstationen'), {
           'stationen': [for (final x in body['hydro'] as List) '$x'],
