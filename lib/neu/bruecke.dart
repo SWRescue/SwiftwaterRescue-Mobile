@@ -92,6 +92,10 @@ class Bruecke {
   /// Beacons der Fahrzeuge (Kennung der App → Fahrzeug mit uuid, major, minor) aus fahrzeuge/beacons.
   final Map<int, J> _beacons = {};
 
+  /// Dokumentenablage (GET dokumente), kurz zwischengespeichert: incident/state und me brauchen sie bei jeder Abfrage.
+  J? _ablage;
+  DateTime _ablageZeit = DateTime(2000);
+
   /// Funk des aktuellen Einsatzes (einsaetze/{id}/funk), für Stummschaltungen beim Beitritt.
   J? _funk;
 
@@ -348,6 +352,225 @@ class Bruecke {
     };
   }
 
+  // ---------- Dokumente ----------
+  static const _arten = {'datei': 'file', 'seite': 'page', 'link': 'link'};
+  static const _abschnitte = {'bestaetigen': 'ack', 'favoriten': 'fav', 'standorte': 'place', 'einsatz': 'kind', 'zuletzt': 'recent', 'neu': 'new', 'ordner': 'folders'};
+  static const _abschnittTitel = {
+    'ack': 'Lesebestätigung offen',
+    'fav': 'Favoriten',
+    'place': 'An Standorten im Einsatzgebiet',
+    'kind': 'Für diesen Einsatz',
+    'recent': 'Zuletzt geöffnet',
+    'new': 'Neu und geändert',
+    'folders': 'Ordner',
+  };
+  static const _anzeige = {
+    'pdf': 'pdf',
+    'png': 'img', 'jpg': 'img', 'jpeg': 'img', 'gif': 'img', 'webp': 'img',
+    'txt': 'text', 'md': 'text', 'csv': 'text',
+    'mp3': 'audio', 'm4a': 'audio', 'wav': 'audio', 'ogg': 'audio',
+    'mp4': 'video', 'webm': 'video', 'mov': 'video',
+  };
+
+  /// Ablage laden (höchstens alle 30 s, frisch nach Änderungen); null ohne Recht.
+  Future<J?> _ablageLaden({bool frisch = false}) async {
+    if (!frisch && _ablage != null && DateTime.now().difference(_ablageZeit).inSeconds < 30) return _ablage;
+    try {
+      _ablage = await _get(_t('dokumente')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+      _ablage = null;
+    }
+    _ablageZeit = DateTime.now();
+    return _ablage;
+  }
+
+  static String _endung(String? name) {
+    final n = name ?? '';
+    final i = n.lastIndexOf('.');
+    return i < 0 ? '' : n.substring(i + 1).toLowerCase();
+  }
+
+  /// Stand der eigenen Lesebestätigung (mine der PHP-Version: st ok/open/over, due).
+  static J? _meinStand(J e) {
+    if (!wahr(e['pflichtig'])) return null;
+    final frist = sek(e['frist']);
+    final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return {'st': wahr(e['bestaetigt']) ? 'ok' : (frist != null && frist < jetzt ? 'over' : 'open'), 'due': frist};
+  }
+
+  /// Eintrag in der Kurzform der PHP-Version (docShort).
+  static J _eintrag(J e, List<String> zuletzt) {
+    final art = _arten[e['art']] ?? 'page';
+    final ext = _endung(e['dateiname'] as String?);
+    final rang = zuletzt.indexOf(e['id'] as String);
+    final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final pruefen = sek(e['ueberpruefenBis']);
+    return {
+      'id': Ids.zahl(e['id'] as String),
+      'folder_id': Ids.zahl(e['ordnerId'] as String),
+      'kind': art,
+      'title': e['titel'],
+      'descr': e['beschreibung'] ?? '',
+      'tags': (e['schlagwoerter'] as List? ?? []).join(', '),
+      'url': art == 'link' ? e['url'] : null,
+      'ver': e['version'],
+      'kinds': [for (final k in (e['einsatztypen'] as List? ?? [])) Ids.zahl(k as String)],
+      'places': [for (final k in (e['standorte'] as List? ?? [])) Ids.zahl(k as String)],
+      'offline': wahr(e['offline']) ? 2 : 1,
+      'active': wahr(e['aktiv']) ? 1 : 0,
+      'updated': sek(e['geaendert']),
+      'review_at': pruefen,
+      'review': pruefen != null && pruefen < jetzt ? 1 : 0,
+      'file': art == 'file' && e['dateiname'] != null
+          ? {'name': e['dateiname'], 'ext': ext, 'bytes': e['groesse'], 'pages': null, 'sha': null, 'show': _anzeige[ext] ?? 'dl', 'text': 0}
+          : null,
+      'fav': wahr(e['favorit']) ? 1 : 0,
+      // zuletzt geöffnet: der neue Server liefert die Reihenfolge, nicht die Zeit
+      'seen': rang < 0 ? null : jetzt - rang,
+      'ack': wahr(e['pflichtig']) ? 1 : 0,
+      'mine': _meinStand(e),
+      'by': null,
+      'imgs': 0,
+    };
+  }
+
+  /// me.docs und me.docs_cfg (docMe, docCfgPub der PHP-Version).
+  Future<J> _dokumenteMe() async {
+    final a = await _ablageLaden();
+    if (a == null) return {'docs': {'on': 0, 'fav': <int>[], 'ack': <J>[], 'off': <J>[], 'edit': 0, 'sug_open': 0, 'sug': 0}, 'docs_cfg': null};
+    final ordner = [for (final o in (a['ordner'] as List? ?? [])) o as J];
+    final eintraege = [for (final e in (a['eintraege'] as List? ?? [])) e as J];
+    final acks = [
+      for (final e in eintraege)
+        if (_meinStand(e) case final m? when m['st'] != 'ok') {'id': Ids.zahl(e['id'] as String), 'title': e['titel'], 'due': m['due'], 'st': m['st']},
+    ]..sort((x, y) => ((x['due'] as int?) ?? 1 << 40).compareTo((y['due'] as int?) ?? 1 << 40));
+    List<J> sicht(List? l) => [for (final k in l ?? []) if (_abschnitte[k] != null) {'k': _abschnitte[k], 'on': 1}];
+    return {
+      'docs': {
+        'on': ordner.isNotEmpty || eintraege.isNotEmpty ? 1 : 0,
+        'fav': [for (final e in eintraege) if (wahr(e['favorit'])) Ids.zahl(e['id'] as String)],
+        'ack': acks,
+        'off': [
+          for (final e in eintraege)
+            if (wahr(e['offline']) && (e['art'] != 'datei' || e['dateiname'] != null))
+              {'id': Ids.zahl(e['id'] as String), 'ver': e['version'], 'kind': _arten[e['art']] ?? 'page', 'bytes': e['groesse'] ?? 0, 'sha': null, 'title': e['titel']},
+        ],
+        'edit': wahr(a['verwalten']) || ordner.any((o) => wahr(o['redigieren'])) ? 1 : 0,
+        'sug_open': a['offeneVorschlaege'] ?? 0,
+        'sug': ordner.any((o) => wahr(o['darfVorschlagen'])) ? 1 : 0,
+      },
+      'docs_cfg': {
+        'types': <J>[],
+        'n': 10,
+        'menu_n': 5,
+        'off_mb': a['offlineMb'],
+        // eigene Anordnung der Abschnitte: der neue Server speichert sie nicht (Web-App: im Browser)
+        'own': 0,
+        'view': {
+          '0': sicht(a['abschnitte'] as List?),
+          for (final t in (a['jeTyp'] as List? ?? [])) '${Ids.zahl((t as J)['einsatztypId'] as String)}': sicht(t['abschnitte'] as List?),
+        },
+        'secs': _abschnittTitel,
+        'ext': {'on': 0, 'guest': 0, 'link': 0, 'dl': 0},
+      },
+    };
+  }
+
+  /// incident/state.docs (docState): Einträge des Einsatztyps (kind_hit) und der festen Standorte im Einsatzgebiet.
+  Future<J> _dokumenteEinsatz(String? typId, List orte) async {
+    final a = await _ablageLaden();
+    if (a == null) return {'on': 0, 'list': <J>[], 'ext': null};
+    final zuletzt = [for (final z in (a['zuletzt'] as List? ?? [])) '$z'];
+    final hier = orte.toSet();
+    final l = <J>[];
+    for (final e in (a['eintraege'] as List? ?? []).cast<J>()) {
+      if (!wahr(e['aktiv'])) continue;
+      final typ = typId != null && (e['einsatztypen'] as List? ?? []).contains(typId);
+      final pl = [for (final s in (e['standorte'] as List? ?? [])) if (hier.contains(Ids.zahl(s as String))) Ids.zahl(s)];
+      if (!typ && pl.isEmpty) continue;
+      l.add({..._eintrag(e, zuletzt), 'places': pl, 'kind_hit': typ ? 1 : 0});
+    }
+    return {'on': 1, 'list': l, 'ext': null, 'ext_cfg': null};
+  }
+
+  /// Ordnerbaum, Einträge und Einstellungen wie die Route docs der PHP-Version; mit q zusätzlich die Treffer der Suche.
+  Future<J> _dokumente(Map<String, String> q) async {
+    final a = await _ablageLaden(frisch: true);
+    if (a == null) throw ApiError('Dafür fehlt dir das Recht', 403);
+    final zuletzt = [for (final z in (a['zuletzt'] as List? ?? [])) '$z'];
+    final ordner = [for (final o in (a['ordner'] as List? ?? [])) o as J];
+    final r = <String, dynamic>{
+      'folders': [
+        for (final o in ordner)
+          {
+            'id': Ids.zahl(o['id'] as String),
+            'parent_id': Ids.zahl(o['elternId'] as String?),
+            'name': o['name'],
+            'descr': '',
+            'active': 1,
+            'lock': wahr(o['eingeschraenkt']) ? 1 : 0,
+            'edit': wahr(o['redigieren']) ? 1 : 0,
+            'sug': wahr(o['darfVorschlagen']) ? 1 : 0,
+            'ext': wahr(o['teilbar']) ? 1 : 0,
+          },
+      ],
+      'docs': [for (final e in (a['eintraege'] as List? ?? [])) _eintrag(e as J, zuletzt)],
+      'cfg': (await _dokumenteMe())['docs_cfg'],
+      'my_view': null,
+    };
+    final begriff = (q['q'] ?? '').trim();
+    if (begriff.length == 1) r['hits'] = <J>[];
+    if (begriff.length >= 2) {
+      final t = await _get('${_t('dokumente/suche')}?begriff=${Uri.encodeQueryComponent(begriff)}') as List? ?? [];
+      const felder = {'titel': 'title', 'schlagwoerter': 'tags', 'beschreibung': 'descr', 'inhalt': 'body', 'datei': 'file'};
+      r['hits'] = [
+        for (final h in t.cast<J>()) {'id': Ids.zahl(h['eintragId'] as String), 'where': felder[h['feld']] ?? h['feld'], 'page': h['seite'], 'snip': h['ausschnitt'], 'score': 0},
+      ];
+    }
+    return r;
+  }
+
+  /// Ein Eintrag mit Inhalt und Versionen (Route doc der PHP-Version).
+  Future<J> _dokument(String id) async {
+    final d = await _get(_t('dokumente/eintraege/$id')) as J;
+    final e = d['eintrag'] as J;
+    final a = await _ablageLaden();
+    final zuletzt = [for (final z in (a?['zuletzt'] as List? ?? [])) '$z'];
+    return {
+      ..._eintrag(e, zuletzt),
+      'body': e['art'] == 'seite' ? (d['inhalt'] ?? '') : null,
+      'url': e['url'],
+      'imgs': <String, dynamic>{},
+      'files': [
+        for (final v in (d['versionen'] as List? ?? []).cast<J>())
+          {
+            'id': Ids.zahl(v['id'] as String),
+            'ver': v['nummer'],
+            'name': v['dateiname'],
+            'ext': _endung(v['dateiname'] as String?),
+            'bytes': v['groesse'],
+            'pages': null,
+            'at': sek(v['erstellt']),
+            'by_name': v['von'],
+            'has_text': 0,
+            'show': _anzeige[_endung(v['dateiname'] as String?)] ?? 'dl',
+          },
+      ],
+      'place_list': <J>[],
+      'edit': wahr(e['redigieren']) ? 1 : 0,
+      'sug': wahr(d['darfVorschlagen']) ? 1 : 0,
+      'created': null,
+      'created_by': null,
+      'updated_by': null,
+      'ext_ok': 0,
+      'path': [for (final p in (d['pfad'] as List? ?? [])) {'id': 0, 'name': p}],
+      'my_ack': wahr(e['bestaetigt']) ? sek(e['geaendert']) : null,
+    };
+  }
+
+  static const _vorschlagStand = {'offen': 'open', 'uebernommen': 'taken', 'abgelehnt': 'rejected', 'erledigt': 'done'};
+
   /// Adresse der Gastseite Funk in der Web-App (gast/funk/{mandant}/{token}).
   String _gastUrl(String token) => '${api.basis}gast/funk/${Uri.encodeComponent(mandant)}/${Uri.encodeComponent(token)}';
 
@@ -531,6 +754,7 @@ class Bruecke {
         'session': 1,
         ..._karten(einst),
         ...await _beaconMe(),
+        ...await _dokumenteMe(),
       }
     };
   }
@@ -620,6 +844,7 @@ class Bruecke {
         'kinds': typen,
         'features': {for (final t in typen) '${t['id']}': t['features']},
         'places': <J>[],
+        'docs': await _dokumenteEinsatz(null, const []),
         'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ..._karten(einst),
       };
@@ -844,6 +1069,7 @@ class Bruecke {
         'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
       ...ortsteil,
+      'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
     };
@@ -1446,6 +1672,60 @@ class Bruecke {
       await b._del(b._e('funk/gaeste/$id'));
       b._gastTokens.remove(id);
       return _ok;
+    },
+    'docs': (b, _, q) => b._dokumente(q),
+    'doc': (b, _, q) => b._dokument(Ids.muss(q['id'])),
+    'doc/ack': (b, body, _) async {
+      await b._post(b._t('dokumente/eintraege/${Ids.muss(body['id'])}/bestaetigen'));
+      await b._ablageLaden(frisch: true);
+      return _ok;
+    },
+    'doc/fav': (b, body, _) async {
+      final p = b._t('dokumente/eintraege/${Ids.muss(body['id'])}/favorit');
+      if (wahr(body['on'])) {
+        await b._put(p, null);
+      } else {
+        await b._del(p);
+      }
+      await b._ablageLaden(frisch: true);
+      return _ok;
+    },
+    'doc/sug': (b, body, _) async {
+      final neu = body['kind'] == 'new';
+      await b._post(b._t('dokumente/vorschlaege'), {
+        'ordnerId': Ids.guid(body['folder_id']),
+        'eintragId': neu ? null : Ids.guid(body['doc_id']),
+        'art': neu ? 'neu' : 'hinweis',
+        'titel': body['title'],
+        'text': body['note'],
+      });
+      return _ok;
+    },
+    'doc/sugs': (b, _, _) async {
+      final l = await b._get(b._t('dokumente/vorschlaege')) as List? ?? [];
+      final a = await b._ablageLaden();
+      final ordner = {for (final o in (a?['ordner'] as List? ?? []).cast<J>()) o['id']: o['name']};
+      return {
+        'list': [
+          for (final x in l.cast<J>())
+            if (wahr(x['eigener']))
+            {
+              'id': Ids.zahl(x['id'] as String),
+              'folder_id': Ids.zahl(x['ordnerId'] as String),
+              'folder': ordner[x['ordnerId']] ?? '',
+              'doc_id': Ids.zahl(x['eintragId'] as String?),
+              'doc_title': x['eintragTitel'],
+              'kind': x['art'] == 'neu' ? 'new' : 'note',
+              'title': x['titel'],
+              'note': x['text'],
+              'file': x['dateiname'],
+              'bytes': x['groesse'],
+              'state': _vorschlagStand[x['stand']] ?? x['stand'],
+              'reason': x['antwort'],
+              'at': sek(x['erstellt']),
+            },
+        ],
+      };
     },
     'incident/air': (b, _, _) async {
       final h = await b._get(b._e('helikopter')) as J;

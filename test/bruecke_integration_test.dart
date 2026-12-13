@@ -126,6 +126,21 @@ void main() {
         await api.call('incident/voice/guest/remove', body: {'id': g['id']});
       }
     }
+    if (st['docs'] is Map && (st['docs'] as Map)['on'] == 1) {
+      final dl = await api.call('docs', query: {'q': 'ab'});
+      expect(dl['folders'], isA<List>());
+      expect(dl['hits'], isA<List>());
+      final ds = (dl['docs'] as List).where((x) => x['active'] == 1).toList();
+      if (ds.isNotEmpty) {
+        final d = await api.call('doc', query: {'id': '${ds.first['id']}'});
+        expect(d['title'], ds.first['title']);
+        await api.call('doc/fav', body: {'id': d['id'], 'on': 1});
+        expect(((await api.call('me'))['me']['docs'] as Map)['fav'], contains(d['id']));
+        await api.call('doc/fav', body: {'id': d['id'], 'on': 0});
+        if (d['kind'] == 'file' && d['file'] != null) expect((await api.datei('doc/get', {'id': '${d['id']}'})).daten, isNotEmpty);
+      }
+      expect((await api.call('doc/sugs', query: {'mine': '1'}))['list'], isA<List>());
+    }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
