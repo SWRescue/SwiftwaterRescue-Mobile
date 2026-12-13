@@ -77,6 +77,17 @@ void main() {
       expect(((s3['wtime'] as Map)['run'] as List).single['lim_s'], greaterThan(0));
       await api.call('incident/wtime/stop');
     }
+    if (f['photos'] == 1) {
+      final ph = await api.call('incident/photo', body: {'data': '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAYACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigD//Z', 'lat': 47.0, 'lon': 7.5, 'acc': 5, 'dir': 90, 'note': 'Ufer', 'at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+      final s4 = await api.call('incident/state', query: {'since': '0'});
+      final l = (s4['photos'] as Map)['list'] as List;
+      expect(l.single['id'], ph['id']);
+      expect(l.single['note'], 'Ufer');
+      expect((await api.datei('photo/get', {'id': '${ph['id']}', 't': '1'})).daten, isNotEmpty);
+      await api.call('incident/photo/save', body: {'id': ph['id'], 'note': 'Brücke'});
+      await api.call('incident/photo/remove', body: {'id': ph['id']});
+    }
+    if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
     expect(st3['incident'] == null || (st3['incident'] as Map)['id'] != s['id'], isTrue);

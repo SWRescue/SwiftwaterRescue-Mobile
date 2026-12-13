@@ -366,6 +366,47 @@ class NeueApi {
     return jsonDecode(utf8.decode(antwort.bodyBytes));
   }
 
+  /// Datei laden (Bild, Audio, Dokument): Inhalt und Content-Type. Wirft [ApiFehler].
+  Future<({List<int> daten, String typ})> laden(
+    String pfad, {
+    bool wiederholt = false,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final t = tokens;
+    if (t == null) {
+      throw ApiFehler(401, 'anmeldung.noetig');
+    }
+    if (!wiederholt &&
+        t.gueltigBis.isBefore(_uhr().add(const Duration(seconds: 30)))) {
+      await _erneuern();
+    }
+    final anfrage = http.Request('GET', _url(pfad))
+      ..headers['Accept-Language'] = sprache?.call() ?? 'de'
+      ..headers['Authorization'] = 'Bearer ${tokens!.zugriff}';
+    if (appVersion != null) {
+      anfrage.headers['X-App-Version'] = appVersion!;
+    }
+    final http.Response antwort;
+    try {
+      antwort = await http.Response.fromStream(
+        await _client.send(anfrage).timeout(timeout),
+      );
+    } catch (_) {
+      throw ApiFehler(0, 'allgemein.offline');
+    }
+    if (antwort.statusCode == 401 && !wiederholt) {
+      await _erneuern();
+      return laden(pfad, wiederholt: true, timeout: timeout);
+    }
+    if (antwort.statusCode >= 400) {
+      throw _fehler(antwort);
+    }
+    return (
+      daten: antwort.bodyBytes,
+      typ: antwort.headers['content-type'] ?? '',
+    );
+  }
+
   static final _code = RegExp(r'^[a-z_]+\.[a-z_]+$');
 
   ApiFehler _fehler(http.Response r) {

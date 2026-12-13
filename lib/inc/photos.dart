@@ -14,7 +14,6 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/material.dart' as m show Text;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
@@ -69,15 +68,7 @@ extension IncPhotos on IncStore {
         final r = await api.call('photo/get', query: {'id': '$id', if (thumb) 't': '1'});
         return base64Decode(js(r['src']).split(',').last);
       }
-      final r = await http.get(api.uri('photo/get', {'id': '$id', if (thumb) 't': '1'}), headers: {'X-Token': api.token ?? '', 'User-Agent': appUa}).timeout(const Duration(seconds: 60));
-      if (r.statusCode != 200) {
-        String m = 'Fehler ${r.statusCode}';
-        try {
-          m = '${jsonDecode(utf8.decode(r.bodyBytes))['error']}';
-        } catch (_) {}
-        throw ApiError(m, r.statusCode);
-      }
-      return r.bodyBytes;
+      return Uint8List.fromList((await api.datei('photo/get', {'id': '$id', if (thumb) 't': '1'})).daten);
     }
 
     if (!thumb) return load(); // grosse Fotos nicht behalten

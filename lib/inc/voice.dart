@@ -10,7 +10,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:path_provider/path_provider.dart';
@@ -212,17 +211,10 @@ class VoiceStore extends ChangeNotifier {
   Future<String> _file(int id) async {
     final f = _files[id];
     if (f != null && File(f).existsSync()) return f;
-    final a = s.api, r = await http.get(a.uri('voice/get', {'id': '$id'}), headers: {'X-Token': a.token ?? '', 'User-Agent': appUa}).timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200) {
-      String m = 'Fehler ${r.statusCode}';
-      try {
-        m = '${jsonDecode(utf8.decode(r.bodyBytes))['error']}';
-      } catch (_) {}
-      throw ApiError(m, r.statusCode);
-    }
-    final ct = r.headers['content-type'] ?? '', ext = ct.contains('webm') ? 'webm' : (ct.contains('ogg') ? 'ogg' : (ct.contains('mpeg') ? 'mp3' : (ct.contains('wav') ? 'wav' : 'm4a')));
+    final r = await s.api.datei('voice/get', {'id': '$id'}, timeout: const Duration(seconds: 30));
+    final ct = r.typ, ext = ct.contains('webm') ? 'webm' : (ct.contains('ogg') ? 'ogg' : (ct.contains('mpeg') ? 'mp3' : (ct.contains('wav') ? 'wav' : 'm4a')));
     final p = '${(await getTemporaryDirectory()).path}/vx_${s.acc.id}_$id.$ext';
-    await File(p).writeAsBytes(r.bodyBytes);
+    await File(p).writeAsBytes(r.daten);
     _files[id] = p;
     return p;
   }

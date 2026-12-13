@@ -11,7 +11,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Text;
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -105,16 +104,7 @@ Future<List<int>?> _offBytes(IncStore s, int id, int ver) async {
 
 /// Datei eines Eintrags (doc/get, kein JSON)
 Future<List<int>> docBytes(IncStore s, int id) async {
-  final a = s.api;
-  final r = await http.get(a.uri('doc/get', {'id': '$id', 'dl': '1'}), headers: {'X-Token': a.token ?? '', 'User-Agent': appUa}).timeout(const Duration(seconds: 120));
-  if (r.statusCode != 200) {
-    var m = 'Datei nicht verfügbar';
-    try {
-      m = '${jsonDecode(utf8.decode(r.bodyBytes))['error']}';
-    } catch (_) {}
-    throw ApiError(m, r.statusCode);
-  }
-  return r.bodyBytes;
+  return (await s.api.datei('doc/get', {'id': '$id', 'dl': '1'}, timeout: const Duration(seconds: 120))).daten;
 }
 
 /// Eintrag laden: online, sonst aus der Offline-Ablage (off = 1)

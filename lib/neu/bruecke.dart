@@ -123,6 +123,77 @@ class Bruecke {
     }
   }
 
+  /// Datei einer Route der PHP-Version (photo/get, doc/get, voice/get) über die neue API.
+  Future<({List<int> daten, String typ})> datei(String route, Map<String, String> q, {int inc = 0, Duration timeout = const Duration(seconds: 60)}) async {
+    try {
+      if (inc > 0) einsatz = Ids.guid(inc) ?? einsatz;
+      final String pfad;
+      switch (route) {
+        case 'photo/get':
+          pfad = '${_e('fotos/${Ids.muss(q['id'])}/bild')}${q['t'] == '1' ? '?vorschau=true' : ''}';
+        case 'doc/get':
+          pfad = _t('dokumente/eintraege/${Ids.muss(q['id'])}/datei');
+        case 'voice/get':
+          pfad = _e('funk/durchsagen/${Ids.muss(q['id'])}/audio');
+        default:
+          throw ApiError('Auf dem neuen Server noch nicht verfügbar', 501);
+      }
+      return await api.laden(pfad, timeout: timeout);
+    } on ApiFehler catch (f) {
+      throw ApiError(_text(f), f.status);
+    } on StateError {
+      throw ApiError('Eintrag nicht mehr vorhanden', 404);
+    }
+  }
+
+  /// Fotos eines Einsatzes (FotosDto) in der Form von incident/state «photos».
+  static J _fotos(J f) {
+    final e = f['einstellungen'] as J? ?? const {};
+    return {
+      'list': [
+        for (final x in (f['fotos'] as List? ?? []).cast<J>())
+          {
+            'id': Ids.zahl(x['id'] as String),
+            'uid': Ids.zahl(x['kontoId'] as String?),
+            'name': x['person'],
+            'at': sek(x['aufnahme']),
+            'lat': zahl(x['breite']),
+            'lon': zahl(x['laenge']),
+            'acc': zahl(x['genauigkeit']),
+            'dir': zahl(x['richtung']),
+            'note': x['bemerkung'],
+            'w': 0,
+            'h': 0,
+            'edit': wahr(x['aendern']) ? 1 : 0,
+          },
+      ],
+      'px': zahl(e['kante'])?.round() ?? 1600,
+      'q': zahl(e['qualitaet'])?.round() ?? 75,
+      'mb': zahl(e['speicherMb'])?.round() ?? 50,
+      'used': zahl(f['belegtBytes'])?.round() ?? 0,
+    };
+  }
+
+  /// Luftfahrzeug (LuftfahrzeugDto) in der Form von incident/air: Höhe in Fuss, Geschwindigkeit in Knoten.
+  static J _luftfahrzeug(J x) {
+    final h = zahl(x['hoeheM']), v = zahl(x['geschwindigkeitMs']);
+    return {
+      'hex': x['hex'],
+      'cs': x['rufzeichen'],
+      'reg': x['kennzeichen'],
+      'type': x['typ'] ?? x['beschreibung'],
+      'rescue': x['rettung'],
+      'cat': wahr(x['helikopter']) ? 'A7' : null,
+      'lat': zahl(x['breite']),
+      'lon': zahl(x['laenge']),
+      'alt': h == null ? null : h / .3048,
+      'gnd': wahr(x['amBoden']) ? 1 : 0,
+      'gs': v == null ? null : v * 3.6 / 1.852,
+      'trk': zahl(x['kurs']),
+      'at': sek(x['gesehen']),
+    };
+  }
+
   /// Eine Route der PHP-Version beantworten.
   Future<J> call(String route, {J? body, Map<String, String>? query, int inc = 0}) async {
     final b = body ?? const <String, dynamic>{};
@@ -377,6 +448,14 @@ class Bruecke {
         if (f.status != 403 && f.status != 404) rethrow;
       }
     }
+    J? fotos;
+    if (F['photos'] == 1) {
+      try {
+        fotos = _fotos(await _get(_e('fotos')) as J);
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
     final typ = _typVon(ein['einsatztypId'] as String?);
     final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
     final pls = bild['pls'] as J?;
@@ -536,6 +615,7 @@ class Bruecke {
       'place_near_km': zahl(einst['standortNaeheKm']),
       'status': F['status'] == 1 ? _statusListe(lage) : null,
       'checks': checks,
+      'photos': fotos,
       if (bild['absuche'] is J)
         'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
@@ -1053,6 +1133,45 @@ class Bruecke {
         'segs': [
           for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)]
         ],
+      };
+    },
+    'incident/photo': (b, body, _) async {
+      if (body['inc'] != null && Ids.guid(body['inc']) != null && Ids.guid(body['inc']) != b.einsatz) {
+        throw ApiError('Der Einsatz dieses Fotos ist beendet', 410);
+      }
+      final at = zahl(body['at']);
+      final f = await b._post(b._e('fotos'), {
+        'bild': body['data'],
+        'vorschau': null,
+        'aufnahme': at == null ? null : iso(at.round()),
+        'breite': zahl(body['lat']),
+        'laenge': zahl(body['lon']),
+        'genauigkeit': zahl(body['acc']),
+        'richtung': zahl(body['dir']),
+        'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
+      }) as J;
+      return {'ok': true, 'id': Ids.zahl(f['id'] as String)};
+    },
+    'incident/photo/save': (b, body, _) async {
+      final n = '${body['note'] ?? ''}'.trim();
+      await b._put(b._e('fotos/${Ids.muss(body['id'])}'), {'bemerkung': n.isEmpty ? null : n});
+      return _ok;
+    },
+    'incident/photo/remove': (b, body, _) async {
+      await b._del(b._e('fotos/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/air': (b, _, _) async {
+      final h = await b._get(b._e('helikopter')) as J;
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      return {
+        'air': [for (final x in (h['luftfahrzeuge'] as List? ?? []).cast<J>()) _luftfahrzeug(x)],
+        'at': sek(h['abgerufen']),
+        'src': {'name': 'ADS-B', 'site': ''},
+        'err': wahr(h['erreichbar']) ? null : 'Luftlage zurzeit nicht verfügbar',
+        if (!wahr(h['an'])) 'info': 'Helikopter für diesen Einsatz ausgeschaltet.',
+        'radius_km': zahl(h['radiusKm'])?.round() ?? 15,
+        'now': now,
       };
     },
     'incident/swept/mark': (b, body, _) async {

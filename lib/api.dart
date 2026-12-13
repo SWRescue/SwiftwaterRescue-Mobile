@@ -92,6 +92,30 @@ class Api {
     return j is Map<String, dynamic> ? j : {'data': j};
   }
 
+  /// Datei einer Route (photo/get, doc/get, voice/get): Inhalt und Content-Type; Fehler als [ApiError].
+  /// Konten auf einem neuen Server laden über die Brücke (ADR 0043).
+  Future<({List<int> daten, String typ})> datei(String route, Map<String, String> query, {Duration timeout = const Duration(seconds: 60)}) async {
+    if (istNeu(token)) {
+      final b = Bruecke.fuer(base, token);
+      if (b == null) throw ApiError('Bitte neu anmelden', 401);
+      return b.datei(route, query, inc: inc, timeout: timeout);
+    }
+    final http.Response r;
+    try {
+      r = await _client.get(uri(route, query), headers: {'X-Token': token ?? '', 'User-Agent': appUa, 'X-App-Version': appVerHeader, if (inc > 0) 'X-Inc': '$inc'}).timeout(timeout);
+    } catch (_) {
+      throw ApiError('Keine Verbindung zum Server');
+    }
+    if (r.statusCode != 200) {
+      var m = 'Fehler ${r.statusCode}';
+      try {
+        m = '${jsonDecode(utf8.decode(r.bodyBytes))['error']}';
+      } catch (_) {}
+      throw ApiError(m, r.statusCode);
+    }
+    return (daten: r.bodyBytes, typ: r.headers['content-type'] ?? '');
+  }
+
   /// Anmeldung mit eigener Gerätesitzung (device): meldet weder den Browser noch andere Geräte ab.
   /// otp = Code der Zwei-Faktor-Anmeldung (Issue #284); fehlt er, obwohl nötig, wirft der Server 401 mit data['otp']
   Future<String> login(String user, String pass, String device, {String? otp}) async {
