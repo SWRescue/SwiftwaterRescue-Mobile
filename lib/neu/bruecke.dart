@@ -3,6 +3,7 @@
 // über die REST-Endpunkte unter /api/konto und /api/t/{mandant} und rechnet die Antworten in die alte Form um
 // (Kennungen als Zahlen über Ids, Zeiten in Sekunden, Feldnamen der PHP-Version). Was die Brücke noch nicht kennt,
 // meldet sie als «noch nicht verfügbar»; die Oberfläche zeigt das wie jeden anderen Fehler an.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -90,6 +91,16 @@ class Bruecke {
 
   /// Beacons der Fahrzeuge (Kennung der App → Fahrzeug mit uuid, major, minor) aus fahrzeuge/beacons.
   final Map<int, J> _beacons = {};
+
+  /// Funk des aktuellen Einsatzes (einsaetze/{id}/funk), für Stummschaltungen beim Beitritt.
+  J? _funk;
+
+  /// Tokens neuer Links für Externe (Link-ID → Token); der Server zeigt sie nur beim Anlegen.
+  final Map<String, String> _gastTokens = {};
+
+  /// Kanal und Identität der aktuellen Konferenz (für Austritt und eigene Stummschaltung).
+  String? _konfKanal;
+  String? _konfIdent;
 
   /// Einsatz, auf den sich die Aktionen beziehen (der zuletzt in incident/state gelieferte).
   String? einsatz;
@@ -267,6 +278,79 @@ class Bruecke {
   }
 
   /// Fotos eines Einsatzes (FotosDto) in der Form von incident/state «photos».
+  /// Funk im Format des alten Servers (incident/state.voice): Kanäle, Durchsagen, Konferenz, für die Leitung alle Kanäle und Links für Externe.
+  /// Die Anwesenheit in den Konferenzen liefert der neue Server nicht; conf_list enthält nur die eigene Teilnahme (für die Stummschaltung).
+  Future<J?> _funkZustand(bool mitDurchsagen) async {
+    final f = _funk = await _get(_e('funk')) as J;
+    if (!wahr(f['an'])) return null;
+    J kanal(Object? k) => {'id': Ids.zahl((k as J)['id'] as String), 'name': k['name'], 'speak': wahr(k['sprechen']) ? 1 : 0};
+    final kanaele = [for (final k in (f['kanaele'] as List? ?? [])) if (wahr((k as J)['hoeren']) || wahr(k['sprechen'])) k];
+    final items = <J>[];
+    if (mitDurchsagen && wahr(f['durchsagen'])) {
+      final l = await _get(_e('funk/durchsagen')) as List? ?? [];
+      for (final d in l.length > 200 ? l.sublist(l.length - 200) : l) {
+        final x = d as J;
+        items.add({
+          'id': Ids.zahl(x['id'] as String),
+          'ch': Ids.zahl(x['kanalId'] as String),
+          'uid': Ids.zahl(x['kontoId'] as String?),
+          'name': x['name'],
+          'guest': wahr(x['extern']) ? 1 : 0,
+          'rec_at': sek(x['aufgenommen']),
+          'at': sek(x['gesendet']),
+          'dur': x['dauerMs'],
+          'audio': wahr(x['aufnahme']) ? 1 : 0,
+          'tr': x['transkript'],
+          'trs': x['transkriptStand'] == 'offen' ? 1 : 0,
+        });
+      }
+    }
+    final stumm = [for (final x in (f['stumm'] as List? ?? [])) '$x'];
+    final letzte = items.isEmpty ? null : items.last;
+    final leitung = wahr(f['leitung']);
+    final an = {for (final k in kanaele) k['id']};
+    return {
+      'ch': [for (final k in kanaele) kanal(k)],
+      'items': items,
+      'v': letzte?['id'] ?? 0,
+      'vu': letzte?['uid'],
+      'ann': wahr(f['durchsagen']) ? 1 : 0,
+      'conf': wahr(f['konferenz']) ? 1 : 0,
+      'conf_list': [
+        if (_konfKanal != null && _konfIdent != null)
+          {'ch': Ids.zahl(_konfKanal), 'ident': _konfIdent, 'name': '', 'muted': stumm.contains('$_konfKanal:$_konfIdent') ? 1 : 0},
+      ],
+      'tr': 0,
+      'max_s': f['maxSekunden'] ?? 60,
+      'listen': wahr(f['mithoeren']) ? 1 : 0,
+      'keep': '',
+      if (leitung) ...{
+        'all_ch': [
+          for (final k in (f['alleKanaele'] as List? ?? [])) {...kanal(k), 'on': an.contains((k as J)['id']) ? 1 : 0},
+        ],
+        'inc_ch': 0,
+        'guests': wahr(f['externe']) ? 1 : 0,
+        'guest_speak': 1,
+        'guest_links': [
+          for (final g in (f['gaeste'] as List? ?? []))
+            {
+              'id': Ids.zahl((g as J)['id'] as String),
+              'label': g['name'],
+              'ch': Ids.zahl(g['kanalId'] as String),
+              'speak': wahr(g['sprechen']) ? 1 : 0,
+              'token': _gastTokens[g['id']] ?? '',
+              'url': _gastTokens[g['id']] == null ? '' : _gastUrl(_gastTokens[g['id']]!),
+              'created': sek(g['erstellt']),
+              'opened_at': null,
+            },
+        ],
+      },
+    };
+  }
+
+  /// Adresse der Gastseite Funk in der Web-App (gast/funk/{mandant}/{token}).
+  String _gastUrl(String token) => '${api.basis}gast/funk/${Uri.encodeComponent(mandant)}/${Uri.encodeComponent(token)}';
+
   static J _fotos(J f) {
     final e = f['einstellungen'] as J? ?? const {};
     return {
@@ -586,6 +670,14 @@ class Bruecke {
         if (f.status != 403 && f.status != 404) rethrow;
       }
     }
+    J? funk;
+    if (F['voice'] == 1 && teilnehmendVorab(lage)) {
+      try {
+        funk = await _funkZustand(q.containsKey('vs'));
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
     final typ = _typVon(ein['einsatztypId'] as String?);
     final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
     final pls = bild['pls'] as J?;
@@ -747,6 +839,7 @@ class Bruecke {
       'checks': checks,
       'photos': fotos,
       'veh': fahrzeuge,
+      'voice': funk,
       if (bild['absuche'] is J)
         'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
@@ -1297,6 +1390,61 @@ class Bruecke {
     },
     'incident/photo/remove': (b, body, _) async {
       await b._del(b._e('fotos/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/voice': (b, body, _) async {
+      if ((zahl(body['inc']) ?? 0) > 0) b.einsatz = Ids.guid(body['inc']) ?? b.einsatz;
+      final daten = base64Decode('${body['data'] ?? ''}');
+      final q = Uri(queryParameters: {
+        'kanal': Ids.muss(body['ch']),
+        'dauerMs': '${(zahl(body['dur']) ?? 0).round()}',
+        if (iso(body['rec_at']) != null) 'aufgenommen': iso(body['rec_at'])!,
+      }).query;
+      final d = await b.api.senden('POST', '${b._e('funk/durchsagen')}?$q', null, roh: (daten: daten, typ: '${body['mime'] ?? 'audio/mp4'}')) as J;
+      return {'ok': 1, 'id': Ids.zahl(d['id'] as String)};
+    },
+    'incident/voice/join': (b, body, _) async {
+      final kanal = Ids.muss(body['ch']);
+      final k = await b._post(b._e('funk/konferenz/$kanal')) as J;
+      final stumm = [for (final x in (b._funk?['stumm'] as List? ?? [])) '$x'];
+      b._konfKanal = kanal;
+      b._konfIdent = k['identitaet'] as String?;
+      return {'url': k['url'], 'token': k['token'], 'speak': wahr(k['sprechen']) ? 1 : 0, 'muted': stumm.contains('$kanal:${k['identitaet']}') ? 1 : 0, 'ident': k['identitaet']};
+    },
+    'incident/voice/jjoin': (b, _, _) async {
+      final k = await b._post(b._e('funk/konferenz/gemeinsam')) as J;
+      return {'url': k['url'], 'token': k['token'], 'speak': wahr(k['sprechen']) ? 1 : 0, 'muted': 0, 'ident': k['identitaet']};
+    },
+    'incident/voice/conf': (b, body, _) async {
+      final ch = (zahl(body['ch']) ?? 0).round();
+      final kanal = ch > 0 ? Ids.muss(ch) : b._konfKanal;
+      if (kanal == null) return _ok;
+      await b._post(b._e('funk/konferenz/beitritt'), {'kanalId': kanal, 'beigetreten': ch > 0});
+      if (ch <= 0) b._konfKanal = b._konfIdent = null;
+      return _ok;
+    },
+    'incident/voice/mute': (b, body, _) async {
+      await b._put(b._e('funk/stumm'), {'kanalId': Ids.muss(body['ch']), 'identitaet': '${body['ident']}', 'stumm': wahr(body['on'])});
+      return _ok;
+    },
+    'incident/voice/channels': (b, body, _) async {
+      final ids = body['ids'];
+      if (ids is! List) throw ApiError('Auf dem neuen Server werden die Kanäle immer ausgewählt.', 400);
+      await b._put(b._e('funk/kanaele'), {'kanaele': [for (final i in ids) Ids.muss(i)]});
+      return _ok;
+    },
+    'incident/voice/guest/save': (b, body, _) async {
+      final l = '${body['label'] ?? ''}'.trim();
+      final r = await b._post(b._e('funk/gaeste'), {'kanalId': Ids.muss(body['ch']), 'name': l.isEmpty ? null : l, 'sprechen': wahr(body['speak'])}) as J;
+      final link = r['link'] as J;
+      final token = r['token'] as String;
+      b._gastTokens[link['id'] as String] = token;
+      return {'ok': 1, 'id': Ids.zahl(link['id'] as String), 'token': token, 'url': b._gastUrl(token)};
+    },
+    'incident/voice/guest/remove': (b, body, _) async {
+      final id = Ids.muss(body['id']);
+      await b._del(b._e('funk/gaeste/$id'));
+      b._gastTokens.remove(id);
       return _ok;
     },
     'incident/air': (b, _, _) async {

@@ -1024,12 +1024,13 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
   final v = s.vx.v;
   if (v == null || v['all_ch'] is! List) return [];
   final all = jl(v['all_ch']), on = all.where((x) => jb(x['on'])).toList(), links = jl(v['guest_links']);
-  String url(String t) => '${s.api.base}funk.html?k=$t';
-  Future<void> share(String t, String label) async {
+  // Konten auf dem neuen Server: die Brücke liefert die Adresse der Gastseite mit (url), sonst funk.html der PHP-Version
+  String url(String t, [Object? u]) => js(u).isNotEmpty ? js(u) : '${s.api.base}funk.html?k=$t';
+  Future<void> share(String t, String label, [Object? u]) async {
     try {
-      await SharePlus.instance.share(ShareParams(text: 'Funk «$label»: ${url(t)}', subject: 'Funk für Externe'));
+      await SharePlus.instance.share(ShareParams(text: 'Funk «$label»: ${url(t, u)}', subject: 'Funk für Externe'));
     } catch (_) {
-      await Clipboard.setData(ClipboardData(text: url(t)));
+      await Clipboard.setData(ClipboardData(text: url(t, u)));
       s.toast('Link kopiert.');
     }
   }
@@ -1086,7 +1087,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
               valid: () => lb.text.trim().isNotEmpty && chSel != null);
           if (!ok) return;
           final r = await s.act('incident/voice/guest/save', {'label': lb.text.trim(), 'ch': chSel, 'speak': speak ? 1 : 0});
-          if (r != null) await share(js(r['token']), lb.text.trim());
+          if (r != null) await share(js(r['token']), lb.text.trim(), r['url']);
         }, primary: true),
       ], children: [
         Mut('Externe ohne App (z. B. Polizei, Feuerwehr) hören über einen Link im Browser mit, ohne Anmeldung${jb(v['guest_speak']) ? ' (wahlweise auch sprechen)' : ''}. Ein Link gilt für einen Kanal, bis zum Einsatzende oder bis du ihn entfernst. Keine Karte, keine Standorte.'),
@@ -1096,7 +1097,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
             title: Text(js(g['label']), style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('Kanal «${s.vx.chName(ji(g['ch']))}» · ${jb(g['speak']) ? 'hören und sprechen' : 'nur hören'} · ${g['opened_at'] != null ? 'geöffnet ${fmtT(jn(g['opened_at']))}' : 'noch nicht geöffnet'}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(onPressed: () => share(js(g['token']), js(g['label'])), icon: const Icon(Icons.share), tooltip: trn('Link teilen')),
+              if (js(g['token']).isNotEmpty) IconButton(onPressed: () => share(js(g['token']), js(g['label']), g['url']), icon: const Icon(Icons.share), tooltip: trn('Link teilen')),
               IconButton(
                   onPressed: () async {
                     if (await confirmDlg(c, 'Link für «${js(g['label'])}» entfernen? Er funktioniert danach nicht mehr.', ok: 'Entfernen', danger: true)) {

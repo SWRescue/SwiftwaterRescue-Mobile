@@ -1,5 +1,6 @@
 // Brücke gegen einen laufenden neuen Server (ADR 0043). Läuft nur mit SWIFTWATER_URL, z. B.
 // SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=admin SWIFTWATER_PASSWORT=… SWIFTWATER_MANDANT=dev flutter test test/bruecke_integration_test.dart
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +105,27 @@ void main() {
       await api.call('incident/photo/remove', body: {'id': ph['id']});
     }
     if (f['veh'] == 1) expect(st['veh'], anyOf(isNull, isA<Map>()));
+    final sv = await api.call('incident/state', query: {'since': '0', 'vs': '0'});
+    if (sv['voice'] is Map) {
+      final v = sv['voice'] as Map;
+      expect(v['ch'], isA<List>());
+      final sprechen = (v['ch'] as List).where((c) => c['speak'] == 1).toList();
+      if (v['ann'] == 1 && sprechen.isNotEmpty) {
+        // 0,1 s Stille als WAV (8 kHz, 8 Bit, mono)
+        final wav = <int>[...'RIFF'.codeUnits, 0x44, 3, 0, 0, ...'WAVEfmt '.codeUnits, 16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0, ...'data'.codeUnits, 0x20, 3, 0, 0, ...List.filled(800, 128)];
+        final d = await api.call('incident/voice', body: {'ch': sprechen.first['id'], 'data': base64Encode(wav), 'mime': 'audio/wav', 'dur': 900, 'rec_at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+        final s5 = await api.call('incident/state', query: {'since': '0', 'vs': '0'});
+        expect(((s5['voice'] as Map)['items'] as List).any((x) => x['id'] == d['id']), isTrue);
+        expect((await api.datei('voice/get', {'id': '${d['id']}'})).daten, isNotEmpty);
+      }
+      if (v['guests'] == 1 && (v['all_ch'] as List? ?? []).isNotEmpty) {
+        final g = await api.call('incident/voice/guest/save', body: {'label': 'Polizei', 'ch': (v['ch'] as List).first['id'], 'speak': 0});
+        expect('${g['url']}', contains('gast/funk/'));
+        final s6 = await api.call('incident/state', query: {'since': '0'});
+        expect(((s6['voice'] as Map)['guest_links'] as List).any((x) => x['id'] == g['id'] && '${x['token']}'.isNotEmpty), isTrue);
+        await api.call('incident/voice/guest/remove', body: {'id': g['id']});
+      }
+    }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});

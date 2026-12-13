@@ -318,6 +318,7 @@ class NeueApi {
     Object? body, {
     bool ohneToken = false,
     bool wiederholt = false,
+    ({List<int> daten, String typ})? roh,
   }) async {
     if (!ohneToken) {
       final t = tokens;
@@ -339,14 +340,17 @@ class NeueApi {
     if (!ohneToken && tokens != null) {
       anfrage.headers['Authorization'] = 'Bearer ${tokens!.zugriff}';
     }
-    if (body != null) {
+    if (roh != null) {
+      anfrage.headers['Content-Type'] = roh.typ;
+      anfrage.bodyBytes = roh.daten;
+    } else if (body != null) {
       anfrage.headers['Content-Type'] = 'application/json';
       anfrage.body = jsonEncode(body);
     }
     final http.Response antwort;
     try {
       antwort = await http.Response.fromStream(
-        await _client.send(anfrage).timeout(const Duration(seconds: 30)),
+        await _client.send(anfrage).timeout(Duration(seconds: roh != null ? 60 : 30)),
       );
     } on ApiFehler {
       rethrow;
@@ -355,7 +359,7 @@ class NeueApi {
     }
     if (antwort.statusCode == 401 && !ohneToken && !wiederholt) {
       await _erneuern();
-      return senden(methode, pfad, body, wiederholt: true);
+      return senden(methode, pfad, body, wiederholt: true, roh: roh);
     }
     if (antwort.statusCode >= 400) {
       throw _fehler(antwort);
