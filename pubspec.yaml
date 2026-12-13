@@ -53,7 +53,7 @@ dependencies:
   path_provider: ^2.1.6
   flutter_svg: ^2.3.2
   # Funk & Konferenz (Issue #113): Durchsagen aufnehmen (AAC) und abspielen, Live-Konferenz über LiveKit
-  record: ^7.2.0 # 7.2.0 ist erst wenige Tage alt
+  record: ^7.2.0
   just_audio: ^0.10.6
   livekit_client: ^2.15.0
   qr_flutter: ^4.1.0 # Zwei-Faktor-Anmeldung (Issue #284): QR-Code für die Authenticator-App

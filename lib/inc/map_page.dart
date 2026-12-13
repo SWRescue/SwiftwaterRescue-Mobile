@@ -698,7 +698,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                         maxZoom: 19,
                         tileBuilder: Disp.i.nightNow ? (c, w, t) => ColorFiltered(colorFilter: Disp.dim, child: w) : null), // Nachtmodus (Issue #310): Karte abgedunkelt
                     ..._layers(context),
-                    RichAttributionWidget(attributions: [TextSourceAttribution(prov.attrText), if (_airOn && _air?['src'] is Map) TextSourceAttribution(js(jm(_air!['src'])['name']))]),
+                    // Quellenangabe der Grundkarte (und Luftbild); seit flutter_map 8.4 als ExpandableAttributionLayer
+                    ExpandableAttributionLayer(
+                        customButtonTooltipTextBuilder: (offen) => offen ? 'Quellen ausblenden' : 'Quellen anzeigen',
+                        expandedBuilder: (_) => Text([prov.attrText, if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | '))),
                   ]),
               _topBar(),
               if (!s.ready && s.fatal == null) const Center(child: CircularProgressIndicator()),
