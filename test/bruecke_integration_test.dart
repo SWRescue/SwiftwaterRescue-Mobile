@@ -141,6 +141,15 @@ void main() {
       }
       expect((await api.call('doc/sugs', query: {'mine': '1'}))['list'], isA<List>());
     }
+    try {
+      final n = await api.call('overpass', body: {'around': [500, 46.95, 7.44]}, timeout: const Duration(seconds: 70));
+      expect(n['elements'], isA<List>());
+    } on ApiError catch (e) {
+      // Server erreicht keine Quelle: das Gerät soll selbst fragen
+      expect(e.status, 502);
+      expect(e.data?['query'], isA<String>());
+      await api.call('overpass/stat', body: {'results': [{'url': 'https://overpass.example/api/interpreter', 'ok': 0, 'ms': 12, 'err': 'Test'}]});
+    }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});

@@ -571,6 +571,60 @@ class Bruecke {
 
   static const _vorschlagStand = {'offen': 'open', 'uebernommen': 'taken', 'abgelehnt': 'rejected', 'erledigt': 'done'};
 
+  // ---------- Geodaten ----------
+  /// Ausschnitt der Route overpass (around = [Radius, Breite, Länge] oder bbox = [Süd, West, Nord, Ost]) als Abfrage bzw. AusschnittAnfrage.
+  static J _ausschnitt(J body) {
+    final a = body['around'], b = body['bbox'];
+    if (a is List && a.length >= 3) return {'radius': zahl(a[0]), 'breite': zahl(a[1]), 'laenge': zahl(a[2])};
+    if (b is List && b.length >= 4) return {'sued': zahl(b[0]), 'west': zahl(b[1]), 'nord': zahl(b[2]), 'ost': zahl(b[3])};
+    throw ApiError('Ungültiger Ausschnitt', 400);
+  }
+
+  /// Gewässernetz im Format von Overpass (elements mit nodes und geometry); steht es noch aus, wie die PHP-Version
+  /// 502 mit query und servers, damit das Gerät selbst fragt (overpassNet).
+  Future<J> _gewaessernetz(J body) async {
+    final q = Uri(queryParameters: {for (final e in _ausschnitt(body).entries) if (e.value != null) e.key: '${e.value}'}).query;
+    final n = await _get('api/geodaten/gewaessernetz?$q') as J;
+    if (n['stand'] == 'Ausstehend') {
+      throw ApiError('Gewässernetz nicht verfügbar', 502, {'query': n['abfrage'], 'servers': n['server'] ?? <String>[]});
+    }
+    return {
+      'elements': [
+        for (final w in (n['wege'] as List? ?? []).cast<J>())
+          {
+            'type': 'way',
+            'id': w['id'],
+            'nodes': w['knoten'],
+            'geometry': [for (final p in (w['punkte'] as List? ?? []).cast<List>()) {'lat': p[0], 'lon': p[1]}],
+            'tags': {'waterway': w['art'], 'name': w['name']},
+          },
+      ],
+      'src': n['quelle'],
+    };
+  }
+
+  static J _objekt(J o) => {
+        'ref': o['ref'],
+        'kind': o['art'],
+        'name': o['name'] ?? '',
+        'water': o['gewaesser'],
+        'tags': o['merkmale'] ?? <String, dynamic>{},
+        'lat': zahl(o['breite']),
+        'lon': zahl(o['laenge']),
+        'pts': o['punkte'],
+        'line': wahr(o['linie']) ? 1 : 0,
+      };
+
+  /// Arten der Objekte am Gewässer (geo_kinds), einmal je Sitzung.
+  List<J>? _objektarten;
+  Future<List<J>> _geoArten() async {
+    if (_objektarten != null) return _objektarten!;
+    final l = await _get('api/geodaten/objektarten') as List? ?? [];
+    return _objektarten = [
+      for (final a in l.cast<J>()) {'k': a['schluessel'], 'name': a['bezeichnung'], 'abbr': a['kuerzel'], 'icon': a['symbol'], 'live': 1},
+    ];
+  }
+
   /// Adresse der Gastseite Funk in der Web-App (gast/funk/{mandant}/{token}).
   String _gastUrl(String token) => '${api.basis}gast/funk/${Uri.encodeComponent(mandant)}/${Uri.encodeComponent(token)}';
 
@@ -1065,6 +1119,7 @@ class Bruecke {
       'photos': fotos,
       'veh': fahrzeuge,
       'voice': funk,
+      'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
       if (bild['absuche'] is J)
         'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
@@ -1725,6 +1780,43 @@ class Bruecke {
               'at': sek(x['erstellt']),
             },
         ],
+      };
+    },
+    'overpass': (b, body, _) => b._gewaessernetz(body),
+    'overpass/put': (b, body, _) async {
+      await b._put('api/geodaten/gewaessernetz', {
+        'ausschnitt': _ausschnitt(body),
+        'wege': [
+          for (final e in (body['elements'] as List? ?? []).cast<Map>())
+            if (e['nodes'] is List && e['geometry'] is List)
+              {
+                'id': e['id'],
+                'knoten': e['nodes'],
+                'punkte': [for (final p in (e['geometry'] as List).cast<Map>()) [zahl(p['lat']), zahl(p['lon'])]],
+                'art': '${(e['tags'] as Map?)?['waterway'] ?? 'river'}',
+                'name': (e['tags'] as Map?)?['name'],
+              },
+        ],
+      });
+      return _ok;
+    },
+    'overpass/stat': (b, body, _) async {
+      await b._post('api/geodaten/gewaessernetz/ergebnisse', {
+        'ergebnisse': [
+          for (final r in (body['results'] as List? ?? []).cast<Map>()) {'adresse': '${r['url']}', 'ok': wahr(r['ok']), 'ms': zahl(r['ms']) ?? 0, 'fehler': r['err']},
+        ],
+      });
+      return _ok;
+    },
+    'geo/tile': (b, body, _) async {
+      final t = await b._get('api/geodaten/objekte/${(zahl(body['x']) ?? 0).round()}/${(zahl(body['y']) ?? 0).round()}') as J;
+      return {
+        'x': t['x'],
+        'y': t['y'],
+        'items': [for (final o in (t['objekte'] as List? ?? []).cast<J>()) _objekt(o)],
+        'src': t['quelle'],
+        'at': sek(t['zeit']),
+        'stale': wahr(t['veraltet']) ? 1 : 0,
       };
     },
     'incident/air': (b, _, _) async {
