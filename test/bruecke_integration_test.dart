@@ -271,6 +271,13 @@ void main() {
       );
     }
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
+    expect(st['absent'], 0);
+    if (st['air_inc'] != null) {
+      final vorher = st['air_inc'] as int;
+      await api.call('incident/air/set', body: {'on': 1 - vorher});
+      expect((await api.call('incident/state', query: {'since': '0'}))['air_inc'], 1 - vorher);
+      await api.call('incident/air/set', body: {'on': vorher});
+    }
     await api.call('incident/end');
     final st3 = await api.call('incident/state', query: {'since': '0'});
     expect(st3['incident'] == null || (st3['incident'] as Map)['id'] != s['id'], isTrue);

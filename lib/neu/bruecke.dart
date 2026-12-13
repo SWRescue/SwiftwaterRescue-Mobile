@@ -906,6 +906,39 @@ class Bruecke {
     return treffer;
   }
 
+  // ---- Hinweise im Menü: offene Feedbacks, offene Checklisten, eigene Abwesenheit ----
+
+  Future<J> _hinweise() async {
+    final fb = await _fliessHolen('meine:feedback', _t('meine/einsaetze/feedback'), 60) as J?;
+    final cl = await _fliessHolen('meine:checklisten', _t('meine/checklisten'), 60) as J?;
+    return {
+      'fb_open': (fb?['anfragen'] as List?)?.length ?? 0,
+      'chk_open': ((cl?['listen'] as List?)?.length ?? 0) + ((cl?['kontrollen'] as List?)?.length ?? 0),
+      'my_abs': (await _abwesenheitJetzt())['my_abs'],
+    };
+  }
+
+  /// laufende Abwesenheit der Person in der Form von absNow (kind abs/sus, until_at, note)
+  Future<J> _abwesenheitJetzt() async {
+    final v = await _fliessHolen('meine:verfuegbarkeit', _t('ich/verfuegbarkeit'), 60) as J?;
+    final jetzt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    for (final a in (v?['abwesenheiten'] as List? ?? []).cast<J>()) {
+      final von = sek(a['von']) ?? 0, bis = sek(a['bis']);
+      if (von > jetzt || (bis != null && bis <= jetzt)) continue;
+      final abs = {'id': Ids.zahl(a['id'] as String), 'kind': a['art'] == 'ausgesetzt' ? 'sus' : 'abs', 'from_at': von, 'until_at': bis, 'note': a['bemerkung']};
+      return {'my_abs': abs, 'absent': 1};
+    }
+    return {'my_abs': null, 'absent': 0};
+  }
+
+  /// Schalter «Helikopter auf der Karte» im Einsatz: nur für Personen, die ihn umlegen dürfen
+  Future<int?> _helikopterSchalter(bool an) async {
+    if (!an) return null;
+    final h = await _fliessHolen('heli:$einsatz', _e('helikopter'), 60) as J?;
+    if (h == null || !wahr(h['schaltbar'])) return null;
+    return wahr(h['an']) ? 1 : 0;
+  }
+
   // ---------- Einsatzlage ----------
 
   Future<J> _state(J b, Map<String, String> q) async {
@@ -937,7 +970,18 @@ class Bruecke {
     final gewaehlt = einsatz != null ? laufend.where((e) => e['id'] == einsatz).firstOrNull : null;
     final e = gewaehlt ?? eigener ?? laufend.firstOrNull;
     final myInc = eigener == null ? null : {'id': Ids.zahl(eigener['id'] as String), 'mode': null, 'message': eigener['meldung'], 'kind_name': eigener['typname']};
-    if (e == null) {
+    // Einsatz sichtbar, Lage aber nicht zugänglich: nur ein Hinweis im Menü
+    var gesperrt = false;
+    J? lage;
+    if (e != null) {
+      try {
+        lage = await _get(_t('einsaetze/${e['id']}')) as J;
+      } on ApiFehler catch (f) {
+        if (f.status != 403) rethrow;
+        gesperrt = true;
+      }
+    }
+    if (e == null || lage == null) {
       einsatz = null;
       _lage = null;
       final einst = await _lageEinstellungen(null);
@@ -951,12 +995,14 @@ class Bruecke {
         'docs': await _dokumenteEinsatz(null, const []),
         'flow_map': await _fliessKarteInfo(),
         ...await _unwetterOhneEinsatz(),
+        ...await _hinweise(),
+        if (gesperrt) 'blocked': 1,
         'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ..._karten(einst),
       };
     }
     einsatz = e['id'] as String;
-    final lage = _lage = await _get(_e()) as J;
+    _lage = lage;
     final ein = lage['einsatz'] as J;
     final ich = lage['ich'] as J;
     final funktionen = (lage['funktionen'] as List? ?? []).cast<String>();
@@ -1163,7 +1209,8 @@ class Bruecke {
       'msg_level': _stufen[typ?['wirksameStufeNachrichten']] ?? 'normal',
       'end_level': _stufen[typ?['wirksameStufeEnde']] ?? 'normal',
       'alarm': wahr(e['aufgeboten']),
-      'absent': 0,
+      ...await _abwesenheitJetzt(),
+      'air_inc': await _helikopterSchalter(F['air'] == 1),
       'ex_lead': false,
       'phone_cfg': wahr(lage['anrufen']) ? {'show': 1, 'call': 1} : null,
       'place_near_km': zahl(einst['standortNaeheKm']),
@@ -2714,6 +2761,11 @@ class Bruecke {
         'stale': wahr(t['veraltet']) ? 1 : 0,
       };
     },
+    'incident/air/set': (b, body, _) async {
+      await b._put(b._e('helikopter'), {'an': wahr(body['on'])});
+      b._fliess.remove('heli:${b.einsatz}');
+      return _ok;
+    },
     'incident/air': (b, _, _) async {
       final h = await b._get(b._e('helikopter')) as J;
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -2926,10 +2978,12 @@ class Bruecke {
       } else {
         await b._put(b._t('ich/abwesenheiten/$id'), d);
       }
+      b._fliess.remove('meine:verfuegbarkeit');
       return _ok;
     },
     'absence/remove': (b, body, _) async {
       await b._post(b._t('ich/abwesenheiten/${Ids.muss(body['id'])}/beenden'));
+      b._fliess.remove('meine:verfuegbarkeit');
       return _ok;
     },
     'avail/rules': (b, _, _) async {
