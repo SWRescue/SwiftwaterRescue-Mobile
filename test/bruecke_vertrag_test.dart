@@ -1,0 +1,65 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Vertragstest der Brücke (ADR 0043): Jeder Pfad, den lib/neu gegen den neuen Server aufruft,
+/// muss in der OpenAPI-Beschreibung openapi/swiftwater.json stehen. Ein umbenannter oder entfernter
+/// Endpunkt fällt so schon im Build auf und nicht erst auf dem Gerät.
+void main() {
+  test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {
+    final datei = File('../../openapi/swiftwater.json');
+    if (!datei.existsSync()) {
+      markTestSkipped('openapi/swiftwater.json fehlt');
+      return;
+    }
+    final api = [for (final p in (jsonDecode(datei.readAsStringSync())['paths'] as Map).keys) _segmente(p as String)];
+
+    // Platzhalter im Dart-Quelltext: ${…} (auch mit geschachtelten Klammern) und $name
+    const platz = r"\$\{(?:[^{}]|\{[^{}]*\})*\}|\$\w+";
+    const inhalt = "((?:[^'\$\\\\]|$platz)*)";
+    final aufrufe = RegExp("_(t|e)\\(\\s*'$inhalt'");
+    final direkt = RegExp("'(api/konto/(?:[^'\$\\\\]|$platz)*)'");
+
+    final gefunden = <String>{};
+    for (final f in Directory('lib/neu').listSync().whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final src = f.readAsStringSync();
+      for (final m in aufrufe.allMatches(src)) {
+        final p = _normal(m.group(2)!, platz);
+        if (p == null) continue;
+        gefunden.add(m.group(1) == 't' ? '/api/t/{}/$p' : '/api/t/{}/einsaetze/{}${p.isEmpty ? '' : '/$p'}');
+      }
+      for (final m in direkt.allMatches(src)) {
+        final p = _normal(m.group(1)!, platz);
+        if (p != null) gefunden.add('/$p');
+      }
+    }
+    expect(gefunden.length, greaterThan(50), reason: 'Pfade der Brücke nicht erkannt');
+
+    final fehlend = [
+      for (final p in gefunden.toList()..sort())
+        if (!api.any((a) => _passt(_segmente(p), a))) p,
+    ];
+    expect(fehlend, isEmpty, reason: 'Diese Pfade der Brücke fehlen in openapi/swiftwater.json');
+  });
+}
+
+/// Platzhalter → {}, Abfrage und angehängte Platzhalter (z. B. «modi${… '?einsatz=…'}») weg.
+String? _normal(String p, String platz) {
+  var q = p.replaceAll(RegExp(platz), '{}').split('?').first;
+  q = q.replaceAllMapped(RegExp(r'([^/{])\{\}'), (m) => m.group(1)!);
+  if (q.contains('{}{}')) return null;
+  return q.endsWith('/') ? q.substring(0, q.length - 1) : q;
+}
+
+List<String> _segmente(String p) => [for (final s in p.split('/')) s.startsWith('{') ? '{}' : s];
+
+/// Brückenpfad passt, wenn er Segment für Segment übereinstimmt ({} passt auf alles) und höchstens kürzer ist
+/// (Basispfad, an den die Brücke weitere Segmente anhängt).
+bool _passt(List<String> b, List<String> a) {
+  if (b.length > a.length) return false;
+  for (var i = 0; i < b.length; i++) {
+    if (b[i] != '{}' && a[i] != '{}' && b[i] != a[i]) return false;
+  }
+  return true;
+}

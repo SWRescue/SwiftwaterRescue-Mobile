@@ -2815,7 +2815,7 @@ class Bruecke {
     // Der neue Server erkennt «kein Standort» selbst (Status nopos)
     'incident/status/nopos': (b, body, _) async => _ok,
     'incident/event': (b, body, _) async {
-      if (body['kind'] == 'area') await b._post(b._e('suchgebiet-erreicht'));
+      if (body['kind'] == 'area') await b._post(b._t('suchgebiet-erreicht'));
       return _ok;
     },
     'incident/swept': (b, body, _) async {
