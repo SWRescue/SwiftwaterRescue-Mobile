@@ -18,6 +18,7 @@ import 'sounds.dart';
 import 'service.dart';
 import 'sys.dart';
 import 'track.dart';
+import 'umzug.dart';
 import 'version.dart';
 import 'i18n.dart';
 
@@ -185,6 +186,15 @@ class _HomeState extends State<HomePage> {
     final s = _st[a.id] ?? AccState({});
     final th = Theme.of(context);
     final rows = <Widget>[];
+    final uz = umzugAus(_ver[a.id]?.cast<String, dynamic>()); // Übergangs-App (ADR 0012): Organisation ist auf den neuen Server umgezogen
+    if (uz != null) {
+      rows.add(Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(children: [
+            Expanded(child: Text('Deine Organisation ist auf den neuen Server umgezogen. Bitte melde dich dort an.', style: TextStyle(fontWeight: FontWeight.w600, color: th.colorScheme.error))),
+            TextButton(onPressed: () => umzugOeffnen(uz), child: const Text('Öffnen')),
+          ])));
+    }
     if (a.loggedOut) {
       rows.add(Text('Abgemeldet – bitte neu anmelden', style: TextStyle(color: th.colorScheme.error, fontWeight: FontWeight.w600)));
     } else if (!a.active) {

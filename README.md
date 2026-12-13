@@ -3,6 +3,7 @@
 > **Stand im neuen Repo (Etappe 5):** Die App ist aus dem bisherigen PHP-Repo übernommen und spricht vorerst noch dessen JSON-API (`?r=<route>`, Token im Header `X-Token`). Die Beschreibung unten gilt für diesen Stand; Pfade wie `web/api/index.php`, `web/demo.js` oder `scripts/…` beziehen sich auf das alte Repo.
 >
 > - **Neue API:** `lib/neu/` ist die Datenschicht für die ASP.NET-Core-API (`/api/konto/…`, `/api/t/{mandant}/…`, `Authorization: Bearer`, Fehler als ProblemDetails mit `code`). Sie deckt Anmeldung mit Zwei-Faktor, Erneuern und Abmelden, die eigenen Organisationen (Mandantenwahl) und die Einsatzliste ab und läuft parallel zur bisherigen Schicht; die Oberfläche wird in einer späteren Etappe darauf umgestellt. Tests in `test/neu_api_test.dart`.
+> - **Übergangs-App (ADR 0012):** Meldet der alte Server in der Route `version` das Feld `umzug`, zeigt die Kontenliste einen Hinweis mit Knopf zur neuen Web-App (`lib/umzug.dart`, `test/umzug_test.dart`, Ablauf in `docs/UMSTELLUNG.md`). Der Wechsel der App selbst auf die neue API ist noch offen.
 > - **CI:** `.github/workflows/mobile.yml` prüft (`flutter analyze`, `flutter test`) und baut Android (APK) und iOS (IPA) **ohne Signatur** als Artefakte. Signieren, TestFlight und Google Play folgen später; Schlüssel kommen nur als Geheimnisse in die Pipeline, nie ins Repo (ADR 0015).
 > - **Wörterbücher:** `assets/i18n/` steht für sich, bis die App die Texte der neuen Oberfläche nutzt.
 
