@@ -45,6 +45,7 @@ extension _IncLayers on _IncPageState {
 
   List<Widget> _layers(BuildContext c) {
     final i = s.inc, out = <Widget>[];
+    Widget? placeMks; // Marker der festen Standorte, erst nach den Fahrzeugen eingefügt (sonst verdeckt)
     // Unwetterwarnungen (Issue #247): Warngebiete zuunterst, ⚠ öffnet die Warnungen des Gebiets
     out.addAll(meteoLayers(s, (name, ws) => _sheet(name, const [mtSrc], extra: (c) => ws.map((w) => mtRow(s, w)).toList())));
     // feste Standorte
@@ -71,7 +72,7 @@ extension _IncLayers on _IncPageState {
                     pattern: StrokePattern.dashed(segments: const [8, 6])))
                 .toList()));
       }
-      out.add(MarkerLayer(
+      placeMks = MarkerLayer(
           markers: pl.map((p) {
         final ll = llOf(p)!, col = hexColor(p['color']), area = placeArea(p), line = placeLine(p);
         return _dotMk(
@@ -86,7 +87,7 @@ extension _IncLayers on _IncPageState {
                     child: Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: 10, fontWeight: FontWeight.bold))),
             lbl ? '${placeBadge(s, p)}${js(p['name'])}' : null,
             () => _placeSheet(p));
-      }).toList()));
+      }).toList());
     }
     // Geodaten-Ebene (Issue #182): grau, gestrichelt, Kürzel der Objektart
     // mc.camera erst nach onMapReady: beim ersten Aufbau ist die Karte noch nicht gezeichnet, der Zugriff wirft und die Seite bleibt grau
@@ -149,6 +150,7 @@ extension _IncLayers on _IncPageState {
                 child: Align(alignment: Alignment.bottomCenter, child: vehGroupChip(s, g))));
       }).toList()));
     }
+    if (placeMks != null) out.add(placeMks); // feste Standorte über den Fahrzeugen
     if (i == null) {
       _selfLayer(out);
       return out;
@@ -484,7 +486,13 @@ extension _IncLayers on _IncPageState {
         final e = jp.where((x) => x['ext'] == null && ji(x['id']) == ji(p['id'])).firstOrNull;
         e != null ? pk(ll, w, t, e) : mk(ll, w, t);
       }
-      // feste Standorte und Fahrzeuge der Partnerorganisation (Issue #60)
+      // Fahrzeuge der Partnerorganisation (Issue #60)
+      final vl = o['veh'] is Map ? jl(o['veh']['list']) : jl(o['veh']);
+      for (final v in vl.where((v) => v['carrier_id'] == null)) {
+        final ll = llOf(v);
+        if (ll != null) mk(ll, chip(js(v['abbr']).isNotEmpty ? js(v['abbr']) : '🚐', sq: true), '${js(v['name'])} (Fahrzeug)');
+      }
+      // feste Standorte der Partnerorganisation (Issue #60), nach den Fahrzeugen, damit diese sie nicht verdecken
       for (final f in jl(o['places'])) {
         final pts = poiPts(f);
         final c = llOf(f), fc = js(f['color']).isNotEmpty ? hexColor(f['color']) : col, name = js(f['name']);
@@ -497,11 +505,6 @@ extension _IncLayers on _IncPageState {
         } else if (c != null) {
           mk(c, chip(js(f['abbr']).isNotEmpty ? js(f['abbr']) : ini(name), sq: true), name);
         }
-      }
-      final vl = o['veh'] is Map ? jl(o['veh']['list']) : jl(o['veh']);
-      for (final v in vl.where((v) => v['carrier_id'] == null)) {
-        final ll = llOf(v);
-        if (ll != null) mk(ll, chip(js(v['abbr']).isNotEmpty ? js(v['abbr']) : '🚐', sq: true), '${js(v['name'])} (Fahrzeug)');
       }
     }
     if (lines.isNotEmpty) out.add(PolylineLayer(polylines: lines));
