@@ -273,6 +273,7 @@ void main() {
     if (st['air'] == 1) expect((await api.call('incident/air'))['air'], isA<List>());
     expect(st['absent'], 0);
     expect(st['ex_lead'], isFalse);
+    expect(st['ext_templates'], isA<List>());
     if (st['start_plans'] != null) expect(st['start_plans'], isA<List>());
     if (st['air_inc'] != null) {
       final vorher = st['air_inc'] as int;

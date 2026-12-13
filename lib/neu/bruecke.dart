@@ -1035,6 +1035,25 @@ class Bruecke {
     return out;
   }
 
+  /// aktive Vorlagen für externe Einsatzkräfte (EX-02), für die Auswahl der Einsatzleitung
+  Future<List<J>> _vorlagenExterne() async {
+    final l = await _fliessHolen('vorlagen-externe', _t('vorlagen-externe'), 300) as List?;
+    return [
+      for (final v in (l ?? []).cast<J>())
+        if (wahr(v['aktiv']))
+          {
+            'id': Ids.zahl(v['id'] as String),
+            'name': v['name'],
+            'descr': v['beschreibung'] ?? '',
+            'role_id': Ids.zahl(v['spezialrolleId'] as String?),
+            'abbr': v['kuerzel'] ?? '',
+            'color': v['farbe'] ?? '',
+            'lat': zahl(v['breite']),
+            'lon': zahl(v['laenge']),
+          },
+    ];
+  }
+
   // ---------- Einsatzlage ----------
 
   Future<J> _state(J b, Map<String, String> q) async {
@@ -1265,6 +1284,8 @@ class Bruecke {
             ..._rettlingPls(bild, r['id'] as String),
           },
       ],
+      'ext_templates': F['ext'] == 1 && leitung ? await _vorlagenExterne() : <J>[],
+      'ext_inc_templates': <J>[],
       'externals': [
         for (final x in (lage['externe'] as List? ?? []))
           {

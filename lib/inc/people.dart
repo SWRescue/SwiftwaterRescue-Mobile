@@ -180,7 +180,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
     if (r == null) return;
     final t = r.$1;
     if (t == null) return _editExt(null);
-    final body = <String, dynamic>{'name': js(t['name']), 'descr': js(t['descr']), 'role_id': ji(t['role_id']), 'abbr': js(t['abbr']), 'color': js(t['color'])};
+    final body = <String, dynamic>{'name': js(t['name']), 'descr': js(t['descr']), 'role_id': ji(t['role_id']), 'abbr': js(t['abbr']), 'color': js(t['color']), 'tpl_id': ji(t['id'])};
     if (jd(t['lat']) != null && !r.$2) {
       final x = await s.act('incident/external/save', {...body, 'lat': jd(t['lat']), 'lon': jd(t['lon'])});
       if (x != null) _extGo();
