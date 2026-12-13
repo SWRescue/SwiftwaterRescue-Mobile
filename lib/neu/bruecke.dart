@@ -1072,7 +1072,7 @@ class Bruecke {
     final ortsteil = _orte(orte, bild, F['area'] == 1);
     inc['stop_on'] = ortsteil.remove('stop_on');
     inc['stop_off'] = ortsteil.remove('stop_off');
-    return {
+    final st = {
       'incident': inc,
       'incidents': [for (final x in laufend) kurz(x)],
       'others': <J>[],
@@ -1185,6 +1185,8 @@ class Bruecke {
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       ..._karten(einst),
     };
+    st['sources'] = _quellen(inc, (st['rescuees'] as List).cast<J>());
+    return st;
   }
 
   // ---- Pegel & Abfluss ----
@@ -2246,6 +2248,28 @@ class Bruecke {
       'stop_on': sperren == null || wahr(sperren['an']) ? 1 : 0,
       'stop_off': [for (final a in (sperren?['aus'] as List? ?? [])) Ids.zahl(a as String)],
     };
+  }
+
+  /// Ausgangspunkte des Suchgebiets (plsSources der PHP-Version): der PLS des Einsatzes und die eigenen PLS der Rettlinge,
+  /// die weder gerettet noch geortet sind; gleiche Punkte zusammengefasst mit den Namen.
+  static List<J> _quellen(J inc, List<J> rettlinge) {
+    final ip = inc['lat'] != null ? <String, dynamic>{'lat': inc['lat'], 'lon': inc['lon'], 'at': inc['pls_at'], 'own': 0} : null;
+    if (rettlinge.isEmpty) {
+      return ip == null
+          ? []
+          : [
+              {...ip, 'names': <String>[]},
+            ];
+    }
+    final o = <String, J>{};
+    for (final r in rettlinge) {
+      if (r['rescued_at'] != null || r['lat'] != null) continue;
+      final p = r['pls_lat'] != null ? <String, dynamic>{'lat': r['pls_lat'], 'lon': r['pls_lon'], 'at': r['pls_at'], 'own': 1} : ip;
+      if (p == null) continue;
+      final k = '${p['lat']},${p['lon']},${p['at']}';
+      ((o[k] ??= {...p, 'names': <String>[]})['names'] as List).add('${r['name']}');
+    }
+    return o.values.toList();
   }
 
   static const _schutz = {'none': 'Ohne', 'wet': 'Nassanzug', 'dry': 'Trockenanzug'};

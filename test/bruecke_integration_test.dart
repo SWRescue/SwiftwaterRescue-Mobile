@@ -222,6 +222,8 @@ void main() {
         await api.call('incident/concept/remove', body: {'id': c['id']});
       }
     }
+    // Ausgangspunkte des Suchgebiets
+    if ((st['incident'] as Map)['lat'] != null) expect(st['sources'], isNotEmpty);
     // Unwetterwarnungen
     if (st['meteo'] is Map) {
       expect((st['meteo'] as Map)['warn'], isA<List>());
