@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'demo.dart';
+import 'neu/bruecke.dart';
+import 'neu/sitzung.dart';
 import 'version.dart';
 import 'i18n.dart';
 
@@ -56,6 +58,12 @@ class Api {
 
   Future<Map<String, dynamic>> call(String route, {Map<String, dynamic>? body, Map<String, String>? query, Duration timeout = const Duration(seconds: 20)}) async {
     if (isDemoBase(base)) return Demo.i.call(route, body: body, query: query); // Demo-Modus (Issue #74): kein Netz
+    // Konto auf einem neuen Server (ADR 0043): die Brücke beantwortet die Route über die neue API
+    if (istNeu(token)) {
+      final b = Bruecke.fuer(base, token);
+      if (b == null) throw ApiError('Bitte neu anmelden', 401);
+      return b.call(route, body: body, query: query, inc: inc);
+    }
     // X-App-Version (Issue #175): der Server führt die Version je Gerätesitzung nach (Verwaltung → System → «Versionen»)
     final h = {'X-Token': token ?? '', 'User-Agent': appUa, 'X-App-Version': appVerHeader, 'X-Lang': I18n.lang, if (inc > 0) 'X-Inc': '$inc', if (body != null) 'Content-Type': 'application/json'};
     http.Response r;

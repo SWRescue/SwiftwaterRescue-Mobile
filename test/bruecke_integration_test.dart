@@ -1,0 +1,61 @@
+// Brücke gegen einen laufenden neuen Server (ADR 0043). Läuft nur mit SWIFTWATER_URL, z. B.
+// SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=admin SWIFTWATER_PASSWORT=… SWIFTWATER_MANDANT=dev flutter test test/bruecke_integration_test.dart
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swiftwater_rescue/api.dart';
+import 'package:swiftwater_rescue/neu/api.dart';
+import 'package:swiftwater_rescue/neu/bruecke.dart';
+import 'package:swiftwater_rescue/neu/sitzung.dart';
+
+void main() {
+  final env = Platform.environment;
+  final url = env['SWIFTWATER_URL'];
+  test('Einsatz über die Brücke', () async {
+    final neu = NeueApi(url!);
+    final a = await neu.anmelden(env['SWIFTWATER_BENUTZER']!, env['SWIFTWATER_PASSWORT']!, geraet: 'Test');
+    expect(a.tokens, isNotNull);
+    final api = Api(url, NeuToken(env['SWIFTWATER_MANDANT'] ?? 'dev', a.tokens!).text);
+
+    final me = (await api.call('me'))['me'] as Map;
+    expect(me['id'], isA<int>());
+    expect((me['maps'] as List), isNotEmpty);
+    final modes = (await api.call('modes'))['data'] as List;
+    expect(modes, isNotEmpty);
+    expect(((await api.call('roles'))['data'] as List), isNotEmpty);
+
+    final kinds = me['kinds'] as List;
+    final s = await api.call('incident/start', body: {'kind_id': (kinds.first as Map)['id'], 'message': 'Brückentest', 'lat': 47.0, 'lon': 7.5, 'invite_all': 1});
+    expect(s['id'], isA<int>());
+    api.inc = s['id'] as int;
+
+    await api.call('incident/join', body: {'mode': (modes.firstWhere((m) => m['share_location'] == 1 && m['sec'] == (kinds.first as Map)['sec']) as Map)['code']});
+    await api.call('incident/location', body: {'lat': 47.001, 'lon': 7.501, 'manual': 0});
+    await api.call('incident/message', body: {'text': 'Hallo', 'mark': 1, 'mark_lat': 47.0, 'mark_lon': 7.5});
+    final r = await api.call('incident/rescuee/save', body: {'name': 'Person A', 'descr': 'rote Jacke'});
+    await api.call('incident/poi', body: {'kind': 'point', 'name': 'Posten', 'color': '#ff9f1c', 'pts': [[47.002, 7.502]]});
+
+    final st = await api.call('incident/state', query: {'since': '0'});
+    final inc = st['incident'] as Map;
+    expect(inc['id'], s['id']);
+    expect(inc['lat'], closeTo(47.0, 1e-6));
+    expect((st['participants'] as List).length, 1);
+    expect((st['me'] as Map)['mode'], isNotNull);
+    expect((st['messages'] as List).single['text'], 'Hallo');
+    expect((st['msg_marks'] as List).length, 1);
+    expect((st['rescuees'] as List).single['id'], r['id']);
+    expect((st['pois'] as List).single['kind'], 'point');
+    expect(st['is_lead'], isTrue);
+
+    final last = (st['messages'] as List).single['id'] as int;
+    final st2 = await api.call('incident/state', query: {'since': '$last'});
+    expect((st2['messages'] as List), isEmpty);
+
+    await api.call('incident/rescuee/rescued', body: {'id': r['id'], 'rescued': 1});
+    await api.call('incident/end');
+    final st3 = await api.call('incident/state', query: {'since': '0'});
+    expect(st3['incident'] == null || (st3['incident'] as Map)['id'] != s['id'], isTrue);
+    expect(await istNeuerServer(url), isTrue);
+    await api.call('logout');
+  }, skip: url == null ? 'SWIFTWATER_URL fehlt' : null);
+}

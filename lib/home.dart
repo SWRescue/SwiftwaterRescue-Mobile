@@ -11,6 +11,9 @@ import 'api.dart';
 import 'demo_ui.dart';
 import 'main.dart';
 import 'monitor.dart';
+import 'neu/api.dart';
+import 'neu/bruecke.dart';
+import 'neu/sitzung.dart';
 import 'notify.dart';
 import 'org.dart';
 import 'push.dart';
@@ -341,6 +344,8 @@ class _LoginState extends State<LoginPage> {
   final _srv = TextEditingController(), _alias = TextEditingController(), _u = TextEditingController(), _p = TextEditingController(), _o = TextEditingController();
   bool _busy = false, _otp = false; // _otp: Server verlangt den Code der Zwei-Faktor-Anmeldung (Issue #284)
   String? _err;
+  NeueApi? _neu; // neuer Server (ADR 0043): Anmeldung über die neue API
+  String? _vorgang; // Vorgang der Zwei-Faktor-Anmeldung auf dem neuen Server
 
   @override
   void initState() {
@@ -364,8 +369,15 @@ class _LoginState extends State<LoginPage> {
       _err = null;
     });
     try {
-      final api = Api(base);
-      await api.login(user, _p.text, '${Platform.isIOS ? 'iOS' : 'Android'}-App', otp: _otp ? _o.text.trim() : null);
+      final Api api;
+      if (await istNeuerServer(base)) {
+        final t = await _neuAnmelden(base, user);
+        if (t == null) return;
+        api = Api(base, t);
+      } else {
+        api = Api(base);
+        await api.login(user, _p.text, '${Platform.isIOS ? 'iOS' : 'Android'}-App', otp: _otp ? _o.text.trim() : null);
+      }
       final me = (await api.call('me'))['me'] as Map? ?? {};
       final l = await Accounts.load();
       // dasselbe Backend mit derselben Person ersetzen (z. B. neu anmelden)
@@ -391,6 +403,8 @@ class _LoginState extends State<LoginPage> {
       if (!mounted) return;
       Navigator.pop(context);
       openAccount(a.id);
+    } on ApiFehler catch (e) {
+      setState(() => _err = _neuFehler(e));
     } on ApiError catch (e) {
       setState(() {
         _err = e.message;
@@ -405,6 +419,57 @@ class _LoginState extends State<LoginPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// Anmeldung auf einem neuen Server: Passwort, bei Bedarf Zwei-Faktor-Code, dann die Organisation (Mandant).
+  /// Ergebnis ist das Feld token des Kontos («neu:…»); null = Eingabe nötig (Code oder Abbruch der Wahl).
+  Future<String?> _neuAnmelden(String base, String user) async {
+    var api = _neu;
+    if (api == null || api.basis.toString() != base || _vorgang == null) {
+      api = _neu = Sitzungen.neueApi(base);
+      final a = await api.anmelden(user, _p.text, geraet: '${Platform.isIOS ? 'iOS' : 'Android'}-App', appVersion: appVerHeader);
+      if (a.brauchtCode) {
+        setState(() {
+          _vorgang = a.zweiFaktorVorgang;
+          _otp = true;
+          _o.clear();
+          _err = 'Bitte den Code aus der Authenticator-App eingeben.';
+        });
+        return null;
+      }
+    } else {
+      await api.zweiFaktor(_vorgang!, _o.text.trim());
+      _vorgang = null;
+    }
+    final ich = await api.ich();
+    final l = ich.waehlbar;
+    if (l.isEmpty) {
+      await api.abmelden();
+      throw ApiError(ich.organisationen.isEmpty ? 'Dieses Konto gehört zu keiner Organisation.' : 'Für diese Organisation ist die Zwei-Faktor-Anmeldung Pflicht. Bitte zuerst in der Web-App einrichten.');
+    }
+    var org = l.first;
+    if (l.length > 1) {
+      if (!mounted) return null;
+      final w = await showDialog<MeineOrganisation>(
+          context: context,
+          builder: (d) => SimpleDialog(title: const Text('Organisation wählen'), children: [
+                for (final o in l) SimpleDialogOption(onPressed: () => Navigator.pop(d, o), child: m.Text(o.name)),
+              ]));
+      if (w == null) {
+        await api.abmelden();
+        return null;
+      }
+      org = w;
+    }
+    return NeuToken(org.kennung, api.tokens!).text;
+  }
+
+  String _neuFehler(ApiFehler e) => switch (e.code) {
+        'anmeldung.fehlgeschlagen' => 'Benutzername oder Passwort falsch',
+        'anmeldung.gesperrt' => 'Das Konto ist vorübergehend gesperrt. Bitte später erneut versuchen.',
+        'zwei_faktor.code_falsch' => 'Der Code stimmt nicht.',
+        'zwei_faktor.vorgang_abgelaufen' => 'Die Anmeldung ist abgelaufen. Bitte erneut anmelden.',
+        _ => e.status == 0 ? 'Keine Verbindung zum Server' : (e.titel ?? 'Anmeldung fehlgeschlagen (${e.code})'),
+      };
 
   @override
   Widget build(BuildContext context) {

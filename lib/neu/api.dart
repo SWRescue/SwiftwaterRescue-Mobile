@@ -180,6 +180,9 @@ class NeueApi {
     http.Client? client,
     this.tokens,
     this.gespeichert,
+    this.nachladen,
+    this.sprache,
+    this.appVersion,
     DateTime Function()? uhr,
   }) : basis = Uri.parse(basis.endsWith('/') ? basis : '$basis/'),
        _client = client ?? http.Client(),
@@ -196,6 +199,16 @@ class NeueApi {
   /// Wird nach jeder Anmeldung und Erneuerung aufgerufen (Ablage im sicheren Speicher); null nach der Abmeldung.
   final void Function(Tokens?)? gespeichert;
 
+  /// Vor einer Erneuerung: neuere Tokens derselben Sitzung aus dem sicheren Speicher (ein anderer Teil der App,
+  /// z. B. der Hintergrunddienst, hat vielleicht schon erneuert; das alte Erneuerungstoken gälte sonst als gestohlen).
+  final Future<Tokens?> Function()? nachladen;
+
+  /// Sprache der Oberfläche (Accept-Language); null = Deutsch.
+  final String Function()? sprache;
+
+  /// Version der App (Header X-App-Version, VE-05).
+  final String? appVersion;
+
   Future<void>? _erneuerung;
 
   Uri _url(String pfad) =>
@@ -208,7 +221,7 @@ class NeueApi {
     String? geraet,
     String? appVersion,
   }) async {
-    final j = await _senden('POST', 'api/konto/anmelden', {
+    final j = await senden('POST', 'api/konto/anmelden', {
       'anmeldename': anmeldename,
       'passwort': passwort,
       'geraeteart': 'App',
@@ -227,7 +240,7 @@ class NeueApi {
 
   /// Zweiter Schritt (KO-14): sechsstelliger Code oder Wiederherstellungscode.
   Future<Tokens> zweiFaktor(String vorgang, String code) async {
-    final j = await _senden('POST', 'api/konto/anmelden/zwei-faktor', {
+    final j = await senden('POST', 'api/konto/anmelden/zwei-faktor', {
       'vorgang': vorgang,
       'code': code.replaceAll(' ', ''),
     }, ohneToken: true);
@@ -240,7 +253,7 @@ class NeueApi {
   Future<void> abmelden() async {
     if (tokens != null) {
       try {
-        await _senden('POST', 'api/konto/abmelden', null);
+        await senden('POST', 'api/konto/abmelden', null);
       } on ApiFehler {
         // Die Sitzung gilt lokal trotzdem als beendet.
       }
@@ -249,12 +262,12 @@ class NeueApi {
   }
 
   Future<Ich> ich() async => Ich.ausJson(
-    await _senden('GET', 'api/konto/ich', null) as Map<String, dynamic>,
+    await senden('GET', 'api/konto/ich', null) as Map<String, dynamic>,
   );
 
   /// Einsätze einer Organisation (EI-01): laufende und kürzlich beendete.
   Future<List<EinsatzKurz>> einsaetze(String mandant) async {
-    final j = await _senden(
+    final j = await senden(
       'GET',
       'api/t/${Uri.encodeComponent(mandant)}/einsaetze',
       null,
@@ -274,8 +287,15 @@ class NeueApi {
         if (t == null) {
           throw ApiFehler(401, 'anmeldung.noetig');
         }
+        final n = await nachladen?.call();
+        if (n != null &&
+            n.erneuerung != t.erneuerung &&
+            n.gueltigBis.isAfter(_uhr().add(const Duration(seconds: 30)))) {
+          tokens = n;
+          return;
+        }
         try {
-          final j = await _senden('POST', 'api/konto/erneuern', {
+          final j = await senden('POST', 'api/konto/erneuern', {
             'erneuerungstoken': t.erneuerung,
           }, ohneToken: true);
           _setzen(Tokens.ausJson(j as Map<String, dynamic>));
@@ -291,7 +311,8 @@ class NeueApi {
     }();
   }
 
-  Future<dynamic> _senden(
+  /// Anfrage an die API; Antwort als JSON (null bei 204). Wirft [ApiFehler].
+  Future<dynamic> senden(
     String methode,
     String pfad,
     Object? body, {
@@ -311,7 +332,10 @@ class NeueApi {
     }
     final anfrage = http.Request(methode, _url(pfad))
       ..headers['Accept'] = 'application/json'
-      ..headers['Accept-Language'] = 'de';
+      ..headers['Accept-Language'] = sprache?.call() ?? 'de';
+    if (appVersion != null) {
+      anfrage.headers['X-App-Version'] = appVersion!;
+    }
     if (!ohneToken && tokens != null) {
       anfrage.headers['Authorization'] = 'Bearer ${tokens!.zugriff}';
     }
@@ -331,7 +355,7 @@ class NeueApi {
     }
     if (antwort.statusCode == 401 && !ohneToken && !wiederholt) {
       await _erneuern();
-      return _senden(methode, pfad, body, wiederholt: true);
+      return senden(methode, pfad, body, wiederholt: true);
     }
     if (antwort.statusCode >= 400) {
       throw _fehler(antwort);

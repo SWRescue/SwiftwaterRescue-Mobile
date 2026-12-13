@@ -1,0 +1,881 @@
+// Brücke der nativen App auf die neue API (ADR 0043). Die Oberfläche der App spricht weiter die Routen der
+// PHP-Version (Api.call('incident/state') usw.); für Konten auf einem neuen Server beantwortet diese Klasse sie
+// über die REST-Endpunkte unter /api/konto und /api/t/{mandant} und rechnet die Antworten in die alte Form um
+// (Kennungen als Zahlen über Ids, Zeiten in Sekunden, Feldnamen der PHP-Version). Was die Brücke noch nicht kennt,
+// meldet sie als «noch nicht verfügbar»; die Oberfläche zeigt das wie jeden anderen Fehler an.
+import 'dart:io';
+
+import '../api.dart';
+import 'api.dart';
+import 'ids.dart';
+import 'sitzung.dart';
+
+typedef J = Map<String, dynamic>;
+
+/// Zeit (ISO 8601) → Unix-Sekunden; null bleibt null.
+int? sek(Object? iso) {
+  if (iso is! String || iso.isEmpty) return null;
+  final d = DateTime.tryParse(iso);
+  return d == null ? null : d.millisecondsSinceEpoch ~/ 1000;
+}
+
+/// Unix-Sekunden → ISO 8601 (UTC).
+String? iso(Object? s) {
+  final n = s is num ? s : (s is String ? num.tryParse(s) : null);
+  if (n == null) return null;
+  return DateTime.fromMillisecondsSinceEpoch((n * 1000).round(), isUtc: true).toIso8601String();
+}
+
+double? zahl(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+bool wahr(Object? v) => v == true || v == 1 || v == '1';
+
+/// Einsatzkategorie wie in der PHP-Version: 0 primär, 1 sekundär, 2 freies Ereignis.
+int kat(Object? k) => switch (k) {
+      'Sekundaer' => 1,
+      'FreiesEreignis' => 2,
+      _ => 0,
+    };
+
+const _stufen = {'Kritisch': 'crit', 'Hoch': 'high', 'Normal': 'normal', 'Leise': 'low', 'Keine': 'none'};
+const _formen = {'Punkt': 'point', 'Bereich': 'area', 'Linie': 'line'};
+const _formenNeu = {'point': 'Punkt', 'area': 'Bereich', 'line': 'Linie'};
+
+class Bruecke {
+  Bruecke._(this.api, this.mandant);
+
+  final NeueApi api;
+  final String mandant;
+
+  static final Map<String, Bruecke> _alle = {};
+
+  /// Brücke zum Konto (Server-Adresse und Feld token); null, wenn das Konto nicht auf einem neuen Server liegt.
+  static Bruecke? fuer(String base, String? token) {
+    final api = Sitzungen.fuer(base, token);
+    final n = NeuToken.aus(token);
+    if (api == null || n == null) return null;
+    final key = n.tokens.sitzung;
+    final b = _alle[key];
+    if (b != null && identical(b.api, api)) return b;
+    return _alle[key] = Bruecke._(api, n.mandant);
+  }
+
+  // Zwischenspeicher für selten geänderte Daten
+  J? _konfig;
+  DateTime _konfigZeit = DateTime(2000);
+  J? _ich;
+  List<String> _rechte = const [];
+  String _orgName = '';
+  final Map<String, J> _lageEinst = {};
+  DateTime _lageZeit = DateTime(2000);
+
+  /// Einsatz, auf den sich die Aktionen beziehen (der zuletzt in incident/state gelieferte).
+  String? einsatz;
+
+  /// Letzte Lage des aktuellen Einsatzes (für Aktionen, die Daten daraus brauchen).
+  J? _lage;
+
+  String _t(String pfad) => 'api/t/${Uri.encodeComponent(mandant)}/$pfad';
+
+  Future<dynamic> _get(String pfad) => api.senden('GET', pfad, null);
+  Future<dynamic> _post(String pfad, [Object? body]) => api.senden('POST', pfad, body ?? const <String, dynamic>{});
+  Future<dynamic> _put(String pfad, Object? body) => api.senden('PUT', pfad, body);
+  Future<dynamic> _del(String pfad) => api.senden('DELETE', pfad, null);
+
+  String _e([String pfad = '']) {
+    final id = einsatz;
+    if (id == null) throw ApiError('Kein aktiver Einsatz', 404);
+    return _t('einsaetze/$id${pfad.isEmpty ? '' : '/$pfad'}');
+  }
+
+  static const _ok = <String, dynamic>{'ok': true};
+
+  /// PLS aus dem Startformular, bis die startende Person ihn setzen darf.
+  final _plsOffen = <String, J>{};
+
+  Future<void> _plsNachtragen() async {
+    final id = einsatz, p = id == null ? null : _plsOffen[id];
+    if (p == null) return;
+    try {
+      await _put(_e('pls'), p);
+      _plsOffen.remove(id);
+    } on ApiFehler catch (f) {
+      if (f.status != 403) _plsOffen.remove(id);
+    }
+  }
+
+  /// Eine Route der PHP-Version beantworten.
+  Future<J> call(String route, {J? body, Map<String, String>? query, int inc = 0}) async {
+    final b = body ?? const <String, dynamic>{};
+    try {
+      if (inc > 0) einsatz = Ids.guid(inc) ?? einsatz;
+      final h = _routen[route];
+      if (h == null) throw ApiError('Auf dem neuen Server noch nicht verfügbar', 501);
+      return await h(this, b, query ?? const {});
+    } on ApiFehler catch (f) {
+      throw ApiError(_text(f), f.status);
+    } on StateError {
+      throw ApiError('Eintrag nicht mehr vorhanden', 404);
+    }
+  }
+
+  static String _text(ApiFehler f) {
+    if (f.status == 0) return 'Keine Verbindung zum Server';
+    if (f.status == 401) return 'Bitte neu anmelden';
+    if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
+    return f.titel ?? 'Fehler ${f.status} (${f.code})';
+  }
+
+  // ---------- Stammdaten ----------
+
+  Future<J> _konfiguration({bool neu = false}) async {
+    if (!neu && _konfig != null && DateTime.now().difference(_konfigZeit).inSeconds < 60) return _konfig!;
+    _konfig = await _get(_t('einsatzkonfiguration')) as J;
+    _konfigZeit = DateTime.now();
+    return _konfig!;
+  }
+
+  Future<J> _lageEinstellungen(String? typ) async {
+    final k = typ ?? '';
+    if (DateTime.now().difference(_lageZeit).inSeconds > 120) _lageEinst.clear();
+    final c = _lageEinst[k];
+    if (c != null) return c;
+    final j = await _get(_t('lage/einstellungen${typ == null ? '' : '?einsatztyp=$typ'}')) as J;
+    _lageZeit = DateTime.now();
+    return _lageEinst[k] = j;
+  }
+
+  static J _karte(J k) {
+    final a = k['abdeckung'];
+    return {
+      'k': k['schluessel'],
+      'label': k['name'],
+      'url': k['url'],
+      'attr': k['quellenangabe'],
+      'nat': k['nativZoom'],
+      'max': k['maxZoom'],
+      'sub': k['subdomains'] ?? '',
+      if (a is List && a.length == 4) 'bounds': [[a[0], a[1]], [a[2], a[3]]],
+    };
+  }
+
+  static J _karten(J einst) => {
+        'maps': [for (final k in (einst['karten'] as List? ?? [])) if ((k as J)['art'] != 'vektor') _karte(k)],
+        'map_def': einst['standardKarte'],
+      };
+
+  J _typ(J t) {
+    final aus = (t['funktionenAus'] as List? ?? []).cast<String>();
+    final f = <String, int>{for (final x in (_konfig?['funktionen'] as List? ?? [])) '$x': aus.contains(x) ? 0 : 1};
+    return {
+      'id': Ids.zahl(t['id'] as String),
+      'name': t['name'],
+      'color': t['farbe'],
+      'alarm': _stufen[t['alarmstufe']] ?? 'crit',
+      'msg_lvl': _stufen[t['wirksameStufeNachrichten']] ?? 'normal',
+      'end_lvl': _stufen[t['wirksameStufeEnde']] ?? 'normal',
+      'rec': wahr(t['aufzeichnung']) ? 1 : 0,
+      'air': wahr(t['helikopter']) ? 1 : 0,
+      'persons': wahr(t['einzelpersonen']) ? 1 : 0,
+      'open_all': wahr(t['fuerAlleSichtbar']) ? 1 : 0,
+      'plans': wahr(t['planungen']) ? 1 : 0,
+      'sec': kat(t['kategorie']),
+      'ref': switch (t['bezug']) { 'Pflicht' => 2, 'Optional' => 1, _ => 0 },
+      'snd': t['wirksamerTon'],
+      'grp_off': [for (final g in (t['gruppenAus'] as List? ?? [])) Ids.zahl('$g')],
+      'grp_def': [for (final g in (t['gruppenVorauswahl'] as List? ?? [])) Ids.zahl('$g')],
+      'can': _rechte.contains('inc_lead') || _rechte.isNotEmpty ? 1 : 0,
+      'features': f,
+    };
+  }
+
+  List<J> _typen(J k) => [for (final t in (k['einsatztypen'] as List? ?? [])) if (wahr((t as J)['aktiv'])) _typ(t)];
+
+  J? _typVon(String? id) {
+    for (final t in (_konfig?['einsatztypen'] as List? ?? [])) {
+      if ((t as J)['id'] == id) return t;
+    }
+    return null;
+  }
+
+  Future<J> _me() async {
+    final ich = _ich = await _get('api/konto/ich') as J;
+    final r = await _get(_t('meine-rechte')) as J;
+    _rechte = (r['rechte'] as List? ?? []).cast<String>();
+    _orgName = '${r['name'] ?? ''}';
+    final k = await _konfiguration(neu: true);
+    final einst = await _lageEinstellungen(null);
+    final typen = _typen(k);
+    return {
+      'me': {
+        'id': Ids.zahl(ich['id'] as String),
+        'username': ich['anmeldename'],
+        'name': ich['name'],
+        'email': ich['email'],
+        'must_change': wahr(ich['passwortWechselNoetig']) ? 1 : 0,
+        'totp': {'on': wahr(ich['zweiFaktorAktiv']) ? 1 : 0},
+        'perms': _rechte,
+        'is_admin': wahr(r['istSystemadministrator']) ? 1 : 0,
+        'exercise_mode': wahr(ich['uebungsmodus']) ? 1 : 0,
+        'speed_unit': ich['geschwindigkeit'],
+        'lang': ich['sprache'],
+        'org': _orgName,
+        'org_info': {'name': _orgName},
+        'coord_default': einst['koordinatensystem'],
+        'speed_default': 'kmh',
+        'rd_speeds': einst['vergleichsgeschwindigkeiten'] ?? [],
+        'nav_apps': einst['navigationsApps'] ?? [],
+        'nav_default': einst['navigationStandard'],
+        'symbols': [
+          for (final s in (einst['symbole'] as List? ?? []))
+            {'k': (s as J)['schluessel'], 'set': s['satz'], 'cat': s['kategorie'], 'name': s['name'], 'bottom': wahr(s['ankerUnten']) ? 1 : 0}
+        ],
+        'sym_free': wahr(einst['ohneSymbol']) ? 1 : 0,
+        'kinds': typen,
+        'features': {for (final t in typen) '${t['id']}': t['features']},
+        'version': null,
+        'session': 1,
+        ..._karten(einst),
+      }
+    };
+  }
+
+  J _rolle(J r) => {
+        'id': Ids.zahl(r['id'] as String),
+        'name': r['name'],
+        'color': r['farbe'],
+        'is_lead': wahr(r['leitung']) ? 1 : 0,
+        'is_post': wahr(r['posten']) ? 1 : 0,
+        'can_message': r.containsKey('nachrichtenSenden') ? (wahr(r['nachrichtenSenden']) ? 1 : 0) : 1,
+        'can_voice': r.containsKey('funkSenden') ? (wahr(r['funkSenden']) ? 1 : 0) : 1,
+        'sec': kat(r['kategorie']),
+      };
+
+  J _option(J o) => {
+        'id': Ids.zahl(o['id'] as String),
+        'code': o['code'] ?? o['id'],
+        'name': o['name'],
+        'share_location': wahr(o['standortTeilen']) ? 1 : 0,
+        'active': wahr(o['aktiv']) ? 1 : 0,
+        'lead_rights': wahr(o['leitungsrechte']) ? 1 : 0,
+        'counts': wahr(o['zaehlt']) ? 1 : 0,
+        'sec': kat(o['kategorie']),
+      };
+
+  String? _optionCode(String? id) {
+    for (final o in (_konfig?['einrueckoptionen'] as List? ?? [])) {
+      if ((o as J)['id'] == id) return '${o['code']}';
+    }
+    return null;
+  }
+
+  /// Codes können je Kategorie gleich lauten: die Option der Kategorie des Einsatzes gewinnt.
+  String? _optionId(String code, [String? kategorie]) {
+    String? treffer;
+    for (final o in (_konfig?['einrueckoptionen'] as List? ?? [])) {
+      if ((o as J)['code'] != code && o['id'] != code) continue;
+      if (kategorie == null || o['kategorie'] == kategorie) return o['id'] as String;
+      treffer ??= o['id'] as String;
+    }
+    return treffer;
+  }
+
+  // ---------- Einsatzlage ----------
+
+  Future<J> _state(J b, Map<String, String> q) async {
+    final k = await _konfiguration();
+    if (_ich == null) await _me();
+    final liste = [for (final e in (await _get(_t('einsaetze')) as List)) e as J];
+    final laufend = liste.where((e) => e['beendet'] == null).toList()
+      ..sort((a, b) => '${b['alarmzeit']}'.compareTo('${a['alarmzeit']}'));
+    final typen = _typen(k);
+    J kurz(J e) {
+      final t = _typVon(e['einsatztypId'] as String?);
+      return {
+        'id': Ids.zahl(e['id'] as String),
+        'message': e['meldung'],
+        'alarm_at': sek(e['alarmzeit']),
+        'kind_id': Ids.zahl(e['einsatztypId'] as String?),
+        'kind_name': e['typname'],
+        'kind_color': e['typfarbe'],
+        'sec': kat(e['kategorie']),
+        'mine': wahr(e['teilnehmend']) ? 1 : 0,
+        'joined': wahr(e['teilnehmend']) ? 1 : 0,
+        'alarm': wahr(e['aufgeboten']) ? 1 : 0,
+        'ex_lead': 0,
+        'level': _stufen[t?['alarmstufe']] ?? 'crit',
+        'end_level': _stufen[t?['wirksameStufeEnde']] ?? 'normal',
+      };
+    }
+
+    final eigener = laufend.where((e) => wahr(e['teilnehmend'])).firstOrNull;
+    final gewaehlt = einsatz != null ? laufend.where((e) => e['id'] == einsatz).firstOrNull : null;
+    final e = gewaehlt ?? eigener ?? laufend.firstOrNull;
+    final myInc = eigener == null
+        ? null
+        : {'id': Ids.zahl(eigener['id'] as String), 'mode': null, 'message': eigener['meldung'], 'kind_name': eigener['typname']};
+    if (e == null) {
+      einsatz = null;
+      _lage = null;
+      final einst = await _lageEinstellungen(null);
+      return {
+        'incident': null,
+        'incidents': <J>[],
+        'my_inc': null,
+        'kinds': typen,
+        'features': {for (final t in typen) '${t['id']}': t['features']},
+        'places': <J>[],
+        'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        ..._karten(einst),
+      };
+    }
+    einsatz = e['id'] as String;
+    final lage = _lage = await _get(_e()) as J;
+    final ein = lage['einsatz'] as J;
+    final ich = lage['ich'] as J;
+    final funktionen = (lage['funktionen'] as List? ?? []).cast<String>();
+    final F = <String, int>{for (final x in (k['funktionen'] as List? ?? [])) '$x': funktionen.contains(x) ? 1 : 0};
+    J bild = {};
+    try {
+      bild = await _get(_e('lagebild')) as J;
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+    }
+    final typ = _typVon(ein['einsatztypId'] as String?);
+    final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
+    final pls = bild['pls'] as J?;
+    final since = int.tryParse(q['since'] ?? '') ?? 0;
+    final optionen = {for (final o in (lage['einrueckoptionen'] as List? ?? [])) (o as J)['id']: o};
+    final leitung = wahr(ich['leitung']);
+    final teilnehmend = wahr(ich['teilnehmend']);
+    final kraefte = [for (final x in (lage['einsatzkraefte'] as List? ?? [])) x as J];
+    final meins = ich['kontoId'] as String? ?? _ich?['id'] as String?;
+    final eigen = kraefte.where((x) => x['kontoId'] == meins).firstOrNull;
+    if (myInc != null && eigener!['id'] == einsatz) myInc['mode'] = _optionCode(ich['einrueckoptionId'] as String?);
+
+    final msgs = <J>[];
+    final marks = <J>[];
+    for (final m in (lage['nachrichten'] as List? ?? [])) {
+      final n = m as J;
+      final id = Ids.zahl(n['id'] as String)!;
+      final x = {
+        'id': id,
+        'from_user': Ids.zahl(n['kontoId'] as String?),
+        'from_name': n['name'],
+        'text': n['text'],
+        'created': sek(n['zeit']),
+        'recipients': (n['empfaenger'] as List? ?? []).isEmpty ? null : [for (final r in n['empfaenger'] as List) Ids.zahl('$r')],
+        'lat': zahl(n['breite']),
+        'lon': zahl(n['laenge']),
+        'mark_lat': zahl(n['markeBreite']),
+        'mark_lon': zahl(n['markeLaenge']),
+      };
+      if (id > since) msgs.add(x);
+      if (x['mark_lat'] != null) {
+        marks.add({'id': id, 'from_user': x['from_user'], 'from_name': x['from_name'], 'text': x['text'], 'created': x['created'], 'lat': x['mark_lat'], 'lon': x['mark_lon']});
+      }
+    }
+    msgs.sort((a, b) => (a['id'] as int).compareTo(b['id'] as int));
+
+    final inc = <String, dynamic>{
+      'id': Ids.zahl(ein['id'] as String),
+      'kind_id': Ids.zahl(ein['einsatztypId'] as String?),
+      'kind': typ == null ? {'name': ein['typname'], 'color': ein['typfarbe']} : _typ(typ),
+      'message': ein['meldung'],
+      'lat': zahl(pls?['breite']),
+      'lon': zahl(pls?['laenge']),
+      'alarm_at': sek(ein['alarmzeit']),
+      'pls_at': pls == null ? null : sek(pls['zeit']),
+      'created_at': sek(ein['gestartet']),
+      'created_by': Ids.zahl(ein['gestartetVon'] as String?),
+      'created_name': ein['gestartetVonName'],
+      'ended_at': sek(ein['beendet']),
+      'flow_ms': zahl(bild['fliessgeschwindigkeit']),
+      'flow_src': bild['fliessQuelle'],
+      'record': ein['aufzeichnung'] == 'Laeuft' ? 1 : 0,
+      'open_join': wahr(ein['beitrittFuerAlle']) ? 1 : 0,
+      'stop_on': (bild['flusssperren'] as J?)?['an'] == false ? 0 : 1,
+      'stop_off': [for (final s in ((bild['flusssperren'] as J?)?['aus'] as List? ?? [])) Ids.zahl('$s')],
+      'parent': ein['bezugId'] == null ? null : {'id': Ids.zahl(ein['bezugId'] as String)},
+      'aufgebot': {'all': wahr(ein['alleAufgeboten']) ? 1 : 0},
+      'public': 0,
+    };
+
+    return {
+      'incident': inc,
+      'incidents': [for (final x in laufend) kurz(x)],
+      'others': <J>[],
+      'my_inc': myInc,
+      'kinds': typen,
+      'features': F,
+      'participants': [
+        for (final p in kraefte)
+          {
+            'user_id': Ids.zahl(p['kontoId'] as String),
+            'name': p['name'],
+            'mode': _optionCode(p['einrueckoptionId'] as String?) ?? optionen[p['einrueckoptionId']]?['name'],
+            'role_id': Ids.zahl(p['spezialrolleId'] as String?),
+            'lat': zahl(p['breite']),
+            'lon': zahl(p['laenge']),
+            'loc_at': sek(p['standortZeit']),
+            'left_at': null,
+            'joined_at': sek(p['angenommen']),
+            if (p['telefon'] != null) 'phone': p['telefon'],
+            'st': p['status'],
+            'st_at': sek(p['statusSeit']),
+            'eta': sek(p['eta']),
+          }
+      ],
+      'me': !teilnehmend
+          ? null
+          : {
+              'user_id': Ids.zahl(meins),
+              'mode': _optionCode(ich['einrueckoptionId'] as String?),
+              'role_id': Ids.zahl(ich['spezialrolleId'] as String?),
+              'left_at': null,
+              'lat': zahl(eigen?['breite']),
+              'lon': zahl(eigen?['laenge']),
+              'loc_at': sek(eigen?['standortZeit']),
+            },
+      'messages': msgs,
+      'msg_marks': marks,
+      'rescuees': [
+        for (final r in (lage['rettlinge'] as List? ?? []))
+          {
+            'id': Ids.zahl((r as J)['id'] as String),
+            'name': r['name'] ?? 'Rettling ${r['nummer']}',
+            'descr': r['beschreibung'],
+            'lat': zahl(r['breite']),
+            'lon': zahl(r['laenge']),
+            'rescued_at': sek(r['gerettet']),
+            ..._rettlingPls(bild, r['id'] as String),
+          }
+      ],
+      'externals': [
+        for (final x in (lage['externe'] as List? ?? []))
+          {
+            'id': Ids.zahl((x as J)['id'] as String),
+            'name': x['name'],
+            'descr': x['beschreibung'],
+            'role_id': Ids.zahl(x['spezialrolleId'] as String?),
+            'abbr': x['kuerzel'],
+            'color': x['farbe'],
+            'lat': zahl(x['breite']),
+            'lon': zahl(x['laenge']),
+          }
+      ],
+      'pois': [
+        for (final m in (bild['markierungen'] as List? ?? []))
+          {
+            'id': Ids.zahl((m as J)['id'] as String),
+            'kind': _formen[m['form']] ?? 'point',
+            'name': m['name'],
+            'color': m['farbe'],
+            'sym': m['symbol'],
+            'pts': m['punkte'],
+            'created_by': Ids.zahl(m['erstelltVon'] as String?),
+            'created': sek(m['erstellt']),
+            'cc_id': Ids.zahl(m['konzeptId'] as String?),
+            'cc_role': Ids.zahl(m['auftragRolleId'] as String?),
+          }
+      ],
+      'marks': <J>[],
+      'groups': <J>[],
+      'is_lead': leitung,
+      'can_manage': leitung,
+      'can_flow': leitung,
+      'can_message': wahr(ich['nachrichtenSenden']),
+      'can_read_messages': wahr(ich['nachrichtenLesen']),
+      'critical': (_stufen[typ?['alarmstufe']] ?? 'crit') == 'crit',
+      'level': _stufen[typ?['alarmstufe']] ?? 'crit',
+      'msg_level': _stufen[typ?['wirksameStufeNachrichten']] ?? 'normal',
+      'end_level': _stufen[typ?['wirksameStufeEnde']] ?? 'normal',
+      'alarm': wahr(e['aufgeboten']),
+      'absent': 0,
+      'ex_lead': false,
+      'phone_cfg': wahr(lage['anrufen']) ? {'show': 1, 'call': 1} : null,
+      'place_near_km': zahl(einst['standortNaeheKm']),
+      'status': F['status'] == 1 ? _statusListe(lage) : null,
+      'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      ..._karten(einst),
+    };
+  }
+
+  static J _rettlingPls(J bild, String id) {
+    for (final p in (bild['rettlingPls'] as List? ?? [])) {
+      if ((p as J)['rettlingId'] == id) return {'pls_lat': zahl(p['breite']), 'pls_lon': zahl(p['laenge']), 'pls_at': sek(p['zeit'])};
+    }
+    return const {'pls_lat': null, 'pls_lon': null, 'pls_at': null};
+  }
+
+  static const _zielAlt = {'pls': 'pls', 'posten': 'cc', 'standort': 'place', 'markierung': 'poi', 'punkt': 'pt'};
+  static const _zielNeu = {'pls': 'pls', 'cc': 'posten', 'place': 'standort', 'poi': 'markierung', 'pt': 'punkt', 'none': 'keins'};
+
+  /// Statusmeldungen (Issue #306) in der Form von stState: list = Status des Einsatztyps, p = je Person.
+  static J? _statusListe(J lage) {
+    final l = lage['status'] as List? ?? [];
+    if (l.isEmpty) return null;
+    return {
+      'list': [
+        for (final s in l.cast<J>())
+          {
+            'code': s['code'],
+            'name': s['name'],
+            'color': s['farbe'],
+            'sys': wahr(s['system']) ? s['code'] : '',
+            'avail': wahr(s['verfuegbar']) ? 1 : 0,
+            'pick': wahr(s['system']) ? 0 : 1,
+          }
+      ],
+      'p': {
+        for (final k in (lage['einsatzkraefte'] as List? ?? []).cast<J>())
+          if (k['status'] != null || k['ziel'] != null)
+            '${Ids.zahl(k['kontoId'] as String)}': {
+              'st': k['status'],
+              'at': sek(k['statusSeit']),
+              'eta': sek(k['eta']),
+              'eta_src': k['etaQuelle'],
+              'tgt': k['ziel'] is J
+                  ? {
+                      'k': _zielAlt[(k['ziel'] as J)['art']] ?? (k['ziel'] as J)['art'],
+                      'name': (k['ziel'] as J)['name'],
+                      'lat': zahl((k['ziel'] as J)['breite']),
+                      'lon': zahl((k['ziel'] as J)['laenge']),
+                    }
+                  : null,
+              'next': (k['ziel'] as J?)?['folgeziel'],
+            }
+      },
+    };
+  }
+
+  // ---------- Routen ----------
+
+  static final Map<String, Future<J> Function(Bruecke b, J body, Map<String, String> q)> _routen = {
+    'me': (b, _, _) => b._me(),
+    'roles': (b, _, _) async {
+      final k = await b._konfiguration();
+      return {'data': [for (final r in (k['spezialrollen'] as List? ?? [])) if (wahr((r as J)['aktiv'])) b._rolle(r)]};
+    },
+    'modes': (b, _, _) async {
+      final k = await b._konfiguration();
+      return {'data': [for (final o in (k['einrueckoptionen'] as List? ?? [])) b._option(o as J)]};
+    },
+    'version': (b, _, _) async => {'version': null, 'app_min': null, 'neu': 1},
+    'org': (b, _, _) async => {'name': b._orgName},
+    'changes': (b, _, _) async => {'data': <J>[]},
+    'logout': (b, _, _) async {
+      await b.api.abmelden();
+      return _ok;
+    },
+    'incident/state': (b, body, q) => b._state(body, q),
+    'incident/join': (b, body, _) async {
+      await b._konfiguration();
+      final e = await b._get(b._e()) as J;
+      final id = b._optionId('${body['mode']}', (e['einsatz'] as J?)?['kategorie'] as String?);
+      if (id == null) throw ApiError('Ungültige Auswahl', 400);
+      await b._post(b._e('annehmen'), {'einrueckoptionId': id, 'wechseln': true});
+      await b._plsNachtragen();
+      return _ok;
+    },
+    'incident/leave': (b, _, _) async {
+      await b._post(b._e('austreten'));
+      return _ok;
+    },
+    'incident/role': (b, body, _) async {
+      final ich = b._ich?['id'];
+      await b._put(b._e('einsatzkraefte/$ich/rolle'), {'spezialrolleId': Ids.guid(body['role_id'])});
+      return _ok;
+    },
+    'incident/role/set': (b, body, _) async {
+      await b._put(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/rolle'), {'spezialrolleId': Ids.guid(body['role_id'])});
+      return _ok;
+    },
+    'incident/kick': (b, body, _) async {
+      await b._del(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}'));
+      return _ok;
+    },
+    'incident/status': (b, body, _) async {
+      await b._put(b._e('status'), {
+        'kontoId': Ids.guid(body['user_id']),
+        'code': body['code'],
+        'etaMinuten': body['eta_min'],
+      });
+      return _ok;
+    },
+    'incident/status/target': (b, body, _) async {
+      final art = _zielNeu['${body['kind'] ?? 'none'}'] ?? 'keins';
+      await b._put(b._e('ziel'), {
+        'kontoId': Ids.guid(body['user_id']),
+        'art': art,
+        'id': Ids.guid(body['id']),
+        'breite': zahl(body['lat']),
+        'laenge': zahl(body['lon']),
+        'name': body['name'],
+      });
+      return _ok;
+    },
+    'incident/location': (b, body, _) async {
+      await b._post(b._t('standort'), {
+        'breite': zahl(body['lat']),
+        'laenge': zahl(body['lon']),
+        'genauigkeit': zahl(body['acc']),
+        'manuell': wahr(body['manual']),
+        'abstandGewaesser': zahl(body['wd']),
+        'bewegung': wahr(body['mv']) ? 'bewegt' : null,
+      });
+      return _ok;
+    },
+    'incident/message': (b, body, _) async {
+      final mark = wahr(body['mark']);
+      await b._post(b._e('nachrichten'), {
+        'text': body['text'],
+        'empfaenger': [for (final t in (body['to'] as List? ?? [])) Ids.muss(t)],
+        if (mark) 'markeBreite': zahl(body['mark_lat']),
+        if (mark) 'markeLaenge': zahl(body['mark_lon']),
+      });
+      return _ok;
+    },
+    'incident/message/unmark': (b, body, _) async {
+      await b._del(b._e('nachrichten/${Ids.muss(body['id'])}/marke'));
+      return _ok;
+    },
+    'incident/rescuee/save': (b, body, _) async {
+      final id = Ids.guid(body['id']);
+      final r = id == null
+          ? await b._post(b._e('rettlinge'), {'name': body['name'], 'beschreibung': body['descr']}) as J
+          : await b._put(b._e('rettlinge/$id'), {'name': body['name'], 'beschreibung': body['descr']}) as J;
+      final rid = r['id'] as String;
+      if (body.containsKey('pls')) {
+        final p = body['pls'];
+        if (p is Map) {
+          await b._put(b._e('rettlinge/$rid/pls'), {'breite': zahl(p['lat']), 'laenge': zahl(p['lon']), 'zeit': iso(p['at'])});
+        } else {
+          await b._del(b._e('rettlinge/$rid/pls'));
+        }
+      }
+      return {'ok': true, 'id': Ids.zahl(rid)};
+    },
+    'incident/rescuee/locate': (b, body, _) async {
+      final id = Ids.muss(body['id']);
+      if (wahr(body['clear'])) {
+        await b._put(b._e('rettlinge/$id/fundort'), {'breite': null, 'laenge': null});
+      } else if (wahr(body['own'])) {
+        final ich = b._lage?['einsatzkraefte'] is List
+            ? (b._lage!['einsatzkraefte'] as List).cast<J>().where((x) => x['kontoId'] == b._ich?['id']).firstOrNull
+            : null;
+        if (ich?['breite'] == null) throw ApiError('Kein eigener Standort bekannt', 400);
+        await b._put(b._e('rettlinge/$id/fundort'), {'breite': zahl(ich!['breite']), 'laenge': zahl(ich['laenge'])});
+      } else {
+        await b._put(b._e('rettlinge/$id/fundort'), {'breite': zahl(body['lat']), 'laenge': zahl(body['lon'])});
+      }
+      return _ok;
+    },
+    'incident/rescuee/rescued': (b, body, _) async {
+      await b._put(b._e('rettlinge/${Ids.muss(body['id'])}/gerettet'), {'gerettet': wahr(body['rescued'])});
+      return _ok;
+    },
+    'incident/rescuee/remove': (b, body, _) async {
+      await b._del(b._e('rettlinge/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/external/save': (b, body, _) async {
+      final id = Ids.guid(body['id']);
+      final a = {
+        'name': body['name'],
+        'beschreibung': body['descr'],
+        'spezialrolleId': Ids.guid(body['role_id']),
+        'kuerzel': body['abbr'],
+        'farbe': body['color'],
+        'breite': zahl(body['lat']),
+        'laenge': zahl(body['lon']),
+        'vorlageId': Ids.guid(body['tpl_id']),
+      };
+      final r = id == null ? await b._post(b._e('externe'), a) as J : await b._put(b._e('externe/$id'), a) as J;
+      return {'ok': true, 'id': Ids.zahl(r['id'] as String)};
+    },
+    'incident/external/remove': (b, body, _) async {
+      await b._del(b._e('externe/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/poi': (b, body, _) async {
+      final r = await b._post(b._e('markierungen'), {
+        'form': _formenNeu['${body['kind']}'] ?? 'Punkt',
+        'name': body['name'],
+        'farbe': body['color'],
+        'symbol': body['sym'],
+        'punkte': body['pts'],
+      }) as J;
+      return {'ok': true, 'id': Ids.zahl(r['id'] as String)};
+    },
+    'incident/poi/remove': (b, body, _) async {
+      await b._del(b._e('markierungen/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/pls': (b, body, _) async {
+      if (wahr(body['clear'])) {
+        await b._del(b._e('pls'));
+      } else {
+        await b._put(b._e('pls'), {'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'zeit': iso(body['at'])});
+      }
+      return _ok;
+    },
+    'incident/flow': (b, body, _) async {
+      await b._put(b._e('fliessgeschwindigkeit'), {'meterProSekunde': zahl(body['flow_ms']), 'quelle': body['src']});
+      return _ok;
+    },
+    'incident/stops': (b, body, _) async {
+      if (body.containsKey('on')) {
+        await b._put(b._e('flusssperren'), {'an': wahr(body['on'])});
+      } else {
+        await b._put(b._e('flusssperren'), {'standortId': Ids.muss(body['id']), 'aus': wahr(body['off'])});
+      }
+      return _ok;
+    },
+    'incident/end': (b, _, _) async {
+      await b._post(b._e('beenden'));
+      return _ok;
+    },
+    'incident/record': (b, body, _) async {
+      await b._post(b._e('aufzeichnung'), {'aktion': body['action']});
+      return _ok;
+    },
+    'incident/start': (b, body, _) async {
+      final r = await b._post(b._t('einsaetze'), {
+        'einsatztypId': Ids.muss(body['kind_id']),
+        'meldung': body['message'],
+        'alarmzeit': iso(body['alarm_at']),
+        'gruppen': [for (final g in (body['groups'] as List? ?? [])) Ids.muss(g)],
+        'personen': [for (final p in (body['persons'] as List? ?? [])) Ids.muss(p)],
+        'alle': wahr(body['invite_all']) || (body['groups'] == null && body['persons'] == null),
+        'bezugId': Ids.guid(body['parent_id']),
+        'aufzeichnen': body.containsKey('record') ? wahr(body['record']) : null,
+        'partner': <J>[],
+      }) as J;
+      final id = r['id'] as String;
+      b.einsatz = id;
+      if (body['lat'] != null && body['lon'] != null) {
+        // Den PLS darf nur die Einsatzleitung setzen: nach dem Einrücken nachtragen.
+        b._plsOffen[id] = {'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'zeit': null};
+        await b._plsNachtragen();
+      }
+      return {'ok': true, 'id': Ids.zahl(id)};
+    },
+    'start/options': (b, _, _) async {
+      final k = await b._konfiguration();
+      return {
+        'kinds': b._typen(k),
+        'groups': <J>[],
+        'ext': <J>[],
+        'parents': <J>[],
+        'start': <String, dynamic>{},
+        'add': <String, dynamic>{},
+        'people': <J>[],
+      };
+    },
+    'incident/sos': (b, body, _) async {
+      if (wahr(body['on'])) {
+        await b._post(b._e('notrufe'), {'breite': zahl(body['lat']), 'laenge': zahl(body['lon'])});
+      } else {
+        var id = Ids.guid(body['id']);
+        if (id == null) {
+          final s = await b._get(b._e('sicherheit')) as J;
+          id = (s['notrufe'] as List? ?? []).cast<J>().where((n) => wahr(n['eigener'])).firstOrNull?['id'] as String?;
+        }
+        if (id != null) await b._post(b._e('notrufe/$id/beenden'));
+      }
+      return _ok;
+    },
+    'incident/sos/ack': (b, body, _) async {
+      await b._post(b._e('notrufe/${Ids.muss(body['id'])}/quittieren'));
+      return _ok;
+    },
+    'incident/wtime/start': (b, body, _) async {
+      await b._post(b._e('wasserzeit/start'), {'kontoId': Ids.guid(body['user_id']), 'kaelteschutz': body['suit']});
+      return _ok;
+    },
+    'incident/wtime/stop': (b, body, _) async {
+      await b._post(b._e('wasserzeit/ende'), {'kontoId': Ids.guid(body['user_id'])});
+      return _ok;
+    },
+    'incident/wtime/suit': (b, body, _) async {
+      await b._put(b._e('kaelteschutz'), {'kontoId': Ids.guid(body['user_id']), 'kaelteschutz': body['suit']});
+      return _ok;
+    },
+    'incident/wtime/temp': (b, body, _) async {
+      await b._put(b._e('wassertemperatur'), {'grad': zahl(body['temp'])});
+      return _ok;
+    },
+    'incident/dman/ok': (b, _, _) async {
+      final s = await b._get(b._e('sicherheit')) as J;
+      for (final t in (s['totmann'] as List? ?? []).cast<J>().where((t) => wahr(t['eigene']))) {
+        await b._post(b._e('totmann/${t['id']}'), {'antwort': 'ok'});
+      }
+      return _ok;
+    },
+    'incident/dman/end': (b, body, _) async {
+      await b._post(b._e('totmann/${Ids.muss(body['id'])}'), {'antwort': 'kontakt'});
+      return _ok;
+    },
+    'place/code/show': (b, body, _) async {
+      final r = await b._post(b._t('lage/standortcodes/${Ids.muss(body['id'])}/abrufen'), {'einsatzId': b.einsatz}) as J;
+      return {'ok': true, 'code': r['code'], 'label': r['bezeichnung'], 'note': r['bemerkung']};
+    },
+    'me/password': (b, body, _) async {
+      await b._post('api/konto/passwort', {'aktuell': body['old'], 'neu': body['new'], 'andereAbmelden': body['keep'] == 0});
+      return _ok;
+    },
+    'me/settings': (b, body, _) async {
+      final ich = b._ich ?? await b._get('api/konto/ich') as J;
+      await b._put('api/konto/profil', {
+        'name': ich['name'],
+        'email': ich['email'],
+        'sprache': body['lang'] ?? ich['sprache'],
+        'geschwindigkeit': body['speed_unit'] ?? ich['geschwindigkeit'],
+        'uebungsmodus': body.containsKey('exercise_mode') ? wahr(body['exercise_mode']) : wahr(ich['uebungsmodus']),
+      });
+      b._ich = null;
+      return _ok;
+    },
+    'me/sessions': (b, _, _) async {
+      final l = await b._get('api/konto/sitzungen') as List;
+      return {
+        'data': [
+          for (final s in l.cast<J>())
+            {
+              'id': Ids.zahl(s['id'] as String),
+              'device': s['geraet'] ?? s['art'],
+              'created': sek(s['erstelltAm']),
+              'last_seen': sek(s['zuletztVerwendetAm']),
+              'current': wahr(s['aktuell']) ? 1 : 0,
+              'app_ver': s['appVersion'],
+            }
+        ]
+      };
+    },
+    'me/session/remove': (b, body, _) async {
+      await b._del('api/konto/sitzungen/${Ids.muss(body['id'])}');
+      return _ok;
+    },
+    'push/native/subscribe': (b, body, _) async {
+      await b._post('api/push/geraete', {'token': body['token'], 'plattform': body['platform'] ?? (Platform.isIOS ? 'Ios' : 'Android')});
+      return _ok;
+    },
+    'push/native/unsubscribe': (b, body, _) async {
+      await b._post('api/push/geraete/abmelden', {'token': body['token'], 'plattform': body['platform'] ?? (Platform.isIOS ? 'Ios' : 'Android')});
+      return _ok;
+    },
+  };
+}
+
+/// Erkennt einen neuen Server: /api/health antwortet mit 200.
+Future<bool> istNeuerServer(String base) async {
+  try {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    final r = await (await c.getUrl(Uri.parse('${base}api/health'))).close().timeout(const Duration(seconds: 10));
+    await r.drain<void>();
+    c.close();
+    return r.statusCode == 200;
+  } catch (_) {
+    return false;
+  }
+}
