@@ -29,7 +29,7 @@ import 'wtime.dart';
 import '../i18n.dart';
 
 /// Rechte mit einem Bereich in der Verwaltung (ADMIN_PERMS in common.js)
-const _adminPerms = ['users', 'uroles', 'groups', 'avail', 'cfg_inc', 'ex_plan', 'cfg_func', 'cfg_ai', 'cfg_map', 'stats', 'cfg_my', 'aar', 'aar_rel', 'aar_cfg', 'aar_arch', 'archive', 'legal', 'dsar', 'dsar_org', 'anon', 'cfg_conn', 'applog', 'versions', 'docs', 'concepts', 'checks', 'reach'];
+const _adminPerms = ['users', 'uroles', 'groups', 'avail', 'cfg_inc', 'ex_plan', 'cfg_func', 'cfg_ai', 'cfg_map', 'stats', 'cfg_my', 'aar', 'aar_rel', 'aar_cfg', 'aar_arch', 'archive', 'legal', 'dsar', 'dsar_org', 'anon', 'cfg_conn', 'applog', 'versions', 'docs', 'concepts', 'checks', 'reach', 'masterdata'];
 
 /// Arten der Übungselemente (EXK)
 const _exk = {'pls': 'PLS des Einsatzes', 'res': 'Neuer Rettling', 'seen': 'Rettling gesichtet', 'ext': 'Neue externe Einsatzkraft', 'extdel': 'Externe Einsatzkraft entfernen'};

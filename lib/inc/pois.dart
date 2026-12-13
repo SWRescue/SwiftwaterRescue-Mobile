@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -678,4 +679,77 @@ class _PoisPanelState extends State<PoisPanel> {
                 ])),
         ]);
       });
+}
+
+// ---------- Codes an festen Standorten (Issue #331, wie placeCodeBtn/codeShow im Web) ----------
+/// Bezeichnungen der Codes eines Standorts (place_codes nur mit Recht codes oder codes_admin), ohne den Code selbst
+List<J> placeCodes(IncStore s, J p) => jl(s.st?['place_codes']).where((k) => ji(k['place_id']) == ji(p['id'])).toList();
+
+/// Codes im Info-Blatt eines festen Standorts; Antippen ruft den Code beim Server ab (protokolliert). c = Kontext der Karte, sc = Kontext des Blatts
+List<Widget> placeCodesBox(BuildContext c, BuildContext sc, IncStore s, J p) {
+  final ks = placeCodes(s, p);
+  if (ks.isEmpty) return [];
+  return [
+    const Padding(padding: EdgeInsets.only(top: 12), child: Divider(height: 1)),
+    const Padding(padding: EdgeInsets.only(top: 8, bottom: 2), child: Mut('🔑 Codes (Abruf wird protokolliert)')),
+    for (final k in ks)
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+          onPressed: () {
+            Navigator.pop(sc);
+            codeShow(c, s, ji(k['id'])!);
+          },
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(js(k['label'])),
+            if (js(k['note']).isNotEmpty) Mut(js(k['note']), size: 12),
+          ]),
+        ),
+      ),
+  ];
+}
+
+/// Code abrufen und höchstens 60 Sekunden zeigen; «Kopieren» kopiert und schliesst
+Future<void> codeShow(BuildContext c, IncStore s, int id) async {
+  J r;
+  try {
+    r = await s.api.call('place/code/show', body: {'id': id, 'inc': ji(s.inc?['id']) ?? 0});
+  } catch (e) {
+    s.fail(e);
+    return;
+  }
+  if (!c.mounted) return;
+  final code = js(r['code']);
+  Timer? t;
+  await showDialog(
+      context: c,
+      builder: (dc) {
+        t ??= Timer(const Duration(seconds: 60), () {
+          if (dc.mounted) Navigator.of(dc).pop();
+        });
+        return AlertDialog(
+          title: Text('🔑 ${js(r['label'])}'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(border: Border.all(color: Theme.of(dc).dividerColor), borderRadius: BorderRadius.circular(8)),
+              child: SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, fontFamily: 'monospace', letterSpacing: 4)),
+            ),
+            if (js(r['note']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Mut(js(r['note']))),
+            const Padding(padding: EdgeInsets.only(top: 8), child: Mut('Dein Abruf wurde mit Name und Zeit protokolliert. Das Fenster schliesst sich nach 60 Sekunden.', size: 12)),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: code));
+                  Navigator.pop(dc);
+                  s.toast('Kopiert.');
+                },
+                child: const Text('Kopieren')),
+            FilledButton(onPressed: () => Navigator.pop(dc), child: const Text('Schliessen')),
+          ],
+        );
+      });
+  t?.cancel();
 }

@@ -113,7 +113,7 @@ extension _IncInfo on _IncPageState {
                     },
                     child: Text(stopOn(s, p) ? '⛔ Sperre aufheben (Einsatz)' : '⛔ Sperre wieder berücksichtigen')),
             ],
-        extra: (c) => placeDocsBox(context, c, s, p)); // Dokumente zum Standort (Issue #229)
+        extra: (c) => [...placeDocsBox(context, c, s, p), ...placeCodesBox(context, c, s, p)]); // Dokumente (Issue #229) und Codes (Issue #331) zum Standort
   }
 
   // Objekt der Geodaten-Ebene: Angaben, Quelle, 🧭; Einsatzleitung als Markierung, mit Recht geo als festen Standort übernehmen

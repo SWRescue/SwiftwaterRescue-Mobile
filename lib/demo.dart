@@ -450,6 +450,8 @@ class Demo {
   // Flusssperren (Issue #182, wie incStops): feste Standorte mit einer Eigenschaft der Wirkung stop, solange berücksichtigt und nicht ausgenommen
   List<_J> _props = [];
   double _nearKm = 10;
+  // Codes an festen Standorten (Issue #331): ein Beispiel am ersten Standort, nie ein echter Code (wie demo.js)
+  List<_J> get _codes => _ps.isEmpty ? [] : [{'id': 1, 'place_id': _ps.first['id'], 'label': 'Schlüsseltresor', 'note': 'Beispiel im Demo-Modus'}];
   _J get _placeOut => {'place_props': _props, 'place_near_km': _nearKm, 'geo_kinds': []};
   List<_J> _stops(_Inc i) {
     final f = _featOf(_kindOf(i)), eff = _props.where((p) => p['effect'] == 'stop').toList();
@@ -1471,6 +1473,7 @@ class Demo {
         'last_ended': _last,
         'places': _ps,
         'place_cats': _pc,
+        'place_codes': _codes,
         'kinds': _ks,
         'features': _featAll,
         'ex_plans': [],
@@ -1571,6 +1574,7 @@ class Demo {
           .toList(),
       'places': _ps,
       'place_cats': _pc,
+      'place_codes': _codes,
       ..._placeOut,
       'stops': _stops(i),
       'ext_templates': mgr ? _ext : [],
@@ -2186,6 +2190,8 @@ class Demo {
         return {'ok': true, 'record': i.record};
       case 'incident/public':
         _fail('Die öffentliche Ansicht gibt es im Demo-Modus nicht.');
+      case 'place/code/show':
+        return {'id': 1, 'label': 'Schlüsseltresor', 'note': 'Im Demo-Modus wird kein echter Code abgerufen.', 'code': '1234'};
       case 'incident/stops':
         final i = _needLead('Nur die Einsatzleitung kann Flusssperren ein- und ausschalten');
         if (b.containsKey('on')) {
