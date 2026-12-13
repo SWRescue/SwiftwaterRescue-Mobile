@@ -10,7 +10,7 @@ class Umzugsziel {
   final Uri url;
   final String mandant;
 
-  /// Adresse zum Öffnen: Organisationsseite der neuen Web-App (/o/<mandant>); ohne Anmeldung leitet sie zuerst dorthin.
+  /// Adresse zum Öffnen: Organisationsseite der neuen Web-App (`/o/{mandant}`); ohne Anmeldung leitet sie zuerst dorthin.
   Uri get anmeldung {
     final basis = url.path.endsWith('/') ? url : url.replace(path: '${url.path}/');
     return mandant.isEmpty ? basis : basis.resolve('o/$mandant');
