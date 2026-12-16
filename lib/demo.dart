@@ -163,17 +163,17 @@ const _simGroups = {
   106: [2],
 };
 const _overpass = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-// Beispielort: Reuss in Luzern (Koordinaten ungefähr, nur für die Simulation)
-const _pls = [47.0534, 8.3033], _kp = [47.05295, 8.30415], _sp = [47.0487, 8.3097], _ew = [47.0612, 8.2862], _fw = [47.0645, 8.2820], _post = [47.0688, 8.2760];
-const _find = [47.0595, 8.2902], _jacke = [47.0580, 8.2927], _r3 = [47.0570, 8.2940], _r4 = [47.0588, 8.2915], _r5 = [47.0603, 8.2890], _r6 = [47.0615, 8.2865];
-const _home = {
-  101: [47.0440, 8.3220],
-  102: [47.0700, 8.3150],
-  103: [47.0390, 8.2850],
-  104: [47.0800, 8.2900],
-  105: [47.0300, 8.3000],
-  106: [47.0500, 8.3300],
-};
+// Beispielort: Reuss in Luzern vom Nadelwehr bis zur Emmenmündung; Punkte und Wege auf der Landeskarte geprüft (Issue #134)
+const _pls = [47.05151, 8.30266], _kp = [47.05211, 8.30265], _sp = [47.05369, 8.29364], _ew = [47.06595, 8.28526], _fw = [47.06694, 8.28389], _post = [47.0665, 8.28631];
+const _find = [47.05954, 8.28657], _jacke = [47.05837, 8.28761], _r3 = [47.05769, 8.28705], _r4 = [47.05909, 8.28679], _r5 = [47.06209, 8.28598], _r6 = [47.06428, 8.28548];
+const _wSued = [[47.04935, 8.302], [47.05008, 8.30168], [47.05103, 8.30115], [47.05147, 8.30082], [47.05169, 8.29954], [47.05191, 8.29814], [47.05234, 8.2983], [47.053, 8.29865], [47.05356, 8.2991], [47.05363, 8.29933], [47.05344, 8.29964], [47.05322, 8.30007], [47.05278, 8.30104], [47.05238, 8.3019], [47.05211, 8.30265]];
+const _wWest = [[47.05369, 8.29364], [47.05333, 8.29492], [47.05278, 8.2961], [47.0522, 8.29685], [47.05198, 8.29793], [47.05234, 8.2983], [47.053, 8.29865], [47.05356, 8.2991], [47.05363, 8.29933], [47.05344, 8.29964], [47.05322, 8.30007], [47.05278, 8.30104], [47.05238, 8.3019], [47.05211, 8.30265]];
+const _wStuetzpunkt = [[47.05415, 8.29042], [47.05424, 8.29122], [47.05402, 8.29203], [47.0538, 8.29299], [47.05369, 8.29364]];
+const _wHauptstrasse = [[47.05369, 8.29364], [47.0538, 8.29299], [47.05402, 8.29203], [47.05424, 8.29122], [47.05551, 8.28786], [47.05631, 8.287], [47.05741, 8.28646], [47.05886, 8.2863], [47.06032, 8.28614], [47.06215, 8.28593], [47.06209, 8.28564], [47.06319, 8.285], [47.06407, 8.28457], [47.06501, 8.28419], [47.06608, 8.28403], [47.0659, 8.2847], [47.06595, 8.28526]];
+const _wReussbuehl = [[47.06869, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.0659, 8.2847], [47.06595, 8.28526]];
+const _wSchlitten = [[47.06869, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.06504, 8.28405], [47.06407, 8.28457], [47.06319, 8.285], [47.06209, 8.28564], [47.06129, 8.28596], [47.06027, 8.28618], [47.05881, 8.28628], [47.0575, 8.2863], [47.05769, 8.28705]];
+const _wEmmen = [[47.06814, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.0659, 8.2847]];
+const _wMuendung = [[47.0659, 8.2847], [47.06614, 8.28507], [47.06628, 8.28561]];
 final _places = [
   {
     'id': 1,
@@ -215,8 +215,8 @@ const _hydro = [
     'name': 'Luzern, Geissmattbrücke (Demo)',
     'water': 'Reuss',
     'type': 'river',
-    'lat': 47.0556,
-    'lon': 8.2968,
+    'lat': 47.05313,
+    'lon': 8.29866,
     'flow': 118.4,
     'height': 432.71,
     'level': null,
@@ -239,24 +239,51 @@ const _hydro = [
     'cls': 'mittel',
   },
 ];
-const _sector = [
-  [47.0559, 8.2961],
-  [47.0575, 8.2946],
-  [47.0618, 8.2873],
-  [47.0612, 8.2856],
-  [47.0567, 8.2932],
-  [47.0551, 8.2962],
-];
+const _sector = [[47.06428, 8.28526], [47.06231, 8.28575], [47.06071, 8.28618], [47.05939, 8.28641], [47.05939, 8.28693], [47.06071, 8.28682], [47.06231, 8.28644], [47.06428, 8.28585]];
 
 /// Wegpunkte je Person: [Sekunden nach Alarm, lat, lon]
 List<double> _w(int t, List<double> p) => [t.toDouble(), p[0], p[1]];
+
+/// Wegpunkte entlang einer Strecke (Strassen, Ufer): Zeiten von t0 bis t1 nach der Länge verteilt (Issue #134)
+List<List<double>> _weg(int t0, int t1, List<List<double>> pts) {
+  final d = <double>[0];
+  for (var j = 1; j < pts.length; j++) {
+    d.add(d.last + _hav(pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]));
+  }
+  final l = math.max(1.0, d.last);
+  return [
+    for (var j = 0; j < pts.length; j++) [t0 + (t1 - t0) * d[j] / l, pts[j][0], pts[j][1]],
+  ];
+}
+
+/// Anfahrten auf den Strassen, Boot und Schlitten im Fluss, Posten zu Fuss
 final _bspRoute = <int, List<List<double>>>{
-  101: [_w(20, _home[101]!), _w(240, _kp)],
-  102: [_w(40, _home[102]!), _w(200, _sp), _w(230, _sp), _w(330, _ew), _w(360, _r6), _w(430, _r5), _w(500, _off(_find, -15, -12)), _w(560, _off(_find, -15, -12)), _w(640, _ew)],
-  103: [_w(170, _home[103]!), _w(320, _ew), _w(360, _off(_r6, 6, 4)), _w(430, _off(_r5, 6, 4)), _w(500, _off(_find, -10, -8)), _w(560, _off(_find, -10, -8)), _w(640, _off(_ew, 5, 5))],
-  104: [_w(200, _home[104]!), _w(380, _r3), _w(470, _r4), _w(495, _off(_find, 8, 10))],
-  105: [_w(260, _home[105]!), _w(460, _post)],
-  106: [_w(330, _home[106]!), _w(520, _off(_kp, 25, -15))],
+  // Einsatzleitung von der Pilatusstrasse über Kasernenplatz, Geissmattbrücke und St.-Karli-Quai zum KP
+  101: [_w(20, _wSued.first), ..._weg(60, 240, _wSued)],
+  // Bootsführer zum Stützpunkt, Boot laden, über Kreuzstutz und Hauptstrasse zum Reusszopf, im Boot flussaufwärts
+  102: [
+    ..._weg(40, 80, _wStuetzpunkt),
+    ..._weg(235, 405, _wHauptstrasse),
+    _w(430, _r6),
+    _w(470, _r5),
+    _w(530, _off(_find, 12, -14)),
+    _w(560, _off(_find, 12, -14)),
+    _w(640, _ew),
+  ],
+  103: [
+    ..._weg(170, 230, _wReussbuehl),
+    _w(405, _ew),
+    _w(430, _off(_r6, 6, 4)),
+    _w(470, _off(_r5, 6, 4)),
+    _w(530, _off(_find, 16, -6)),
+    _w(560, _off(_find, 16, -6)),
+    _w(640, _off(_ew, 5, 5)),
+  ],
+  // Schlitten über die Hauptstrasse bis zur Fluhmühle, dann im Wasser am linken Ufer flussabwärts
+  104: [..._weg(200, 330, _wSchlitten.sublist(0, _wSchlitten.length - 1)), _w(380, _r3), _w(470, _r4), _w(495, _off(_find, 8, 10))],
+  // Posten fährt über die Reussbühlbrücke und geht auf die Kiesbank an der Emmenmündung
+  105: [..._weg(260, 300, _wEmmen), ..._weg(300, 440, [..._wMuendung, _post])],
+  106: [..._weg(330, 520, _wWest), _w(540, _off(_kp, -20, 10))],
 };
 
 /// eigener Einsatz: [Annahme s, Start Ost/Nord m, Ziel Ost/Nord m, Ankunft s] relativ zum Bezugspunkt
@@ -858,7 +885,7 @@ class Demo {
       101,
       (d, t) => d._addExt(101, {'name': 'Feuerwehr Luzern', 'descr': 'Beobachtung von der Brücke Reussbühl', 'role_id': 4, 'abbr': 'FW', 'color': '#e53935', 'lat': _fw[0], 'lon': _fw[1]}, t),
     ),
-    _Step(130, 101, (d, t) => d._addMsg(101, 'KP bei der Spreuerbrücke. Boote via Stützpunkt, Einwassern beim Reusszopf. Schlitten sucht das linke Ufer ab Geissmattbrücke ab.', ts: t)),
+    _Step(130, 101, (d, t) => d._addMsg(101, 'KP bei der Spreuerbrücke. Boote via Stützpunkt, Einwassern beim Reusszopf. Schlitten sucht das linke Ufer ab St.-Karli-Brücke ab.', ts: t)),
     _Step(170, 103, (d, t) => d._addPart(103, 'direct', t)),
     _Step(175, 103, (d, t) => d._setRole(103, 2, t)),
     _Step(200, 104, (d, t) => d._addPart(104, 'base', t)),
@@ -868,8 +895,8 @@ class Demo {
     _Step(265, 105, (d, t) => d._setRole(105, 4, t)),
     _Step(300, 101, (d, t) => d._addPoi(101, 'area', 'Suchsektor Boot 1', '#1d7fd1', _sector.map((p) => [p[0], p[1]]).toList(), null, t)),
     _Step(330, 106, (d, t) => d._addPart(106, 'logistics', t)),
-    _Step(365, 102, (d, t) => d._addMsg(102, 'Boot 1 im Wasser, suchen flussaufwärts Richtung Geissmattbrücke.', ts: t)),
-    _Step(420, 103, (d, t) => d._addMsg(103, 'Dunkle Jacke im Ufergebüsch rechts gesichtet, Markierung gesetzt.', ts: t, mark: _jacke)),
+    _Step(410, 102, (d, t) => d._addMsg(102, 'Boot 1 im Wasser, suchen flussaufwärts Richtung Geissmattbrücke.', ts: t)),
+    _Step(420, 104, (d, t) => d._addMsg(104, 'Dunkle Jacke im Ufergebüsch rechts gesichtet, Markierung gesetzt.', ts: t, mark: _jacke)),
     _Step(470, 105, (d, t) => d._addMsg(105, 'Sicherungsposten Emmenmündung bezogen, Wurfsack bereit.', ts: t)),
     _Step(490, 104, (d, t) {
       final r = d._inc!.res.firstOrNull;
@@ -1040,10 +1067,22 @@ class Demo {
       final f = g[1] as List, to = g[2] as List;
       i.homes[uid] = [_off(a, f[0] as num, f[1] as num), _off(a, to[0] as num, to[1] as num)];
     }
-    final h = i.homes[uid]!;
+    final h = i.homes[uid]!, a = h[0], z = h[1], t0 = (g[0] as int).toDouble(), t3 = (g[3] as int).toDouble();
+    // Wie auf einem Strassenraster: zuerst nordsüdlich, dann ostwestlich, rund 80 m vor dem Ziel parkieren, Rest zu Fuss (Issue #134)
+    final c = <double>[z[0], a[1]], dc = _hav(a[0], a[1], c[0], c[1]), dz = _hav(c[0], c[1], z[0], z[1]);
+    if (dc + dz < 300) {
+      return [
+        [t0, a[0], a[1]],
+        [t3, z[0], z[1]],
+      ];
+    }
+    final f = dz > 120 ? 80 / dz : 0.0, p = <double>[z[0] + (c[0] - z[0]) * f, z[1] + (c[1] - z[1]) * f];
+    final tp = f > 0 ? math.max(t0 + 1, t3 - 57) : t3, tc = t0 + (tp - t0) * dc / math.max(1, dc + dz - (f > 0 ? 80 : 0));
     return [
-      [(g[0] as int).toDouble(), h[0][0], h[0][1]],
-      [(g[3] as int).toDouble(), h[1][0], h[1][1]],
+      [t0, a[0], a[1]],
+      [tc, c[0], c[1]],
+      [tp, p[0], p[1]],
+      [t3, z[0], z[1]],
     ];
   }
 
@@ -2357,4 +2396,4 @@ class Demo {
 }
 
 // Einsatzkonzept des Demos (Issue #260), gleich wie CC_D in web/demo.js
-const _ccJson = r'''{"id":1,"name":"Reuss Stadt Luzern (Demo)","descr":"Fiktives Beispiel: Lage für eine vermisste Person ab Seebrücke, Posten bis Emmen.","scope":"area","area":[[47.0524,8.3106],[47.05036,8.30974],[47.05006,8.30502],[47.05094,8.30116],[47.05328,8.2973],[47.05416,8.29429],[47.05416,8.29],[47.05474,8.28742],[47.05708,8.28549],[47.06059,8.28485],[47.06351,8.28506],[47.06585,8.28549],[47.0679,8.28871],[47.06965,8.29257],[47.07258,8.29687],[47.07462,8.3003],[47.07462,8.30373],[47.07287,8.30373],[47.07053,8.29944],[47.0679,8.29515],[47.06644,8.29129],[47.06527,8.28871],[47.06234,8.28828],[47.05942,8.28828],[47.05708,8.28914],[47.0562,8.29129],[47.05591,8.29472],[47.05591,8.29858],[47.05445,8.30202],[47.05445,8.30545],[47.05357,8.3106]],"items":[{"id":1,"kind":"post","name":"Sicherungsposten 1 – Geissmattbrücke","sym":"sw-sp","lat":47.05509,"lon":8.29193,"role":4,"descr":"Wurfsack bereit, Funk Kanal Einsatz","def_on":1},{"id":2,"kind":"point","name":"Gefahrenstelle Nadelwehr","sym":"sw-we","lat":47.05381,"lon":8.29858,"def_on":1},{"id":3,"kind":"point","name":"Sammelplatz Kasernenplatz","sym":"sw-tp","lat":47.05299,"lon":8.29472,"def_on":0},{"id":4,"kind":"post","name":"Beobachtungsposten 2 – Kreuzstutz","sym":"sw-bp","lat":47.06001,"lon":8.28764,"role":4,"def_on":1},{"id":5,"kind":"area","name":"Absperrung Nadelwehr","color":"#d62828","pts":[[47.05445,8.29772],[47.05416,8.29966],[47.05313,8.29953],[47.05334,8.29751]],"def_on":1},{"id":6,"kind":"area","name":"Suchsektor Boot – Reusszopf","color":"#1d7fd1","pts":[[47.06234,8.28614],[47.06498,8.28635],[47.06673,8.28785],[47.06834,8.29172],[47.06761,8.29257],[47.06585,8.28871],[47.06454,8.28764],[47.06234,8.28742]],"def_on":1},{"id":7,"kind":"line","name":"Ufersuche rechts – Kreuzstutz","color":"#2a9d5c","pts":[[47.05562,8.29],[47.05679,8.28807],[47.05884,8.28742],[47.06088,8.28725]],"def_on":1},{"id":8,"kind":"ext","name":"Polizei Emmen – Posten Reussbrücke Emmen","abbr":"PO","color":"#1d3557","lat":47.07097,"lon":8.29665,"role":4,"def_on":1},{"id":9,"kind":"msg","name":"Nachricht an alle","text":"Posten gemäss Einsatzkonzept «Reuss Stadt Luzern» beziehen.","def_on":1}]}''';
+const _ccJson = r'''{"id":1,"name":"Reuss Stadt Luzern (Demo)","descr":"Fiktives Beispiel: Lage für eine vermisste Person ab Seebrücke, Posten bis Emmen.","scope":"area","area":[[47.05038,8.31012],[47.05022,8.30606],[47.05027,8.30093],[47.05164,8.29879],[47.05327,8.29626],[47.05418,8.29177],[47.05494,8.28743],[47.05729,8.28519],[47.05927,8.28481],[47.06176,8.28379],[47.06438,8.28324],[47.06733,8.2844],[47.06838,8.28639],[47.07109,8.29339],[47.06843,8.29561],[47.06572,8.28859],[47.06597,8.28842],[47.06418,8.28772],[47.06242,8.28817],[47.05991,8.28919],[47.05825,8.28945],[47.05754,8.28979],[47.05712,8.29295],[47.05595,8.29838],[47.05378,8.30197],[47.05323,8.30203],[47.05328,8.30594],[47.05342,8.30988]],"items":[{"id":1,"kind":"post","name":"Sicherungsposten 1 – Geissmattbrücke","sym":"sw-sp","lat":47.0533,"lon":8.29886,"role":4,"descr":"Wurfsack bereit, Funk Kanal Einsatz","def_on":1},{"id":2,"kind":"point","name":"Gefahrenstelle Nadelwehr","sym":"sw-we","lat":47.05151,"lon":8.30266,"def_on":1},{"id":3,"kind":"point","name":"Sammelplatz Kasernenplatz","sym":"sw-tp","lat":47.05198,"lon":8.29814,"def_on":0},{"id":4,"kind":"post","name":"Beobachtungsposten 2 – Kreuzstutz","sym":"sw-bp","lat":47.05573,"lon":8.28915,"role":4,"def_on":1},{"id":5,"kind":"area","name":"Absperrung Nadelwehr","color":"#d62828","pts":[[47.05206,8.30223],[47.05206,8.30325],[47.05173,8.30341],[47.05173,8.30239]],"def_on":1},{"id":6,"kind":"area","name":"Suchsektor Boot – Reusszopf","color":"#1d7fd1","pts":[[47.06599,8.28534],[47.06665,8.28641],[47.06705,8.28749],[47.06679,8.28776],[47.06635,8.28684],[47.06577,8.28572]],"def_on":1},{"id":7,"kind":"line","name":"Ufersuche rechts – Kreuzstutz","color":"#2a9d5c","pts":[[47.05609,8.29161],[47.05659,8.28915],[47.05777,8.28791],[47.05923,8.28759],[47.06069,8.28738]],"def_on":1},{"id":8,"kind":"ext","name":"Polizei Emmen – Posten Reussbrücke Emmen","abbr":"PO","color":"#1d3557","lat":47.06635,"lon":8.28722,"role":4,"def_on":1},{"id":9,"kind":"msg","name":"Nachricht an alle","text":"Posten gemäss Einsatzkonzept «Reuss Stadt Luzern» beziehen.","def_on":1}]}''';
