@@ -363,15 +363,16 @@ class _Step {
 
 /// Simuliertes Backend (Routen wie web/api/index.php, soweit die Einsatz-App sie nutzt)
 class Demo {
-  Demo._(this.mode) {
-    if (mode == 'bsp') _bspStart(_now() - 150);
+  /// vorlauf: Sekunden seit dem Alarm beim Start; das Beispiel beginnt beim Alarmeingang (T = 0), Tests setzen einen Vorlauf
+  Demo._(this.mode, {int vorlauf = 0}) {
+    if (mode == 'bsp') _bspStart(_now() - vorlauf);
   }
   static Demo? _i;
   static Demo get i => _i ??= Demo._('bsp');
 
   /// neu beginnen: 'bsp' = Beispieldaten, 'leer' = ohne Einsatz; src: angemeldetes Konto, dessen Vorgaben «ohne Daten» übernimmt (_loadOrg)
-  static Demo restart(String mode, {Account? src}) {
-    final d = _i = Demo._(mode);
+  static Demo restart(String mode, {Account? src, int vorlauf = 0}) {
+    final d = _i = Demo._(mode, vorlauf: vorlauf);
     if (mode == 'leer' && src != null) d._ready = d._loadOrg(src);
     return d;
   }
@@ -866,7 +867,7 @@ class Demo {
   void _bspStart(int t0) {
     _inc = _newInc('Person beim Nadelwehr in die Reuss gestürzt, treibt flussabwärts Richtung Reusszopf. Einsatz Wasserrettung.', _pls[0], _pls[1], t0, 101, 1, 0, 1, 'bsp');
     _logev(101, 'start', 'hat den Einsatz gestartet (Einsatz, mit Helikoptern): ${_inc!.message}', t0);
-    _simRun(t0 + 150, init: true);
+    _simRun(_now(), init: true);
   }
 
   static final _bsp = <_Step>[

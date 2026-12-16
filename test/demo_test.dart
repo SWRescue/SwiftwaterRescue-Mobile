@@ -16,8 +16,16 @@ void main() {
     }
   }
 
-  test('Beispieldaten: laufender Einsatz mit simulierten Einsatzkräften', () async {
+  test('Beispieldaten: beginnt beim Alarmeingang (T = 0)', () async {
     Demo.restart('bsp');
+    final st = await c('incident/state', null, {'since': '0'});
+    expect(st['alarm'], true);
+    expect(st['participants'] as List, isEmpty);
+    expect(st['rescuees'] as List, isEmpty);
+  });
+
+  test('Beispieldaten: laufender Einsatz mit simulierten Einsatzkräften', () async {
+    Demo.restart('bsp', vorlauf: 150);
     final st = await c('incident/state', null, {'since': '0'});
     expect(st['incident']['kind_name'], 'Einsatz');
     expect((st['participants'] as List).length, greaterThanOrEqualTo(2));
@@ -29,7 +37,7 @@ void main() {
   });
 
   test('Fahrzeuge: Bus mit Anhänger und Boot, Verladen von Hand mit Prüfung (Issue #177)', () async {
-    Demo.restart('bsp');
+    Demo.restart('bsp', vorlauf: 150);
     var st = await c('incident/state');
     final l = (st['veh']['list'] as List).cast<Map>();
     expect(l.map((v) => v['name']), containsAll(['Bus 1', 'Anhänger 1', 'Boot 1', 'Kommandofahrzeug']));
@@ -50,7 +58,7 @@ void main() {
   });
 
   test('Einsatzkonzept: Vorschlag beim PLS, Vorschau, Laden, Entfernen (Issue #260)', () async {
-    Demo.restart('bsp');
+    Demo.restart('bsp', vorlauf: 150);
     await c('incident/join', {'mode': 'direct'});
     var st = await c('incident/state');
     expect(st['cc']['sug'].length, 1);
@@ -72,7 +80,7 @@ void main() {
   });
 
   test('Abgesuchte Strecken: Standortraster und Markierung der Einsatzleitung (Issue #243)', () async {
-    Demo.restart('bsp');
+    Demo.restart('bsp', vorlauf: 150);
     var st = await c('incident/state');
     expect(st['swept']['m'], 30);
     expect(await err('incident/swept/mark', {'keys': ['123:4'], 'v': 1}), 'Nur die Einsatzleitung kann Abschnitte markieren'); // noch nicht angenommen
@@ -92,7 +100,7 @@ void main() {
   });
 
   test('Fotos: senden, Liste, Bild, Bemerkung, löschen (Issue #305)', () async {
-    Demo.restart('bsp');
+    Demo.restart('bsp', vorlauf: 150);
     final img = base64Encode(List<int>.generate(300, (n) => n % 256));
     expect(await err('incident/photo', {'data': img}), 'Nur Teilnehmende können Fotos senden');
     await c('incident/join', {'mode': 'direct'});
@@ -112,7 +120,7 @@ void main() {
   });
 
   test('Annehmen, Leitung, Rettling, Nachricht mit Antwort, Ende', () async {
-    Demo.restart('bsp');
+    Demo.restart('bsp', vorlauf: 150);
     await c('incident/join', {'mode': 'direct'});
     await c('incident/location', {'lat': 47.054, 'lon': 8.302});
     await c('incident/role', {'role_id': 2});
@@ -198,7 +206,7 @@ void main() {
     await c('incident/join', {'mode': 'base'});
     expect((await c('incident/state'))['can_manage'], true);
     // fremder Einsatz ohne Leitung: keine Markierungen
-    Demo.restart('bsp').lead = false;
+    Demo.restart('bsp', vorlauf: 150).lead = false;
     await c('incident/join', {'mode': 'base'});
     expect(
       await err('incident/poi', {
