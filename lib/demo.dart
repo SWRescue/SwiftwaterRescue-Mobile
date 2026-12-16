@@ -2,8 +2,8 @@
 // - Ein eigenes Konto mit der Adresse demoBase, das nie gespeichert wird (Kontenliste, Überwachung, Push, Standortdienst und
 //   Vordergrunddienst sehen es nicht). Api.call beantwortet seine Aufrufe hier statt über das Netz (Demo.i.call).
 // - Zustand nur im Speicher: Er bleibt, solange die App läuft, und beginnt nach einem Neustart der App von vorn.
-// - Szenario, Routen und Texte wie web/demo.js (Reuss in Luzern, simulierte Einsatzkräfte 101–106, Rega-Helikopter);
-//   **Änderungen an einer der beiden Simulationen auch in der anderen nachführen.**
+// - Beispieldaten: Szenarien aus assets/demo (Issue #135, gemeinsam mit der Web-App, Ablaufplan in demo_szenario.dart); simulierte
+//   Einsatzkräfte 101, 102 … in der Reihenfolge der Personen des Szenarios. **Änderungen an der Simulation auch in der Web-App nachführen.**
 // - Externe Dienste wie in der echten App direkt vom Gerät: Kartenkacheln und das Gewässernetz (overpass: 502 mit query/servers,
 //   area.dart fragt dann selbst, Ergebnis über overpass/put nur im Speicher). Mit einem angemeldeten Konto holt das Demo das Gewässernetz
 //   über die Route overpass dieses Servers (_netAcc, nur lesend, nichts wird hochgeladen).
@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'accounts.dart';
 import 'api.dart';
+import 'demo_szenario.dart';
 import 'monitor.dart' show prefs;
 
 typedef _J = Map<String, dynamic>;
@@ -101,7 +102,14 @@ const _roles = [
   {'id': 2, 'name': 'Rettungsboot', 'color': '#1d7fd1', 'is_lead': 0, 'is_post': 0, 'can_message': 1},
   {'id': 3, 'name': 'Rettungsschlitten', 'color': '#e6a100', 'is_lead': 0, 'is_post': 0, 'can_message': 1},
   {'id': 4, 'name': 'Sicherungs- und Beobachtungsposten', 'color': '#2a9d5c', 'is_lead': 0, 'is_post': 1, 'can_message': 1},
+  {'id': 5, 'name': 'Retter Wasser', 'color': '#0891b2', 'is_lead': 0, 'is_post': 0, 'can_message': 1},
+  {'id': 6, 'name': 'Sanität', 'color': '#1e9e4a', 'is_lead': 0, 'is_post': 0, 'can_message': 1},
 ];
+
+/// Rollen, Einrückoptionen und Fahrzeuge der Szenarien (Issue #135) auf die Demo-Daten
+const _szRolle = {'leitung': 1, 'boot': 2, 'schlitten': 3, 'posten': 4, 'wasser': 5, 'sanitaet': 6};
+const _szOption = {'ort': 'direct', 'depot': 'base', 'logistik': 'logistics', 'leitung': 'direct'};
+const _szFahrzeug = {'bus': 1, 'anhaenger': 2, 'boot': 3, 'kdo': 4};
 const _modes = [
   {'id': 1, 'code': 'base', 'name': 'Anfahrt via Stützpunkt', 'share_location': 1, 'active': 1, 'lead_rights': 0, 'counts': 1},
   {'id': 2, 'code': 'direct', 'name': 'Anfahrt direkt', 'share_location': 1, 'active': 1, 'lead_rights': 0, 'counts': 1},
@@ -164,16 +172,8 @@ const _simGroups = {
 };
 const _overpass = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 // Beispielort: Reuss in Luzern vom Nadelwehr bis zur Emmenmündung; Punkte und Wege auf der Landeskarte geprüft (Issue #134)
-const _pls = [47.05151, 8.30266], _kp = [47.05211, 8.30265], _sp = [47.05369, 8.29364], _ew = [47.06595, 8.28526], _fw = [47.06694, 8.28389], _post = [47.0665, 8.28631];
-const _find = [47.05954, 8.28657], _jacke = [47.05837, 8.28761], _r3 = [47.05769, 8.28705], _r4 = [47.05909, 8.28679], _r5 = [47.06209, 8.28598], _r6 = [47.06428, 8.28548];
-const _wSued = [[47.04935, 8.302], [47.05008, 8.30168], [47.05103, 8.30115], [47.05147, 8.30082], [47.05169, 8.29954], [47.05191, 8.29814], [47.05234, 8.2983], [47.053, 8.29865], [47.05356, 8.2991], [47.05363, 8.29933], [47.05344, 8.29964], [47.05322, 8.30007], [47.05278, 8.30104], [47.05238, 8.3019], [47.05211, 8.30265]];
-const _wWest = [[47.05369, 8.29364], [47.05333, 8.29492], [47.05278, 8.2961], [47.0522, 8.29685], [47.05198, 8.29793], [47.05234, 8.2983], [47.053, 8.29865], [47.05356, 8.2991], [47.05363, 8.29933], [47.05344, 8.29964], [47.05322, 8.30007], [47.05278, 8.30104], [47.05238, 8.3019], [47.05211, 8.30265]];
-const _wStuetzpunkt = [[47.05415, 8.29042], [47.05424, 8.29122], [47.05402, 8.29203], [47.0538, 8.29299], [47.05369, 8.29364]];
-const _wHauptstrasse = [[47.05369, 8.29364], [47.0538, 8.29299], [47.05402, 8.29203], [47.05424, 8.29122], [47.05551, 8.28786], [47.05631, 8.287], [47.05741, 8.28646], [47.05886, 8.2863], [47.06032, 8.28614], [47.06215, 8.28593], [47.06209, 8.28564], [47.06319, 8.285], [47.06407, 8.28457], [47.06501, 8.28419], [47.06608, 8.28403], [47.0659, 8.2847], [47.06595, 8.28526]];
-const _wReussbuehl = [[47.06869, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.0659, 8.2847], [47.06595, 8.28526]];
-const _wSchlitten = [[47.06869, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.06504, 8.28405], [47.06407, 8.28457], [47.06319, 8.285], [47.06209, 8.28564], [47.06129, 8.28596], [47.06027, 8.28618], [47.05881, 8.28628], [47.0575, 8.2863], [47.05769, 8.28705]];
-const _wEmmen = [[47.06814, 8.28387], [47.06759, 8.28389], [47.06694, 8.28389], [47.06663, 8.28377], [47.06608, 8.28403], [47.0659, 8.2847]];
-const _wMuendung = [[47.0659, 8.2847], [47.06614, 8.28507], [47.06628, 8.28561]];
+// Vorgaben ohne Szenario (Demo «ohne Daten», eigener Einsatz): Reuss in Luzern
+const _pls = [47.05151, 8.30266], _sp = [47.05369, 8.29364], _ew = [47.06595, 8.28526];
 final _places = [
   {
     'id': 1,
@@ -239,53 +239,6 @@ const _hydro = [
     'cls': 'mittel',
   },
 ];
-const _sector = [[47.06428, 8.28526], [47.06231, 8.28575], [47.06071, 8.28618], [47.05939, 8.28641], [47.05939, 8.28693], [47.06071, 8.28682], [47.06231, 8.28644], [47.06428, 8.28585]];
-
-/// Wegpunkte je Person: [Sekunden nach Alarm, lat, lon]
-List<double> _w(int t, List<double> p) => [t.toDouble(), p[0], p[1]];
-
-/// Wegpunkte entlang einer Strecke (Strassen, Ufer): Zeiten von t0 bis t1 nach der Länge verteilt (Issue #134)
-List<List<double>> _weg(int t0, int t1, List<List<double>> pts) {
-  final d = <double>[0];
-  for (var j = 1; j < pts.length; j++) {
-    d.add(d.last + _hav(pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]));
-  }
-  final l = math.max(1.0, d.last);
-  return [
-    for (var j = 0; j < pts.length; j++) [t0 + (t1 - t0) * d[j] / l, pts[j][0], pts[j][1]],
-  ];
-}
-
-/// Anfahrten auf den Strassen, Boot und Schlitten im Fluss, Posten zu Fuss
-final _bspRoute = <int, List<List<double>>>{
-  // Einsatzleitung von der Pilatusstrasse über Kasernenplatz, Geissmattbrücke und St.-Karli-Quai zum KP
-  101: [_w(20, _wSued.first), ..._weg(60, 240, _wSued)],
-  // Bootsführer zum Stützpunkt, Boot laden, über Kreuzstutz und Hauptstrasse zum Reusszopf, im Boot flussaufwärts
-  102: [
-    ..._weg(40, 80, _wStuetzpunkt),
-    ..._weg(235, 405, _wHauptstrasse),
-    _w(430, _r6),
-    _w(470, _r5),
-    _w(530, _off(_find, 12, -14)),
-    _w(560, _off(_find, 12, -14)),
-    _w(640, _ew),
-  ],
-  103: [
-    ..._weg(170, 230, _wReussbuehl),
-    _w(405, _ew),
-    _w(430, _off(_r6, 6, 4)),
-    _w(470, _off(_r5, 6, 4)),
-    _w(530, _off(_find, 16, -6)),
-    _w(560, _off(_find, 16, -6)),
-    _w(640, _off(_ew, 5, 5)),
-  ],
-  // Schlitten über die Hauptstrasse bis zur Fluhmühle, dann im Wasser am linken Ufer flussabwärts
-  104: [..._weg(200, 330, _wSchlitten.sublist(0, _wSchlitten.length - 1)), _w(380, _r3), _w(470, _r4), _w(495, _off(_find, 8, 10))],
-  // Posten fährt über die Reussbühlbrücke und geht auf die Kiesbank an der Emmenmündung
-  105: [..._weg(260, 300, _wEmmen), ..._weg(300, 440, [..._wMuendung, _post])],
-  106: [..._weg(330, 520, _wWest), _w(540, _off(_kp, -20, 10))],
-};
-
 /// eigener Einsatz: [Annahme s, Start Ost/Nord m, Ziel Ost/Nord m, Ankunft s] relativ zum Bezugspunkt
 const _genRoute = {
   101: [
@@ -364,15 +317,22 @@ class _Step {
 /// Simuliertes Backend (Routen wie web/api/index.php, soweit die Einsatz-App sie nutzt)
 class Demo {
   /// vorlauf: Sekunden seit dem Alarm beim Start; das Beispiel beginnt beim Alarmeingang (T = 0), Tests setzen einen Vorlauf
-  Demo._(this.mode, {int vorlauf = 0}) {
-    if (mode == 'bsp') _bspStart(_now() - vorlauf);
+  Demo._(String mode, {int vorlauf = 0, String? szenario})
+    : sz = mode == 'bsp' ? szenarioVon(szenario) : null,
+      mode = mode == 'bsp' && szenarioVon(szenario) == null ? 'leer' : mode {
+    final z = sz;
+    if (z != null) {
+      _ps = _szPlaces(z);
+      _hy = _szHydro(z);
+      _bspStart(z, _now() - vorlauf);
+    }
   }
   static Demo? _i;
   static Demo get i => _i ??= Demo._('bsp');
 
   /// neu beginnen: 'bsp' = Beispieldaten, 'leer' = ohne Einsatz; src: angemeldetes Konto, dessen Vorgaben «ohne Daten» übernimmt (_loadOrg)
-  static Demo restart(String mode, {Account? src, int vorlauf = 0}) {
-    final d = _i = Demo._(mode, vorlauf: vorlauf);
+  static Demo restart(String mode, {Account? src, int vorlauf = 0, String? szenario}) {
+    final d = _i = Demo._(mode, vorlauf: vorlauf, szenario: szenario);
     if (mode == 'leer' && src != null) d._ready = d._loadOrg(src);
     return d;
   }
@@ -380,6 +340,7 @@ class Demo {
   static bool get started => _i != null;
 
   final String mode;
+  final Szenario? sz; // Szenario der Beispieldaten (Issue #135)
   bool sim = true; // andere Einsatzkräfte simulieren
   bool lead = true; // Recht inc_lead: nach dem Annehmen alle Rechte der Einsatzleitung
   bool welcomed = false; // Erklärung beim ersten Öffnen gezeigt
@@ -530,7 +491,16 @@ class Demo {
   };
 
   // ---------- Hilfen ----------
-  String _uname(int? id) => id == _meId ? '${_me['name']}' : (_simNames[id] ?? '?');
+  String _uname(int? id) => id == _meId ? '${_me['name']}' : (_names[id] ?? '?');
+
+  /// simulierte Personen: die des Szenarios (101, 102 … in seiner Reihenfolge), sonst die Vorgabe
+  late final Map<int, String> _names = sz == null ? _simNames : {for (final (k, p) in sz!.personen.indexed) 101 + k: '${p['name']}'};
+  late final Map<int, List<int>> _groupsOf = sz == null
+      ? _simGroups
+      : {
+          for (final (k, p) in sz!.personen.indexed) 101 + k: [(p['gruppe'] as int?) ?? 1],
+        };
+  int _uid(String? p) => 101 + (sz?.personen.indexWhere((x) => x['id'] == p) ?? 0);
   Map<String, dynamic> _role(int id) => _rs.firstWhere((r) => r['id'] == id, orElse: () => {'id': id, 'name': 'Rolle $id', 'is_lead': 0, 'is_post': 0});
   Map<String, dynamic>? _mode(String? c) => _ms.where((m) => m['code'] == c).firstOrNull;
   // abgesuchte Strecken (Issue #243): Standorte aller Teilnehmenden bei jeder Abfrage ins Raster (wie swLoc im Server, 4 Dezimalstellen)
@@ -708,7 +678,8 @@ class Demo {
   }
 
   // ---------- Einsatzkonzepte (Issue #260): ein fiktives Konzept an der Reuss wie web/demo.js ----------
-  static final _J _ccD = jsonDecode(_ccJson) as _J;
+  // Konzept des Szenarios (Issue #135), ohne Szenario das Konzept an der Reuss
+  late final _J _ccD = sz?.d['konzept'] != null ? _szKonzept(sz!.d['konzept'] as _J) : jsonDecode(_ccJson) as _J;
   static bool _ccPip(double la, double lo, List p) {
     var n = false;
     for (var a = 0, b = p.length - 1; a < p.length; b = a++) {
@@ -864,86 +835,135 @@ class Demo {
   }
 
   // ---------- Szenarien ----------
-  void _bspStart(int t0) {
-    _inc = _newInc('Person beim Nadelwehr in die Reuss gestürzt, treibt flussabwärts Richtung Reusszopf. Einsatz Wasserrettung.', _pls[0], _pls[1], t0, 101, 1, 0, 1, 'bsp');
-    _logev(101, 'start', 'hat den Einsatz gestartet (Einsatz, mit Helikoptern): ${_inc!.message}', t0);
+  void _bspStart(Szenario z, int t0) {
+    _inc = _newInc(z.meldung, z.pls[0], z.pls[1], t0, 101, z.uebung ? 2 : 1, 0, z.d['helikopter'] != null ? 1 : 0, 'bsp');
+    _logev(
+      101,
+      'start',
+      'hat den Einsatz gestartet (${z.uebung ? 'Übung' : 'Einsatz'}${z.d['helikopter'] != null ? ', mit Helikoptern' : ''}): ${_inc!.message}',
+      t0,
+    );
     _simRun(_now(), init: true);
   }
 
-  static final _bsp = <_Step>[
-    _Step(20, 101, (d, t) => d._addPart(101, 'direct', t)),
-    _Step(25, 101, (d, t) => d._setRole(101, 1, t)),
-    _Step(40, 102, (d, t) => d._addPart(102, 'base', t)),
-    _Step(45, 102, (d, t) => d._setRole(102, 2, t)),
-    _Step(60, 101, (d, t) => d._addRes(101, 'Unbekannter Rettling', 'Mann, ca. 40 Jahre, dunkle Jacke, Jeans. Von Passanten beim Nadelwehr gesehen.', t)),
-    _Step(75, 101, (d, t) {
-      d._inc!.flow = 1.8;
-      d._logev(101, 'flow', 'setzt die Fliessgeschwindigkeit auf 1.8 m/s', t);
-    }),
-    _Step(90, 101, (d, t) => d._addPoi(101, 'point', 'Kommandoposten', '#d62828', [_kp], 'sw-kp', t)),
-    _Step(
-      110,
-      101,
-      (d, t) => d._addExt(101, {'name': 'Feuerwehr Luzern', 'descr': 'Beobachtung von der Brücke Reussbühl', 'role_id': 4, 'abbr': 'FW', 'color': '#e53935', 'lat': _fw[0], 'lon': _fw[1]}, t),
-    ),
-    _Step(130, 101, (d, t) => d._addMsg(101, 'KP bei der Spreuerbrücke. Boote via Stützpunkt, Einwassern beim Reusszopf. Schlitten sucht das linke Ufer ab St.-Karli-Brücke ab.', ts: t)),
-    _Step(170, 103, (d, t) => d._addPart(103, 'direct', t)),
-    _Step(175, 103, (d, t) => d._setRole(103, 2, t)),
-    _Step(200, 104, (d, t) => d._addPart(104, 'base', t)),
-    _Step(210, 104, (d, t) => d._setRole(104, 3, t)),
-    _Step(230, 102, (d, t) => d._addMsg(102, 'Boot 1 ab Stützpunkt unterwegs zur Einwasserung Reusszopf, ETA 3 min.', ts: t)),
-    _Step(260, 105, (d, t) => d._addPart(105, 'direct', t)),
-    _Step(265, 105, (d, t) => d._setRole(105, 4, t)),
-    _Step(300, 101, (d, t) => d._addPoi(101, 'area', 'Suchsektor Boot 1', '#1d7fd1', _sector.map((p) => [p[0], p[1]]).toList(), null, t)),
-    _Step(330, 106, (d, t) => d._addPart(106, 'logistics', t)),
-    _Step(410, 102, (d, t) => d._addMsg(102, 'Boot 1 im Wasser, suchen flussaufwärts Richtung Geissmattbrücke.', ts: t)),
-    _Step(420, 104, (d, t) => d._addMsg(104, 'Dunkle Jacke im Ufergebüsch rechts gesichtet, Markierung gesetzt.', ts: t, mark: _jacke)),
-    _Step(470, 105, (d, t) => d._addMsg(105, 'Sicherungsposten Emmenmündung bezogen, Wurfsack bereit.', ts: t)),
-    _Step(490, 104, (d, t) {
-      final r = d._inc!.res.firstOrNull;
-      if (r != null && r['lat'] == null && r['removed'] == null) {
-        d._locRes(104, r, _find, true, t);
-        d._addMsg(104, 'Rettling am linken Ufer gesichtet, hält sich an einem Ast fest! Boot 1 bitte kommen.', ts: t);
-      }
-    }),
-    _Step(540, 102, (d, t) {
-      final r = d._inc!.res.firstOrNull;
-      if (r != null && r['removed'] == null) {
-        d._rescue(102, r, true, t);
-        d._addMsg(102, 'Person geborgen, ansprechbar, stark unterkühlt. Übergabe an den Rettungsdienst bei der Einwasserung Reusszopf.', ts: t);
-      }
-    }),
-    _Step(560, 106, (d, t) => d._addMsg(106, 'Decken und Wärmepacks beim KP bereit.', ts: t)),
-    // Notruf (Issue #240): Posten rutscht am Ufer aus, die Einsatzleitung quittiert, Entwarnung
-    _Step(580, 105, (d, t) => d._sosAdd(105, t)),
-    _Step(600, 101, (d, t) {
-      d._sosAck(101, d._sosOf(105), t);
-      d._addMsg(101, 'SOS Posten Emmenmündung gesehen, Boot 1 kommt.', ts: t);
-    }),
-    _Step(640, 105, (d, t) {
-      d._sosEnd(105, d._sosOf(105), t);
-      d._addMsg(105, 'Entwarnung: bin ausgerutscht, Knie verletzt, aber wieder sicher am Ufer.', ts: t);
-    }),
-    _Step(620, 101, (d, t) => d._addMsg(101, 'Danke allen. Rettling dem Rettungsdienst übergeben. Rückzug zum Stützpunkt, Material kontrollieren.', ts: t)),
-    _Step(1200, 101, (d, t) {
-      if (!d.lead && d._inc != null) d._endInc(101, t);
-    }),
-    // Fahrzeuge (Issue #177): Einsatzleitung im Kommandofahrzeug, Boot 1 mit Bus und Anhänger zur Einwasserung, dort abgeladen, nach der Rettung wieder verladen
-    _Step(20, 101, (d, t) => d._vehCrew(101, 4)),
-    _Step(40, 102, (d, t) => d._vehCrew(102, 1)),
-    _Step(345, 102, (d, t) {
-      d._vehAt(102, t);
-      d._vehSet(d._vById(3), null, null, true, t);
-      d._vehCrew(102, 3);
-      d._vehCrew(103, 3);
-    }),
-    _Step(650, 102, (d, t) {
-      d._vehAt(102, t);
-      d._vehCrew(103, null);
-      d._vehCrew(102, 1);
-      d._vehSet(d._vById(3), d._vById(2), null, true, t);
-    }),
+  /// Schritte und Wege des Szenarios aus dem Ablaufplan (Issue #135); Wege als [s, lat, lon, Fahrt 0/1]
+  late final List<_Step> _bsp = sz == null
+      ? const []
+      : [for (final x in sz!.plan.schritte) _Step(x.t.ceil(), _uid(x.s['p'] as String?), (d, t) => d._szSchritt(x.s, t))];
+  late final Map<int, List<List<double>>> _bspRoute = sz == null
+      ? const {}
+      : {
+          for (final e in sz!.plan.routen.entries)
+            _uid(e.key): [
+              for (final p in e.value) [p.t, p.p[0], p.p[1], p.fahrt ? 1 : 0],
+            ],
+        };
+
+  /// Ein Schritt des Szenarios (Issue #135, wie ausfuehren in demo-server.ts der Web-App)
+  void _szSchritt(_J x, int t) {
+    final i = _inc, z = sz;
+    if (i == null || z == null) return;
+    final uid = _uid(x['p'] as String?), r = i.res.firstOrNull;
+    String tx(String k) => '${x[k] ?? ''}';
+    _P pt(dynamic p) => p is List ? [(p[0] as num).toDouble(), (p[1] as num).toDouble()] : [i.lat ?? _pls[0], i.lon ?? _pls[1]];
+    switch (x['art']) {
+      case 'annahme':
+        if (_part(uid) != null) return;
+        _addPart(uid, _szOption[x['option']] ?? 'direct', t);
+        if (x['rolle'] != null) _setRole(uid, _szRolle[x['rolle']], t);
+        if (x['fahrzeug'] != null) _vehCrew(uid, _szFahrzeug[x['fahrzeug']]);
+      case 'rolle':
+        _setRole(uid, _szRolle[x['rolle']], t);
+      case 'status':
+        final p = _part(uid);
+        if (p != null) _stSetD(p, tx('status'), uid);
+      case 'rettling':
+        _addRes(uid, x['name'] != null ? tx('name') : 'Unbekannter Rettling', tx('beschreibung'), t);
+      case 'fliess':
+        i.flow = (x['wert'] as num).toDouble();
+        _logev(uid, 'flow', 'setzt die Fliessgeschwindigkeit auf ${i.flow} m/s', t);
+      case 'externe':
+        final o = pt(x['ort']);
+        _addExt(uid, {
+          'name': tx('name'),
+          'descr': tx('beschreibung'),
+          'role_id': x['rolle'] != null ? _szRolle[x['rolle']] : null,
+          'abbr': tx('kuerzel'),
+          'color': x['farbe'] ?? '#2c3e50',
+          'lat': o[0],
+          'lon': o[1],
+        }, t);
+      case 'markierung':
+        final pts = ((x['weg'] != null ? z.wege[x['weg']] : x['punkte']) as List? ?? const []).map(pt).toList();
+        final kind = x['form'] == 'linie' ? 'line' : (x['form'] == 'bereich' ? 'area' : 'point');
+        _addPoi(uid, kind, tx('name'), '${x['farbe'] ?? '#ff9f1c'}', pts, x['symbol'] as String?, t);
+      case 'nachricht':
+        _addMsg(uid, tx('text'), ts: t, mark: x['markierung'] != null ? pt(x['markierung']) : null);
+      case 'fundort':
+        if (r != null && r['lat'] == null && r['removed'] == null) _locRes(uid, r, pt(x['ort']), true, t);
+      case 'gerettet':
+        if (r != null && r['removed'] == null && r['rescued_at'] == null) _rescue(uid, r, true, t);
+      case 'notruf':
+        _sosAdd(uid, t);
+      case 'notruf_quittiert':
+        _sosAck(uid, _sosOf(_uid(x['von'] as String?)), t);
+      case 'notruf_ende':
+        _sosEnd(uid, _sosOf(uid), t);
+      case 'fahrzeug':
+        _vehCrew(uid, _szFahrzeug[x['fahrzeug']]);
+      case 'verladen':
+        _vehAt(uid, t);
+        _vehSet(_vById(_szFahrzeug[x['fahrzeug']]), x['auf'] != null ? _vById(_szFahrzeug[x['auf']]) : null, null, true, t);
+      case 'ende':
+        if (!lead && _inc != null) _endInc(uid, t);
+    }
+  }
+
+  /// Feste Standorte und Messstationen des Szenarios (Issue #135)
+  static List<_J> _szPlaces(Szenario z) => [
+    for (final (k, x) in (z.d['standorte'] as List? ?? const []).cast<_J>().indexed)
+      {
+        'id': k + 1, 'plan_id': null, 'cat_id': 1, 'name': x['name'], 'descr': x['beschreibung'] ?? '', 'abbr': x['kuerzel'], //
+        'color': x['art'] == 'depot' ? '#1d7fd1' : '#2a9d5c', 'lat': (x['ort'][0] as num).toDouble(), 'lon': (x['ort'][1] as num).toDouble(),
+        'pts': null, 'line': 0, 'active': 1, 'sort': null,
+      },
   ];
+  static List<_J> _szHydro(Szenario z) => [
+    for (final x in (z.d['stationen'] as List? ?? const []).cast<_J>())
+      {
+        'id': x['id'], 'name': x['name'], 'water': x['gewaesser'], 'type': x['see'] == true ? 'lake' : 'river', //
+        'lat': (x['ort'][0] as num).toDouble(), 'lon': (x['ort'][1] as num).toDouble(), 'flow': x['abfluss'], 'height': x['pegel'], 'level': null,
+        'temp': x['temperatur'], 'danger': x['gefahrenstufe'], 'cls': x['einordnung'],
+      },
+  ];
+
+  /// Konzept des Szenarios im Format von _ccJson
+  static _J _szKonzept(_J k) {
+    const art = {'posten': 'post', 'punkt': 'point', 'bereich': 'area', 'linie': 'line', 'extern': 'ext', 'nachricht': 'msg'};
+    return {
+      'name': k['name'],
+      'descr': k['beschreibung'],
+      'area': k['bereich'],
+      'items': [
+        for (final (n, x) in (k['elemente'] as List).cast<_J>().indexed)
+          {
+            'id': n + 1,
+            'kind': art[x['art']] ?? 'point',
+            'name': x['name'] ?? (x['art'] == 'nachricht' ? 'Nachricht an alle' : ''),
+            'sym': x['symbol'],
+            'color': x['farbe'],
+            'abbr': x['kuerzel'],
+            'descr': x['beschreibung'],
+            'text': x['text'],
+            if (['bereich', 'linie'].contains(x['art'])) 'pts': x['punkte'],
+            if (!['bereich', 'linie', 'nachricht'].contains(x['art']) && x['punkte'] != null) ...{'lat': x['punkte'][0][0], 'lon': x['punkte'][0][1]},
+            if (x['rolle'] != null) 'role': 4,
+            'def_on': x['vorausgewaehlt'] == false ? 0 : 1,
+          },
+      ],
+    };
+  }
+
   static final _gen = <_Step>[
     _Step(15, 101, (d, t) => d._addPart(101, d._mc('direct'), t)),
     _Step(18, 101, (d, t) => d._setRole(101, d._rl(1), t)),
@@ -1003,7 +1023,8 @@ class Demo {
     final rt = _route(i, p['user_id'] as int), st = p['st'] as String?, man = st != null && !['travel', 'site', 'nopos'].contains(st);
     _J o(String s, num? at, {int auto = 1, num? eta, String? src, _J? tgt}) => {'st': s, 'at': at, 'auto': auto, 'eta': eta, 'eta_src': src, 'tgt': tgt, 'next': null};
     if (p['user_id'] != _meId && rt != null && p['tgt'] == null) {
-      final arr = i.t0 + rt.last[0].round();
+      // Ankunft: Ende der letzten Fahrt (Szenario), sonst Ende des Wegs
+      final arr = i.t0 + (rt.first.length > 3 ? rt.lastWhere((x) => x[3] == 1, orElse: () => rt.first) : rt.last)[0].round();
       if (man) return o(st, p['st_at'] as num?, auto: 0);
       return t < arr ? o('travel', i.t0 + rt.first[0].round(), eta: arr, src: 'line', tgt: _stPls(i)) : o('site', arr);
     }
@@ -1312,7 +1333,11 @@ class Demo {
   List<_J> _heli(int t) {
     final i = _inc;
     if (i == null || i.air == 0) return [];
-    final bsp = i.script == 'bsp', c = bsp ? _find : _anchor(i), from = bsp ? 380 : 150, to = bsp ? 660 : 480, rel = t - i.t0;
+    final h = i.script == 'bsp' ? sz?.d['helikopter'] as _J? : null;
+    final c = h != null ? [(h['um'][0] as num).toDouble(), (h['um'][1] as num).toDouble()] : _anchor(i),
+        from = h != null ? (h['ab'] as num).toInt() : 150,
+        to = h != null ? (h['bis'] as num).toInt() : 480,
+        rel = t - i.t0;
     if (c == null || rel < from - 60 || rel > to + 80) return [];
     (List<double>, double, int) at(int x) {
       final r = x - i.t0;
@@ -1632,7 +1657,7 @@ class Demo {
           'left_at': p['left_at'],
           'name': _uname(u),
           'photo': u == _meId ? _me['photo'] : null,
-          'groups': u == _meId ? [1] : (_simGroups[u] ?? const []),
+          'groups': u == _meId ? [1] : (_groupsOf[u] ?? const []),
           if (_featOf(_kindOf(i))['veh'] == 1 && _featOf(_kindOf(i))['vehp'] == 1) 'veh_id': p['veh_id'],
         };
       }).toList(),
@@ -2186,7 +2211,7 @@ class Demo {
         }
         _addMsg(_meId, tx, to: to, mark: mk);
         if (sim) {
-          final r = (to ?? act).where((u) => u != _meId && _simNames.containsKey(u) && _active(u)).firstOrNull;
+          final r = (to ?? act).where((u) => u != _meId && _names.containsKey(u) && _active(u)).firstOrNull;
           if (r != null) _reply.add({'uid': r, 'at': t + 6, 'text': RegExp(r'\?\s*$').hasMatch(tx) ? 'Kläre ich ab und melde mich.' : 'Verstanden.'});
         }
         return {'ok': true};
