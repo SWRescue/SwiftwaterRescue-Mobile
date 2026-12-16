@@ -1,0 +1,92 @@
+{
+ "id": "innsbruck-inn",
+ "name": "Innsbruck – Inn, Innbrücke bis Mühlau",
+ "ort": "Innsbruck",
+ "land": "AT",
+ "gewaesser": "Inn",
+ "sprache": "de",
+ "typ": "einsatz",
+ "beschreibung": "Person im Inn bei Innbrücke; Posten Emile-Béthouart-Steg und Hans-Psenner-Steg, Rettung ab Einwasserstelle Inn-Ufer, Übergabe an die Sanität.",
+ "meldung": "Person im Inn, Höhe Innbrücke",
+ "pls": [47.26856, 11.39103],
+ "kp": [47.26843, 11.3918],
+ "fahrzeugort": [47.26843, 11.3918],
+ "helikopter": null,
+ "standorte": [
+  {"name": "Depot Wasserrettung (Demo)", "kuerzel": "DEP", "art": "depot", "ort": [47.26105, 11.40536]},
+  {"name": "Einwasserstelle Inn-Ufer", "kuerzel": "EW1", "art": "einwasserstelle", "ort": [47.27582, 11.39746]}
+ ],
+ "stationen": [
+  {"id": "demo-station-innsbruck-inn", "name": "Inn, Innsbruck (Demo)", "gewaesser": "Inn", "ort": [47.27833, 11.3997], "abfluss": 165, "pegel": 569.4, "temperatur": 6.2, "gefahrenstufe": 2, "einordnung": "hoch"}
+ ],
+ "konzept": {
+  "name": "Inn Innsbruck (Demo)",
+  "beschreibung": "Posten Emile-Béthouart-Steg und Hans-Psenner-Steg, Rettung ab Einwasserstelle Inn-Ufer.",
+  "bereich": [[47.282, 11.385], [47.282, 11.406], [47.264, 11.406], [47.264, 11.385]],
+  "elemente": [
+   {"art": "posten", "name": "Posten Emile-Béthouart-Steg", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[47.27326, 11.3952]]},
+   {"art": "posten", "name": "Posten Hans-Psenner-Steg", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[47.27833, 11.3997]]},
+   {"art": "punkt", "name": "Einwasserung Einwasserstelle Inn-Ufer", "farbe": "#2980b9", "symbol": "sw-ew", "punkte": [[47.27582, 11.39746]]},
+   {"art": "nachricht", "text": "Nie allein ins Wasser, immer mit Sicherung von Land."}
+  ]
+ },
+ "personen": [
+  {"id": "el", "name": "Thomas Hofer", "gruppe": 1},
+  {"id": "wr", "name": "Magdalena Pichler", "gruppe": 1},
+  {"id": "po", "name": "Lukas Rainer", "gruppe": 1},
+  {"id": "sp", "name": "Anna Egger", "gruppe": 1},
+  {"id": "bf", "name": "Johannes Mair", "gruppe": 1},
+  {"id": "bm", "name": "Sabine Strasser", "gruppe": 1},
+  {"id": "san", "name": "Martin Kofler", "gruppe": 1}
+ ],
+ "wege": {
+  "el": [[47.26194, 11.39495], [47.26238, 11.3948], [47.26268, 11.39479], [47.26247, 11.39248], [47.26601, 11.39153], [47.26615, 11.39165], [47.26632, 11.39224], [47.26672, 11.39215], [47.26687, 11.39218], [47.26744, 11.39132], [47.26752, 11.39093], [47.26837, 11.39163], [47.26843, 11.3918]],
+  "wr_an": [[47.26495, 11.38005], [47.26491, 11.37994], [47.26465, 11.38015], [47.2647, 11.3803], [47.26589, 11.38276], [47.26601, 11.38297], [47.26612, 11.38303], [47.26636, 11.38396], [47.26677, 11.3848], [47.2674, 11.38587], [47.26777, 11.38676], [47.26793, 11.38741], [47.26795, 11.38845], [47.26809, 11.38904], [47.26855, 11.38992], [47.26897, 11.39034], [47.26889, 11.39058], [47.26822, 11.39149], [47.26837, 11.39163], [47.26843, 11.3918]],
+  "wr_ufer": [[47.26843, 11.3918], [47.26839, 11.39136], [47.26893, 11.39064], [47.26928, 11.39111], [47.27019, 11.39188], [47.27052, 11.39231], [47.27126, 11.39302]],
+  "wr_ew": [[47.27126, 11.39302], [47.27124, 11.39298], [47.27343, 11.3947], [47.27312, 11.39559], [47.27322, 11.39573], [47.27338, 11.39581], [47.27429, 11.39651], [47.27505, 11.39719], [47.27535, 11.39735], [47.27544, 11.39733], [47.27582, 11.39762], [47.27582, 11.39746]],
+  "po": [[47.27593, 11.388], [47.27585, 11.38806], [47.27574, 11.38801], [47.27566, 11.38787], [47.2754, 11.38768], [47.27532, 11.38772], [47.27525, 11.3879], [47.27518, 11.38792], [47.27467, 11.38939], [47.27528, 11.38917], [47.27534, 11.38919], [47.27536, 11.38953], [47.27532, 11.38955], [47.27529, 11.38936], [47.27478, 11.39029], [47.27456, 11.39088], [47.2744, 11.39109], [47.2743, 11.39117], [47.27393, 11.39113], [47.27357, 11.39068], [47.27335, 11.39056], [47.27399, 11.39175], [47.27437, 11.39193], [47.27485, 11.39185], [47.275, 11.39193], [47.27483, 11.39298], [47.27442, 11.39348], [47.27408, 11.39426], [47.27402, 11.39434], [47.27296, 11.39338], [47.2728, 11.39362], [47.27228, 11.39319], [47.27208, 11.39357], [47.27345, 11.39465], [47.27326, 11.3952]],
+  "sp": [[47.28018, 11.39564], [47.28004, 11.39571], [47.27977, 11.39543], [47.27935, 11.39597], [47.27907, 11.39646], [47.2786, 11.39625], [47.27825, 11.39621], [47.27788, 11.39607], [47.27741, 11.3953], [47.27708, 11.39497], [47.27672, 11.39441], [47.27597, 11.39347], [47.27583, 11.39339], [47.27524, 11.39332], [47.27483, 11.39319], [47.27476, 11.39455], [47.27457, 11.39508], [47.27465, 11.39525], [47.27498, 11.39565], [47.27645, 11.39646], [47.27723, 11.39702], [47.27755, 11.39735], [47.27803, 11.39809], [47.27851, 11.39904], [47.27874, 11.39931], [47.27833, 11.3997]],
+  "boot": [[47.26105, 11.40536], [47.26135, 11.40528], [47.2643, 11.40559], [47.26471, 11.40443], [47.26559, 11.40295], [47.26579, 11.40273], [47.26627, 11.4024], [47.26639, 11.40212], [47.26644, 11.40174], [47.26851, 11.40232], [47.26903, 11.40051], [47.26913, 11.39953], [47.26921, 11.39936], [47.26941, 11.3995], [47.27028, 11.39987], [47.275, 11.40077], [47.27531, 11.39789], [47.27536, 11.39774], [47.27543, 11.39783], [47.27548, 11.39764], [47.27558, 11.39772], [47.27582, 11.39746]],
+  "bm": [[47.2702, 11.39996], [47.27021, 11.39985], [47.275, 11.40077], [47.27531, 11.39789], [47.27536, 11.39774], [47.27543, 11.39783], [47.27548, 11.39764], [47.27558, 11.39772], [47.27582, 11.39746]],
+  "san": [[47.26208, 11.38712], [47.2623, 11.38705], [47.26243, 11.38693], [47.26326, 11.38668], [47.26331, 11.3866], [47.26348, 11.38705], [47.26359, 11.38717], [47.26397, 11.38658], [47.26412, 11.38668], [47.26527, 11.38805], [47.26694, 11.39042], [47.26822, 11.39149], [47.27096, 11.39405], [47.27115, 11.39439], [47.27137, 11.39544], [47.27159, 11.39556], [47.27268, 11.39571], [47.27315, 11.39587], [47.27373, 11.39625], [47.27429, 11.39672], [47.27543, 11.39783], [47.27548, 11.39764], [47.27558, 11.39772], [47.27582, 11.39746]],
+  "absuche": [[47.26843, 11.3918], [47.26839, 11.39136], [47.26893, 11.39064], [47.26928, 11.39111], [47.27019, 11.39188], [47.27052, 11.39231], [47.27126, 11.39302], [47.27124, 11.39298], [47.27343, 11.3947], [47.27312, 11.39559], [47.27322, 11.39573], [47.27338, 11.39581], [47.27429, 11.39651], [47.27505, 11.39719], [47.27535, 11.39735], [47.27544, 11.39733], [47.27582, 11.39762], [47.27582, 11.39746]]
+ },
+ "ablauf": [
+  {"t": 3, "art": "annahme", "p": "el", "option": "leitung", "rolle": "leitung", "leitung": true, "weg": [{"weg": "el", "tempo": "stadt"}]},
+  {"t": 6, "art": "pls", "p": "el"},
+  {"t": 9, "art": "rettling", "p": "el", "beschreibung": "Dunkle Jacke, ca. 40 Jahre"},
+  {"t": 9, "art": "annahme", "p": "po", "option": "ort", "weg": [{"weg": "po", "tempo": "stadt"}]},
+  {"t": 12, "art": "annahme", "p": "wr", "option": "ort", "rolle": "wasser", "weg": [{"weg": "wr_an", "tempo": "stadt"}, {"weg": "wr_ufer", "tempo": "lauf"}]},
+  {"t": 15, "art": "fliess", "p": "el", "wert": 2.6},
+  {"t": 18, "art": "annahme", "p": "bf", "option": "depot", "rolle": "boot", "weg": [{"weg": "boot", "tempo": "stadt"}]},
+  {"t": 21, "art": "externe", "p": "el", "name": "Polizei Innsbruck", "kuerzel": "POL", "farbe": "#2c3e50", "beschreibung": "Patrouille vor Ort", "ort": [47.26871, 11.39195]},
+  {"t": 0, "art": "nachricht", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 240, "text": "Sind am Ufer bei der Sichtung, suchen flussabwärts."},
+  {"t": 24, "art": "annahme", "p": "sp", "option": "ort", "weg": [{"weg": "sp", "tempo": "stadt"}]},
+  {"t": 30, "art": "markierung", "p": "el", "name": "Treffpunkt", "form": "punkt", "punkte": [[47.26843, 11.3918]], "farbe": "#e67e22", "symbol": "sw-tp"},
+  {"t": 36, "art": "annahme", "p": "bm", "option": "ort", "rolle": "wasser", "weg": [{"weg": "bm", "tempo": "stadt"}]},
+  {"t": 45, "art": "rolle", "p": "po", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "rolle", "p": "sp", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "nachricht", "p": "el", "text": "Anna sichert flussabwärts: Hans-Psenner-Steg."},
+  {"t": 60, "art": "markierung", "p": "el", "name": "Absuche Ufer", "form": "linie", "weg": "absuche", "farbe": "#8e44ad"},
+  {"t": 0, "art": "nachricht", "p": "sp", "wenn": {"angekommen": ["sp"]}, "spaetestens": 300, "text": "Posten Hans-Psenner-Steg bezogen, Wurfsack bereit."},
+  {"t": 75, "art": "notruf", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 200},
+  {"t": 84, "art": "notruf_quittiert", "p": "el", "von": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 209},
+  {"t": 99, "art": "notruf_ende", "p": "wr", "id": "nr_ende", "wenn": {"angekommen": ["wr"]}, "spaetestens": 224},
+  {"t": 99, "art": "nachricht", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "text": "Fehlalarm, bin ausgerutscht – alles in Ordnung."},
+  {"t": 114, "art": "markierung", "p": "wr", "name": "Sichtung Person", "form": "punkt", "punkte": [[47.27107, 11.39341]], "farbe": "#e74c3c", "symbol": "sw-fo"},
+  {"t": 114, "art": "nachricht", "p": "wr", "text": "Person im Wasser gesehen, treibt Richtung Hans-Psenner-Steg."},
+  {"t": 66, "art": "annahme", "p": "san", "option": "ort", "rolle": "sanitaet", "weg": [{"weg": "san", "tempo": "stadt"}]},
+  {"t": 66, "art": "nachricht", "p": "el", "text": "Sanität aufgeboten, Anfahrt von der Klinik Innsbruck zur Einwasserstelle Inn-Ufer."},
+  {"t": 130, "art": "nachricht", "p": "bf", "id": "boot_ok", "wenn": {"angekommen": ["bf", "bm"]}, "spaetestens": 330, "text": "Boot bei der Einwasserstelle Inn-Ufer bereit."},
+  {"t": 186, "art": "fundort", "p": "sp", "id": "fund", "ort": [47.27586, 11.39736]},
+  {"t": 186, "art": "gehe", "p": "bm", "id": "schwimmt", "wenn": {"nach": ["fund"], "angekommen": ["bm"]}, "spaetestens": 420, "weg": [{"punkte": [[47.27586, 11.39736]], "tempo": "schwimm"}]},
+  {"t": 186, "art": "gehe", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "weg": [{"weg": "wr_ew", "tempo": "lauf"}]},
+  {"t": 200, "art": "gerettet", "p": "bm", "id": "gerettet", "wenn": {"nach": ["schwimmt"], "angekommen": ["bm"]}, "spaetestens": 500},
+  {"t": 200, "art": "gehe", "p": "bm", "wenn": {"nach": ["gerettet"]}, "weg": [{"punkte": [[47.27582, 11.39746]], "tempo": "schwimm"}]},
+  {"t": 200, "art": "nachricht", "p": "bm", "wenn": {"nach": ["gerettet"]}, "text": "Person geborgen und bei Bewusstsein, Sanität bitte zur Einwasserstelle Inn-Ufer."},
+  {"t": 215, "art": "nachricht", "p": "san", "id": "uebergabe", "wenn": {"nach": ["gerettet"], "angekommen": ["san", "bm"]}, "spaetestens": 600, "text": "Person übernommen, Transport ins Klinikum."},
+  {"t": 215, "art": "status", "p": "san", "status": "task", "wenn": {"nach": ["uebergabe"]}},
+  {"t": 215, "art": "gehe", "p": "san", "wenn": {"nach": ["uebergabe"]}, "weg": [{"weg": "san", "umgekehrt": true, "tempo": "stadt"}]},
+  {"t": 260, "art": "nachricht", "p": "el", "wenn": {"nach": ["uebergabe"]}, "text": "Danke allen, gute Arbeit! Posten können abbauen, Einsatz wird abgeschlossen."}
+ ]
+}

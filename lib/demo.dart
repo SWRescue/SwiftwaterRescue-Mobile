@@ -455,7 +455,18 @@ class Demo {
     return o;
   }
 
-  _J get _mapsOut => org == null ? {} : Map<String, dynamic>.from(org!['maps'] as Map);
+  // Szenario im Ausland (Issue #135): Standard OpenStreetMap (swisstopo deckt nur Grenzgebiete ab)
+  _J get _mapsOut => org != null
+      ? Map<String, dynamic>.from(org!['maps'] as Map)
+      : sz?.ausland == true
+          ? {
+              'maps': [
+                {'k': 'osm', 'label': 'OpenStreetMap', 'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'attr': '© OpenStreetMap-Mitwirkende', 'nat': 19},
+                {'k': 'swisstopo_sat', 'label': 'Luftbild (swisstopo)', 'url': 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', 'attr': '© swisstopo', 'nat': 18},
+              ],
+              'map_def': 'osm',
+            }
+          : {};
 
   /// Mit Vorgaben die Spezialrollen und Einrückoptionen der Organisation: 1 = Einsatzleitung, 4 = Posten, 2/3 = übrige
   int? _rl(int n) {
@@ -1411,7 +1422,7 @@ class Demo {
     ],
     'is_admin': 0,
     'perms': ['inc_start', 'ex_start', if (lead) 'inc_lead'],
-    'coord_default': 'lv95',
+    'coord_default': sz?.ausland == true ? 'wgs84' : 'lv95', // im Ausland ohne Schweizer Koordinaten (Issue #135)
     'speed_default': 'ms',
     'rd_speeds': [10, 20, 30],
     'kinds': _ks,

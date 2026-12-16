@@ -60,6 +60,8 @@ class Szenario {
   String get beschreibung => '${d['beschreibung'] ?? ''}';
   String get meldung => '${d['meldung'] ?? ''}';
   bool get uebung => d['typ'] == 'uebung';
+  /// Ausserhalb der Schweiz und Liechtensteins: swisstopo deckt den Ort nicht ab (OSM-Karte, WGS84)
+  bool get ausland => !['CH', 'LI'].contains(d['land']);
   List<double> get pls => _pt(d['pls']);
   List<SzDaten> get personen => (d['personen'] as List).cast<SzDaten>();
   List<SzDaten> get ablauf => (d['ablauf'] as List).cast<SzDaten>();
