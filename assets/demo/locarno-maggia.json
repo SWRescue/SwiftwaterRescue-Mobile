@@ -1,0 +1,92 @@
+{
+ "id": "locarno-maggia",
+ "name": "Locarno – Maggia, Solduno",
+ "ort": "Locarno",
+ "land": "CH",
+ "gewaesser": "Maggia",
+ "sprache": "it",
+ "typ": "einsatz",
+ "beschreibung": "Persona nella Maggia presso Solduno; posti ponte di via Vigizzi e ponte della cantonale, salvataggio presso Entrata in acqua Saleggi, consegna all’ambulanza.",
+ "meldung": "Persona nella Maggia, altezza Solduno",
+ "pls": [46.1751, 8.76399],
+ "kp": [46.16966, 8.7763],
+ "fahrzeugort": [46.16966, 8.7763],
+ "helikopter": null,
+ "standorte": [
+  {"name": "Deposito salvataggio acquatico (demo)", "kuerzel": "DEP", "art": "depot", "ort": [46.16209, 8.79043]},
+  {"name": "Entrata in acqua Saleggi", "kuerzel": "EW1", "art": "einwasserstelle", "ort": [46.16535, 8.7794]}
+ ],
+ "stationen": [
+  {"id": "demo-station-locarno-maggia", "name": "Maggia, Locarno (demo)", "gewaesser": "Maggia", "ort": [46.16267, 8.78326], "abfluss": 21, "pegel": 199.85, "temperatur": 8.9, "gefahrenstufe": 1, "einordnung": "mittel"}
+ ],
+ "konzept": {
+  "name": "Maggia Locarno (demo)",
+  "beschreibung": "Posti ponte di via Vigizzi e ponte della cantonale, salvataggio presso Entrata in acqua Saleggi.",
+  "bereich": [[46.179, 8.758], [46.179, 8.789], [46.159, 8.789], [46.159, 8.758]],
+  "elemente": [
+   {"art": "posten", "name": "Posto ponte di via Vigizzi", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[46.1672, 8.77503]]},
+   {"art": "posten", "name": "Posto ponte della cantonale", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[46.16267, 8.78326]]},
+   {"art": "punkt", "name": "Entrata in acqua Entrata in acqua Saleggi", "farbe": "#2980b9", "symbol": "sw-ew", "punkte": [[46.16535, 8.7794]]},
+   {"art": "nachricht", "text": "Mai da soli in acqua, sempre con assicurazione da terra."}
+  ]
+ },
+ "personen": [
+  {"id": "el", "name": "Marco Bernasconi", "gruppe": 1},
+  {"id": "wr", "name": "Sara Pedrazzini", "gruppe": 1},
+  {"id": "po", "name": "Luca Rusconi", "gruppe": 1},
+  {"id": "sp", "name": "Elena Moretti", "gruppe": 1},
+  {"id": "bf", "name": "Paolo Bianchi", "gruppe": 1},
+  {"id": "bm", "name": "Giulia Rossi", "gruppe": 1},
+  {"id": "san", "name": "Andrea Galli", "gruppe": 1}
+ ],
+ "wege": {
+  "el": [[46.17369, 8.79548], [46.17341, 8.7958], [46.17335, 8.79578], [46.17294, 8.7963], [46.17271, 8.79544], [46.17235, 8.79507], [46.17231, 8.79444], [46.17214, 8.79429], [46.17197, 8.7943], [46.17184, 8.79419], [46.17097, 8.79254], [46.17072, 8.79182], [46.17048, 8.79149], [46.17017, 8.79082], [46.16985, 8.79036], [46.16972, 8.78917], [46.16972, 8.78835], [46.16981, 8.78136], [46.16994, 8.77844], [46.16978, 8.77814], [46.16949, 8.77792], [46.16941, 8.7776], [46.16966, 8.7763]],
+  "wr_an": [[46.1657, 8.78727], [46.16596, 8.78755], [46.16664, 8.78474], [46.16678, 8.78353], [46.16726, 8.78361], [46.16732, 8.78101], [46.16786, 8.77776], [46.16926, 8.77779], [46.16931, 8.77772], [46.16936, 8.7778], [46.16942, 8.77776], [46.16966, 8.7763]],
+  "wr_ufer": [[46.16966, 8.7763], [46.16997, 8.77452], [46.1693, 8.77438], [46.16943, 8.77343], [46.16939, 8.7734], [46.16909, 8.77359], [46.16889, 8.77337], [46.16976, 8.77261], [46.17139, 8.77051], [46.17046, 8.77068]],
+  "wr_ew": [[46.17046, 8.77068], [46.17139, 8.77051], [46.16976, 8.77261], [46.1687, 8.77357], [46.1676, 8.77541], [46.16535, 8.7794]],
+  "po": [[46.1602, 8.76978], [46.16059, 8.76985], [46.16084, 8.76979], [46.16107, 8.77], [46.16117, 8.77], [46.16141, 8.76969], [46.16144, 8.76916], [46.16158, 8.76909], [46.16163, 8.77222], [46.16147, 8.77357], [46.16129, 8.77397], [46.16055, 8.77433], [46.16056, 8.77469], [46.16083, 8.77493], [46.16135, 8.77504], [46.16166, 8.77499], [46.16509, 8.77339], [46.16548, 8.7733], [46.16577, 8.77337], [46.16607, 8.77364], [46.16767, 8.77562], [46.1672, 8.77503]],
+  "sp": [[46.15588, 8.78457], [46.15658, 8.78394], [46.15739, 8.78343], [46.1585, 8.78292], [46.15862, 8.78294], [46.15946, 8.78276], [46.16035, 8.78245], [46.16138, 8.78181], [46.16157, 8.78162], [46.1616, 8.78122], [46.16139, 8.78073], [46.16125, 8.78062], [46.16068, 8.78042], [46.16052, 8.7803], [46.16029, 8.77995], [46.16021, 8.77972], [46.16013, 8.77879], [46.16007, 8.77642], [46.16021, 8.77528], [46.16078, 8.77518], [46.16107, 8.77535], [46.16123, 8.77558], [46.16127, 8.77585], [46.16106, 8.77733], [46.16107, 8.77815], [46.16117, 8.77911], [46.16151, 8.78038], [46.16267, 8.78326]],
+  "boot": [[46.16209, 8.79043], [46.1625, 8.79013], [46.16262, 8.78995], [46.16357, 8.78707], [46.1637, 8.78689], [46.16314, 8.786], [46.16303, 8.78526], [46.16317, 8.78481], [46.16314, 8.7846], [46.16212, 8.7821], [46.16176, 8.78141], [46.1616, 8.78122], [46.16139, 8.78073], [46.16125, 8.78062], [46.16068, 8.78042], [46.16052, 8.7803], [46.16029, 8.77995], [46.16017, 8.7795], [46.16009, 8.77781], [46.16217, 8.7765], [46.16301, 8.77571], [46.16327, 8.77621], [46.16368, 8.77629], [46.16397, 8.77692], [46.16342, 8.77818], [46.16386, 8.77871], [46.16405, 8.77864], [46.16535, 8.7794]],
+  "bm": [[46.16899, 8.78608], [46.16899, 8.78579], [46.16883, 8.78528], [46.1689, 8.78131], [46.16889, 8.78123], [46.16878, 8.78122], [46.16879, 8.78114], [46.16938, 8.77799], [46.16936, 8.7778], [46.16812, 8.77619], [46.1681, 8.77604], [46.16799, 8.77604], [46.16607, 8.77364], [46.16577, 8.77337], [46.16548, 8.7733], [46.16509, 8.77339], [46.16503, 8.77375], [46.16466, 8.77469], [46.16397, 8.77692], [46.16342, 8.77818], [46.16386, 8.77871], [46.16405, 8.77864], [46.16535, 8.7794]],
+  "san": [[46.16901, 8.79056], [46.16889, 8.78922], [46.16899, 8.78587], [46.16883, 8.78528], [46.1689, 8.78131], [46.16889, 8.78123], [46.16878, 8.78122], [46.16879, 8.78114], [46.16938, 8.77799], [46.16936, 8.7778], [46.16812, 8.77619], [46.1681, 8.77604], [46.16799, 8.77604], [46.16607, 8.77364], [46.16577, 8.77337], [46.16548, 8.7733], [46.16509, 8.77339], [46.16503, 8.77375], [46.16466, 8.77469], [46.16397, 8.77692], [46.16342, 8.77818], [46.16386, 8.77871], [46.16405, 8.77864], [46.16535, 8.7794]],
+  "absuche": [[46.16966, 8.7763], [46.16997, 8.77452], [46.1693, 8.77438], [46.16943, 8.77343], [46.16939, 8.7734], [46.16909, 8.77359], [46.16889, 8.77337], [46.16976, 8.77261], [46.17139, 8.77051], [46.17046, 8.77068], [46.17139, 8.77051], [46.16976, 8.77261], [46.1687, 8.77357], [46.1676, 8.77541], [46.16535, 8.7794]]
+ },
+ "ablauf": [
+  {"t": 3, "art": "annahme", "p": "el", "option": "leitung", "rolle": "leitung", "leitung": true, "weg": [{"weg": "el", "tempo": "stadt"}]},
+  {"t": 6, "art": "pls", "p": "el"},
+  {"t": 9, "art": "rettling", "p": "el", "beschreibung": "Giacca scura, ca. 40 anni"},
+  {"t": 9, "art": "annahme", "p": "po", "option": "ort", "weg": [{"weg": "po", "tempo": "stadt"}]},
+  {"t": 12, "art": "annahme", "p": "wr", "option": "ort", "rolle": "wasser", "weg": [{"weg": "wr_an", "tempo": "stadt"}, {"weg": "wr_ufer", "tempo": "lauf"}]},
+  {"t": 15, "art": "fliess", "p": "el", "wert": 1.5},
+  {"t": 18, "art": "annahme", "p": "bf", "option": "depot", "rolle": "boot", "weg": [{"weg": "boot", "tempo": "stadt"}]},
+  {"t": 21, "art": "externe", "p": "el", "name": "Polizia cantonale", "kuerzel": "POL", "farbe": "#2c3e50", "beschreibung": "Pattuglia sul posto", "ort": [46.16845, 8.77444]},
+  {"t": 0, "art": "nachricht", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 240, "text": "Siamo sulla sponda, cerchiamo verso valle."},
+  {"t": 24, "art": "annahme", "p": "sp", "option": "ort", "weg": [{"weg": "sp", "tempo": "stadt"}]},
+  {"t": 30, "art": "markierung", "p": "el", "name": "Punto d’incontro", "form": "punkt", "punkte": [[46.16966, 8.7763]], "farbe": "#e67e22", "symbol": "sw-tp"},
+  {"t": 36, "art": "annahme", "p": "bm", "option": "ort", "rolle": "wasser", "weg": [{"weg": "bm", "tempo": "stadt"}]},
+  {"t": 45, "art": "rolle", "p": "po", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "rolle", "p": "sp", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "nachricht", "p": "el", "text": "Elena mette in sicurezza a valle: ponte della cantonale."},
+  {"t": 60, "art": "markierung", "p": "el", "name": "Ricerca sponda", "form": "linie", "weg": "absuche", "farbe": "#8e44ad"},
+  {"t": 0, "art": "nachricht", "p": "sp", "wenn": {"angekommen": ["sp"]}, "spaetestens": 300, "text": "Posto ponte della cantonale occupato, sacca da lancio pronta."},
+  {"t": 75, "art": "notruf", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 200},
+  {"t": 84, "art": "notruf_quittiert", "p": "el", "von": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 209},
+  {"t": 99, "art": "notruf_ende", "p": "wr", "id": "nr_ende", "wenn": {"angekommen": ["wr"]}, "spaetestens": 224},
+  {"t": 99, "art": "nachricht", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "text": "Falso allarme, sono scivolato – tutto a posto."},
+  {"t": 114, "art": "markierung", "p": "wr", "name": "Persona avvistata", "form": "punkt", "punkte": [[46.17022, 8.77033]], "farbe": "#e74c3c", "symbol": "sw-fo"},
+  {"t": 114, "art": "nachricht", "p": "wr", "text": "Persona vista in acqua, va alla deriva verso il ponte della cantonale."},
+  {"t": 66, "art": "annahme", "p": "san", "option": "ort", "rolle": "sanitaet", "weg": [{"weg": "san", "tempo": "stadt"}]},
+  {"t": 66, "art": "nachricht", "p": "el", "text": "Ambulanza allertata, in arrivo dall’Ospedale La Carità presso Entrata in acqua Saleggi."},
+  {"t": 130, "art": "nachricht", "p": "bf", "id": "boot_ok", "wenn": {"angekommen": ["bf", "bm"]}, "spaetestens": 330, "text": "Barca pronta presso Entrata in acqua Saleggi."},
+  {"t": 186, "art": "fundort", "p": "sp", "id": "fund", "ort": [46.1652, 8.7785]},
+  {"t": 186, "art": "gehe", "p": "bm", "id": "schwimmt", "wenn": {"nach": ["fund"], "angekommen": ["bm"]}, "spaetestens": 420, "weg": [{"punkte": [[46.1652, 8.7785]], "tempo": "schwimm"}]},
+  {"t": 186, "art": "gehe", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "weg": [{"weg": "wr_ew", "tempo": "lauf"}]},
+  {"t": 200, "art": "gerettet", "p": "bm", "id": "gerettet", "wenn": {"nach": ["schwimmt"], "angekommen": ["bm"]}, "spaetestens": 500},
+  {"t": 200, "art": "gehe", "p": "bm", "wenn": {"nach": ["gerettet"]}, "weg": [{"punkte": [[46.16535, 8.7794]], "tempo": "schwimm"}]},
+  {"t": 200, "art": "nachricht", "p": "bm", "wenn": {"nach": ["gerettet"]}, "text": "Persona recuperata e cosciente, ambulanza presso Entrata in acqua Saleggi per favore."},
+  {"t": 215, "art": "nachricht", "p": "san", "id": "uebergabe", "wenn": {"nach": ["gerettet"], "angekommen": ["san", "bm"]}, "spaetestens": 600, "text": "Persona presa in carico, trasporto all’Ospedale La Carità."},
+  {"t": 215, "art": "status", "p": "san", "status": "task", "wenn": {"nach": ["uebergabe"]}},
+  {"t": 215, "art": "gehe", "p": "san", "wenn": {"nach": ["uebergabe"]}, "weg": [{"weg": "san", "umgekehrt": true, "tempo": "stadt"}]},
+  {"t": 260, "art": "nachricht", "p": "el", "wenn": {"nach": ["uebergabe"]}, "text": "Grazie a tutti, buon lavoro! I posti possono smontare, l’intervento è concluso."}
+ ]
+}
