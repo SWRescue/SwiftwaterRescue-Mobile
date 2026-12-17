@@ -17,6 +17,7 @@ import 'inc/store.dart' show IncStore;
 import 'accounts.dart';
 import 'beacon.dart';
 import 'demo.dart';
+import 'demo_szenario.dart' show szenarienLaden;
 import 'demo_ui.dart' show demoSource;
 import 'disp.dart';
 import 'api.dart';
@@ -48,13 +49,13 @@ Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
 }
 
 /// Demo-Modus (Issue #74): Einsatz-App mit dem simulierten Backend (demo.dart) öffnen; mode null = bisherigen Stand weiterführen
-Future<void> openDemo([String? mode]) async {
+Future<void> openDemo([String? mode, String? szenario]) async {
   if (navKey.currentState == null) return;
   if (mode != null || !Demo.started) {
     // «Ohne Daten» mit einem angemeldeten Konto: dessen Vorgaben übernehmen (bei mehreren Konten Auswahl, Abbrechen = nicht starten)
     final (ok, src) = mode == 'leer' ? await demoSource() : (true, null);
     if (!ok) return;
-    Demo.restart(mode ?? 'bsp', src: src);
+    Demo.restart(mode ?? 'bsp', src: src, szenario: szenario);
   }
   final nav = navKey.currentState;
   if (nav == null) return;
@@ -75,6 +76,7 @@ Future<void> _openNote(String? p) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await I18n.load(); // Mehrsprachigkeit (Issue #66)
+  await szenarienLaden(); // Demo-Szenarien (Issue #135)
   onLang = (l) async { // eigene Wahl allen angemeldeten Konten melden (users.lang, Push in dieser Sprache), Dienst lädt sie beim nächsten Abruf
     for (final a in await Accounts.load()) {
       if (a.loggedOut || a.token.isEmpty) continue;

@@ -1,0 +1,92 @@
+{
+ "id": "muenchen-isar",
+ "name": "München – Isar, Flaucher bis Wittelsbacherbrücke",
+ "ort": "München",
+ "land": "DE",
+ "gewaesser": "Isar",
+ "sprache": "de",
+ "typ": "einsatz",
+ "beschreibung": "Ausland (Deutschland): Grundkarte OpenStreetMap, Koordinaten in WGS84. Isar mit 1,9 m/s und 11,8 °C, keine Gefahrenstelle; externe Stelle ist die Polizei München.",
+ "meldung": "Person in der Isar, Höhe Flaucher",
+ "pls": [48.10647, 11.55464],
+ "kp": [48.11218, 11.55681],
+ "fahrzeugort": [48.11218, 11.55681],
+ "helikopter": null,
+ "standorte": [
+  {"name": "Depot Wasserrettung (Demo)", "kuerzel": "DEP", "art": "depot", "ort": [48.11475, 11.55198]},
+  {"name": "Einwasserstelle Isarauen", "kuerzel": "EW1", "art": "einwasserstelle", "ort": [48.11833, 11.56122]}
+ ],
+ "stationen": [
+  {"id": "demo-station-muenchen-isar", "name": "Isar, München (Demo)", "gewaesser": "Isar", "ort": [48.12278, 11.56786], "abfluss": 72, "pegel": 514.8, "temperatur": 11.8, "gefahrenstufe": 1, "einordnung": "mittel"}
+ ],
+ "konzept": {
+  "name": "Isar München (Demo)",
+  "beschreibung": "Posten Brudermühlbrücke und Wittelsbacherbrücke, Rettung ab Einwasserstelle Isarauen.",
+  "bereich": [[48.127, 11.549], [48.127, 11.574], [48.102, 11.574], [48.102, 11.549]],
+  "elemente": [
+   {"art": "posten", "name": "Posten Brudermühlbrücke", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[48.11247, 11.5595]]},
+   {"art": "posten", "name": "Posten Wittelsbacherbrücke", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[48.12278, 11.56786]]},
+   {"art": "punkt", "name": "Einwasserung Einwasserstelle Isarauen", "farbe": "#2980b9", "symbol": "sw-ew", "punkte": [[48.11833, 11.56122]]},
+   {"art": "nachricht", "text": "Nie allein ins Wasser, immer mit Sicherung von Land."}
+  ]
+ },
+ "personen": [
+  {"id": "el", "name": "Florian Huber", "gruppe": 1},
+  {"id": "wr", "name": "Theresa Brandl", "gruppe": 1},
+  {"id": "po", "name": "Sebastian Gruber", "gruppe": 1},
+  {"id": "sp", "name": "Veronika Moser", "gruppe": 1},
+  {"id": "bf", "name": "Maximilian Bauer", "gruppe": 1},
+  {"id": "bm", "name": "Katharina Lechner", "gruppe": 1},
+  {"id": "san", "name": "Andreas Wimmer", "gruppe": 1}
+ ],
+ "wege": {
+  "el": [[48.12005, 11.5503], [48.11951, 11.55035], [48.11902, 11.55053], [48.11874, 11.55073], [48.11863, 11.55099], [48.11769, 11.55102], [48.11758, 11.55108], [48.11669, 11.55119], [48.11652, 11.5513], [48.11624, 11.55192], [48.1151, 11.55097], [48.11471, 11.552], [48.11389, 11.55144], [48.11382, 11.55173], [48.11374, 11.55177], [48.1125, 11.55086], [48.11233, 11.55083], [48.11233, 11.5533], [48.1122, 11.55395], [48.11214, 11.55459], [48.11218, 11.55681]],
+  "wr_an": [[48.10444, 11.561], [48.10455, 11.56108], [48.10467, 11.56073], [48.10544, 11.56141], [48.10491, 11.56247], [48.10926, 11.56621], [48.11027, 11.56719], [48.11073, 11.56788], [48.11121, 11.56879], [48.11152, 11.56972], [48.11178, 11.56944], [48.11212, 11.56892], [48.11244, 11.5681], [48.1127, 11.56692], [48.11296, 11.56476], [48.11291, 11.56288], [48.11238, 11.55878], [48.11218, 11.55681]],
+  "wr_ufer": [[48.11218, 11.55681], [48.11214, 11.55516], [48.11209, 11.55516], [48.11206, 11.55677], [48.11186, 11.55682], [48.11172, 11.55707], [48.11129, 11.55716], [48.11094, 11.55736], [48.11065, 11.55737], [48.11052, 11.55782], [48.10995, 11.55794], [48.10978, 11.55835], [48.10942, 11.55874], [48.10919, 11.55866], [48.10906, 11.55838], [48.10898, 11.55855], [48.10899, 11.55932], [48.10859, 11.55912], [48.10787, 11.55855]],
+  "wr_ew": [[48.10787, 11.55855], [48.10859, 11.55912], [48.10915, 11.55935], [48.10978, 11.55936], [48.11023, 11.55919], [48.1107, 11.55921], [48.11106, 11.55912], [48.11157, 11.55916], [48.11216, 11.55903], [48.11231, 11.55907], [48.11262, 11.55899], [48.11263, 11.55899], [48.11261, 11.55883], [48.11258, 11.55884], [48.11263, 11.55919], [48.11287, 11.56104], [48.1129, 11.56122], [48.1131, 11.56104], [48.11332, 11.56093], [48.1148, 11.5609], [48.11589, 11.56098], [48.11648, 11.56131], [48.11739, 11.56221], [48.11752, 11.56229], [48.1177, 11.56229], [48.11778, 11.56238], [48.11807, 11.56163], [48.11794, 11.56144], [48.11833, 11.56122]],
+  "po": [[48.11796, 11.57005], [48.11786, 11.57001], [48.11771, 11.57017], [48.11669, 11.57064], [48.11659, 11.57053], [48.11642, 11.56995], [48.1159, 11.57016], [48.11399, 11.5701], [48.11296, 11.57013], [48.11242, 11.57004], [48.11214, 11.56993], [48.11192, 11.56976], [48.11187, 11.56962], [48.11208, 11.56944], [48.11195, 11.5692], [48.11232, 11.56848], [48.11259, 11.56749], [48.11296, 11.56476], [48.11291, 11.56288], [48.11244, 11.55924], [48.11247, 11.5595]],
+  "sp": [[48.12699, 11.55963], [48.12658, 11.55886], [48.12657, 11.55842], [48.12641, 11.55836], [48.12629, 11.55825], [48.12595, 11.55898], [48.12492, 11.56249], [48.12445, 11.56391], [48.12416, 11.56453], [48.12336, 11.56708], [48.12322, 11.56733], [48.12259, 11.56809], [48.12278, 11.56786]],
+  "boot": [[48.11475, 11.55198], [48.1151, 11.55097], [48.11624, 11.55192], [48.11652, 11.5513], [48.11669, 11.55119], [48.11758, 11.55108], [48.11769, 11.55102], [48.11824, 11.55099], [48.11832, 11.55243], [48.11846, 11.55241], [48.11852, 11.55224], [48.11914, 11.55287], [48.1187, 11.55381], [48.11979, 11.55498], [48.11965, 11.55528], [48.12021, 11.5558], [48.12092, 11.55671], [48.12154, 11.55763], [48.12142, 11.55779], [48.12138, 11.55811], [48.12112, 11.56176], [48.12099, 11.56206], [48.1211, 11.56231], [48.12105, 11.56338], [48.12109, 11.56361], [48.12098, 11.56369], [48.1209, 11.56367], [48.12014, 11.5626], [48.11968, 11.56178], [48.11874, 11.56077], [48.11833, 11.56122]],
+  "bm": [[48.11399, 11.5701], [48.1159, 11.57016], [48.11642, 11.56995], [48.11659, 11.57053], [48.11666, 11.57062], [48.11674, 11.57063], [48.1178, 11.57012], [48.11786, 11.57001], [48.1179, 11.56956], [48.11891, 11.56953], [48.11945, 11.56963], [48.11958, 11.56953], [48.1198, 11.56985], [48.12056, 11.57046], [48.12162, 11.56925], [48.12176, 11.56923], [48.12198, 11.56881], [48.12315, 11.56742], [48.1216, 11.56445], [48.12141, 11.56421], [48.12109, 11.56361], [48.12098, 11.56369], [48.1209, 11.56367], [48.12014, 11.5626], [48.11968, 11.56178], [48.11874, 11.56077], [48.11833, 11.56122]],
+  "san": [[48.10243, 11.548], [48.10242, 11.54839], [48.10232, 11.54875], [48.10257, 11.54901], [48.10279, 11.54862], [48.10316, 11.54753], [48.10683, 11.54976], [48.1089, 11.55113], [48.11251, 11.55365], [48.11671, 11.55702], [48.11846, 11.5583], [48.11889, 11.55842], [48.11902, 11.55895], [48.11917, 11.55931], [48.12108, 11.56221], [48.12105, 11.56338], [48.12109, 11.56361], [48.12098, 11.56369], [48.1209, 11.56367], [48.12014, 11.5626], [48.11968, 11.56178], [48.11874, 11.56077], [48.11833, 11.56122]],
+  "absuche": [[48.11218, 11.55681], [48.11214, 11.55516], [48.11209, 11.55516], [48.11206, 11.55677], [48.11186, 11.55682], [48.11172, 11.55707], [48.11129, 11.55716], [48.11094, 11.55736], [48.11065, 11.55737], [48.11052, 11.55782], [48.10995, 11.55794], [48.10978, 11.55835], [48.10942, 11.55874], [48.10919, 11.55866], [48.10906, 11.55838], [48.10898, 11.55855], [48.10899, 11.55932], [48.10859, 11.55912], [48.10787, 11.55855], [48.10859, 11.55912], [48.10915, 11.55935], [48.10978, 11.55936], [48.11023, 11.55919], [48.1107, 11.55921], [48.11106, 11.55912], [48.11157, 11.55916], [48.11216, 11.55903], [48.11231, 11.55907], [48.11262, 11.55899], [48.11263, 11.55899], [48.11261, 11.55883], [48.11258, 11.55884], [48.11263, 11.55919], [48.11287, 11.56104], [48.1129, 11.56122], [48.1131, 11.56104], [48.11332, 11.56093], [48.1148, 11.5609], [48.11589, 11.56098], [48.11648, 11.56131], [48.11739, 11.56221], [48.11752, 11.56229], [48.1177, 11.56229], [48.11778, 11.56238], [48.11807, 11.56163], [48.11794, 11.56144], [48.11833, 11.56122]]
+ },
+ "ablauf": [
+  {"t": 3, "art": "annahme", "p": "el", "option": "leitung", "rolle": "leitung", "leitung": true, "weg": [{"weg": "el", "tempo": "stadt"}]},
+  {"t": 6, "art": "pls", "p": "el"},
+  {"t": 9, "art": "rettling", "p": "el", "beschreibung": "Dunkle Jacke, ca. 40 Jahre"},
+  {"t": 9, "art": "annahme", "p": "po", "option": "ort", "weg": [{"weg": "po", "tempo": "stadt"}]},
+  {"t": 12, "art": "annahme", "p": "wr", "option": "ort", "rolle": "wasser", "weg": [{"weg": "wr_an", "tempo": "stadt"}, {"weg": "wr_ufer", "tempo": "lauf"}]},
+  {"t": 15, "art": "fliess", "p": "el", "wert": 1.9},
+  {"t": 18, "art": "annahme", "p": "bf", "option": "depot", "rolle": "boot", "weg": [{"weg": "boot", "tempo": "stadt"}]},
+  {"t": 21, "art": "externe", "p": "el", "name": "Polizei München", "kuerzel": "POL", "farbe": "#2c3e50", "beschreibung": "Patrouille vor Ort", "ort": [48.10573, 11.55996]},
+  {"t": 0, "art": "nachricht", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 240, "text": "Sind am Ufer bei der Sichtung, suchen flussabwärts."},
+  {"t": 24, "art": "annahme", "p": "sp", "option": "ort", "weg": [{"weg": "sp", "tempo": "stadt"}]},
+  {"t": 30, "art": "markierung", "p": "el", "name": "Treffpunkt", "form": "punkt", "punkte": [[48.11218, 11.55681]], "farbe": "#e67e22", "symbol": "sw-tp"},
+  {"t": 36, "art": "annahme", "p": "bm", "option": "ort", "rolle": "wasser", "weg": [{"weg": "bm", "tempo": "stadt"}]},
+  {"t": 45, "art": "rolle", "p": "po", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "rolle", "p": "sp", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "nachricht", "p": "el", "text": "Veronika sichert flussabwärts: Wittelsbacherbrücke."},
+  {"t": 60, "art": "markierung", "p": "el", "name": "Absuche Ufer", "form": "linie", "weg": "absuche", "farbe": "#8e44ad"},
+  {"t": 0, "art": "nachricht", "p": "sp", "wenn": {"angekommen": ["sp"]}, "spaetestens": 300, "text": "Posten Wittelsbacherbrücke bezogen, Wurfsack bereit."},
+  {"t": 75, "art": "notruf", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 200},
+  {"t": 84, "art": "notruf_quittiert", "p": "el", "von": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 209},
+  {"t": 99, "art": "notruf_ende", "p": "wr", "id": "nr_ende", "wenn": {"angekommen": ["wr"]}, "spaetestens": 224},
+  {"t": 99, "art": "nachricht", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "text": "Fehlalarm, bin ausgerutscht – alles in Ordnung."},
+  {"t": 114, "art": "markierung", "p": "wr", "name": "Sichtung Person", "form": "punkt", "punkte": [[48.10768, 11.55875]], "farbe": "#e74c3c", "symbol": "sw-fo"},
+  {"t": 114, "art": "nachricht", "p": "wr", "text": "Person im Wasser gesehen, treibt Richtung Wittelsbacherbrücke."},
+  {"t": 66, "art": "annahme", "p": "san", "option": "ort", "rolle": "sanitaet", "weg": [{"weg": "san", "tempo": "stadt"}]},
+  {"t": 66, "art": "nachricht", "p": "el", "text": "Sanität aufgeboten, Anfahrt von Klinikum München Süd zur Einwasserstelle Isarauen."},
+  {"t": 130, "art": "nachricht", "p": "bf", "id": "boot_ok", "wenn": {"angekommen": ["bf", "bm"]}, "spaetestens": 330, "text": "Boot bei der Einwasserstelle Isarauen bereit."},
+  {"t": 186, "art": "fundort", "p": "sp", "id": "fund", "ort": [48.11838, 11.56113]},
+  {"t": 186, "art": "gehe", "p": "bm", "id": "schwimmt", "wenn": {"nach": ["fund"], "angekommen": ["bm"]}, "spaetestens": 420, "weg": [{"punkte": [[48.11838, 11.56113]], "tempo": "schwimm"}]},
+  {"t": 186, "art": "gehe", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "weg": [{"weg": "wr_ew", "tempo": "lauf"}]},
+  {"t": 200, "art": "gerettet", "p": "bm", "id": "gerettet", "wenn": {"nach": ["schwimmt"], "angekommen": ["bm"]}, "spaetestens": 500},
+  {"t": 200, "art": "gehe", "p": "bm", "wenn": {"nach": ["gerettet"]}, "weg": [{"punkte": [[48.11833, 11.56122]], "tempo": "schwimm"}]},
+  {"t": 200, "art": "nachricht", "p": "bm", "wenn": {"nach": ["gerettet"]}, "text": "Person geborgen und bei Bewusstsein, Sanität bitte zur Einwasserstelle Isarauen."},
+  {"t": 215, "art": "nachricht", "p": "san", "id": "uebergabe", "wenn": {"nach": ["gerettet"], "angekommen": ["san", "bm"]}, "spaetestens": 600, "text": "Person übernommen, Transport ins Klinikum."},
+  {"t": 215, "art": "status", "p": "san", "status": "task", "wenn": {"nach": ["uebergabe"]}},
+  {"t": 215, "art": "gehe", "p": "san", "wenn": {"nach": ["uebergabe"]}, "weg": [{"weg": "san", "umgekehrt": true, "tempo": "stadt"}]},
+  {"t": 260, "art": "nachricht", "p": "el", "wenn": {"nach": ["uebergabe"]}, "text": "Danke allen, gute Arbeit! Posten können abbauen, Einsatz wird abgeschlossen."}
+ ]
+}

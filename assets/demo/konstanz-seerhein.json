@@ -1,0 +1,92 @@
+{
+ "id": "konstanz-seerhein",
+ "name": "Konstanz – Seerhein, Alte Rheinbrücke bis Europabrücke",
+ "ort": "Konstanz",
+ "land": "DE",
+ "gewaesser": "Seerhein",
+ "sprache": "de",
+ "typ": "einsatz",
+ "beschreibung": "Ausland (Deutschland): Grundkarte OpenStreetMap, Koordinaten in WGS84. Breiter, träger Seerhein (310 m³/s, nur 1,1 m/s); externe Stelle ist die Wasserschutzpolizei.",
+ "meldung": "Person im Seerhein, Höhe Alte Rheinbrücke",
+ "pls": [47.66699, 9.17708],
+ "kp": [47.66654, 9.17547],
+ "fahrzeugort": [47.66654, 9.17547],
+ "helikopter": null,
+ "standorte": [
+  {"name": "Depot Wasserrettung (Demo)", "kuerzel": "DEP", "art": "depot", "ort": [47.66362, 9.17884]},
+  {"name": "Einwasserstelle Rheinsteig", "kuerzel": "EW1", "art": "einwasserstelle", "ort": [47.66901, 9.16896]}
+ ],
+ "stationen": [
+  {"id": "demo-station-konstanz-seerhein", "name": "Seerhein, Konstanz (Demo)", "gewaesser": "Seerhein", "ort": [47.67023, 9.16307], "abfluss": 310, "pegel": 395.42, "temperatur": 9.6, "gefahrenstufe": 1, "einordnung": "mittel"}
+ ],
+ "konzept": {
+  "name": "Seerhein Konstanz (Demo)",
+  "beschreibung": "Posten Fahrradbrücke und Europabrücke, Rettung ab Einwasserstelle Rheinsteig.",
+  "bereich": [[47.674, 9.157], [47.674, 9.183], [47.663, 9.183], [47.663, 9.157]],
+  "elemente": [
+   {"art": "posten", "name": "Posten Fahrradbrücke", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[47.66825, 9.17404]]},
+   {"art": "posten", "name": "Posten Europabrücke", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[47.67023, 9.16307]]},
+   {"art": "punkt", "name": "Einwasserung Einwasserstelle Rheinsteig", "farbe": "#2980b9", "symbol": "sw-ew", "punkte": [[47.66901, 9.16896]]},
+   {"art": "nachricht", "text": "Nie allein ins Wasser, immer mit Sicherung von Land."}
+  ]
+ },
+ "personen": [
+  {"id": "el", "name": "Jürgen Maier", "gruppe": 1},
+  {"id": "wr", "name": "Katrin Vogel", "gruppe": 1},
+  {"id": "po", "name": "Tobias Schäfer", "gruppe": 1},
+  {"id": "sp", "name": "Lena Fischer", "gruppe": 1},
+  {"id": "bf", "name": "Florian Wagner", "gruppe": 1},
+  {"id": "bm", "name": "Anja Hoffmann", "gruppe": 1},
+  {"id": "san", "name": "Matthias Keller", "gruppe": 1}
+ ],
+ "wege": {
+  "el": [[47.66038, 9.1696], [47.66167, 9.17055], [47.66521, 9.17241], [47.66501, 9.17354], [47.66531, 9.17372], [47.66688, 9.17493], [47.66692, 9.17521], [47.66679, 9.17563], [47.66654, 9.17547]],
+  "wr_an": [[47.66177, 9.16498], [47.6623, 9.16511], [47.66237, 9.1646], [47.6626, 9.16467], [47.66226, 9.16678], [47.66194, 9.16936], [47.66413, 9.17044], [47.66392, 9.17173], [47.66521, 9.17241], [47.66501, 9.17354], [47.66531, 9.17372], [47.66688, 9.17493], [47.66692, 9.17521], [47.66679, 9.17563], [47.66654, 9.17547]],
+  "wr_ufer": [[47.66654, 9.17547], [47.66679, 9.17563], [47.66692, 9.17521], [47.66688, 9.17493], [47.66698, 9.17489], [47.66735, 9.17382], [47.66738, 9.17385], [47.66746, 9.17364], [47.66758, 9.17365], [47.66922, 9.17456], [47.66968, 9.17543], [47.66981, 9.1755], [47.66976, 9.17572], [47.66946, 9.17602], [47.6694, 9.17585], [47.66919, 9.17591], [47.66892, 9.17557], [47.66823, 9.17581]],
+  "wr_ew": [[47.66823, 9.17581], [47.66892, 9.17557], [47.66919, 9.17591], [47.6694, 9.17585], [47.66946, 9.17602], [47.66976, 9.17572], [47.66981, 9.1755], [47.66968, 9.17543], [47.66922, 9.17456], [47.6683, 9.17407], [47.66754, 9.17358], [47.66872, 9.17004], [47.66892, 9.16897], [47.66901, 9.16896]],
+  "po": [[47.67209, 9.18008], [47.67218, 9.17987], [47.67186, 9.17924], [47.67152, 9.17984], [47.67139, 9.17972], [47.67133, 9.17973], [47.67064, 9.18016], [47.67013, 9.18039], [47.66962, 9.18171], [47.66833, 9.18058], [47.66776, 9.1797], [47.66731, 9.17938], [47.66702, 9.17929], [47.66572, 9.17811], [47.66568, 9.17775], [47.66581, 9.17736], [47.66599, 9.17716], [47.66668, 9.17593], [47.66692, 9.17521], [47.66688, 9.17493], [47.66698, 9.17489], [47.66738, 9.17373], [47.66825, 9.17404]],
+  "sp": [[47.67436, 9.16987], [47.67435, 9.16966], [47.67454, 9.16905], [47.67372, 9.16846], [47.67513, 9.16398], [47.67425, 9.16339], [47.67454, 9.16238], [47.67445, 9.16241], [47.67436, 9.1623], [47.67435, 9.16216], [47.6748, 9.16073], [47.67413, 9.16027], [47.67392, 9.1607], [47.67364, 9.16091], [47.67354, 9.16123], [47.67339, 9.16132], [47.67321, 9.16126], [47.67321, 9.16191], [47.67309, 9.16237], [47.67287, 9.16276], [47.67249, 9.1631], [47.67186, 9.16323], [47.67025, 9.1629], [47.67023, 9.16307]],
+  "boot": [[47.66362, 9.17884], [47.66379, 9.17887], [47.66387, 9.17801], [47.66437, 9.178], [47.66436, 9.1775], [47.66497, 9.17757], [47.6653, 9.17773], [47.6655, 9.17767], [47.66599, 9.17716], [47.66656, 9.17616], [47.66692, 9.17521], [47.66688, 9.17493], [47.66698, 9.17489], [47.66738, 9.17371], [47.66738, 9.17355], [47.66703, 9.17337], [47.66737, 9.17209], [47.66784, 9.17242], [47.66869, 9.16996], [47.66892, 9.16897], [47.66901, 9.16896]],
+  "bm": [[47.66391, 9.17178], [47.66392, 9.17173], [47.66703, 9.17337], [47.66737, 9.17209], [47.66784, 9.17242], [47.66869, 9.16996], [47.66892, 9.16897], [47.66901, 9.16896]],
+  "san": [[47.67205, 9.18814], [47.67206, 9.18795], [47.6716, 9.18796], [47.67157, 9.18782], [47.67136, 9.18787], [47.67118, 9.18809], [47.67062, 9.18827], [47.66954, 9.18545], [47.66834, 9.18098], [47.66827, 9.18088], [47.66811, 9.18028], [47.66798, 9.17998], [47.66761, 9.17957], [47.66691, 9.17919], [47.66572, 9.17811], [47.66569, 9.17791], [47.66568, 9.17775], [47.66581, 9.17736], [47.66599, 9.17716], [47.66668, 9.17593], [47.66692, 9.17521], [47.66688, 9.17493], [47.66698, 9.17489], [47.66738, 9.17371], [47.66738, 9.17355], [47.66703, 9.17337], [47.66737, 9.17209], [47.66784, 9.17242], [47.66869, 9.16996], [47.66892, 9.16897], [47.66901, 9.16896]],
+  "absuche": [[47.66654, 9.17547], [47.66679, 9.17563], [47.66692, 9.17521], [47.66688, 9.17493], [47.66698, 9.17489], [47.66735, 9.17382], [47.66738, 9.17385], [47.66746, 9.17364], [47.66758, 9.17365], [47.66922, 9.17456], [47.66968, 9.17543], [47.66981, 9.1755], [47.66976, 9.17572], [47.66946, 9.17602], [47.6694, 9.17585], [47.66919, 9.17591], [47.66892, 9.17557], [47.66823, 9.17581], [47.66892, 9.17557], [47.66919, 9.17591], [47.6694, 9.17585], [47.66946, 9.17602], [47.66976, 9.17572], [47.66981, 9.1755], [47.66968, 9.17543], [47.66922, 9.17456], [47.6683, 9.17407], [47.66754, 9.17358], [47.66872, 9.17004], [47.66892, 9.16897], [47.66901, 9.16896]]
+ },
+ "ablauf": [
+  {"t": 3, "art": "annahme", "p": "el", "option": "leitung", "rolle": "leitung", "leitung": true, "weg": [{"weg": "el", "tempo": "stadt"}]},
+  {"t": 6, "art": "pls", "p": "el"},
+  {"t": 9, "art": "rettling", "p": "el", "beschreibung": "Dunkle Jacke, ca. 40 Jahre"},
+  {"t": 9, "art": "annahme", "p": "po", "option": "ort", "weg": [{"weg": "po", "tempo": "stadt"}]},
+  {"t": 12, "art": "annahme", "p": "wr", "option": "ort", "rolle": "wasser", "weg": [{"weg": "wr_an", "tempo": "stadt"}, {"weg": "wr_ufer", "tempo": "lauf"}]},
+  {"t": 15, "art": "fliess", "p": "el", "wert": 1.1},
+  {"t": 18, "art": "annahme", "p": "bf", "option": "depot", "rolle": "boot", "weg": [{"weg": "boot", "tempo": "stadt"}]},
+  {"t": 21, "art": "externe", "p": "el", "name": "Wasserschutzpolizei Konstanz", "kuerzel": "POL", "farbe": "#2c3e50", "beschreibung": "Patrouille vor Ort", "ort": [47.66592, 9.17723]},
+  {"t": 0, "art": "nachricht", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 240, "text": "Sind am Ufer bei der Sichtung, suchen flussabwärts."},
+  {"t": 24, "art": "annahme", "p": "sp", "option": "ort", "weg": [{"weg": "sp", "tempo": "stadt"}]},
+  {"t": 30, "art": "markierung", "p": "el", "name": "Treffpunkt", "form": "punkt", "punkte": [[47.66654, 9.17547]], "farbe": "#e67e22", "symbol": "sw-tp"},
+  {"t": 36, "art": "annahme", "p": "bm", "option": "ort", "rolle": "wasser", "weg": [{"weg": "bm", "tempo": "stadt"}]},
+  {"t": 45, "art": "rolle", "p": "po", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "rolle", "p": "sp", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "nachricht", "p": "el", "text": "Lena sichert flussabwärts: Europabrücke."},
+  {"t": 60, "art": "markierung", "p": "el", "name": "Absuche Ufer", "form": "linie", "weg": "absuche", "farbe": "#8e44ad"},
+  {"t": 0, "art": "nachricht", "p": "sp", "wenn": {"angekommen": ["sp"]}, "spaetestens": 300, "text": "Posten Europabrücke bezogen, Wurfsack bereit."},
+  {"t": 75, "art": "notruf", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 200},
+  {"t": 84, "art": "notruf_quittiert", "p": "el", "von": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 209},
+  {"t": 99, "art": "notruf_ende", "p": "wr", "id": "nr_ende", "wenn": {"angekommen": ["wr"]}, "spaetestens": 224},
+  {"t": 99, "art": "nachricht", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "text": "Fehlalarm, bin ausgerutscht – alles in Ordnung."},
+  {"t": 114, "art": "markierung", "p": "wr", "name": "Sichtung Person", "form": "punkt", "punkte": [[47.66786, 9.17502]], "farbe": "#e74c3c", "symbol": "sw-fo"},
+  {"t": 114, "art": "nachricht", "p": "wr", "text": "Person im Wasser gesehen, treibt Richtung Europabrücke."},
+  {"t": 66, "art": "annahme", "p": "san", "option": "ort", "rolle": "sanitaet", "weg": [{"weg": "san", "tempo": "stadt"}]},
+  {"t": 66, "art": "nachricht", "p": "el", "text": "Sanität aufgeboten, Anfahrt von Klinikum Konstanz zur Einwasserstelle Rheinsteig."},
+  {"t": 130, "art": "nachricht", "p": "bf", "id": "boot_ok", "wenn": {"angekommen": ["bf", "bm"]}, "spaetestens": 330, "text": "Boot bei der Einwasserstelle Rheinsteig bereit."},
+  {"t": 186, "art": "fundort", "p": "sp", "id": "fund", "ort": [47.66907, 9.16908]},
+  {"t": 186, "art": "gehe", "p": "bm", "id": "schwimmt", "wenn": {"nach": ["fund"], "angekommen": ["bm"]}, "spaetestens": 420, "weg": [{"punkte": [[47.66907, 9.16908]], "tempo": "schwimm"}]},
+  {"t": 186, "art": "gehe", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "weg": [{"weg": "wr_ew", "tempo": "lauf"}]},
+  {"t": 200, "art": "gerettet", "p": "bm", "id": "gerettet", "wenn": {"nach": ["schwimmt"], "angekommen": ["bm"]}, "spaetestens": 500},
+  {"t": 200, "art": "gehe", "p": "bm", "wenn": {"nach": ["gerettet"]}, "weg": [{"punkte": [[47.66901, 9.16896]], "tempo": "schwimm"}]},
+  {"t": 200, "art": "nachricht", "p": "bm", "wenn": {"nach": ["gerettet"]}, "text": "Person geborgen und bei Bewusstsein, Sanität bitte zur Einwasserstelle Rheinsteig."},
+  {"t": 215, "art": "nachricht", "p": "san", "id": "uebergabe", "wenn": {"nach": ["gerettet"], "angekommen": ["san", "bm"]}, "spaetestens": 600, "text": "Person übernommen, Transport ins Klinikum."},
+  {"t": 215, "art": "status", "p": "san", "status": "task", "wenn": {"nach": ["uebergabe"]}},
+  {"t": 215, "art": "gehe", "p": "san", "wenn": {"nach": ["uebergabe"]}, "weg": [{"weg": "san", "umgekehrt": true, "tempo": "stadt"}]},
+  {"t": 260, "art": "nachricht", "p": "el", "wenn": {"nach": ["uebergabe"]}, "text": "Danke allen, gute Arbeit! Posten können abbauen, Einsatz wird abgeschlossen."}
+ ]
+}

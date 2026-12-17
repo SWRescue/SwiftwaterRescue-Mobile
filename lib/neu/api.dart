@@ -1,4 +1,4 @@
-// Datenschicht der App für die neue API (ASP.NET Core, Issue #315, Etappe 5).
+// Datenschicht der App für die neue API (ASP.NET Core).
 // Bewusst getrennt von lib/api.dart (PHP-Server): Die Oberfläche stellt Bereich für Bereich um.
 // Anmeldung mit Zugriffs- und Erneuerungstoken (Authorization: Bearer), Fehler als ProblemDetails mit «code».
 import 'dart:convert';

@@ -1,10 +1,21 @@
 import 'dart:convert';
+import 'dart:io';
+
 // Demo-Modus (Issue #74): simuliertes Backend über Api.call wie in der Einsatz-App, ohne Netz.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/demo.dart';
+import 'package:swiftwater_rescue/demo_szenario.dart';
 
 void main() {
+  // Szenarien aus den Dateien wie beim Start der App (Issue #135)
+  setUpAll(() {
+    szenarien = [
+      for (final f in Directory('assets/demo').listSync().whereType<File>().where((f) => f.path.endsWith('.json')))
+        Szenario(jsonDecode(f.readAsStringSync()) as Map<String, dynamic>),
+    ];
+  });
+
   final api = demoAccount().api;
   Future<Map<String, dynamic>> c(String r, [Map<String, dynamic>? b, Map<String, String>? q]) => api.call(r, body: b, query: q);
   Future<String> err(String r, [Map<String, dynamic>? b]) async {
@@ -32,7 +43,7 @@ void main() {
     expect((st['rescuees'] as List).length, 1);
     expect(st['alarm'], true);
     expect(st['can_manage'], false); // noch nicht angenommen
-    expect(((await c('roles'))['data'] as List).length, 4);
+    expect(((await c('roles'))['data'] as List).length, 6);
     expect((await c('me'))['me']['perms'], contains('inc_lead'));
   });
 
@@ -83,15 +94,34 @@ void main() {
     Demo.restart('bsp', vorlauf: 150);
     var st = await c('incident/state');
     expect(st['swept']['m'], 30);
-    expect(await err('incident/swept/mark', {'keys': ['123:4'], 'v': 1}), 'Nur die Einsatzleitung kann Abschnitte markieren'); // noch nicht angenommen
+    expect(
+      await err('incident/swept/mark', {
+        'keys': ['123:4'],
+        'v': 1,
+      }),
+      'Nur die Einsatzleitung kann Abschnitte markieren',
+    ); // noch nicht angenommen
     await c('incident/join', {'mode': 'direct'});
     await c('incident/location', {'lat': 47.054, 'lon': 8.302});
     await c('incident/role', {'role_id': 2});
     st = await c('incident/state');
     final pts = (await c('incident/swept', {'since': 0}))['pts'] as List;
     expect(pts.any((p) => p[0] == 47.054 && p[1] == 8.302), true); // eigener Standort im Raster
-    expect(await err('incident/swept/mark', {'keys': ['x'], 'v': 1}), 'Keine Abschnitte gewählt');
-    expect((await c('incident/swept/mark', {'keys': ['123:4', '123:5'], 'v': 1, 'len': 100}))['ok'], true);
+    expect(
+      await err('incident/swept/mark', {
+        'keys': ['x'],
+        'v': 1,
+      }),
+      'Keine Abschnitte gewählt',
+    );
+    expect(
+      (await c('incident/swept/mark', {
+        'keys': ['123:4', '123:5'],
+        'v': 1,
+        'len': 100,
+      }))['ok'],
+      true,
+    );
     final segs = (await c('incident/swept', {'since': 0}))['segs'] as List;
     expect(segs.map((x) => x[0]), containsAll(['123:4', '123:5']));
     expect(segs.first[2], 1);
@@ -221,5 +251,24 @@ void main() {
     st = await c('incident/state');
     expect(st['can_manage'], false);
     expect(await err('users'), 'Im Demo-Modus nicht verfügbar');
+  });
+
+  test('Szenarien: jedes läuft bis zur Rettung, Personen bewegen sich auf ihren Wegen (Issue #135)', () async {
+    expect(szenarien.length, greaterThanOrEqualTo(2));
+    for (final z in szenarien) {
+      final p = z.plan;
+      expect(p.schritte.length, z.ablauf.length, reason: z.id);
+      expect(p.dauer, inInclusiveRange(300, 660), reason: z.id);
+      Demo.restart('bsp', szenario: z.id, vorlauf: p.dauer.ceil() + 5);
+      final st = await c('incident/state', null, {'since': '0'});
+      expect(st['incident']['message'] ?? st['incident']['msg'] ?? z.meldung, isNotEmpty, reason: z.id);
+      final res = (st['rescuees'] as List).cast<Map>();
+      expect(res.first['rescued_at'], isNotNull, reason: z.id);
+      final n = p.schritte.where((x) => x.s['art'] == 'annahme').map((x) => x.s['p']).toSet().length;
+      expect((st['participants'] as List).length, n, reason: z.id);
+      for (final q in (st['participants'] as List).cast<Map>()) {
+        expect(q['lat'], isNotNull, reason: '${z.id} ${q['user_id']}');
+      }
+    }
   });
 }
