@@ -6,7 +6,7 @@
  "gewaesser": "Reuss",
  "sprache": "de",
  "typ": "einsatz",
- "beschreibung": "Person bei der Spreuerbrücke in der Reuss; Posten Geissmattbrücke, Rettung ab Einwasserstelle Geissmatt, Übergabe an die Sanität.",
+ "beschreibung": "Vorlage der Stadtszenarien, ohne Gefahrenstelle: Ein Helikopter kreist während des ganzen Einsatzes, zuerst wird nur ein Kleidungsstück gesichtet. Fehlalarm-Notruf eines Wasserretters, Sanität vorsorglich aufgeboten.",
  "meldung": "Person in der Reuss, Höhe Spreuerbrücke",
  "pls": [47.0518, 8.30185],
  "kp": [47.05211, 8.30265],

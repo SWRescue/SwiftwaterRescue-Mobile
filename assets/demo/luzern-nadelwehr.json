@@ -6,7 +6,7 @@
  "gewaesser": "Reuss",
  "sprache": "de",
  "typ": "einsatz",
- "beschreibung": "Sturz beim Nadelwehr; Boot ab Reusszopf flussaufwärts, Schlitten am linken Ufer, Posten an der Emmenmündung, Notruf eines Postens.",
+ "beschreibung": "Grösserer Einsatz mit Helikopter, Feuerwehr und Fahrzeugen bei Gefahrenstufe 2: Boot sucht ab Reusszopf flussaufwärts, Schlitten das linke Ufer. Person stark unterkühlt; Notruf eines Postens erst nach der Rettung.",
  "meldung": "Person beim Nadelwehr in die Reuss gestürzt, treibt flussabwärts Richtung Reusszopf. Einsatz Wasserrettung.",
  "pls": [47.05151, 8.30266],
  "kp": [47.05211, 8.30265],

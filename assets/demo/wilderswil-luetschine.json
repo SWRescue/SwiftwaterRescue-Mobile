@@ -6,7 +6,7 @@
  "gewaesser": "Lütschine",
  "sprache": "de",
  "typ": "einsatz",
- "beschreibung": "Person in der Lütschine bei Wilderswil; Posten Brücke Umfahrung und Allmendbrücke, Rettung ab Einwasserstelle Gsteigwiler, Übergabe an die Sanität.",
+ "beschreibung": "Kalter Gebirgsfluss bei Gefahrenstufe 2: schnellste Strömung aller Szenarien (2,8 m/s) und nur 6,4 °C Wasser. Sanität aus Interlaken.",
  "meldung": "Person in der Lütschine, Höhe Wilderswil",
  "pls": [46.65302, 7.86928],
  "kp": [46.65689, 7.86586],
