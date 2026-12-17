@@ -183,6 +183,8 @@ class NeueApi {
     this.nachladen,
     this.sprache,
     this.appVersion,
+    this.geraetLesen,
+    this.geraetMerken,
     DateTime Function()? uhr,
   }) : basis = Uri.parse(basis.endsWith('/') ? basis : '$basis/'),
        _client = client ?? http.Client(),
@@ -209,7 +211,18 @@ class NeueApi {
   /// Version der App (Header X-App-Version, VE-05).
   final String? appVersion;
 
+  /// Kennung dieses Geräts für einen Anmeldenamen aus einer früheren Anmeldung (sicherer Speicher). Der Server
+  /// nimmt ein bekanntes Gerät von den Sperren nach Fehlversuchen anderer aus.
+  final Future<String?> Function(String anmeldename)? geraetLesen;
+
+  /// Legt die Kennung ab, die der Server nach der Anmeldung von einem neuen Gerät vergibt. Sie bleibt beim
+  /// Abmelden erhalten.
+  final Future<void> Function(String anmeldename, String kennung)? geraetMerken;
+
   Future<void>? _erneuerung;
+
+  /// Anmeldename des laufenden Anmeldevorgangs (für die Kennung nach dem zweiten Schritt).
+  String? _anmeldename;
 
   Uri _url(String pfad) =>
       basis.resolve(pfad.startsWith('/') ? pfad.substring(1) : pfad);
@@ -221,16 +234,19 @@ class NeueApi {
     String? geraet,
     String? appVersion,
   }) async {
+    _anmeldename = anmeldename;
     final j = await senden('POST', 'api/konto/anmelden', {
       'anmeldename': anmeldename,
       'passwort': passwort,
       'geraeteart': 'App',
       'geraet': geraet,
       'appVersion': appVersion,
+      'geraetekennung': await _kennung(anmeldename),
     }, ohneToken: true) as Map<String, dynamic>;
     final t = j['token'];
     if (t is Map<String, dynamic>) {
       _setzen(Tokens.ausJson(t));
+      await _kennungMerken(t);
     }
     return Anmeldung(
       tokens: tokens,
@@ -246,7 +262,28 @@ class NeueApi {
     }, ohneToken: true);
     final t = Tokens.ausJson(j as Map<String, dynamic>);
     _setzen(t);
+    await _kennungMerken(j);
     return t;
+  }
+
+  Future<String?> _kennung(String anmeldename) async {
+    try {
+      return await geraetLesen?.call(anmeldename);
+    } catch (_) {
+      // Ohne Kennung gilt das Gerät als neu; die Anmeldung geht trotzdem.
+      return null;
+    }
+  }
+
+  Future<void> _kennungMerken(Map<String, dynamic> token) async {
+    final kennung = token['geraetekennung'];
+    final name = _anmeldename;
+    if (kennung is! String || kennung.isEmpty || name == null) return;
+    try {
+      await geraetMerken?.call(name, kennung);
+    } catch (_) {
+      // Die Anmeldung ist gelungen; ohne Ablage vergibt der Server beim nächsten Mal eine neue Kennung.
+    }
   }
 
   /// Sitzung auf dem Server beenden und Tokens verwerfen; Fehler beim Server zählen nicht.
