@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'accounts.dart';
 import 'demo.dart';
+import 'demo_szenario.dart';
 import 'monitor.dart' show prefs;
 import 'main.dart';
 import 'i18n.dart';
@@ -74,70 +75,95 @@ class DemoBadge extends StatelessWidget {
 }
 
 /// Steuerung: Simulation und Leitungsrechte umschalten, neu starten, beenden. onChanged: Stand neu laden.
-Future<void> demoPanel(BuildContext context, VoidCallback onChanged, {bool first = false}) => showDialog<void>(
-  context: context,
-  builder: (c) => StatefulBuilder(
-    builder: (c, set) {
-      final d = Demo.i;
-      return AlertDialog(
-        title: const Text('🎓 Demo-Modus'),
-        scrollable: true,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Hier kannst du die Einsatz-App gefahrlos ausprobieren. Alles läuft nur in dieser App: Nichts geht an einen Server, '
-              'niemand wird alarmiert, und deine Konten bleiben unberührt. Beim nächsten Start der App beginnt das Demo von vorn.',
-            ),
-            const SizedBox(height: 8),
-            Text(
-              d.mode == 'bsp'
-                  ? 'Beispieldaten: Soeben ist ein Alarm für einen Einsatz an der Reuss in Luzern eingegangen (fiktiv). Nimm ihn über das Menü an und beobachte, wie die simulierten '
-                        'Einsatzkräfte anfahren, Nachrichten senden und den Rettling finden.'
-                  : 'Ohne Daten: Es läuft kein Einsatz. Starte über das Menü einen eigenen und setze einen PLS an einem Fluss; simulierte Einsatzkräfte nehmen an und fahren hin.'
-                        '${d.org != null ? ' Übernommen${'${d.org!['name']}'.isNotEmpty ? ' von ${d.org!['name']}' : ''}: feste Standorte, Einsatztypen, Spezialrollen, Einrückoptionen, Messstationen und deine Einstellungen (nur gelesen, Stand beim Start des Demos).' : ''}',
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: d.sim,
-              onChanged: (v) => set(() => d.sim = v),
-              title: const Text('Andere Einsatzkräfte simulieren'),
-              subtitle: const Text('Annahmen, Standorte, Nachrichten'),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: d.lead,
-              onChanged: (v) {
-                set(() => d.lead = v);
-                onChanged();
-              },
-              title: const Text('Rechte der Einsatzleitung'),
-              subtitle: const Text('Nach dem Annehmen alle Funktionen; aus = wie eine gewöhnliche Einsatzkraft'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => _restart(c, 'bsp'), child: const Text('Neu mit Beispieldaten')),
-          TextButton(onPressed: () => _restart(c, 'leer'), child: const Text('Neu ohne Daten')),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(c);
-              navKey.currentState?.popUntil((r) => r.isFirst);
-            },
-            child: const Text('Demo beenden'),
+Future<void> demoPanel(BuildContext context, VoidCallback onChanged, {bool first = false}) {
+  // Szenario für «Neu mit Beispieldaten» (Issue #135): das laufende, sonst eines in der Sprache der Oberfläche
+  var wahl = Demo.i.sz?.id ?? vorschlag(I18n.lang);
+  return showDialog<void>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) {
+        final d = Demo.i, gewaehlt = szenarioVon(wahl);
+        return AlertDialog(
+          title: const Text('🎓 Demo-Modus'),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Hier kannst du die Einsatz-App gefahrlos ausprobieren. Alles läuft nur in dieser App: Nichts geht an einen Server, '
+                'niemand wird alarmiert, und deine Konten bleiben unberührt. Beim nächsten Start der App beginnt das Demo von vorn.',
+              ),
+              const SizedBox(height: 8),
+              Text(
+                d.mode == 'bsp'
+                    ? 'Beispieldaten: Soeben ist ein Alarm für einen Einsatz des gewählten Szenarios eingegangen (fiktiv). Nimm ihn über das Menü an und beobachte, wie die simulierten '
+                          'Einsatzkräfte anfahren, Nachrichten senden und den Rettling finden.'
+                    : 'Ohne Daten: Es läuft kein Einsatz. Starte über das Menü einen eigenen und setze einen PLS an einem Fluss; simulierte Einsatzkräfte nehmen an und fahren hin.'
+                          '${d.org != null ? ' Übernommen${'${d.org!['name']}'.isNotEmpty ? ' von ${d.org!['name']}' : ''}: feste Standorte, Einsatztypen, Spezialrollen, Einrückoptionen, Messstationen und deine Einstellungen (nur gelesen, Stand beim Start des Demos).' : ''}',
+              ),
+              if (szenarien.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: gewaehlt?.id,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Szenario'),
+                  items: [
+                    for (final z in szenarien)
+                      DropdownMenuItem(
+                        value: z.id,
+                        child: Text('${z.name} (${(z.plan.dauer / 60).round()} min)', overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) => set(() => wahl = v ?? wahl),
+                ),
+                if (gewaehlt != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(gewaehlt.beschreibung, style: const TextStyle(fontSize: 13)),
+                  ),
+              ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: d.sim,
+                onChanged: (v) => set(() => d.sim = v),
+                title: const Text('Andere Einsatzkräfte simulieren'),
+                subtitle: const Text('Annahmen, Standorte, Nachrichten'),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: d.lead,
+                onChanged: (v) {
+                  set(() => d.lead = v);
+                  onChanged();
+                },
+                title: const Text('Rechte der Einsatzleitung'),
+                subtitle: const Text('Nach dem Annehmen alle Funktionen; aus = wie eine gewöhnliche Einsatzkraft'),
+              ),
+            ],
           ),
-          FilledButton(onPressed: () => Navigator.pop(c), child: Text(first ? 'Los geht’s' : 'Schliessen')),
-        ],
-      );
-    },
-  ),
-);
+          actions: [
+            TextButton(onPressed: () => _restart(c, 'bsp', wahl), child: const Text('Neu mit Beispieldaten')),
+            TextButton(onPressed: () => _restart(c, 'leer'), child: const Text('Neu ohne Daten')),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(c);
+                navKey.currentState?.popUntil((r) => r.isFirst);
+              },
+              child: const Text('Demo beenden'),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(c), child: Text(first ? 'Los geht’s' : 'Schliessen')),
+          ],
+        );
+      },
+    ),
+  );
+}
 
-void _restart(BuildContext c, String mode) {
+void _restart(BuildContext c, String mode, [String? szenario]) {
   Navigator.pop(c);
   navKey.currentState?.popUntil((r) => r.isFirst);
-  openDemo(mode);
+  openDemo(mode, szenario);
 }
 
 /// Konto, dessen Vorgaben «Ohne Daten» übernimmt: ohne angemeldetes Konto keines, mit einem dieses, mit mehreren Auswahl
