@@ -1,0 +1,92 @@
+{
+ "id": "wilderswil-luetschine",
+ "name": "Wilderswil – Lütschine bis Interlaken",
+ "ort": "Wilderswil",
+ "land": "CH",
+ "gewaesser": "Lütschine",
+ "sprache": "de",
+ "typ": "einsatz",
+ "beschreibung": "Kalter Gebirgsfluss bei Gefahrenstufe 2: schnellste Strömung aller Szenarien (2,8 m/s) und nur 6,4 °C Wasser. Sanität aus Interlaken.",
+ "meldung": "Person in der Lütschine, Höhe Wilderswil",
+ "pls": [46.65302, 7.86928],
+ "kp": [46.65689, 7.86586],
+ "fahrzeugort": [46.65689, 7.86586],
+ "helikopter": null,
+ "standorte": [
+  {"name": "Depot Wasserrettung (Demo)", "kuerzel": "DEP", "art": "depot", "ort": [46.66119, 7.8639]},
+  {"name": "Einwasserstelle Gsteigwiler", "kuerzel": "EW1", "art": "einwasserstelle", "ort": [46.66242, 7.87037]}
+ ],
+ "stationen": [
+  {"id": "demo-station-wilderswil-luetschine", "name": "Lütschine, Wilderswil (Demo)", "gewaesser": "Lütschine", "ort": [46.66514, 7.87186], "abfluss": 24, "pegel": 571.2, "temperatur": 6.4, "gefahrenstufe": 2, "einordnung": "hoch"}
+ ],
+ "konzept": {
+  "name": "Lütschine Wilderswil (Demo)",
+  "beschreibung": "Posten Brücke Umfahrung und Allmendbrücke, Rettung ab Einwasserstelle Gsteigwiler.",
+  "bereich": [[46.669, 7.86], [46.669, 7.878], [46.649, 7.878], [46.649, 7.86]],
+  "elemente": [
+   {"art": "posten", "name": "Posten Brücke Umfahrung", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[46.65632, 7.86783]]},
+   {"art": "posten", "name": "Posten Allmendbrücke", "farbe": "#c0392b", "symbol": "sw-sp", "punkte": [[46.66514, 7.87186]]},
+   {"art": "punkt", "name": "Einwasserung Einwasserstelle Gsteigwiler", "farbe": "#2980b9", "symbol": "sw-ew", "punkte": [[46.66242, 7.87037]]},
+   {"art": "nachricht", "text": "Nie allein ins Wasser, immer mit Sicherung von Land."}
+  ]
+ },
+ "personen": [
+  {"id": "el", "name": "Christian Michel", "gruppe": 1},
+  {"id": "wr", "name": "Ursula Feuz", "gruppe": 1},
+  {"id": "po", "name": "Beat Abegglen", "gruppe": 1},
+  {"id": "sp", "name": "Petra Zurbuchen", "gruppe": 1},
+  {"id": "bf", "name": "Ueli Brawand", "gruppe": 1},
+  {"id": "bm", "name": "Rahel Steuri", "gruppe": 1},
+  {"id": "san", "name": "Samuel Wyss", "gruppe": 1}
+ ],
+ "wege": {
+  "el": [[46.66482, 7.86001], [46.66471, 7.8604], [46.66464, 7.86044], [46.66458, 7.86037], [46.66454, 7.86], [46.66427, 7.85971], [46.66402, 7.85961], [46.66389, 7.86046], [46.66396, 7.86082], [46.66337, 7.86104], [46.66236, 7.8619], [46.66149, 7.86256], [46.66102, 7.86313], [46.66041, 7.86355], [46.66037, 7.86365], [46.66011, 7.86373], [46.65951, 7.86408], [46.65689, 7.86586]],
+  "wr_an": [[46.66025, 7.85794], [46.66043, 7.85858], [46.66027, 7.85914], [46.66031, 7.85966], [46.66089, 7.86132], [46.66095, 7.86187], [46.66083, 7.86223], [46.66077, 7.86268], [46.66049, 7.86335], [46.66047, 7.86351], [46.66037, 7.86365], [46.66011, 7.86373], [46.65951, 7.86408], [46.65689, 7.86586]],
+  "wr_ufer": [[46.65689, 7.86586], [46.65967, 7.86398], [46.65971, 7.86412], [46.65951, 7.86722], [46.65894, 7.867], [46.65853, 7.86693]],
+  "wr_ew": [[46.65853, 7.86693], [46.65894, 7.867], [46.65951, 7.86722], [46.65971, 7.86412], [46.65967, 7.86398], [46.65589, 7.86654], [46.65567, 7.86676], [46.65567, 7.86711], [46.65687, 7.86846], [46.65738, 7.86882], [46.65765, 7.8689], [46.65795, 7.86891], [46.65916, 7.86877], [46.66122, 7.86904], [46.66168, 7.86925], [46.66269, 7.87], [46.66242, 7.87037]],
+  "po": [[46.65278, 7.8687], [46.65351, 7.86812], [46.65492, 7.8672], [46.65514, 7.86711], [46.65526, 7.86709], [46.65542, 7.86715], [46.65553, 7.86729], [46.65567, 7.86725], [46.65583, 7.86729], [46.65632, 7.86783]],
+  "sp": [[46.66776, 7.86519], [46.66804, 7.86632], [46.66794, 7.86642], [46.66725, 7.86632], [46.66697, 7.86638], [46.66666, 7.86778], [46.66656, 7.86964], [46.66716, 7.87], [46.6671, 7.87018], [46.66702, 7.87028], [46.66558, 7.87088], [46.66533, 7.87113], [46.66515, 7.87144], [46.66514, 7.87186]],
+  "boot": [[46.66119, 7.8639], [46.66098, 7.86316], [46.66041, 7.86355], [46.66037, 7.86365], [46.66011, 7.86373], [46.65951, 7.86408], [46.65589, 7.86654], [46.65567, 7.86676], [46.65564, 7.86702], [46.65567, 7.86711], [46.65687, 7.86846], [46.65738, 7.86882], [46.65765, 7.8689], [46.65795, 7.86891], [46.65916, 7.86877], [46.66122, 7.86904], [46.66168, 7.86925], [46.66269, 7.87], [46.66242, 7.87037]],
+  "bm": [[46.66283, 7.86198], [46.6627, 7.86159], [46.66149, 7.86256], [46.66102, 7.86313], [46.66041, 7.86355], [46.66037, 7.86365], [46.66011, 7.86373], [46.65951, 7.86408], [46.65589, 7.86654], [46.65567, 7.86676], [46.65564, 7.86702], [46.65567, 7.86711], [46.65687, 7.86846], [46.65738, 7.86882], [46.65765, 7.8689], [46.65795, 7.86891], [46.65916, 7.86877], [46.66122, 7.86904], [46.66168, 7.86925], [46.66269, 7.87], [46.66242, 7.87037]],
+  "san": [[46.6813, 7.84402], [46.68177, 7.84364], [46.68201, 7.84425], [46.68338, 7.84661], [46.68429, 7.84811], [46.68491, 7.84894], [46.6839, 7.85148], [46.68384, 7.85189], [46.68392, 7.85231], [46.68495, 7.85436], [46.68423, 7.85598], [46.68387, 7.85741], [46.68391, 7.85744], [46.68386, 7.85775], [46.68359, 7.85846], [46.68302, 7.85961], [46.68242, 7.8604], [46.68194, 7.86203], [46.68151, 7.86209], [46.6814, 7.8629], [46.68112, 7.8635], [46.68044, 7.86416], [46.6792, 7.86486], [46.67875, 7.86493], [46.67808, 7.86471], [46.6778, 7.86472], [46.67558, 7.86612], [46.67452, 7.86655], [46.67178, 7.86785], [46.67163, 7.86807], [46.6715, 7.86861], [46.67108, 7.86985], [46.67083, 7.8702], [46.67051, 7.87042], [46.66855, 7.87101], [46.66818, 7.87105], [46.6676, 7.87096], [46.66575, 7.87027], [46.66541, 7.87019], [46.66506, 7.87019], [46.66422, 7.87033], [46.66372, 7.87033], [46.66313, 7.8702], [46.66269, 7.87], [46.66242, 7.87037]],
+  "absuche": [[46.65689, 7.86586], [46.65967, 7.86398], [46.65971, 7.86412], [46.65951, 7.86722], [46.65894, 7.867], [46.65853, 7.86693], [46.65894, 7.867], [46.65951, 7.86722], [46.65971, 7.86412], [46.65967, 7.86398], [46.65589, 7.86654], [46.65567, 7.86676], [46.65567, 7.86711], [46.65687, 7.86846], [46.65738, 7.86882], [46.65765, 7.8689], [46.65795, 7.86891], [46.65916, 7.86877], [46.66122, 7.86904], [46.66168, 7.86925], [46.66269, 7.87], [46.66242, 7.87037]]
+ },
+ "ablauf": [
+  {"t": 3, "art": "annahme", "p": "el", "option": "leitung", "rolle": "leitung", "leitung": true, "weg": [{"weg": "el", "tempo": "stadt"}]},
+  {"t": 6, "art": "pls", "p": "el"},
+  {"t": 9, "art": "rettling", "p": "el", "beschreibung": "Dunkle Jacke, ca. 40 Jahre"},
+  {"t": 9, "art": "annahme", "p": "po", "option": "ort", "weg": [{"weg": "po", "tempo": "stadt"}]},
+  {"t": 12, "art": "annahme", "p": "wr", "option": "ort", "rolle": "wasser", "weg": [{"weg": "wr_an", "tempo": "stadt"}, {"weg": "wr_ufer", "tempo": "lauf"}]},
+  {"t": 15, "art": "fliess", "p": "el", "wert": 2.8},
+  {"t": 18, "art": "annahme", "p": "bf", "option": "depot", "rolle": "boot", "weg": [{"weg": "boot", "tempo": "stadt"}]},
+  {"t": 21, "art": "externe", "p": "el", "name": "Kantonspolizei Bern", "kuerzel": "POL", "farbe": "#2c3e50", "beschreibung": "Patrouille vor Ort", "ort": [46.65579, 7.86722]},
+  {"t": 0, "art": "nachricht", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 240, "text": "Sind am Ufer bei der Sichtung, suchen flussabwärts."},
+  {"t": 24, "art": "annahme", "p": "sp", "option": "ort", "weg": [{"weg": "sp", "tempo": "stadt"}]},
+  {"t": 30, "art": "markierung", "p": "el", "name": "Treffpunkt", "form": "punkt", "punkte": [[46.65689, 7.86586]], "farbe": "#e67e22", "symbol": "sw-tp"},
+  {"t": 36, "art": "annahme", "p": "bm", "option": "ort", "rolle": "wasser", "weg": [{"weg": "bm", "tempo": "stadt"}]},
+  {"t": 45, "art": "rolle", "p": "po", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "rolle", "p": "sp", "von": "el", "rolle": "posten"},
+  {"t": 54, "art": "nachricht", "p": "el", "text": "Petra sichert flussabwärts: Allmendbrücke."},
+  {"t": 60, "art": "markierung", "p": "el", "name": "Absuche Ufer", "form": "linie", "weg": "absuche", "farbe": "#8e44ad"},
+  {"t": 0, "art": "nachricht", "p": "sp", "wenn": {"angekommen": ["sp"]}, "spaetestens": 300, "text": "Posten Allmendbrücke bezogen, Wurfsack bereit."},
+  {"t": 75, "art": "notruf", "p": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 200},
+  {"t": 84, "art": "notruf_quittiert", "p": "el", "von": "wr", "wenn": {"angekommen": ["wr"]}, "spaetestens": 209},
+  {"t": 99, "art": "notruf_ende", "p": "wr", "id": "nr_ende", "wenn": {"angekommen": ["wr"]}, "spaetestens": 224},
+  {"t": 99, "art": "nachricht", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "text": "Fehlalarm, bin ausgerutscht – alles in Ordnung."},
+  {"t": 114, "art": "markierung", "p": "wr", "name": "Sichtung Person", "form": "punkt", "punkte": [[46.65849, 7.86716]], "farbe": "#e74c3c", "symbol": "sw-fo"},
+  {"t": 114, "art": "nachricht", "p": "wr", "text": "Person im Wasser gesehen, treibt Richtung Allmendbrücke."},
+  {"t": 66, "art": "annahme", "p": "san", "option": "ort", "rolle": "sanitaet", "weg": [{"weg": "san", "tempo": "stadt"}]},
+  {"t": 66, "art": "nachricht", "p": "el", "text": "Sanität aufgeboten, Anfahrt von Spital Interlaken zur Einwasserstelle Gsteigwiler."},
+  {"t": 130, "art": "nachricht", "p": "bf", "id": "boot_ok", "wenn": {"angekommen": ["bf", "bm"]}, "spaetestens": 330, "text": "Boot bei der Einwasserstelle Gsteigwiler bereit."},
+  {"t": 186, "art": "fundort", "p": "sp", "id": "fund", "ort": [46.66238, 7.87043]},
+  {"t": 186, "art": "gehe", "p": "bm", "id": "schwimmt", "wenn": {"nach": ["fund"], "angekommen": ["bm"]}, "spaetestens": 420, "weg": [{"punkte": [[46.66238, 7.87043]], "tempo": "schwimm"}]},
+  {"t": 186, "art": "gehe", "p": "wr", "wenn": {"nach": ["nr_ende"]}, "weg": [{"weg": "wr_ew", "tempo": "lauf"}]},
+  {"t": 200, "art": "gerettet", "p": "bm", "id": "gerettet", "wenn": {"nach": ["schwimmt"], "angekommen": ["bm"]}, "spaetestens": 500},
+  {"t": 200, "art": "gehe", "p": "bm", "wenn": {"nach": ["gerettet"]}, "weg": [{"punkte": [[46.66242, 7.87037]], "tempo": "schwimm"}]},
+  {"t": 200, "art": "nachricht", "p": "bm", "wenn": {"nach": ["gerettet"]}, "text": "Person geborgen und bei Bewusstsein, Sanität bitte zur Einwasserstelle Gsteigwiler."},
+  {"t": 215, "art": "nachricht", "p": "san", "id": "uebergabe", "wenn": {"nach": ["gerettet"], "angekommen": ["san", "bm"]}, "spaetestens": 600, "text": "Person übernommen, Transport ins Spital Interlaken."},
+  {"t": 215, "art": "status", "p": "san", "status": "task", "wenn": {"nach": ["uebergabe"]}},
+  {"t": 215, "art": "gehe", "p": "san", "wenn": {"nach": ["uebergabe"]}, "weg": [{"weg": "san", "umgekehrt": true, "tempo": "stadt"}]},
+  {"t": 260, "art": "nachricht", "p": "el", "wenn": {"nach": ["uebergabe"]}, "text": "Danke allen, gute Arbeit! Posten können abbauen, Einsatz wird abgeschlossen."}
+ ]
+}
