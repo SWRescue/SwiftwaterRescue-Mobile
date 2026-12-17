@@ -71,6 +71,59 @@ void main() {
     },
   );
 
+  test('sendet die abgelegte Gerätekennung mit und merkt sich eine neue', () async {
+    final ablage = <String, String>{'anna': 'k-alt'};
+    final gesendet = <Object?>[];
+    var antwort = <String, dynamic>{..._token('a1', spaeter)};
+    final api = NeueApi(
+      'https://beispiel.ch',
+      uhr: () => jetzt,
+      geraetLesen: (name) async => ablage[name],
+      geraetMerken: (name, kennung) async => ablage[name] = kennung,
+      client: MockClient((r) async {
+        gesendet.add((jsonDecode(r.body) as Map<String, dynamic>)['geraetekennung']);
+        return _json({'token': antwort, 'zweiFaktorVorgang': null});
+      }),
+    );
+
+    // Bekanntes Gerät: Der Server schickt keine Kennung, die alte bleibt.
+    await api.anmelden('anna', 'geheim');
+    expect(gesendet.last, 'k-alt');
+    expect(ablage['anna'], 'k-alt');
+
+    // Neues Gerät für ein anderes Konto: nichts zu senden, die neue Kennung wird abgelegt.
+    antwort = {..._token('a2', spaeter), 'geraetekennung': 'k-neu'};
+    await api.anmelden('beat', 'geheim');
+    expect(gesendet.last, isNull);
+    expect(ablage, {'anna': 'k-alt', 'beat': 'k-neu'});
+
+    // Die Abmeldung lässt die Kennung stehen.
+    await api.abmelden();
+    expect(ablage['beat'], 'k-neu');
+  });
+
+  test('merkt sich die Gerätekennung auch nach dem zweiten Faktor', () async {
+    final ablage = <String, String>{};
+    final api = NeueApi(
+      'https://beispiel.ch',
+      uhr: () => jetzt,
+      geraetLesen: (name) async => throw StateError('Speicher gesperrt'),
+      geraetMerken: (name, kennung) async => ablage[name] = kennung,
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('/zwei-faktor')) {
+          return _json({..._token('a3', spaeter), 'geraetekennung': 'k-2fa'});
+        }
+        expect((jsonDecode(r.body) as Map<String, dynamic>)['geraetekennung'], isNull);
+        return _json({'token': null, 'zweiFaktorVorgang': 'v1'});
+      }),
+    );
+
+    final a = await api.anmelden('anna', 'geheim');
+    await api.zweiFaktor(a.zweiFaktorVorgang!, '123456');
+
+    expect(ablage, {'anna': 'k-2fa'});
+  });
+
   test('liest Organisationen und Einsätze mit Bearer-Token', () async {
     final api = NeueApi(
       'https://beispiel.ch',

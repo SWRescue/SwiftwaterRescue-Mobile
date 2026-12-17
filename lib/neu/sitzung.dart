@@ -32,6 +32,13 @@ class NeuToken {
   String get text => '$neuPrefix${jsonEncode({'m': mandant, 't': tokens.alsJson()})}';
 }
 
+/// Schlüssel im sicheren Speicher für die Gerätekennung: je Server und Anmeldename eine, weil der Server sie je
+/// Konto vergibt. Sie gehört nicht zum Konto in der Kontenliste und bleibt deshalb beim Abmelden und Entfernen.
+String geraetSchluessel(String base, String anmeldename) {
+  final b = base.endsWith('/') ? base : '$base/';
+  return 'geraet:${b.toLowerCase()}|${anmeldename.trim().toLowerCase()}';
+}
+
 /// Laufende Sitzungen dieses Prozesses, je Sitzungs-ID.
 class Sitzungen {
   Sitzungen._();
@@ -65,6 +72,8 @@ class Sitzungen {
       tokens: tokens,
       sprache: () => I18n.lang,
       appVersion: appVerHeader,
+      geraetLesen: (name) => storage.read(key: geraetSchluessel(base, name)),
+      geraetMerken: (name, kennung) => storage.write(key: geraetSchluessel(base, name), value: kennung),
       gespeichert: (t) {
         final m = mandant ?? (sitzung == null ? null : _mandant[sitzung]);
         if (t == null || m == null || sitzung == null) return;
