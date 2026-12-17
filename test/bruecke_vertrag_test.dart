@@ -4,14 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Vertragstest der Brücke (ADR 0043): Jeder Pfad, den lib/neu gegen den neuen Server aufruft,
-/// muss in der OpenAPI-Beschreibung openapi/swiftwater.json stehen. Ein umbenannter oder entfernter
+/// muss im API-Vertrag api/swiftwater.json stehen (gekürzte Kopie aus dem Server-Repo, ADR 0048). Ein umbenannter oder entfernter
 /// Endpunkt fällt so schon im Build auf und nicht erst auf dem Gerät.
 void main() {
   test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {
-    final datei = File('../../openapi/swiftwater.json');
+    final datei = File('api/swiftwater.json');
     if (!datei.existsSync()) {
-      markTestSkipped('openapi/swiftwater.json fehlt');
-      return;
+      fail('api/swiftwater.json fehlt');
     }
     final api = [for (final p in (jsonDecode(datei.readAsStringSync())['paths'] as Map).keys) _segmente(p as String)];
 
@@ -40,7 +39,8 @@ void main() {
       for (final p in gefunden.toList()..sort())
         if (!api.any((a) => _passt(_segmente(p), a))) p,
     ];
-    expect(fehlend, isEmpty, reason: 'Diese Pfade der Brücke fehlen in openapi/swiftwater.json');
+    expect(fehlend, isEmpty, reason: 'Diese Pfade der Brücke fehlen in api/swiftwater.json. Neuer Endpunkt? '
+        'Im Server-Repo in tools/vertrag/app-pfade.txt eintragen, dann kommt er mit dem nächsten Abgleich.');
   });
 }
 

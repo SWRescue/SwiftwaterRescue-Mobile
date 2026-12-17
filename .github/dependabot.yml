@@ -1,0 +1,14 @@
+# Wöchentliche Updates der Abhängigkeiten, je Ökosystem gesammelt in einem PR.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      pub: { patterns: ['*'] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      github-actions: { patterns: ['*'] }

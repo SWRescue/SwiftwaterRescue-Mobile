@@ -1,5 +1,5 @@
 // Version der App (Issue #175): gemeinsame Version mit Web und API (Datei VERSION im Hauptordner), beim Bauen gesetzt über
-// --dart-define=APP_VERSION/APP_BUILD (.github/workflows/mobile.yml, ios.yml). Ohne Angaben (lokaler Build) 0.0.0: dann kein Hinweis und kein «Was ist neu».
+// --dart-define=APP_VERSION/APP_BUILD (.github/workflows/ci.yml). Ohne Angaben (lokaler Build) 0.0.0: dann kein Hinweis und kein «Was ist neu».
 // Der Server erhält die Version bei der Anmeldung (app_ver) und im Header X-App-Version (api.dart), die Verwaltung zeigt sie unter System → «Versionen».
 // Hinweis «Bitte App aktualisieren» (updateNote) bei Mindestversion app_min des Servers oder höherer API-Stufe; gesperrt wird nie.
 import 'dart:io';

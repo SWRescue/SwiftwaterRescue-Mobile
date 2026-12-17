@@ -1,0 +1,68 @@
+# Release der App (VS-02, ADR 0048 im Server-Repo): Das Server-Repo startet ihn nach seinem Release mit
+# repository_dispatch (Typ «release», client_payload.version). Von Hand: «Run workflow» mit der Version.
+# Baut mit genau dieser Version, setzt den Tag vX.Y.Z auf den aktuellen Stand von main und legt das GitHub-Release
+# mit APK und IPA an. VERSION im Repo kommt über den PR «Abgleich mit dem Server», nicht von hier.
+name: Release
+
+on:
+  repository_dispatch:
+    types: [release]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version ohne «v», z. B. 1.4.0'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version prüfen
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        env:
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Ungültige Version «$VERSION»"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  bauen:
+    name: Bauen
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  veroeffentlichen:
+    name: GitHub-Release
+    needs: [version, bauen]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: pakete
+      - name: Tag und Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cp pakete/android-apk/app-release.apk "swiftwater-rescue-$VERSION.apk"
+          cp pakete/ios-unsigniert/swiftwater-rescue-unsigniert.ipa "swiftwater-rescue-$VERSION-unsigniert.ipa"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes "Native App zur Version $VERSION der Plattform. Ohne Signierung (Android mit Debug-Schlüssel, iOS ohne Codesignatur)." \
+            "swiftwater-rescue-$VERSION.apk" "swiftwater-rescue-$VERSION-unsigniert.ipa"

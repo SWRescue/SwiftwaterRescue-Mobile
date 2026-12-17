@@ -1,0 +1,119 @@
+# Prüfung und Builds der App für Android und iOS (ADR 0048 im Server-Repo).
+# Ohne Signierung: Android mit dem Debug-Schlüssel, iOS ohne Codesignatur. Signieren und Hochladen in die Stores folgt;
+# die Schlüssel liegen dann nur im Environment «store» (Freigabe nötig), nie im Repository und nie für PRs aus Forks.
+# Auch als wiederverwendbarer Workflow vom Release aufgerufen (Eingabe version).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Versionsnummer (sonst aus VERSION)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.version || 'stand' }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  pruefen:
+    name: Analyse und Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  version:
+    name: Version und Build-Nummer
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      nummer: ${{ steps.v.outputs.nummer }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: v
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD_BASE: ${{ vars.BUILD_BASE || '611212000' }}
+        run: |
+          # Build-Nummer = BUILD_BASE + Anzahl Commits: steigt auf main, ist für CI und Release desselben Commits gleich.
+          # Google Play kennt schon Nummern um 611211921 und lehnt kleinere ab: BUILD_BASE nie verkleinern.
+          echo "name=${VERSION:-$(cat VERSION)}" >> "$GITHUB_OUTPUT"
+          echo "nummer=$((BUILD_BASE + $(git rev-list --count HEAD)))" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android (unsigniert)
+    needs: [pruefen, version]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: APK bauen (Debug-Schlüssel)
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+          NUMMER: ${{ needs.version.outputs.nummer }}
+        run: flutter build apk --release --build-name="$NAME" --build-number="$NUMMER" --dart-define=APP_VERSION="$NAME" --dart-define=APP_BUILD="$NUMMER"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS (ohne Signierung)
+    needs: [pruefen, version]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: App bauen (ohne Codesignatur)
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+          NUMMER: ${{ needs.version.outputs.nummer }}
+        run: flutter build ios --release --no-codesign --build-name="$NAME" --build-number="$NUMMER" --dart-define=APP_VERSION="$NAME" --dart-define=APP_BUILD="$NUMMER"
+      - name: Paket für die Prüfung
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          (cd out && zip -qr swiftwater-rescue-unsigniert.ipa Payload)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-unsigniert
+          path: out/swiftwater-rescue-unsigniert.ipa
+          if-no-files-found: error
+          retention-days: 14
