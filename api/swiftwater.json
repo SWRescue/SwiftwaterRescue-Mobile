@@ -35,7 +35,7 @@
         "tags": [
           "Konto"
         ],
-        "summary": "Anmelden mit Anmeldename oder E-Mail und Passwort; mit Zwei-Faktor-Anmeldung folgt ein zweiter Schritt.",
+        "summary": "Anmelden mit Anmeldename oder E-Mail und Passwort; mit Zwei-Faktor-Anmeldung folgt ein zweiter Schritt. Die Antwort trägt nach der ersten Anmeldung eines Geräts eine Gerätekennung zum Aufbewahren.",
         "operationId": "Anmelden",
         "requestBody": {
           "content": {
@@ -253,7 +253,7 @@
         "tags": [
           "Konto"
         ],
-        "summary": "Name, E-Mail, Sprache und Einheit der Geschwindigkeiten ändern (KO-04, KO-09, ML-02).",
+        "summary": "Name, E-Mail, Sprache und Einheit der Geschwindigkeiten ändern (KO-04, KO-09, ML-02). Eine andere E-Mail-Adresse braucht das aktuelle Passwort und gilt erst nach der Bestätigung über den Link.",
         "operationId": "ProfilAendern",
         "requestBody": {
           "content": {
@@ -301,6 +301,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13470,6 +13480,13 @@
               "string"
             ],
             "description": "Version der App (optional)."
+          },
+          "geraetekennung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
           }
         },
         "description": "Anmeldung mit Anmeldename oder E-Mail und Passwort (KO-01)."
@@ -19215,6 +19232,18 @@
             "type": "boolean",
             "description": "Das Konto darf die Zwei-Faktor-Anmeldung einrichten (mindestens eine Organisation erlaubt es).",
             "default": true
+          },
+          "emailNeu": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Neue E-Mail-Adresse, die noch auf die Bestätigung über den Link wartet."
+          },
+          "plattformZweiFaktorFehlt": {
+            "type": "boolean",
+            "description": "Plattform-Administration ohne Zwei-Faktor-Anmeldung: Die Plattform-Verwaltung ist gesperrt, bis sie eingerichtet ist.",
+            "default": false
           }
         },
         "description": "Das angemeldete Konto mit seinen Organisationen."
@@ -22214,7 +22243,7 @@
               "null",
               "string"
             ],
-            "description": "E-Mail-Adresse (optional)."
+            "description": "E-Mail-Adresse (optional). Eine neue Adresse gilt erst, wenn sie über den Link in der E-Mail bestätigt ist."
           },
           "sprache": {
             "type": [
@@ -22236,6 +22265,13 @@
               "boolean"
             ],
             "description": "Übungsmodus (KO-04); leer = unverändert."
+          },
+          "passwort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Aktuelles Passwort; nötig, sobald sich die E-Mail-Adresse ändert (Issue #147)."
           }
         },
         "description": "Persönliche Angaben und Einstellungen ändern (KO-04)."
@@ -23720,6 +23756,13 @@
             "type": "string",
             "description": "Kennung der Sitzung (Gerät).",
             "format": "uuid"
+          },
+          "geraetekennung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nur nach einer Anmeldung von einem neuen Gerät: Kennung zum Aufbewahren, siehe AnmeldenAnfrage."
           }
         },
         "description": "Token einer Sitzung."
