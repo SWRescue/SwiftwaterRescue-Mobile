@@ -11790,6 +11790,87 @@
         }
       }
     },
+    "/api/t/{mandant}/standort/nachtrag": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Im Funkloch gepufferte Standorte nachliefern: Spur der Aufzeichnung und abgesuchte Strecken; der jüngste Punkt wird aktueller Standort, wenn er neuer ist (Issue #153).",
+        "operationId": "StandortNachtragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandortNachtragAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandortNachtragDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/suchgebiet-erreicht": {
       "post": {
         "tags": [
@@ -13486,7 +13567,7 @@
               "null",
               "string"
             ],
-            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\r\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
+            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
           }
         },
         "description": "Anmeldung mit Anmeldename oder E-Mail und Passwort (KO-01)."
@@ -13931,7 +14012,7 @@
             "description": "kurz (Gewässernetz endet vorher), gefangen (aufs Gewässer gesetzt), fern (Bezugspunkt nicht am Gewässer) oder netz (Gewässernetz nicht erreichbar)."
           }
         },
-        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\r\nund bleibt nach dem Erstellen bearbeitbar."
+        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\nund bleibt nach dem Erstellen bearbeitbar."
       },
       "AssistentModiDto": {
         "required": [
@@ -23312,6 +23393,95 @@
         },
         "description": "Eigener Standort (EK-01)."
       },
+      "StandortNachtragAnfrage": {
+        "required": [
+          "punkte"
+        ],
+        "type": "object",
+        "properties": {
+          "punkte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StandortPunktAnfrage"
+            },
+            "description": "Punkte in beliebiger Reihenfolge."
+          }
+        },
+        "description": "Standorte nachliefern, die das Gerät ohne Netz gepuffert hat (höchstens 500 je Anfrage)."
+      },
+      "StandortNachtragDto": {
+        "required": [
+          "uebernommen",
+          "verworfen"
+        ],
+        "type": "object",
+        "properties": {
+          "uebernommen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Punkte, die übernommen wurden.",
+            "format": "int32"
+          },
+          "verworfen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ungültige, zu alte oder zukünftige Punkte; das Gerät darf sie trotzdem löschen.",
+            "format": "int32"
+          }
+        },
+        "description": "Ergebnis des Nachtrags."
+      },
+      "StandortPunktAnfrage": {
+        "required": [
+          "zeit",
+          "breite",
+          "laenge",
+          "genauigkeit"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt der Messung auf dem Gerät.",
+            "format": "date-time"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "genauigkeit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Genauigkeit in Metern.",
+            "format": "double"
+          }
+        },
+        "description": "Ein gepufferter Standort des Geräts, nachgeliefert nach einem Funkloch."
+      },
       "StandortWirkung": {
         "enum": [
           "Anzeige",
@@ -23703,6 +23873,14 @@
             ],
             "description": "«Eintreffen in X min» (0 bis 600) oder leer.",
             "format": "int32"
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
+            "format": "date-time"
           }
         },
         "description": "Status setzen oder Eintreffen angeben (ST-05, ST-06)."
