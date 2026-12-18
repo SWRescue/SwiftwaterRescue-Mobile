@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accounts.dart';
 import 'api.dart';
+import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'notify.dart';
 import 'track.dart';
@@ -177,7 +178,7 @@ Future<AccState> pollOne(Account a) async {
   } on ApiError catch (e) {
     j['err'] = e.message;
     if (e.unauth) {
-      await Accounts.update(a.id, (x) => x.loggedOut = true);
+      await kontoAbmelden(a.id, fotos: false);
       await report(a, 'out:${a.token.hashCode}', 'Abgemeldet', 'Bei ${a.label} bitte neu anmelden, sonst kommen keine Alarme.', 'normal');
     }
   } catch (e) {

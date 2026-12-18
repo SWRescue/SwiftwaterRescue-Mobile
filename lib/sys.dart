@@ -18,6 +18,12 @@ Future<T?> _call<T>(String m, [Object? args]) async {
 Future<bool?> batteryExempt() => _call<bool>('batteryExempt');
 Future<void> requestBatteryExempt() => _call<void>('requestBatteryExempt');
 
+/// Ist das Gerät gesperrt (Android, Sperrbildschirm aktiv)? Die App zeigt dann nur den Alarm (sperre.dart).
+Future<bool> geraetGesperrt() async => (await _call<bool>('locked')) ?? false;
+
+/// Das System um das Entsperren bitten (PIN, Muster, Fingerabdruck).
+Future<void> geraetEntsperren() => _call<void>('unlock');
+
 /// Weckton kritischer Alarme (Android): Alarm-Lautstärke, Wiedergabe als Wecker. Wecker kommen bei «Nicht stören» standardmässig
 /// durch und klingeln auch im Lautlos-Modus, anders als der Ton einer Benachrichtigung. Endet nach 5 min von selbst.
 /// path: gewählter Ton (sounds.dart, Issue #171), null = Weckton des Systems.

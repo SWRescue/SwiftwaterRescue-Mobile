@@ -27,7 +27,13 @@
     <application
         android:label="Swiftwater Rescue"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:allowBackup,android:fullBackupContent,android:dataExtractionRules">
+        <!-- Keine Sicherung in die Cloud und keine Übertragung auf ein anderes Gerät: Einsatzstände, Offline-Dokumente und
+             wartende Fotos bleiben auf diesem Gerät (die Schlüssel des sicheren Speichers wären dort ohnehin nicht lesbar). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

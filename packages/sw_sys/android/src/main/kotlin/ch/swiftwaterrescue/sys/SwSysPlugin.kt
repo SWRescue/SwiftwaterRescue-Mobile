@@ -3,6 +3,7 @@ package ch.swiftwaterrescue.sys
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -199,6 +200,15 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
                     if (on) w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 result.success(activity != null)
+            }
+            // Sperrbildschirm: Die App liegt für den Vollbild-Alarm darüber; alles andere verlangt das Entsperren (lib/sperre.dart)
+            "locked" -> result.success((ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked)
+            "unlock" -> {
+                val a = activity
+                if (a != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    a.runOnUiThread { (ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).requestDismissKeyguard(a, null) }
+                }
+                result.success(a != null)
             }
             "batteryExempt" -> result.success((ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName))
             "requestBatteryExempt" -> {

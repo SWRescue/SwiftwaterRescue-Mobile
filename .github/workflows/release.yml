@@ -1,7 +1,10 @@
 # Release der App (VS-02, ADR 0048 im Server-Repo): Das Server-Repo startet ihn nach seinem Release mit
 # repository_dispatch (Typ «release», client_payload.version). Von Hand: «Run workflow» mit der Version.
 # Baut mit genau dieser Version, setzt den Tag vX.Y.Z auf den aktuellen Stand von main und legt das GitHub-Release
-# mit APK und IPA an. VERSION im Repo kommt über den PR «Abgleich mit dem Server», nicht von hier.
+# an. Als Paket hängt nur eine signierte APK am Release: Der Job «Android signiert» läuft im Environment «store» und nur,
+# wenn die Variable ANDROID_SIGNIEREN = true gesetzt ist (Geheimnisse ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Pakete mit Debug-Schlüssel oder ohne Signatur werden nicht veröffentlicht:
+# Ihre Herkunft liesse sich nicht prüfen. VERSION im Repo kommt über den PR «Abgleich mit dem Server», nicht von hier.
 name: Release
 
 on:
@@ -45,24 +48,75 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
+  android-signiert:
+    name: Android signiert
+    needs: [version, bauen]
+    if: vars.ANDROID_SIGNIEREN == 'true'
+    runs-on: ubuntu-latest
+    environment: store
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: APK bauen und signieren
+        env:
+          NAME: ${{ needs.version.outputs.version }}
+          BUILD_BASE: ${{ vars.BUILD_BASE || '611212000' }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNIERT_PFLICHT: '1'
+        run: |
+          # Schlüssel nur in den Arbeitsordner des Laufs, nie ins Repository
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          NUMMER=$((BUILD_BASE + $(git rev-list --count HEAD)))
+          flutter build apk --release --build-name="$NAME" --build-number="$NUMMER" --dart-define=APP_VERSION="$NAME" --dart-define=APP_BUILD="$NUMMER"
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk-signiert
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
   veroeffentlichen:
     name: GitHub-Release
-    needs: [version, bauen]
+    needs: [version, bauen, android-signiert]
+    # auch ohne Signierung (Job übersprungen): dann ohne Paket
+    if: ${{ !cancelled() && needs.bauen.result == 'success' && (needs.android-signiert.result == 'success' || needs.android-signiert.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
+        if: needs.android-signiert.result == 'success'
         with:
+          name: android-apk-signiert
           path: pakete
       - name: Tag und Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          cp pakete/android-apk/app-release.apk "swiftwater-rescue-$VERSION.apk"
-          cp pakete/ios-unsigniert/swiftwater-rescue-unsigniert.ipa "swiftwater-rescue-$VERSION-unsigniert.ipa"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
-            --notes "Native App zur Version $VERSION der Plattform. Ohne Signierung (Android mit Debug-Schlüssel, iOS ohne Codesignatur)." \
-            "swiftwater-rescue-$VERSION.apk" "swiftwater-rescue-$VERSION-unsigniert.ipa"
+          if [ -f pakete/app-release.apk ]; then
+            cp pakete/app-release.apk "swiftwater-rescue-$VERSION.apk"
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+              --notes "Native App zur Version $VERSION der Plattform. Die APK ist mit dem Schlüssel des Projekts signiert." \
+              "swiftwater-rescue-$VERSION.apk"
+          else
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+              --notes "Native App zur Version $VERSION der Plattform. Ohne Paket: Die Signierung ist noch nicht eingerichtet, unsignierte Pakete werden nicht veröffentlicht."
+          fi

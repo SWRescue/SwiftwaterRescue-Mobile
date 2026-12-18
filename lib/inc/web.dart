@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../accounts.dart';
+import '../aufraeumen.dart';
 import '../api.dart';
 import '../push.dart';
 import '../service.dart';
@@ -21,6 +21,21 @@ import 'store.dart';
 import '../i18n.dart';
 import '../neu/bruecke.dart';
 import '../neu/sitzung.dart';
+
+/// Speicher der Webansicht leeren (localStorage mit dem Erneuerungstoken, Cookies, Cache): beim Abmelden und beim
+/// Entfernen eines Konten. Der Speicher gilt für alle Konten; die Webansicht eines anderen Kontos erhält ihr Token beim
+/// nächsten Öffnen wieder.
+Future<void> webSpeicherLeeren() async {
+  try {
+    await CookieManager.instance().deleteAllCookies();
+  } catch (_) {}
+  try {
+    await WebStorageManager.instance().deleteAllData();
+  } catch (_) {}
+  try {
+    await InAppWebViewController.clearAllCache();
+  } catch (_) {}
+}
 
 class WebPage extends StatefulWidget {
   const WebPage({super.key, required this.s, required this.page});
@@ -105,7 +120,8 @@ class _WebState extends State<WebPage> {
     _gone = true;
     final a = widget.s.acc;
     await pushForget(a);
-    await Accounts.update(a.id, (x) => x.loggedOut = true);
+    await kontoAbmelden(a.id);
+    await webSpeicherLeeren();
     await syncService();
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }

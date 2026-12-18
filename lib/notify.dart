@@ -126,7 +126,8 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       ongoing: crit,
       silent: low,
       subText: sub,
-      visibility: NotificationVisibility.public,
+      // Sperrbildschirm: nur Alarme mit Inhalt, Nachrichten nach den Einstellungen des Geräts (ohne Inhalt, wenn es so eingestellt ist)
+      visibility: crit || high ? NotificationVisibility.public : NotificationVisibility.private,
       styleInformation: BigTextStyleInformation(body),
       tag: tag);
   final ios = DarwinNotificationDetails(

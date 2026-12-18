@@ -8,7 +8,9 @@ import 'package:flutter_background_service/flutter_background_service.dart';
 
 import 'accounts.dart';
 import 'api.dart';
+import 'aufraeumen.dart';
 import 'demo_ui.dart';
+import 'inc/web.dart' show webSpeicherLeeren;
 import 'main.dart';
 import 'monitor.dart';
 import 'neu/api.dart';
@@ -157,6 +159,8 @@ class _HomeState extends State<HomePage> {
     await clearState(a.id);
     await forgetSnd(a.id);
     await clearLocStat(a.id);
+    await kontoDatenLoeschen(a.id);
+    await webSpeicherLeeren();
     await _changed();
   }
 
@@ -364,6 +368,10 @@ class _LoginState extends State<LoginPage> {
       setState(() => _err = 'Bitte alle Felder ausfüllen.');
       return;
     }
+    if (!baseErlaubt(base)) {
+      setState(() => _err = 'Unverschlüsselte Adressen (http) sind nicht erlaubt. Bitte https verwenden.');
+      return;
+    }
     setState(() {
       _busy = true;
       _err = null;
@@ -483,7 +491,9 @@ class _LoginState extends State<LoginPage> {
               enabled: !re,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              decoration: InputDecoration(labelText: trn('Server-Adresse'), hintText: trn('z. B. https://example.ch/swiftwater/'), border: OutlineInputBorder())),
+              onChanged: (_) => setState(() {}),
+              // Ziel der Anmeldung zeigen: Dorthin geht das Passwort
+              decoration: InputDecoration(labelText: trn('Server-Adresse'), hintText: trn('z. B. https://example.ch/swiftwater/'), helperText: baseHost(normBase(_srv.text)) == null ? null : tr('Die Anmeldung geht an ${baseHost(normBase(_srv.text))}'), border: OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(
               controller: _alias,

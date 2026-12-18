@@ -7,13 +7,17 @@ plugins {
 }
 
 // Signierschlüssel für Releases: android/key.properties (nie einchecken) oder Umgebungsvariablen der Pipeline.
-// Ohne Schlüssel wird mit dem Debug-Schlüssel signiert (installierbar, aber nicht für den Play Store).
+// Ohne Schlüssel wird mit dem Debug-Schlüssel signiert: nur zum Prüfen, nie zum Verteilen. Mit ANDROID_SIGNIERT_PFLICHT=1
+// (Release-Pipeline) bricht der Build ohne Schlüssel ab.
 val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun keyVal(k: String, env: String): String? = keyProps.getProperty(k) ?: System.getenv(env)?.takeIf { it.isNotEmpty() }
 val storeFilePath = keyVal("storeFile", "ANDROID_KEYSTORE_PATH")
+if (storeFilePath == null && System.getenv("ANDROID_SIGNIERT_PFLICHT") == "1") {
+    throw GradleException("Signierschlüssel fehlt: ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS und ANDROID_KEY_PASSWORD setzen.")
+}
 
 android {
     namespace = "ch.swiftwaterrescue.app"

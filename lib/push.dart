@@ -54,6 +54,7 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
   final e = Ids.zahl(d['einsatzId'] as String?), st = '${d['stufe'] ?? 'Normal'}';
   final r = <String, dynamic>{'mandant': m, 't': d['titel'], 'b': d['text'], 'crit': st == 'Kritisch' ? '1' : '0', 'stay': st == 'Hoch' ? '1' : '0', 'silent': st == 'Leise' || st == 'Keine' ? '1' : '0'};
   if (d['ton'] != null) r['ksnd'] = d['ton'];
+  if (d['konto'] != null) r['konto'] = d['konto'];
   switch (art) {
     case 'stilltest':
       return {'mandant': m, 'ping': '1'};
@@ -77,13 +78,7 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
 
 /// Konto zur Nachricht finden: srv = Host und Pfad des Backends, uid = Empfänger; beim neuen Server die Organisation (mandant).
 Future<Account?> accountFor(Map<String, dynamic> d) async {
-  final mandant = d['mandant'];
-  if (mandant is String) {
-    for (final a in await Accounts.load()) {
-      if (NeuToken.aus(a.token)?.mandant == mandant) return a;
-    }
-    return null;
-  }
+  if (d['mandant'] is String) return kontoZuPush(await Accounts.load(), d);
   final srv = '${d['srv'] ?? ''}'.toLowerCase(), uid = int.tryParse('${d['uid'] ?? ''}');
   final l = await Accounts.load();
   bool same(Account a) => hostPath(a.base).toLowerCase() == srv || hostPath(a.base).toLowerCase().replaceAll(RegExp(r'/$'), '') == srv.replaceAll(RegExp(r'/$'), '');
@@ -91,6 +86,16 @@ Future<Account?> accountFor(Map<String, dynamic> d) async {
   if (m.isNotEmpty) return m.first;
   final h = l.where(same).toList();
   return h.isEmpty ? null : h.first;
+}
+
+/// Konto zur Nachricht eines neuen Servers: Organisation (mandant) und, sofern genannt, das Konto. Die Organisation
+/// allein genügt nicht: Zwei Server können dieselbe Kennung führen, und ein Gerät kann zwei Konten derselben haben.
+Account? kontoZuPush(List<Account> l, Map<String, dynamic> d) {
+  final im = l.where((a) => NeuToken.aus(a.token)?.mandant == d['mandant']).toList();
+  final konto = d['konto'];
+  if (konto is! String || konto.isEmpty) return im.firstOrNull; // älterer Server ohne das Feld
+  final k = konto.toLowerCase();
+  return im.where((a) => NeuToken.aus(a.token)?.konto == k).firstOrNull;
 }
 
 String _lvl(Map<String, dynamic> d) => d['crit'] == '1' ? 'crit' : (d['stay'] == '1' ? 'high' : (d['silent'] == '1' ? 'low' : 'normal'));

@@ -189,7 +189,7 @@ extension IncAlarm on IncStore {
 
   /// neu zeichnen (z. B. Einsatzkonzepte, Issue #260: Vorschau und Auswahl in cc.dart)
   void ping() => _changed();
-  void fail(Object e) => toasts.add(Toast(e is ApiError ? e.message : '$e', 'err'));
+  void fail(Object e) => toasts.add(Toast(e is ApiError ? e.message : 'Unerwarteter Fehler', 'err')); // keine rohen Fehlertexte (Pfade, Adressen)
 
   /// Aktion ausführen: Fehler als Hinweis, danach neu laden. Rückgabe: Antwort oder null bei Fehler.
   Future<J?> act(String route, [J? body, String? ok]) async {

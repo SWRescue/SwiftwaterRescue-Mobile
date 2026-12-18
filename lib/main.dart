@@ -15,6 +15,7 @@ import 'sys.dart';
 import 'inc/map_page.dart';
 import 'inc/store.dart' show IncStore;
 import 'accounts.dart';
+import 'sperre.dart';
 import 'beacon.dart';
 import 'demo.dart';
 import 'demo_szenario.dart' show szenarienLaden;
@@ -197,6 +198,7 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
             builder: (c, child) {
               var w = child ?? const SizedBox.shrink();
               if (d.glove) w = MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: MediaQuery.of(c).textScaler.clamp(minScaleFactor: 1.15)), child: w);
+              w = Sperrschutz(child: w); // gesperrtes Gerät: nur der Alarm, sonst zuerst entsperren
               return d.nightNow ? ColorFiltered(colorFilter: Disp.red, child: w) : w;
             },
             home: HomePage(onIntervalChanged: _iosPoll),

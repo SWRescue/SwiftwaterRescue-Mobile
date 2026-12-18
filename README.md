@@ -126,9 +126,13 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
   `BUILD_BASE` (Variable des Repositorys, Standard 611212000) plus Anzahl Commits; Android und iOS erhalten dieselbe Nummer.
 - **Release** (`.github/workflows/release.yml`): Server, Web und App haben eine gemeinsame Versionsnummer. Nach dem Release
   der Plattform startet das Server-Repo diesen Workflow mit der Version (`repository_dispatch`, Typ `release`); von Hand
-  über «Run workflow». Er baut mit dieser Version, setzt den Tag `v<Version>` und legt das GitHub-Release mit APK und IPA an.
-- **Signierung und Stores** folgen. Die Schlüssel kommen dann nur als Geheimnisse in das Environment `store` (mit
-  Freigabe, nur für `main` und Tags), nie ins Repository und nie in Workflows von Pull Requests aus Forks.
+  über «Run workflow». Er baut mit dieser Version, setzt den Tag `v<Version>` und legt das GitHub-Release an. Ein Paket hängt nur daran, wenn
+  es signiert ist: Pakete mit Debug-Schlüssel oder ohne Signatur werden nicht veröffentlicht (Herkunft nicht prüfbar).
+- **Signierung (Android)**: Der Job «Android signiert» des Release läuft im Environment `store` (mit Freigabe, nur für
+  `main` und Tags), sobald die Variable `ANDROID_SIGNIEREN` = `true` gesetzt ist. Geheimnisse des Environments:
+  `ANDROID_KEYSTORE_BASE64` (Keystore, Base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+  Mit `ANDROID_SIGNIERT_PFLICHT=1` bricht der Build ohne Schlüssel ab. Die Schlüssel stehen nie im Repository und nie in
+  Workflows von Pull Requests. iOS und die Stores folgen.
   Google Play kennt bereits Versionscodes um 611211921 und lehnt kleinere ab: `BUILD_BASE` darf nie verkleinert werden.
 
 ### Push einrichten (optional)
@@ -145,6 +149,20 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 Die Startseite der App nennt je Konto, woran Push scheitert (nicht eingebaut, Mitteilungen ausgeschaltet, kein
 APNs-Token, kein Firebase-Token, Anmeldung beim Server). Ein Server ohne Firebase meldet das; die App überwacht dann nur
 per Abfrage und fragt höchstens alle 6 Stunden erneut nach.
+
+## Sicherheit auf dem Gerät
+
+- **Abmelden und Konto entfernen** löschen die Tokens des Kontos aus dem sicheren Speicher, die gemerkten Stände
+  (`boot_<id>`, `last_<id>`), die Offline-Dokumente und die wartenden Fotos (`aufraeumen.dart`) sowie den Speicher der
+  Webansicht (`webSpeicherLeeren`). Meldet der Server ab, bleiben nur die noch nicht gesendeten Fotos.
+- **Sicherung**: Android sichert nichts in die Cloud und überträgt nichts auf ein anderes Gerät (`allowBackup`,
+  `data_extraction_rules.xml`).
+- **Sperrbildschirm** (Android): Die App erscheint für den Vollbild-Alarm über dem Sperrbildschirm. Solange das Gerät
+  gesperrt ist, zeigt sie nur den Alarm; alles andere verdeckt `Sperrschutz` (`sperre.dart`) bis zum Entsperren.
+  Meldungen zeigen auf dem Sperrbildschirm nur bei Alarmen den Inhalt, sonst entscheidet die Einstellung des Geräts.
+- **Server-Adresse**: `http` nur für lokale Adressen der Entwicklung; das Anmeldeformular zeigt, an welchen Host die
+  Anmeldung geht.
+- **Push** des neuen Servers: Zuordnung über Organisation und Konto (`kontoZuPush`), nicht über die Organisation allein.
 
 ## Regeln
 
