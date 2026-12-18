@@ -13486,7 +13486,7 @@
               "null",
               "string"
             ],
-            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
+            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\r\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
           }
         },
         "description": "Anmeldung mit Anmeldename oder E-Mail und Passwort (KO-01)."
@@ -13931,7 +13931,7 @@
             "description": "kurz (Gewässernetz endet vorher), gefangen (aufs Gewässer gesetzt), fern (Bezugspunkt nicht am Gewässer) oder netz (Gewässernetz nicht erreichbar)."
           }
         },
-        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\nund bleibt nach dem Erstellen bearbeitbar."
+        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\r\nund bleibt nach dem Erstellen bearbeitbar."
       },
       "AssistentModiDto": {
         "required": [
