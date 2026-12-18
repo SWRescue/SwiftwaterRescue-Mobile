@@ -934,7 +934,7 @@ class Demo {
   static List<_J> _szPlaces(Szenario z) => [
     for (final (k, x) in (z.d['standorte'] as List? ?? const []).cast<_J>().indexed)
       {
-        'id': k + 1, 'plan_id': null, 'cat_id': 1, 'name': x['name'], 'descr': x['beschreibung'] ?? '', 'abbr': x['kuerzel'], //
+        'id': k + 1, 'plan_id': null, 'cat_id': 1, 'name': x['name'], 'descr': x['beschreibung'] ?? '', 'abbr': x['kuerzel'], 'pic': x['art'] == 'einwasserstelle' ? 'einstieg' : null,
         'color': x['art'] == 'depot' ? '#1d7fd1' : '#2a9d5c', 'lat': (x['ort'][0] as num).toDouble(), 'lon': (x['ort'][1] as num).toDouble(),
         'pts': null, 'line': 0, 'active': 1, 'sort': null,
       },

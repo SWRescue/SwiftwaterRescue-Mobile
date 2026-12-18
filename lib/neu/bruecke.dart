@@ -2544,6 +2544,7 @@ class Bruecke {
         'name': f['name'],
         'descr': f['beschreibung'],
         'abbr': f['kuerzel'],
+        'pic': form == 'Punkt' ? f['symbol'] : null, // Piktogramm statt Kürzel (nur an Punkten)
         'color': f['farbe'],
         'lat': zahl(f['breite']),
         'lon': zahl(f['laenge']),
