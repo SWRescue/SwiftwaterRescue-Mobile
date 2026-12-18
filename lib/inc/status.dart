@@ -7,6 +7,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 const _stOff = ['travel', 'base', 'nopos', 'lost', 'relieved']; // zählen nicht als «vor Ort»
 bool stByRole = false; // Fenster «Einsatzkräfte»: nach Spezialrolle statt nach Status gruppieren
@@ -245,7 +246,7 @@ class _StCardState extends State<StCard> {
                           backgroundColor: on ? col : null,
                           foregroundColor: on ? fgOn(col) : null,
                           side: BorderSide(color: col, width: on ? 2 : 1.5),
-                          visualDensity: VisualDensity.compact),
+                          visualDensity: Disp.i.kompakt),
                       onPressed: () => stSet(c, s, js(q['code'])),
                       child: Text(js(q['name'])));
                 }(),

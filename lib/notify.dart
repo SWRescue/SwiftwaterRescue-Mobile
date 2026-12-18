@@ -48,18 +48,19 @@ Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force =
   if (an != null) {
     _dnd = await an.hasNotificationPolicyAccess() == true;
     if (_dnd) {
-      await an.createNotificationChannel(AndroidNotificationChannel(chCritDnd, 'Alarm (kritisch, auch bei «Nicht stören»)',
-          description: 'Alarmierung mit Dauerton, umgeht «Nicht stören»', importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
+      await an.createNotificationChannel(AndroidNotificationChannel(chCritDnd, tr('Alarm (kritisch, auch bei «Nicht stören»)'),
+          description: tr('Alarmierung mit Dauerton, umgeht «Nicht stören»'), importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
           vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800])));
     }
+    // Namen und Beschreibungen in der Sprache der App; Android übernimmt sie auch für bestehende Kanäle.
     // Kanäle: Ton und Wichtigkeit lassen sich nach dem Anlegen nur noch in den Systemeinstellungen ändern
-    await an.createNotificationChannel(AndroidNotificationChannel(chCrit, 'Alarm (kritisch)',
-        description: 'Alarmierung mit Dauerton, auch bei «Nicht stören», sofern erlaubt', importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
+    await an.createNotificationChannel(AndroidNotificationChannel(chCrit, tr('Alarm (kritisch)'),
+        description: tr('Alarmierung mit Dauerton, auch bei «Nicht stören», sofern erlaubt'), importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
         vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800])));
-    await an.createNotificationChannel(const AndroidNotificationChannel(chHigh, 'Alarm', description: 'Alarmierung mit einmaligem Ton', importance: Importance.max));
-    await an.createNotificationChannel(const AndroidNotificationChannel(chNormal, 'Nachrichten und Hinweise', description: 'Nachrichten im Einsatz, Einsatzende', importance: Importance.high));
-    await an.createNotificationChannel(const AndroidNotificationChannel(chLow, 'Stille Hinweise', description: 'Alarmstufe «tief»: ohne Ton', importance: Importance.low, playSound: false, enableVibration: false));
-    await an.createNotificationChannel(const AndroidNotificationChannel(chService, 'Bereitschaft', description: 'Dauerhafte Anzeige, solange die App Alarme empfängt', importance: Importance.min, playSound: false, enableVibration: false, showBadge: false));
+    await an.createNotificationChannel(AndroidNotificationChannel(chHigh, tr('Alarm'), description: tr('Alarmierung mit einmaligem Ton'), importance: Importance.max));
+    await an.createNotificationChannel(AndroidNotificationChannel(chNormal, tr('Nachrichten und Hinweise'), description: tr('Nachrichten im Einsatz, Einsatzende'), importance: Importance.high));
+    await an.createNotificationChannel(AndroidNotificationChannel(chLow, tr('Stille Hinweise'), description: tr('Alarmstufe «tief»: ohne Ton'), importance: Importance.low, playSound: false, enableVibration: false));
+    await an.createNotificationChannel(AndroidNotificationChannel(chService, tr('Bereitschaft'), description: tr('Dauerhafte Anzeige, solange die App Alarme empfängt'), importance: Importance.min, playSound: false, enableVibration: false, showBadge: false));
   }
 }
 

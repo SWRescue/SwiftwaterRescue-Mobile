@@ -54,6 +54,17 @@ String agoS(num now, num ts) {
   return s < 90 ? 'gerade eben' : s < 5400 ? 'vor ${(s / 60).round()} min' : 'vor ${(s / 3600).round()} h';
 }
 
+/// Ab wann ein Standort auf der Karte als veraltet gilt: ausgegraut mit Alter am Marker
+const standortAltS = 120;
+
+/// Alter eines Standorts für den Marker («3 min», «2 h»); null, solange er frisch ist oder keine Zeit hat.
+String? standortAlter(num now, num? at) {
+  if (at == null) return null;
+  final s = now - at;
+  if (s < standortAltS) return null;
+  return s < 5400 ? '${(s / 60).floor()} min' : '${(s / 3600).round()} h';
+}
+
 /* ---------- Geschwindigkeiten (Issue #259, wie SPEED_UNITS/fmtSpd in common.js) ---------- */
 /// Einheit der Anzeige: eigene Wahl (users.speed_unit), sonst Standard der Organisation (me.speed_default); gespeichert wird in m/s
 const speedUnits = {'ms': 'm/s', 'kmh': 'km/h', 'both': 'm/s und km/h'};

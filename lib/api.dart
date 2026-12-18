@@ -63,6 +63,9 @@ class Api {
   final String base;
   String? token;
 
+  /// Konto auf einem neuen Server (ADR 0043), dort gibt es z. B. den Nachtrag von Standorten
+  bool get neu => istNeu(token) && !isDemoBase(base);
+
   /// Parallele Einsätze (Issue #167): in der Einsatz-App angezeigter Einsatz, geht als X-Inc mit (0 = der Server wählt: der eigene, sonst der neuste).
   /// Nur die Einsatz-App (IncStore) setzt ihn; Überwachung und Standortdienst fragen ohne.
   int inc = 0;

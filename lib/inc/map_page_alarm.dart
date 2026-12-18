@@ -20,11 +20,19 @@ extension _IncAlarm on _IncPageState {
         !await confirmDlg(context, 'Du nimmst an «${js(o['kind_name'])}: ${js(o['message'])}» teil. Diesen Einsatz annehmen und den anderen verlassen?', ok: 'Annehmen')) {
       return;
     }
-    _upd(() => _alarmBusy = true);
-    final r = await s.act('incident/join', {'mode': x['code']});
+    _upd(() {
+      _alarmBusy = true;
+      s.alarmFehler = null;
+    });
+    final r = await s.act('incident/join', {'mode': x['code']}, null, true);
     if (!mounted) return;
     _upd(() => _alarmBusy = false);
-    if (r == null) return; // Fehler: Hinweis kam von act, der Alarm bleibt
+    // Fehler im Vollbild statt als Hinweis. Kein Netz: die Annahme ist vorgemerkt, geht automatisch hinaus und schliesst
+    // dann den Alarm (IncStore.ausgangSenden); bis dahin bleibt er stehen.
+    if (r == null) {
+      _upd(() => s.alarmFehler = s.vorgemerkt ? null : (s.letzterFehler ?? 'Annehmen fehlgeschlagen'));
+      return;
+    }
     if (s.alarm?.key == a.key) await s.ackAlarm();
     if (mounted) focusArea();
   }
@@ -54,11 +62,25 @@ extension _IncAlarm on _IncPageState {
                   await s.ackAlarm();
                   await navGo(s, p.latitude, p.longitude, 'SOS ${js(x['name'])}');
                 },
-                child: const Text('🧭 Navigieren')),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.navigation), SizedBox(width: 6), Text('Navigieren')])),
         ]),
       ],
     ];
   }
+
+  Widget _alarmHinweis(String text, IconData icon) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Semantics(
+          liveRegion: true,
+          child: Container(
+              key: const Key('alarm-hinweis'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
+              child: Row(children: [
+                Icon(icon, color: Colors.white, size: 28),
+                const SizedBox(width: 10),
+                Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600))),
+              ]))));
 
   Widget _alarm(AlarmItem a) {
     final ms = _alarmModes(a);
@@ -86,6 +108,11 @@ extension _IncAlarm on _IncPageState {
                                 Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
                               ],
                               const SizedBox(height: 32),
+                              // Stand der Annahme im Vollbild (vorgemerkt bzw. abgelehnt)
+                              if (s.ausgang.eintraege.any((e) => e.art == 'join'))
+                                _alarmHinweis('Kein Netz: Deine Annahme ist vorgemerkt und wird automatisch gesendet, sobald die Verbindung zurück ist.',
+                                    Icons.schedule_send),
+                              if (s.alarmFehler case final f?) _alarmHinweis('Annehmen fehlgeschlagen: $f', Icons.error_outline),
                               // Annehmen direkt im Alarm: eine Taste je Einrückoption
                               for (final x in ms) ...[
                                 FilledButton(

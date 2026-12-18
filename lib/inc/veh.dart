@@ -9,6 +9,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 J? vehOf(IncStore s) => s.st?['veh'] is Map ? jm(s.st!['veh']) : null;
 List<J> vehList(IncStore s) => jl(vehOf(s)?['list']);
@@ -263,7 +264,7 @@ List<Widget> vehRows(BuildContext context, IncStore s, MapCtl map) {
                     IconButton(
                         tooltip: trn('Auf der Karte zentrieren'),
                         icon: const Icon(Icons.my_location, size: 20),
-                        visualDensity: VisualDensity.compact,
+                        visualDensity: Disp.i.kompakt,
                         onPressed: () {
                           if (!s.vis('veh')) s.setVis(['veh'], true);
                           if (map.followId != null) map.follow(null);

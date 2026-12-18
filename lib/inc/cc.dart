@@ -139,7 +139,7 @@ Widget _itemIc(IncStore s, J it) {
         height: 22,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: hexColor(it['color'], const Color(0xFF5A6B74)), border: Border.all(color: Colors.white, width: 1.5)),
-        child: Text(js(it['abbr']).isEmpty ? 'EX' : js(it['abbr']), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)));
+        child: Text(js(it['abbr']).isEmpty ? 'EX' : js(it['abbr']), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)));
   }
   if (it['kind'] == 'area' || it['kind'] == 'line') {
     return Container(width: 16, height: it['kind'] == 'line' ? 4 : 16, color: hexColor(it['color'], const Color(0xFFFF9F1C)));

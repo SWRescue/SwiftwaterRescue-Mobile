@@ -24,6 +24,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 String vxDur(num? ms) {
   final s = ((ms ?? 0) / 1000).round();
@@ -694,7 +695,7 @@ Widget _confBtn(VoiceStore vx) {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(busy ? '⏳ Verbinde …' : (inConf ? '✕ Verlassen' : '🎧 Beitreten'), style: const TextStyle(color: Colors.white, fontSize: 12)),
                         if (!inConf || !vx.confSpeak)
-                          Text(vx.chName(cid), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                          Text(vx.chName(cid), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11)),
                       ]))))));
 }
 
@@ -1136,7 +1137,7 @@ Widget? voiceLogBtn(IncStore s, J l) {
   if (js(l['kind']) != 'voice' || !jb(l['audio']) || ji(l['voice']) == null) return null;
   final id = ji(l['voice'])!;
   return IconButton(
-      visualDensity: VisualDensity.compact,
+      visualDensity: Disp.i.kompakt,
       onPressed: () => s.vx.playing == id ? s.vx.stop() : s.vx.play(id),
       icon: Icon(s.vx.playing == id ? Icons.pause : Icons.play_arrow, size: 20),
       tooltip: trn('Durchsage abspielen'));

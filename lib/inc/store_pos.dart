@@ -132,6 +132,8 @@ extension IncPos on IncStore {
     if (selfHidden) devPos = null;
   }
 
+  StandortPuffer? get _puffer => demo ? null : pufferFuer(acc.id, api);
+
   Future<void> _sendPos(LatLng p) async {
     _lastPos = p;
     if (!sharing) return;
@@ -154,7 +156,10 @@ extension IncPos on IncStore {
       });
       locStatus = 'Standort wird geteilt (${fmtT(DateTime.now().millisecondsSinceEpoch / 1000)})';
       if (!demo) unawaited(locResult(acc, myIncId));
+      if (_puffer case final pf?) unawaited(pf.nachliefern((r, b) => api.call(r, body: b)).catchError((_) => 0)); // Funkloch
     } catch (e) {
+      // Funkloch: Gerätestandort mit Zeit merken und später nachtragen
+      if (manualPos == null && voruebergehend(e)) unawaited(_puffer?.merken(p.latitude, p.longitude, devPos?.accuracy));
       locStatus = 'Standort senden fehlgeschlagen: $e';
       if (!demo) unawaited(locResult(acc, myIncId, err: e is ApiError ? e.message : '$e'));
     }

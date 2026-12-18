@@ -13,6 +13,7 @@ import 'piktogramme.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 String hyName(J s) => '${js(s['water']).isNotEmpty ? '${js(s['water'])}, ' : ''}${js(s['name'])}';
 
@@ -300,7 +301,7 @@ class _HydroPrefsState extends State<HydroPrefs> {
               ])),
               IconButton(
                   tooltip: trn('Nach oben'),
-                  visualDensity: VisualDensity.compact,
+                  visualDensity: Disp.i.kompakt,
                   onPressed: k == 0
                       ? null
                       : () {
@@ -311,7 +312,7 @@ class _HydroPrefsState extends State<HydroPrefs> {
                           s.hySave(l);
                         },
                   icon: const Icon(Icons.arrow_upward)),
-              IconButton(tooltip: trn('Entfernen'), visualDensity: VisualDensity.compact, onPressed: () => s.hySave(m.where((x) => x != m[k]).toList()), icon: const Icon(Icons.close)),
+              IconButton(tooltip: trn('Entfernen'), visualDensity: Disp.i.kompakt, onPressed: () => s.hySave(m.where((x) => x != m[k]).toList()), icon: const Icon(Icons.close)),
             ])),
       if (m.length < 20) ...[
         const SizedBox(height: 6),

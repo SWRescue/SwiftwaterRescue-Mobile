@@ -20,12 +20,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../accounts.dart';
 import '../api.dart';
+import '../ausgang.dart';
 import '../beacon.dart';
 import '../demo.dart';
 import '../monitor.dart';
 import '../motion.dart';
 import '../notify.dart';
 import '../service.dart';
+import '../standort_puffer.dart';
 import '../sys.dart';
 import '../track.dart';
 import 'area.dart';
@@ -214,6 +216,18 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   // Alarme und Hinweise
   final alarmQ = <AlarmItem>[];
+
+  /// Ausgang im Funkloch: vorgemerkte Aktionen, Anzahl für die Anzeige, Notruf noch nicht beim Server
+  late final Ausgang ausgang = Ausgang(acc.id);
+  int ausgangN = 0;
+  bool sosWartet = false;
+
+  /// Fehler beim Annehmen im Alarm-Vollbild: Text und laufende Wiederholung
+  String? alarmFehler;
+
+  /// letzte act() wurde vorgemerkt statt gesendet, bzw. ihr Fehlertext
+  bool vorgemerkt = false;
+  String? letzterFehler;
   AlarmItem? alarm;
   final toasts = StreamController<Toast>.broadcast();
   final _acked = <String>{};
@@ -470,6 +484,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> boot() async {
     fatal = null;
+    unawaited(_ausgangStand()); // vorgemerkte Aktionen aus der letzten Sitzung
     try {
       me = jm((await api.call('me'))['me']);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
@@ -636,6 +651,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     if (_polling || closed || mustChange) return;
     _polling = true;
     final g = _selGen;
+    unawaited(ausgangSenden()); // Funkloch: vorgemerkte Aktionen, unabhängig vom Stand
     try {
       var nx = await api.call('incident/state', query: {'since': '$_lastMsg', ...vx.query(), 'oth': '1', ..._jmQ()});
       if (g != _selGen) {

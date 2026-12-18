@@ -299,7 +299,7 @@ extension _IncInfo on _IncPageState {
                                     child: IconButton(
                                         tooltip: trn('Infofenster schliessen'),
                                         icon: const Icon(Icons.close, size: 18),
-                                        visualDensity: VisualDensity.compact,
+                                        visualDensity: Disp.i.kompakt,
                                         onPressed: () => _upd(() => _pinfo = null))),
                               ])))))))
     ]);
@@ -336,6 +336,25 @@ extension _IncInfo on _IncPageState {
         child: Text(t, style: TextStyle(color: fgOn(fill), fontWeight: FontWeight.bold, fontSize: t.length > 2 ? 10 : 13)));
   }
 
+  /// Veralteter Standort: Marker grau und blass, Alter als Schild darunter; frisch unverändert
+  Widget _altWrap(String? alter, Widget mk) {
+    if (alter == null) return mk;
+    return Semantics(
+        label: '${tr('Standort veraltet')}: $alter',
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Opacity(
+              opacity: .6,
+              child: ColorFiltered(
+                  colorFilter: const ColorFilter.matrix([.33, .59, .11, 0, 0, .33, .59, .11, 0, 0, .33, .59, .11, 0, 0, 0, 0, 0, 1, 0]), child: mk)),
+          Positioned(
+              bottom: -14,
+              child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(color: const Color(0xFF424242), borderRadius: BorderRadius.circular(6)),
+                  child: Text(alter, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)))),
+        ]));
+  }
+
   String _roleName(J p) => js(s.roleOf(p['role_id'])?['name']);
 
   Widget _peopleLayer(BuildContext c) {
@@ -366,7 +385,10 @@ extension _IncInfo on _IncPageState {
                         [_roleName(a), if (ext) 'Externe Einsatzkraft' else js(s.modeOf(js(a['mode']))['name'])].where((x) => x.isNotEmpty).join(' · '),
                         if (!ext && a['loc_at'] != null) 'Standort ${agoS(s.now, jn(a['loc_at'])!)}',
                       ]),
-                child: Tooltip(message: js(a['name']), child: wtWrap(ext ? _personMk(a, ext: ext) : stWrap(_personMk(a, ext: ext), stMk(s, [a])), ext ? null : wtMk(s, [a])))));
+                child: Tooltip(
+                    message: js(a['name']),
+                    child: _altWrap(ext ? null : standortAlter(s.now, jn(a['loc_at'])),
+                        wtWrap(ext ? _personMk(a, ext: ext) : stWrap(_personMk(a, ext: ext), stMk(s, [a])), ext ? null : wtMk(s, [a]))))));
       }
       final same = g.$2.every((x) => geoDist(llOf(x.$1)!, ll) <= 30);
       final names = g.$2.map((x) => js(x.$1['name'])).join(', ');

@@ -22,9 +22,11 @@ import 'package:geolocator/geolocator.dart';
 
 import 'accounts.dart';
 import 'api.dart';
+import 'ausgang.dart';
 import 'beacon.dart';
 import 'monitor.dart';
 import 'motion.dart';
+import 'standort_puffer.dart';
 import 'sys.dart';
 
 const _minGapMs = 5000, _beatMs = 15000, _retryS = 10;
@@ -211,6 +213,7 @@ class Tracker {
             await _locOff(a, inc, 'Einrückoption ohne Standort');
           } else {
             await locResult(a, inc);
+            await pufferFuer(a.id, a.api)?.nachliefern((r, b) => a.api.call(r, body: b, timeout: const Duration(seconds: 30))); // Funkloch
           }
         } on ApiError catch (e) {
           // Nur eine Ablehnung des Servers selbst (JSON mit error: kein laufender Einsatz, nicht aufgeboten, abgemeldet) lässt das Konto ruhen.
@@ -222,6 +225,8 @@ class Tracker {
             if (e.message != 'Kein aktiver Einsatz' && !e.unauth) unawaited(appLog(a, 'Standort teilen beendet: ${e.status} ${e.message}'));
           } else {
             await locResult(a, inc, err: e.message);
+            // Funkloch: Punkt mit Zeit merken, nach der nächsten gelungenen Meldung nachtragen
+            if (voruebergehend(e)) await pufferFuer(a.id, a.api)?.merken(p.latitude, p.longitude, p.accuracy, p.timestamp);
           }
         } catch (e) {
           await locResult(a, inc, err: '$e');

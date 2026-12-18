@@ -66,6 +66,7 @@ In den Einstellungen der App gibt es dazu Folgendes:
 | `main.dart` | Start (öffnet das zuletzt verwendete Backend, Issue #166), Navigation, Abfrage bei offener App (iOS, Android ohne Dienst) |
 | `home.dart` | Kontenliste, Anmeldung, Einstellungen |
 | `inc/store.dart` | Einsatz-App: Zustand, Polling `incident/state` (4 s), Aktionen, Ansicht; Teil-Dateien (`part`, Extensions auf `IncStore`): `store_hydro.dart` Pegel und Fliessgeschwindigkeit, `store_alarm.dart` Alarme, Hinweise, Notruf, `store_pos.dart` Suchgebiet und Standort teilen |
+| `ausgang.dart`, `standort_puffer.dart` | Funkloch: Notruf, Annehmen, Status und Quittieren bleiben bei einem vorübergehenden Fehler vorgemerkt (`ausgang_<id>`, der Notruf zuerst, höchstens 24 h) und gehen bei jedem Polling erneut hinaus; Standorte, die nicht durchgehen, werden mit Zeit gemerkt (`pospuffer_<id>`, höchstens 500, alle 10 s) und auf dem neuen Server über `incident/location/batch` nachgetragen |
 | `inc/map_page.dart` | Kartenseite: Zustand, Startansicht, Punktwahl/Bereich zeichnen, `build`; Teil-Dateien (`part`, Extensions auf `_IncPageState`): `map_page_info.dart` Info-Blatt und Personeninfo, `map_page_layers.dart` Ebenen, `map_page_bar.dart` Fenster «Ansicht», Kartenknöpfe, Kopfzeile, Seitenfenster, `map_page_alarm.dart` Alarm-Vollbild, `map_page_pw.dart` Passwort ändern. Felder, Overrides und `MapCtl` bleiben in der Klasse; Extensions rufen `_upd` statt `setState` (bzw. in `IncStore` `_changed` statt `notifyListeners`), da diese `@protected` sind |
 | `inc/menu.dart` | ☰-Menü mit Registern, Einsatz starten, vorbereitete Übungen |
 | `inc/people.dart`, `msgs.dart`, `res.dart`, `pois.dart`, `rd.dart` | Seitenfenster Einsatzkräfte, Nachrichten, Rettlinge (mit «PLS setzen»), Markierungen & Bereiche (mit festen Standorten), Flussdistanz |
@@ -153,7 +154,8 @@ per Abfrage und fragt höchstens alle 6 Stunden erneut nach.
 ## Sicherheit auf dem Gerät
 
 - **Abmelden und Konto entfernen** löschen die Tokens des Kontos aus dem sicheren Speicher, die gemerkten Stände
-  (`boot_<id>`, `last_<id>`), die Offline-Dokumente und die wartenden Fotos (`aufraeumen.dart`) sowie den Speicher der
+  (`boot_<id>`, `last_<id>`), die vorgemerkten Aktionen und Standorte (`ausgang_<id>`, `pospuffer_<id>`), die
+  Offline-Dokumente und die wartenden Fotos (`aufraeumen.dart`) sowie den Speicher der
   Webansicht (`webSpeicherLeeren`). Meldet der Server ab, bleiben nur die noch nicht gesendeten Fotos.
 - **Sicherung**: Android sichert nichts in die Cloud und überträgt nichts auf ein anderes Gerät (`allowBackup`,
   `data_extraction_rules.xml`).

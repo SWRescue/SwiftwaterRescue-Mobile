@@ -272,7 +272,8 @@ extension _IncBar on _IncPageState {
               Column(children: [
                 _fabOf(heroTag: 'menu', tooltip: trn('Menü'), backgroundColor: appBlue, onPressed: () => _sk.currentState?.openDrawer(), child: const Icon(Icons.menu)),
                 if (s.demo) Padding(padding: const EdgeInsets.only(top: 6), child: DemoBadge(onChanged: _demoChanged)), // Demo-Modus (Issue #74)
-                if (sosMay(s)) Padding(padding: const EdgeInsets.only(top: 8), child: SosButton(s: s)), // Notruf (Issue #240)
+                // Notruf (Issue #240), mit Abstand zum Menü; vorgemerkt auch, wenn der Stand ihn noch nicht erlaubt
+                if (sosMay(s) || s.sosWartet) Padding(padding: const EdgeInsets.only(top: 20), child: SosButton(s: s)),
               ]),
               const SizedBox(width: 8),
               Expanded(
@@ -283,7 +284,13 @@ extension _IncBar on _IncPageState {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                             color: s.offline ? const Color(0xFF8A6D00) : (k != null ? hexColor(k.color) : appBlue).withValues(alpha: .92), borderRadius: BorderRadius.circular(16)),
-                        child: Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)))),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          // Funkloch: vorgemerkte Meldungen gehen hinaus, sobald Netz da ist
+                          if (s.ausgangN > 0)
+                            Text('${s.ausgangN} Meldungen warten auf Netz',
+                                key: const Key('ausgang-anzahl'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ]))),
                 ?_joinBan(),
                 ?sosBar(context, s, this),
                 ?dmBar(context, s, this), // Totmann (Issue #242)

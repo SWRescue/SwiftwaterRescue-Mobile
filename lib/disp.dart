@@ -20,6 +20,13 @@ class Disp extends ChangeNotifier {
   bool _nightNow = false, _inc = false, _kept = false;
   Timer? _t;
 
+  /// Dichte für Knöpfe, die sonst kompakt sind: Im Handschuhmodus gilt die grosse Dichte des Themes auch dort.
+  VisualDensity get kompakt => glove ? gross : VisualDensity.compact;
+  static const gross = VisualDensity(horizontal: 3, vertical: 3);
+
+  /// Mindestgrösse einer Tippfläche im Handschuhmodus (56–64 px)
+  static const handschuhMin = 56.0;
+
   /// Nachtmodus gerade aktiv (rot-schwarz, Karte abgedunkelt)
   bool get nightNow => _nightNow;
 

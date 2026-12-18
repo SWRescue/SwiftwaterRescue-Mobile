@@ -2712,13 +2712,30 @@ class Bruecke {
       return _ok;
     },
     'incident/status': (b, body, _) async {
-      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min']});
+      // erfasst_um: vorgemerkter Status aus dem Funkloch, überschreibt keinen neueren
+      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min'], 'erfasstUm': ?body['erfasst_um']});
       return _ok;
     },
     'incident/status/target': (b, body, _) async {
       final art = _zielNeu['${body['kind'] ?? 'none'}'] ?? 'keins';
       await b._put(b._e('ziel'), {'kontoId': Ids.guid(body['user_id']), 'art': art, 'id': Ids.guid(body['id']), 'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'name': body['name']});
       return _ok;
+    },
+    // Standorte aus dem Funkloch nachtragen: points = [{t (ms), lat, lon, acc}], höchstens 500
+    'incident/location/batch': (b, body, _) async {
+      final l = (body['points'] as List? ?? const []).cast<Map>();
+      final r = await b._post(b._t('standort/nachtrag'), {
+        'punkte': [
+          for (final p in l)
+            {
+              'zeit': DateTime.fromMillisecondsSinceEpoch((p['t'] as num).toInt(), isUtc: true).toIso8601String(),
+              'breite': zahl(p['lat']),
+              'laenge': zahl(p['lon']),
+              'genauigkeit': zahl(p['acc']),
+            },
+        ],
+      }) as J?;
+      return {'ok': true, 'taken': r?['uebernommen'] ?? 0, 'dropped': r?['verworfen'] ?? 0};
     },
     'incident/location': (b, body, _) async {
       await b._post(b._t('standort'), {

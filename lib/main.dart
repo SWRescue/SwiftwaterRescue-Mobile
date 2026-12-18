@@ -193,8 +193,8 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
             title: 'Swiftwater Rescue',
             debugShowCheckedModeBanner: false,
             themeMode: d.nightNow ? ThemeMode.dark : ThemeMode.system,
-            theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: blue), useMaterial3: true, visualDensity: vd),
-            darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark), useMaterial3: true, visualDensity: vd),
+            theme: handschuhTheme(ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: blue), useMaterial3: true, visualDensity: vd), d.glove),
+            darkTheme: handschuhTheme(ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark), useMaterial3: true, visualDensity: vd), d.glove),
             builder: (c, child) {
               var w = child ?? const SizedBox.shrink();
               if (d.glove) w = MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: MediaQuery.of(c).textScaler.clamp(minScaleFactor: 1.15)), child: w);
@@ -205,4 +205,21 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
           );
         });
   }
+}
+
+/// Handschuhmodus: Knöpfe, Symbolknöpfe und Listenzeilen mindestens 56 px, Tippflächen nie verkleinert.
+/// Ausdrückliche Mindestgrössen einzelner Knöpfe bleiben, die Dichte des Themes gilt dank Disp.kompakt auch für sonst kompakte Knöpfe.
+ThemeData handschuhTheme(ThemeData t, bool an) {
+  if (!an) return t;
+  const min = Size(Disp.handschuhMin, Disp.handschuhMin);
+  final knopf = ButtonStyle(minimumSize: const WidgetStatePropertyAll(min), tapTargetSize: MaterialTapTargetSize.padded);
+  return t.copyWith(
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    filledButtonTheme: FilledButtonThemeData(style: knopf),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: knopf),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: knopf),
+    textButtonTheme: TextButtonThemeData(style: knopf),
+    iconButtonTheme: IconButtonThemeData(style: knopf),
+    listTileTheme: const ListTileThemeData(minTileHeight: Disp.handschuhMin),
+  );
 }
