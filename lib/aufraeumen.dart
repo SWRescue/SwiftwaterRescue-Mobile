@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accounts.dart';
+import 'ausgang.dart';
+import 'standort_puffer.dart';
 
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
 List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id'];
@@ -21,6 +23,12 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     for (final k in kontoSchluessel(id)) {
       await sp.remove(k);
     }
+  } catch (_) {}
+  // Funkloch: vorgemerkte Aktionen und gemerkte Standorte gehören nicht mehr aufs Gerät
+  try {
+    final p = AusgangPrefs();
+    await p.schreiben(ausgangSchluessel(id), null);
+    await p.schreiben(pufferSchluessel(id), null);
   } catch (_) {}
   try {
     final w = wurzel ?? (await getApplicationSupportDirectory()).path;

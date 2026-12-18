@@ -15,6 +15,9 @@ import '../i18n.dart';
 
 const sosRed = Color(0xFFE5383B);
 
+/// Grösse des Knopfs: gross genug mit Handschuhen und unter Stress (vorher 52)
+const sosGroesse = 64.0;
+
 List<J> sosList(IncStore s) => s.feat('sos') ? jl(s.st?['sos']) : [];
 J? sosCfg(IncStore s) => s.st?['sos_cfg'] is Map ? jm(s.st!['sos_cfg']) : null;
 J? sosMine(IncStore s) => sosList(s).where((x) => jb(x['mine'])).firstOrNull;
@@ -68,7 +71,7 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
   }
 
   void _down() {
-    if (sosMine(s) != null || _busy) return;
+    if (sosMine(s) != null || s.sosWartet || _busy) return;
     final h = ji(sosCfg(s)?['hold']) ?? 2;
     _ac.duration = Duration(milliseconds: h * 1000);
     HapticFeedback.selectionClick();
@@ -91,6 +94,15 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Notruf ist vorgemerkt, aber noch nicht beim Server: zurücknehmen nur mit Rückfrage
+  Future<void> _wartend() async {
+    if (!await confirmDlg(context, 'Der Notruf ist noch nicht gesendet und wird wiederholt, bis das Netz zurück ist.\n\nNotruf zurücknehmen?',
+        ok: 'Notruf zurücknehmen')) {
+      return;
+    }
+    await s.sosVerwerfen();
+  }
+
   Future<void> _end(J x) async {
     if (!await confirmDlg(context, 'Eigenen Notruf beenden?\n\nAlle Alarmierten erhalten eine Entwarnung.', ok: 'Beenden')) return;
     await s.sosEnd(ji(x['id']));
@@ -98,34 +110,42 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final mine = sosMine(s);
-    return Tooltip(
-        message: trn(mine != null ? 'Eigenen Notruf beenden' : 'Notruf (SOS): gedrückt halten'),
-        child: GestureDetector(
-            onTapDown: (_) => _down(),
-            onTapUp: (_) => _up(),
-            onTapCancel: _up,
-            onTap: mine != null ? () => _end(mine) : null,
-            child: SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(alignment: Alignment.center, children: [
-                  Material(
-                      shape: const CircleBorder(),
-                      elevation: 4,
-                      color: mine != null ? Colors.white : sosRed,
-                      child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Center(
-                              child: Text(mine != null ? 'ENDE' : 'SOS',
-                                  style: TextStyle(color: mine != null ? sosRed : Colors.white, fontWeight: FontWeight.w900, fontSize: mine != null ? 12 : 15))))),
-                  AnimatedBuilder(
-                      animation: _ac,
-                      builder: (_, _) => _ac.value == 0
-                          ? const SizedBox.shrink()
-                          : SizedBox(width: 52, height: 52, child: CircularProgressIndicator(value: _ac.value, strokeWidth: 4, color: Colors.white, backgroundColor: Colors.black26))),
-                ]))));
+    final mine = sosMine(s), wartet = s.sosWartet && mine == null;
+    final text = wartet ? 'WARTET' : (mine != null ? 'ENDE' : 'SOS');
+    return Semantics(
+        button: true,
+        label: trn(wartet ? 'Notruf noch nicht gesendet' : (mine != null ? 'Eigenen Notruf beenden' : 'Notruf (SOS): gedrückt halten')),
+        excludeSemantics: true,
+        child: Tooltip(
+            message: trn(wartet ? 'Notruf noch nicht gesendet' : (mine != null ? 'Eigenen Notruf beenden' : 'Notruf (SOS): gedrückt halten')),
+            child: GestureDetector(
+                onTapDown: (_) => _down(),
+                onTapUp: (_) => _up(),
+                onTapCancel: _up,
+                onTap: wartet ? _wartend : (mine != null ? () => _end(mine) : null),
+                child: SizedBox(
+                    width: sosGroesse,
+                    height: sosGroesse,
+                    child: Stack(alignment: Alignment.center, children: [
+                      Material(
+                          shape: CircleBorder(side: wartet ? const BorderSide(color: Colors.white, width: 3) : BorderSide.none),
+                          elevation: 4,
+                          color: mine != null ? Colors.white : (wartet ? const Color(0xFFB45309) : sosRed),
+                          child: SizedBox(
+                              width: sosGroesse - 4,
+                              height: sosGroesse - 4,
+                              child: Center(
+                                  child: Text(text,
+                                      style: TextStyle(color: mine != null ? sosRed : Colors.white, fontWeight: FontWeight.w900, fontSize: text == 'SOS' ? 19 : 13))))),
+                      AnimatedBuilder(
+                          animation: _ac,
+                          builder: (_, _) => _ac.value == 0
+                              ? const SizedBox.shrink()
+                              : SizedBox(
+                                  width: sosGroesse,
+                                  height: sosGroesse,
+                                  child: CircularProgressIndicator(value: _ac.value, strokeWidth: 5, color: Colors.white, backgroundColor: Colors.black26))),
+                    ])))));
   }
 }
 
@@ -161,25 +181,64 @@ class _SosCountdownState extends State<_SosCountdown> {
     super.dispose();
   }
 
+  /// «Abbrechen» gross über die ganze Breite zuoberst, «Sofort senden» klein und abgesetzt darunter.
+  /// Wer unter Stress abbrechen will, trifft so nicht den Notruf.
   @override
   Widget build(BuildContext context) => AlertDialog(
-          backgroundColor: sosRed,
-          title: const Text('Notruf wird gesendet', style: TextStyle(color: Colors.white)),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('$_n', style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w900)),
-            const Text('Einsatzleitung und Einsatzkräfte in der Nähe werden alarmiert.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
-          ]),
-          actions: [
-            TextButton(style: TextButton.styleFrom(foregroundColor: Colors.white), onPressed: () => Navigator.pop(context, true), child: const Text('Sofort senden')),
-            FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: sosRed), onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          ]);
+      backgroundColor: sosRed,
+      title: const Text('Notruf wird gesendet', style: TextStyle(color: Colors.white)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+            liveRegion: true,
+            child: Text('$_n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w900))),
+        const Text('Einsatzleitung und Einsatzkräfte in der Nähe werden alarmiert.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+        const SizedBox(height: 20),
+        FilledButton(
+            key: const Key('sos-abbrechen'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: sosRed, minimumSize: const Size.fromHeight(64)),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Abbrechen', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+        const SizedBox(height: 36),
+        Center(
+            child: TextButton(
+                key: const Key('sos-sofort'),
+                style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Sofort senden', style: TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white)))),
+      ]));
 }
 
-/// rote Leiste oben: je laufendem Notruf «SOS – Name – vor 1 min» mit Zeigen, 🧭, Quittieren, Beenden
+/// rote Leiste oben: je laufendem Notruf «SOS – Name – vor 1 min» mit Zeigen, Navigieren, Quittieren, Beenden.
+/// zuoberst der eigene Notruf, der noch nicht beim Server ist. Quittieren und Beenden räumlich getrennt
+/// (Beenden rechts, mit Abstand und Rückfrage), Symbole ohne kompakte Dichte.
 Widget? sosBar(BuildContext c, IncStore s, MapCtl map) {
-  final l = sosList(s);
-  if (l.isEmpty) return null;
+  final l = sosList(s), wartet = s.sosWartet && sosMine(s) == null;
+  if (l.isEmpty && !wartet) return null;
+  const weiss = TextStyle(color: Colors.white, fontWeight: FontWeight.w700);
   return Column(mainAxisSize: MainAxisSize.min, children: [
+    if (wartet)
+      Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Semantics(
+              liveRegion: true,
+              child: Material(
+                  key: const Key('sos-wartet'),
+                  color: const Color(0xFFB45309),
+                  elevation: 4,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Colors.white, width: 2)),
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                      child: Row(children: [
+                        const Icon(Icons.signal_cellular_connected_no_internet_0_bar, color: Colors.white),
+                        const SizedBox(width: 8),
+                        const Expanded(child: Text('SOS NICHT GESENDET – kein Netz. Wird wiederholt, bis er durch ist. Wenn möglich über Funk melden!', style: weiss)),
+                        TextButton(
+                            style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(48, 48)),
+                            onPressed: () async {
+                              if (await confirmDlg(c, 'Notruf zurücknehmen?', ok: 'Notruf zurücknehmen')) await s.sosVerwerfen();
+                            },
+                            child: const Text('Zurücknehmen')),
+                      ]))))),
     for (final x in l)
       Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -188,32 +247,39 @@ Widget? sosBar(BuildContext c, IncStore s, MapCtl map) {
               elevation: 4,
               borderRadius: BorderRadius.circular(10),
               child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text(
-                            jb(x['mine'])
-                                ? 'SOS – dein Notruf läuft${x['ack_name'] != null ? ' · gesehen von ${js(x['ack_name'])}' : ''}'
-                                : 'SOS – ${js(x['name'])} – ${sosAgo(s, x)}${sosDist(s, x).isNotEmpty ? ' · ${sosDist(s, x)}' : ''}${x['ack_name'] != null ? ' · quittiert' : ''}',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-                    if (sosPos(x) != null && !jb(x['mine'])) ...[
-                      IconButton(tooltip: trn('Zeigen'), color: Colors.white, visualDensity: VisualDensity.compact, onPressed: () => map.centerOn(sosPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
-                      if (s.feat('nav'))
-                        IconButton(
-                            tooltip: trn('Navigieren'),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => navGo(s, jd(x['lat'])!, jd(x['lon'])!, 'SOS ${js(x['name'])}'),
-                            icon: const Text('🧭', style: TextStyle(fontSize: 18))),
-                    ],
-                    if (!jb(x['mine']) && x['ack_by'] == null)
-                      TextButton(style: TextButton.styleFrom(foregroundColor: Colors.white), onPressed: () => s.sosAck(ji(x['id'])), child: const Text('Quittieren')),
-                    if (jb(x['mine']) || s.canManage)
-                      TextButton(
-                          style: TextButton.styleFrom(foregroundColor: Colors.white),
-                          onPressed: () async {
-                            if (await confirmDlg(c, jb(x['mine']) ? 'Eigenen Notruf beenden?' : 'Notruf von ${js(x['name'])} beenden?', ok: 'Beenden')) await s.sosEnd(ji(x['id']));
-                          },
-                          child: const Text('Beenden')),
+                  padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(
+                        jb(x['mine'])
+                            ? 'SOS – dein Notruf läuft${x['ack_name'] != null ? ' · gesehen von ${js(x['ack_name'])}' : ''}'
+                            : 'SOS – ${js(x['name'])} – ${sosAgo(s, x)}${sosDist(s, x).isNotEmpty ? ' · ${sosDist(s, x)}' : ''}${x['ack_name'] != null ? ' · quittiert' : ''}',
+                        style: weiss),
+                    Row(children: [
+                      if (sosPos(x) != null && !jb(x['mine'])) ...[
+                        IconButton(tooltip: trn('Zeigen'), color: Colors.white, onPressed: () => map.centerOn(sosPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
+                        if (s.feat('nav'))
+                          IconButton(
+                              tooltip: trn('Navigieren'),
+                              color: Colors.white,
+                              onPressed: () => navGo(s, jd(x['lat'])!, jd(x['lon'])!, 'SOS ${js(x['name'])}'),
+                              icon: const Icon(Icons.navigation)),
+                      ],
+                      if (!jb(x['mine']) && x['ack_by'] == null)
+                        FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: sosRed, minimumSize: const Size(0, 44)),
+                            onPressed: () => s.sosAck(ji(x['id'])),
+                            child: const Text('Quittieren')),
+                      const Spacer(),
+                      if (jb(x['mine']) || s.canManage) ...[
+                        const SizedBox(width: 24),
+                        OutlinedButton(
+                            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), minimumSize: const Size(0, 44)),
+                            onPressed: () async {
+                              if (await confirmDlg(c, jb(x['mine']) ? 'Eigenen Notruf beenden?' : 'Notruf von ${js(x['name'])} beenden?', ok: 'Beenden')) await s.sosEnd(ji(x['id']));
+                            },
+                            child: const Text('Beenden')),
+                      ],
+                    ]),
                   ])))),
   ]);
 }
@@ -234,7 +300,7 @@ Widget? sosLayer(IncStore s) {
             Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: sosRed, borderRadius: BorderRadius.circular(6)),
-                child: Text('SOS ${js(x['name'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+                child: Text('SOS ${js(x['name'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700))),
           ]))),
   ]);
 }

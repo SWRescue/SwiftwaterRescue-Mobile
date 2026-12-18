@@ -11,6 +11,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 const dmOrange = Color(0xFFE07800);
 
@@ -57,13 +58,14 @@ Widget? dmBar(BuildContext c, IncStore s, MapCtl map) {
                     Expanded(
                         child: Text('${dmTxt(x)} – ${js(x['name'])} – ${dmSub(s, x)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
                     if (dmPos(x) != null) ...[
-                      IconButton(tooltip: trn('Zeigen'), color: Colors.white, visualDensity: VisualDensity.compact, onPressed: () => map.centerOn(dmPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
+                      IconButton(tooltip: trn('Zeigen'), color: Colors.white, visualDensity: Disp.i.kompakt, onPressed: () => map.centerOn(dmPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
                       if (s.feat('nav'))
                         IconButton(
                             tooltip: trn('Navigieren'),
-                            visualDensity: VisualDensity.compact,
+                            color: Colors.white,
+                            visualDensity: Disp.i.kompakt,
                             onPressed: () => navGo(s, jd(x['lat'])!, jd(x['lon'])!, 'Totmann ${js(x['name'])}'),
-                            icon: const Text('🧭', style: TextStyle(fontSize: 18))),
+                            icon: const Icon(Icons.navigation)),
                     ],
                     TextButton(
                         style: TextButton.styleFrom(foregroundColor: Colors.white),

@@ -48,10 +48,11 @@ extension IncAlarm on IncStore {
     final a = alarm;
     if (a == null) return;
     final sid = int.tryParse(RegExp(r'^x:(\d+)$').firstMatch(a.key)?.group(1) ?? '');
-    if (sid != null) unawaited(api.call('incident/sos/ack', body: {'id': sid}).then((_) => poll(), onError: (_) {})); // Notruf (Issue #240) quittieren
+    if (sid != null) unawaited(act('incident/sos/ack', {'id': sid})); // Notruf (Issue #240) quittieren, im Funkloch vorgemerkt
     if (RegExp(r'^d:\d+$').hasMatch(a.key)) unawaited(dmOk()); // Totmann (Issue #242): Quittieren der Rückfrage = «Alles in Ordnung»
     _ack(a.key);
     alarm = null;
+    alarmFehler = null;
     await cancelNote(acc.id, a.key);
     await alarmStop();
     _showAlarm();
@@ -153,6 +154,13 @@ extension IncAlarm on IncStore {
     await act('incident/sos/ack', {'id': id});
   }
 
+  /// Vorgemerkten Notruf zurücknehmen, bevor er hinausging (die Person hat sich anders entschieden)
+  Future<void> sosVerwerfen() async {
+    await ausgang.streichen((e) => e.notruf);
+    await _ausgangStand();
+    toast('Notruf zurückgenommen', 'info');
+  }
+
   // ---------- Totmann (Issue #242) ----------
 
   /// eigene Rückfrage beantworten («OK – alles in Ordnung»)
@@ -192,16 +200,97 @@ extension IncAlarm on IncStore {
   void fail(Object e) => toasts.add(Toast(e is ApiError ? e.message : 'Unerwarteter Fehler', 'err')); // keine rohen Fehlertexte (Pfade, Adressen)
 
   /// Aktion ausführen: Fehler als Hinweis, danach neu laden. Rückgabe: Antwort oder null bei Fehler.
-  Future<J?> act(String route, [J? body, String? ok]) async {
+  /// Funkloch: Annehmen, Status, Notruf und Quittieren werden bei einem vorübergehenden Fehler vorgemerkt und gehen
+  /// hinaus, sobald wieder Netz da ist (ausgangSenden); [vorgemerkt] sagt dem Aufrufer, dass null hier «wartet» heisst.
+  /// still: Fehler nicht als Hinweis zeigen (der Aufrufer zeigt ihn selbst, z. B. das Alarm-Vollbild), nur in [letzterFehler].
+  Future<J?> act(String route, [J? body, String? ok, bool still = false]) async {
+    vorgemerkt = false;
+    letzterFehler = null;
+    final t = DateTime.now();
     try {
       final r = await api.call(route, body: body ?? {});
       if (ok != null) toast(ok);
       await poll();
       return r;
     } catch (e) {
-      fail(e);
-      await poll();
+      final art = demo || !voruebergehend(e) ? null : ausgangArt(route, body);
+      if (art == null) {
+        letzterFehler = e is ApiError ? e.message : 'Unerwarteter Fehler';
+        if (!still) fail(e);
+        await poll();
+        return null;
+      }
+      await ausgang.vormerken(AusgangEintrag(art.$1, route, ausgangBody(route, body ?? {}, t, wtSkew), t.millisecondsSinceEpoch, art.$2));
+      vorgemerkt = true;
+      await _ausgangStand();
+      if (art.$1 == 'sos') {
+        _sosWarnen();
+      } else if (!still) {
+        toast('Kein Netz: wird gesendet, sobald die Verbindung zurück ist.', 'info');
+      }
       return null;
     }
   }
+
+  /// Vorgemerkte Aktionen senden (bei jedem Polling, auch ohne Stand). Ein noch nicht gesendeter Notruf meldet sich mit Ton und Vibration.
+  Future<void> ausgangSenden() async {
+    if (demo) return;
+    await ausgang.laden();
+    if (ausgang.anzahl == 0) {
+      if (sosWartet || ausgangN != 0) await _ausgangStand();
+      return;
+    }
+    if (ausgang.notrufWartet && _visible) _sosWarnen(still: true);
+    final r = await ausgang.abarbeiten((e) => api.call(e.route, body: e.body).then((_) {}));
+    for (final e in r.gesendet) {
+      if (e.notruf && e.body['on'] == 1) toast('Notruf gesendet', 'ok');
+      if (e.art == 'join') {
+        alarmFehler = null;
+        final a = alarm;
+        if (a != null && a.key.startsWith('i:')) unawaited(ackAlarm()); // Annahme ist durch: Alarm schliessen
+      }
+    }
+    for (final (e, m) in r.abgelehnt) {
+      if (e.art == 'join' && alarm != null) {
+        alarmFehler = m; // im Alarm-Vollbild zeigen statt als vergänglicher Hinweis
+      } else {
+        toast('${e.notruf ? 'Notruf' : 'Vorgemerkte Meldung'} abgelehnt: $m', 'err');
+      }
+    }
+    await _ausgangStand();
+    if (r.gesendet.isNotEmpty) unawaited(poll());
+  }
+
+  Future<void> _ausgangStand() async {
+    await ausgang.laden();
+    final n = ausgang.anzahl, w = ausgang.notrufWartet;
+    if (n == ausgangN && w == sosWartet) return;
+    ausgangN = n;
+    sosWartet = w;
+    _changed();
+  }
+
+  /// Notruf noch nicht beim Server: deutlich spürbar und hörbar, die Anzeige macht sos.dart
+  void _sosWarnen({bool still = false}) {
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.alert);
+    if (!still) toast('Notruf NICHT gesendet – kein Netz. Er wird wiederholt, bis er durch ist.', 'err');
+  }
 }
+
+/// Welche Aktionen im Funkloch warten dürfen, mit Schlüssel: ein neuerer Eintrag ersetzt den älteren.
+/// Alles andere (Nachrichten, Ziele, Wasserzeit …) zeigt wie bisher den Fehler.
+(String, String?)? ausgangArt(String route, J? body) => switch (route) {
+      'incident/sos' => ('sos', 'sos'),
+      'incident/join' => ('join', 'join'),
+      'incident/status' => ('status', 'status:${body?['user_id'] ?? ''}'),
+      'incident/sos/ack' => ('ack', 'ack:${body?['id']}'),
+      _ => null,
+    };
+
+/// Inhalt eines vorgemerkten Aufrufs: Ein Status trägt den Zeitpunkt der Erfassung (in Serverzeit, skew = Server minus Gerät in s),
+/// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
+J ausgangBody(String route, J body, DateTime t, double skew) => {
+      ...body,
+      if (route == 'incident/status') 'erfasst_um': t.add(Duration(milliseconds: (skew * 1000).round())).toUtc().toIso8601String(),
+    };

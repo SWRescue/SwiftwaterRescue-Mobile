@@ -60,6 +60,14 @@ void main() {
 
     await api.call('incident/join', body: {'mode': (modes.firstWhere((m) => m['share_location'] == 1 && m['sec'] == (kinds.first as Map)['sec']) as Map)['code']});
     await api.call('incident/location', body: {'lat': 47.001, 'lon': 7.501, 'manual': 0});
+    // Funkloch: Standorte nachtragen; ein Punkt vor der Annahme fällt weg
+    final nachtrag = await api.call('incident/location/batch', body: {
+      'points': [
+        {'t': DateTime.now().millisecondsSinceEpoch, 'lat': 47.0012, 'lon': 7.5012, 'acc': 8},
+        {'t': DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch, 'lat': 47.0, 'lon': 7.5},
+      ],
+    });
+    expect([nachtrag['taken'], nachtrag['dropped']], [1, 1]);
     await api.call('incident/message', body: {'text': 'Hallo', 'mark': 1, 'mark_lat': 47.0, 'mark_lon': 7.5});
     final r = await api.call('incident/rescuee/save', body: {'name': 'Person A', 'descr': 'rote Jacke'});
     await api.call(

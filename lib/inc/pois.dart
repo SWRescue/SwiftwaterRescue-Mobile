@@ -17,6 +17,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 const _placeCol = '#1d7fd1'; // PLACE_COL
 
@@ -291,7 +292,7 @@ Widget? placeNavBtn(BuildContext c, IncStore s, J f, {String? label}) {
   if (!s.feat('nav') || jd(f['lat']) == null) return null;
   final n = placeNav(f).length;
   return label == null
-      ? IconButton(tooltip: trn(n > 1 ? 'Navigationspunkt wählen' : 'Zu ${js(f['name'])} navigieren'), icon: const Text('🧭', style: TextStyle(fontSize: 18)), onPressed: () => placeNavGo(c, s, f), visualDensity: VisualDensity.compact)
+      ? IconButton(tooltip: trn(n > 1 ? 'Navigationspunkt wählen' : 'Zu ${js(f['name'])} navigieren'), icon: const Icon(Icons.navigation), onPressed: () => placeNavGo(c, s, f), visualDensity: Disp.i.kompakt)
       : OutlinedButton(onPressed: () => placeNavGo(c, s, f), child: Text('🧭 $label'));
 }
 
@@ -595,7 +596,7 @@ class _PoisPanelState extends State<PoisPanel> {
           if (c != null) ?navBtn(s, c.latitude, c.longitude, js(p['name'])),
           if (s.canManage)
             IconButton(
-                tooltip: trn('Für alle entfernen'), visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 20), onPressed: () => _remove(p)),
+                tooltip: trn('Für alle entfernen'), visualDensity: Disp.i.kompakt, icon: const Icon(Icons.close, size: 20), onPressed: () => _remove(p)),
         ]);
   }
 

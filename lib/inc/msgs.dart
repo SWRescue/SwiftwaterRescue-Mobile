@@ -8,6 +8,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 class MsgsPanel extends StatefulWidget {
   const MsgsPanel({super.key, required this.s, required this.map});
@@ -163,7 +164,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
     final t = Theme.of(context);
     final me = ji(m['from_user']) == s.uid, toMe = m['recipients'] != null && m['recipients'] != '' && s.msgForMe(m);
     final from = js(m['from_name']);
-    final lk = TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 32));
+    final lk = TextButton.styleFrom(visualDensity: Disp.i.kompakt, padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: Size(0, Disp.i.glove ? Disp.handschuhMin : 32));
     final nb = marked ? navBtn(s, m['mark_lat'], m['mark_lon'], 'Markierung von $from') : null;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -228,7 +229,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   for (final p in g.$2)
                     FilterChip(
-                        visualDensity: VisualDensity.compact,
+                        visualDensity: Disp.i.kompakt,
                         label: Text(js(p['name'])),
                         selected: _to.contains(ji(p['user_id'])),
                         onSelected: (v) => setState(() => v ? _to.add(ji(p['user_id'])!) : _to.remove(ji(p['user_id'])))),

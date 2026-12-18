@@ -12,6 +12,7 @@ import 'status.dart';
 import 'veh.dart';
 import 'wtime.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 class PeoplePanel extends StatefulWidget {
   const PeoplePanel({super.key, required this.s, required this.map});
@@ -332,7 +333,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
           IconButton(
               tooltip: trn('Name, Beschreibung, Spezialrolle, Kürzel, Farbe und Standort ändern'),
               icon: const Icon(Icons.edit, size: 18),
-              visualDensity: VisualDensity.compact,
+              visualDensity: Disp.i.kompakt,
               onPressed: () {
                 final x = _ext(id);
                 if (x != null) _editExt(x);
@@ -340,7 +341,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
           IconButton(
               tooltip: trn('Für alle entfernen'),
               icon: const Icon(Icons.close, size: 18),
-              visualDensity: VisualDensity.compact,
+              visualDensity: Disp.i.kompakt,
               onPressed: () {
                 final x = _ext(id);
                 if (x != null) _removeExt(x);

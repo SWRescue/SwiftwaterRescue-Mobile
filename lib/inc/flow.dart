@@ -12,6 +12,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 /// Arten der Abschnitte: Bezeichnung, Farbe
 const flk = <String, (String, Color)>{
@@ -238,7 +239,7 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
         ])),
         if (jb(s.st?['can_flow']))
           FilledButton(
-              style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+              style: FilledButton.styleFrom(visualDensity: Disp.i.kompakt),
               onPressed: () => take(double.parse(f1(d0[2])), 'Vorschlag $nm'),
               child: Text('Übernehmen ${s.spd(double.parse(f1(d0[2])))}')),
       ]),

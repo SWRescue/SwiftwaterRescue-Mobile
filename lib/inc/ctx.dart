@@ -11,6 +11,7 @@ import 'store.dart';
 import 'web.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 /// Was die Fenster von der Karte brauchen (umgesetzt in map_page.dart).
 abstract class MapCtl {
@@ -251,7 +252,7 @@ Widget? navBtn(IncStore s, dynamic lat, dynamic lon, String name, {String? label
   final a = jd(lat), b = jd(lon);
   if (!s.feat('nav') || a == null || b == null) return null;
   return label == null
-      ? IconButton(tooltip: trn('Zu $name navigieren'), icon: const Text('🧭', style: TextStyle(fontSize: 18)), onPressed: () => navGo(s, a, b, name), visualDensity: VisualDensity.compact)
+      ? IconButton(tooltip: trn('Zu $name navigieren'), icon: const Icon(Icons.navigation), onPressed: () => navGo(s, a, b, name), visualDensity: Disp.i.kompakt)
       : OutlinedButton(onPressed: () => navGo(s, a, b, name), child: Text('🧭 $label'));
 }
 
@@ -295,8 +296,8 @@ void openWeb(BuildContext context, IncStore s, String page) {
 
 /// kleiner Knopf in Listen
 Widget smallBtn(String t, VoidCallback? f, {bool primary = false, Color? color}) => primary
-    ? FilledButton(onPressed: f, style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t))
-    : OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t));
+    ? FilledButton(onPressed: f, style: FilledButton.styleFrom(visualDensity: Disp.i.kompakt, backgroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t))
+    : OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(visualDensity: Disp.i.kompakt, foregroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t));
 
 /// Kopf eines Seitenfensters mit Titel und ✕
 class PanelHead extends StatelessWidget {

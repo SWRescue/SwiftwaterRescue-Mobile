@@ -20,6 +20,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 // ---------- Grundlagen ----------
 J docMe(IncStore s) => s.me?['docs'] is Map ? jm(s.me!['docs']) : <String, dynamic>{};
@@ -383,13 +384,13 @@ Widget dkRow(BuildContext c, J d, VoidCallback onTap, {VoidCallback? onFav, Stri
             children: [
               OutlinedButton(
                 onPressed: onTap,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 12), visualDensity: VisualDensity.compact),
+                style: OutlinedButton.styleFrom(minimumSize: Size(0, Disp.i.glove ? Disp.handschuhMin : 34), padding: const EdgeInsets.symmetric(horizontal: 12), visualDensity: Disp.i.kompakt),
                 child: const Text('Öffnen'),
               ),
               if (onFav != null)
                 IconButton(
                   onPressed: onFav,
-                  visualDensity: VisualDensity.compact,
+                  visualDensity: Disp.i.kompakt,
                   tooltip: trn(jb(d['fav']) ? 'Favorit entfernen' : 'Als Favorit (wird offline gespeichert, wenn die Redaktion es erlaubt)'),
                   icon: Text(jb(d['fav']) ? '★' : '☆', style: TextStyle(fontSize: 20, color: jb(d['fav']) ? _favGold : mut)),
                 ),
@@ -773,9 +774,9 @@ Future<void> docOrdDlg(BuildContext c, IncStore s, J L, int kid, Future<void> Fu
                   children: [
                     Checkbox(value: jb(ls[i]['on']), onChanged: (v) => set(() => ls[i]['on'] = v == true ? 1 : 0)),
                     Expanded(child: Text(js(t[js(ls[i]['k'])]))),
-                    IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.arrow_upward, size: 18), onPressed: i == 0 ? null : () => set(() => ls.insert(i - 1, ls.removeAt(i)))),
+                    IconButton(visualDensity: Disp.i.kompakt, icon: const Icon(Icons.arrow_upward, size: 18), onPressed: i == 0 ? null : () => set(() => ls.insert(i - 1, ls.removeAt(i)))),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
+                      visualDensity: Disp.i.kompakt,
                       icon: const Icon(Icons.arrow_downward, size: 18),
                       onPressed: i == ls.length - 1 ? null : () => set(() => ls.insert(i + 1, ls.removeAt(i))),
                     ),

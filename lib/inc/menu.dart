@@ -27,6 +27,7 @@ import 'voice.dart';
 import 'status.dart';
 import 'wtime.dart';
 import '../i18n.dart';
+import '../disp.dart';
 
 /// Rechte mit einem Bereich in der Verwaltung (ADMIN_PERMS in common.js)
 const _adminPerms = ['users', 'uroles', 'groups', 'avail', 'cfg_inc', 'ex_plan', 'cfg_func', 'cfg_ai', 'cfg_map', 'stats', 'cfg_my', 'aar', 'aar_rel', 'aar_cfg', 'aar_arch', 'archive', 'legal', 'dsar', 'dsar_org', 'anon', 'cfg_conn', 'applog', 'versions', 'docs', 'concepts', 'checks', 'reach', 'masterdata'];
@@ -160,13 +161,13 @@ class _IncMenuState extends State<IncMenu> {
                         ]))))),
         IconButton(
             tooltip: trn('Profil${me != null ? ' (${js(me['name'])})' : ''}'),
-            icon: const Text('👤', style: TextStyle(fontSize: 20)),
+            icon: const Icon(Icons.person),
             onPressed: () {
               map.closeMenu();
               widget.openPrefs();
             }),
-        if (my) IconButton(tooltip: trn('Meine Einsätze'), icon: const Text('📋', style: TextStyle(fontSize: 20)), onPressed: () => openWeb(context, s, 'admin.html#meine')),
-        if (adm) IconButton(tooltip: trn('Verwaltung'), icon: const Text('⚙', style: TextStyle(fontSize: 20)), onPressed: () => openWeb(context, s, 'admin.html')),
+        if (my) IconButton(tooltip: trn('Meine Einsätze'), icon: const Icon(Icons.assignment), onPressed: () => openWeb(context, s, 'admin.html#meine')),
+        if (adm) IconButton(tooltip: trn('Verwaltung'), icon: const Icon(Icons.settings), onPressed: () => openWeb(context, s, 'admin.html')),
         IconButton(tooltip: trn('Menü schliessen'), icon: const Icon(Icons.close), onPressed: map.closeMenu),
       ]),
     );
@@ -1394,7 +1395,7 @@ class _InvPick extends StatelessWidget {
               Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Wrap(spacing: 6, runSpacing: 4, children: [
-                    for (final id in v.persons) InputChip(label: Text(pn(id)), onDeleted: v.all ? null : () => ss(() => v.persons.remove(id)), visualDensity: VisualDensity.compact),
+                    for (final id in v.persons) InputChip(label: Text(pn(id)), onDeleted: v.all ? null : () => ss(() => v.persons.remove(id)), visualDensity: Disp.i.kompakt),
                   ])),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 180),
@@ -1404,7 +1405,7 @@ class _InvPick extends StatelessWidget {
                       for (final u in match)
                         ListTile(
                             dense: true,
-                            visualDensity: VisualDensity.compact,
+                            visualDensity: Disp.i.kompakt,
                             contentPadding: EdgeInsets.zero,
                             title: Text('+ ${js(u['name'])}${jb(u['absent']) ? ' (abwesend)' : ''}'),
                             enabled: !v.all,
