@@ -15691,9 +15691,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "herkunft": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "Werte einer Station zu Beginn oder am Ende des Einsatzes (PA-06)."
+        "description": "Werte einer Station zu Beginn oder am Ende des Einsatzes (PA-06); `Herkunft` wie bei MessstationDto."
       },
       "EinsatzplanDto": {
         "required": [
@@ -17592,7 +17598,8 @@
           "sortierung",
           "eigenschaften",
           "navigation",
-          "quelle"
+          "quelle",
+          "symbol"
         ],
         "type": "object",
         "properties": {
@@ -17710,6 +17717,13 @@
                 "$ref": "#/components/schemas/StandortquelleDto"
               }
             ]
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Piktogramm im Marker statt des Kürzels (einstieg, ausstieg, sammelplatz, kommando, boot, sanitaet, landeplatz, gefahr)."
           }
         },
         "description": "Fester Standort (MB-03, MB-08, MB-11)."
@@ -17845,6 +17859,13 @@
             ],
             "description": "Im Einsatz: Mitte der Drift der Bezugsstation beim aktuellen Abfluss in m/s (ohne Faktor), leer = keine Kennlinie.",
             "format": "double"
+          },
+          "stationHerkunft": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Im Einsatz: der Abfluss der Bezugsstation ist ein Ersatzwert (#165), leer = gemessen."
           }
         },
         "description": "Abschnitt eines Gewässers mit Faktor auf die Geschwindigkeit der Bezugsstation (PA-11, PA-13, PA-17)."
@@ -18243,6 +18264,13 @@
             ],
             "description": "Horizont der Abweichung.",
             "format": "int32"
+          },
+          "herkunft": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Der Abfluss ist ein Ersatzwert (wie bei MessstationDto), leer = gemessen."
           }
         },
         "description": "Vorhersage der Fliessgeschwindigkeit an der massgebenden Station des Einsatzes (PA-09)."
@@ -20712,8 +20740,47 @@
               "number",
               "string"
             ],
-            "description": "Distanz zum nächsten Bezugspunkt in m, nur bei Stationen eines Einsatzes.",
+            "description": "Distanz zum nächsten Bezugspunkt in m (Luftlinie), nur bei Stationen eines Einsatzes.",
             "format": "double"
+          },
+          "herkunft": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ersatzwert bei Ausfall: `bilanz`, `unterlieger`, `vorhersage` (geschätzt) oder `letzter` (veraltet); leer = gemessen (#165)."
+          },
+          "grundlage": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Stationen, aus denen ein geschätzter Wert gerechnet ist."
+          },
+          "unsicher": {
+            "type": "boolean",
+            "description": "Die Gegenprobe weicht ab oder die Grundlage ist alt.",
+            "default": false
+          },
+          "gewaesserDistanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Distanz entlang des Gewässers zum Bezugspunkt, leer = nicht verbunden.",
+            "format": "double"
+          },
+          "lagebezug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "`oberhalb`, `unterhalb`, `seitlich` (anderer Arm im selben Netz) oder `luft`; nur bei Stationen eines Einsatzes."
           }
         },
         "description": "Messstation mit aktuellen Werten (PA-01, PA-02)."
