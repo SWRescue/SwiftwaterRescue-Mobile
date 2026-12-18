@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'ctx.dart';
+import 'piktogramme.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -120,15 +121,9 @@ List<Widget> meteoLayers(IncStore s, void Function(String area, List<J> ws) onTa
     final sorted = [...ws]..sort((a, b) => (ji(b['lvl']) ?? 0) - (ji(a['lvl']) ?? 0));
     mk.add(Marker(
         point: LatLng((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2),
-        width: 24,
-        height: 24,
-        child: GestureDetector(
-            onTap: () => onTap(js(ar['name']), sorted),
-            child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: col, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)]),
-                child: Text('⚠', style: TextStyle(fontSize: 12, color: fgOn(col)))))));
+        width: 30,
+        height: 28,
+        child: GestureDetector(onTap: () => onTap(js(ar['name']), sorted), child: svgBild(unwetterSvg(col), width: 30, height: 28))));
   }
   return [if (pg.isNotEmpty) PolygonLayer(polygons: pg), if (mk.isNotEmpty) MarkerLayer(markers: mk)];
 }

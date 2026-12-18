@@ -33,6 +33,7 @@ import 'menu.dart';
 import 'msgs.dart';
 import 'people.dart';
 import 'photos.dart';
+import 'piktogramme.dart';
 import 'pois.dart';
 import 'prefs.dart';
 import 'rd.dart';

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'ctx.dart';
 import 'flow.dart';
+import 'piktogramme.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -50,14 +51,8 @@ List<String> hyPh(IncStore s, String id) => s.hyInc
     .map((r) => '${js(r['phase']) == 'start' ? 'Beginn' : 'Ende'} (${fmtT(jn(r['ts']))}): ${hyVals(r['v'] is Map ? jm(r['v']) : <String, dynamic>{})}')
     .toList();
 
-/// Farbe nach Gefahrenstufe (.hyk.g2 … g5)
-Color hyColor(int? g) => switch (g) {
-      2 => const Color(0xFFC9A800),
-      3 => const Color(0xFFE07B00),
-      4 => const Color(0xFFD0021B),
-      final x? when x >= 5 => const Color(0xFF7A0010),
-      _ => const Color(0xFF0B4F8A),
-    };
+/// Farbe nach Gefahrenstufe, gleich wie in der Web-App (ohne Angabe wie Stufe 1)
+Color hyColor(int? g) => stufenFarbe(g);
 
 /// Station zeigen (hyShow): Kategorie einblenden, Karte auf die Station; am Handy schliessen Menü und Fenster
 void hyShow(BuildContext c, IncStore s, MapCtl map, String id) {
@@ -217,7 +212,8 @@ class HydPanel extends StatelessWidget {
           ]));
 }
 
-/// Marker der Messstationen (drawHydro): 💧 auf Blau bzw. in der Farbe der Gefahrenstufe, gelber Rand = Station des Einsatzes
+/// Marker der Messstationen (drawHydro): Wassertropfen in der Farbe der Gefahrenstufe mit der Spitze auf dem Standort (Stufe 1 mit Wellen,
+/// ab Stufe 2 mit der Ziffer, ab Stufe 4 grösser), gelber Rand = Station des Einsatzes
 MarkerLayer? hydroLayer(IncStore s, void Function(String id) onTap) {
   if (!s.feat('hydro') || !s.vis('hydro')) return null;
   final mine = s.hyMine.toSet(), mk = <Marker>[];
@@ -226,20 +222,15 @@ MarkerLayer? hydroLayer(IncStore s, void Function(String id) onTap) {
     final la = jd(st?['lat']), lo = jd(st?['lon']);
     if (la == null || lo == null) continue;
     final g = ji(s.hyData[id]?['danger']);
+    final f = tropfenFaktor(g);
     mk.add(Marker(
         point: LatLng(la, lo),
-        width: 28,
-        height: 28,
+        width: 30 * f,
+        height: 40 * f,
+        alignment: Alignment.topCenter, // Spitze des Tropfens auf dem Standort
         child: GestureDetector(
             onTap: () => onTap(id),
-            child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: hyColor(g != null && g > 1 ? g : null),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: mine.contains(id) ? Colors.white : const Color(0xFFFFD166), width: 2),
-                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)]),
-                child: const Text('💧', style: TextStyle(fontSize: 13))))));
+            child: svgBild(stationSvg(g, rand: mine.contains(id) ? Colors.white : const Color(0xFFFFD166)), width: 30 * f, height: 40 * f))));
   }
   return mk.isEmpty ? null : MarkerLayer(markers: mk);
 }

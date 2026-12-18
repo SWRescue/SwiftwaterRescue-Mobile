@@ -84,7 +84,10 @@ extension _IncLayers on _IncPageState {
                     height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.white, width: 2)),
-                    child: Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: 10, fontWeight: FontWeight.bold))),
+                    child: switch (standortSvg(p['pic'] as String?, fgOn(col))) {
+                      final bild? => svgBild(bild, width: 16, height: 16), // Piktogramm statt Kürzel, wie in der Web-App
+                      _ => Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: 10, fontWeight: FontWeight.bold)),
+                    }),
             lbl ? '${placeBadge(s, p)}${js(p['name'])}' : null,
             () => _placeSheet(p));
       }).toList());
@@ -422,7 +425,7 @@ extension _IncLayers on _IncPageState {
                   },
                   child: const Text('Diesen Einsatz anzeigen')),
           ]);
-      Widget chip(String t, {bool sq = false}) => Opacity(
+      Widget chip(String t, {bool sq = false, Widget? bild}) => Opacity(
           opacity: .8,
           child: Container(
               constraints: const BoxConstraints(minWidth: 22),
@@ -430,7 +433,7 @@ extension _IncLayers on _IncPageState {
               padding: const EdgeInsets.symmetric(horizontal: 3),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(sq ? 3 : 11), border: Border.all(color: col, width: 3)),
-              child: Text(t, style: const TextStyle(color: Color(0xFF333333), fontSize: 10, fontWeight: FontWeight.bold))));
+              child: bild ?? Text(t, style: const TextStyle(color: Color(0xFF333333), fontSize: 10, fontWeight: FontWeight.bold))));
       void mk(LatLng p, Widget w, String t) => mks.add(Marker(point: p, width: 44, height: 26, child: GestureDetector(onTap: () => tap(t, p), child: Center(child: w))));
       for (final p in jl(o['pls'])) {
         final ll = llOf(p);
@@ -490,7 +493,7 @@ extension _IncLayers on _IncPageState {
       final vl = o['veh'] is Map ? jl(o['veh']['list']) : jl(o['veh']);
       for (final v in vl.where((v) => v['carrier_id'] == null)) {
         final ll = llOf(v);
-        if (ll != null) mk(ll, chip(js(v['abbr']).isNotEmpty ? js(v['abbr']) : '🚐', sq: true), '${js(v['name'])} (Fahrzeug)');
+        if (ll != null) mk(ll, chip(js(v['abbr']), sq: true, bild: js(v['abbr']).isEmpty ? svgBild(fahrzeugSvg(const Color(0xFF333333)), width: 18, height: 12) : null), '${js(v['name'])} (Fahrzeug)');
       }
       // feste Standorte der Partnerorganisation (Issue #60), nach den Fahrzeugen, damit diese sie nicht verdecken
       for (final f in jl(o['places'])) {
