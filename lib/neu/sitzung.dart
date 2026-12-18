@@ -29,6 +29,19 @@ class NeuToken {
     }
   }
 
+  /// Kennung des Kontos aus dem Zugriffstoken (Anspruch sub), klein geschrieben; null, wenn sie nicht lesbar ist.
+  String? get konto {
+    try {
+      final t = tokens.zugriff.split('.');
+      if (t.length != 3) return null;
+      final j = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(t[1])))) as Map<String, dynamic>;
+      final s = j['sub'];
+      return s is String && s.isNotEmpty ? s.toLowerCase() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   String get text => '$neuPrefix${jsonEncode({'m': mandant, 't': tokens.alsJson()})}';
 }
 

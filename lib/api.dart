@@ -38,6 +38,20 @@ String normBase(String raw) {
   return u.replace(path: p, query: '', fragment: '').toString().replaceAll(RegExp(r'[?#]+$'), '');
 }
 
+/// Unverschlüsselt (http) nur für die lokale Entwicklung: Sonst gingen Passwort und Tokens im Klartext über das Netz.
+bool baseErlaubt(String base) {
+  final u = Uri.tryParse(base);
+  if (u == null || u.host.isEmpty) return false;
+  if (u.scheme == 'https') return true;
+  return u.scheme == 'http' && const {'localhost', '127.0.0.1', '::1', '10.0.2.2'}.contains(u.host);
+}
+
+/// Host einer Server-Adresse für die Anzeige vor der Anmeldung; null, solange die Eingabe keine Adresse ist.
+String? baseHost(String base) {
+  final u = Uri.tryParse(base);
+  return u == null || u.host.isEmpty || !u.host.contains('.') && u.host != 'localhost' ? null : u.host;
+}
+
 /// Kurzform für die Anzeige und für den Abgleich mit dem Feld srv der Push-Nachrichten: Host plus Pfad, ohne Schema.
 String hostPath(String base) {
   final u = Uri.parse(base);

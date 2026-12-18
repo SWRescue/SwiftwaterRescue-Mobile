@@ -12,12 +12,14 @@ import 'package:latlong2/latlong.dart';
 
 import '../disp.dart';
 import '../accounts.dart';
+import '../aufraeumen.dart';
 import '../demo.dart';
 import '../demo_ui.dart';
 import '../home.dart' show LoginPage, snack;
 import '../monitor.dart';
 import '../push.dart';
 import '../service.dart';
+import '../sperre.dart';
 import '../sys.dart';
 import 'area.dart' show bankM, corridor;
 import 'cc.dart';
@@ -44,6 +46,7 @@ import 'store.dart';
 import 'util.dart';
 import 'veh.dart';
 import 'voice.dart';
+import 'web.dart' show webSpeicherLeeren;
 import 'status.dart';
 import 'wtime.dart';
 import '../i18n.dart';
@@ -225,7 +228,9 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     }
     await pushForget(a);
     if (!byServer) await a.api.logout();
-    await Accounts.update(a.id, (x) => x.loggedOut = true);
+    // Tokens und Daten des Kontos verlassen das Gerät; wartende Fotos bleiben nur, wenn der Server abgemeldet hat
+    await kontoAbmelden(a.id, fotos: !byServer);
+    await webSpeicherLeeren();
     await syncService();
     if (!mounted) return;
     final nav = Navigator.of(context);
@@ -746,7 +751,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                     child: Material(elevation: 8, child: SafeArea(left: false, child: pw))),
               if (voiceBar(context, s.vx) != null && !(narrow && pw != null))
                 Positioned(left: 10, right: (pw != null && !narrow) ? 412 : 10, top: 0, child: SafeArea(child: Padding(padding: const EdgeInsets.only(top: 64), child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: voiceBar(context, s.vx)))))),
-              if (s.alarm != null) _alarm(s.alarm!),
+              if (s.alarm != null) ...[const AlarmMarke(), _alarm(s.alarm!)],
             ])));
   }
 }

@@ -1,0 +1,41 @@
+// Daten eines Kontos auf dem Gerät entfernen: Beim Abmelden und beim Entfernen eines Kontos bleiben sonst Profil, Rollen,
+// der letzte Einsatzstand mit Nachrichten, die Offline-Dokumente und wartende Fotos auf dem Gerät lesbar.
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'accounts.dart';
+
+/// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
+List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id'];
+
+/// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart) und wartende Fotos (inc/photos.dart)
+List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', if (fotos) '$wurzel/phq_$id'];
+
+/// Gemerkte Stände und Dateien eines Kontos löschen. fotos: false behält die Fotos, die noch nicht gesendet sind
+/// (der Server hat abgemeldet, nach der neuen Anmeldung gehen sie hinaus).
+Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) async {
+  try {
+    final sp = await SharedPreferences.getInstance();
+    for (final k in kontoSchluessel(id)) {
+      await sp.remove(k);
+    }
+  } catch (_) {}
+  try {
+    final w = wurzel ?? (await getApplicationSupportDirectory()).path;
+    for (final o in kontoOrdner(w, id, fotos: fotos)) {
+      final d = Directory(o);
+      if (await d.exists()) await d.delete(recursive: true);
+    }
+  } catch (_) {}
+}
+
+/// Konto abmelden: Die Tokens verlassen den sicheren Speicher, die Daten das Gerät.
+Future<void> kontoAbmelden(String id, {bool fotos = true}) async {
+  await Accounts.update(id, (x) {
+    x.loggedOut = true;
+    x.token = '';
+  });
+  await kontoDatenLoeschen(id, fotos: fotos);
+}

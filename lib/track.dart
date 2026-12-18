@@ -174,7 +174,7 @@ class Tracker {
         ? 'Berechtigung für den Standort entzogen'
         : e is LocationServiceDisabledException
             ? 'Ortungsdienste ausgeschaltet'
-            : 'Ortung fehlgeschlagen: $e';
+            : 'Ortung fehlgeschlagen: ${e.runtimeType}'; // nur die Art, der Text kann Angaben des Geräts enthalten
     debugPrint('Tracker $msg');
     for (final a in List<Account>.from(_accs)) {
       unawaited(locResult(a, _inc[a.id], err: msg));
