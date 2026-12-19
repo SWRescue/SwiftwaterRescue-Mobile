@@ -428,7 +428,7 @@ class Demo {
           if (me[k] != null) k: me[k],
       },
       'maps': {
-        for (final k in ['maps', 'map_def'])
+        for (final k in ['maps', 'map_def', 'overlays'])
           if (me[k] != null) k: me[k],
       },
     };
@@ -466,7 +466,39 @@ class Demo {
               ],
               'map_def': 'osm',
             }
-          : {};
+          : {'overlays': _demoFach};
+
+  // Fachkarten (Issue #184) wie vom Server, eine Auswahl je Gruppe
+  static _J _fe(String k, String name, String gruppe, String quelle, List<List<String>> felder, {double deck = 1}) => {
+        'schluessel': k,
+        'name': name,
+        'gruppe': gruppe,
+        'url': 'https://wmts.geo.admin.ch/1.0.0/$k/default/current/3857/{z}/{x}/{y}.png',
+        'quellenangabe': '© $quelle',
+        'nativZoom': 18,
+        'abdeckung': [45.7, 5.8, 47.9, 10.6],
+        'deckkraft': deck,
+        'abfragbar': felder.isNotEmpty,
+        'legende': 'https://api3.geo.admin.ch/static/images/legends/${k}_{lang}.png',
+        'felder': [
+          for (final f in felder) {'attribut': f[0], 'bezeichnung': f[1], 'faktor': f.length > 2 ? double.parse(f[2]) : 1, 'einheit': f.length > 3 ? f[3] : ''},
+        ],
+      };
+  static final _demoFach = [
+    _fe('ch.bafu.oekomorphologie-f_abstuerze', 'Abstürze (Schwellen, Wehre)', 'gewaesser', 'BAFU', [
+      ['absttyp_{lang}', 'typ'],
+      ['abstmat_{lang}', 'material'],
+      ['absthoehe', 'hoehe', '0.01', 'm'],
+    ]),
+    _fe('ch.bafu.bundesinventare-auen', 'Auengebiete', 'schutz', 'BAFU', [
+      ['name', 'name'],
+      ['objnummer', 'objekt'],
+    ]),
+    _fe('ch.bazl.einschraenkungen-drohnen', 'Einschränkungen für Drohnen', 'luft', 'BAZL', [], deck: .45),
+    _fe('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill', 'Gemeindegrenzen', 'luft', 'swisstopo', [
+      ['gemname', 'gemeinde'],
+    ]),
+  ];
 
   /// Mit Vorgaben die Spezialrollen und Einrückoptionen der Organisation: 1 = Einsatzleitung, 4 = Posten, 2/3 = übrige
   int? _rl(int n) {

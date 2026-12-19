@@ -3,15 +3,18 @@
 // Helikopter, eigener Standort; Kartenknöpfe rechts unten, Fenster «Ansicht», Seitenfenster und ☰-Menü (menu.dart).
 // Alarme crit/high als Vollbild mit Quittieren, Hinweise als Snackbar. Punktwahl und Bereich zeichnen für die Fenster (MapCtl).
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../disp.dart';
 import '../accounts.dart';
+import '../api.dart' show appUa;
 import '../aufraeumen.dart';
 import '../demo.dart';
 import '../demo_ui.dart';
@@ -25,6 +28,7 @@ import 'area.dart' show bankM, corridor;
 import 'cc.dart';
 import 'ctx.dart';
 import 'dman.dart';
+import 'fach.dart';
 import 'geo.dart';
 import 'heading.dart';
 import 'docs.dart';
@@ -102,7 +106,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   final _sk = GlobalKey<ScaffoldState>();
   StreamSubscription<Toast>? _tSub;
   StreamSubscription<String>? _eSub;
-  bool _mapReady = false, _closing = false, _fold = false, _camOpen = false, _noteOpen = false;
+  bool _mapReady = false, _closing = false, _fold = false, _camOpen = false, _noteOpen = false, _fachBusy = false;
   String? _panel;
   int? _follow, _fitted;
   String? _jfollow; // Folgen einer Einsatzkraft einer Partnerorganisation (Schlüssel jk, Issue #60)
@@ -598,7 +602,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     }
     if (_camOpen) setState(() => _camOpen = false);
     if (_pinfo != null) setState(() => _pinfo = null); // Antippen der leeren Karte schliesst die Personeninfo
-    _sweptTap(p); // abgesuchte Strecken (Issue #243)
+    if (!_sweptTap(p)) _fachTap(p); // abgesuchte Strecken (Issue #243), sonst Angaben der Fachkarten (Issue #184)
   }
 
   void _cancelPick() {
@@ -703,11 +707,21 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                         maxNativeZoom: prov.nat,
                         maxZoom: 19,
                         tileBuilder: Disp.i.nightNow ? (c, w, t) => ColorFiltered(colorFilter: Disp.dim, child: w) : null), // Nachtmodus (Issue #310): Karte abgedunkelt
+                    // Fachkarten von geo.admin.ch (Issue #184) über der Grundkarte, unter allen Einsatzebenen
+                    for (final f in s.fachSichtbar)
+                      TileLayer(
+                          key: ValueKey('fach_${f.k}'),
+                          urlTemplate: f.url,
+                          userAgentPackageName: 'ch.swiftwaterrescue.app',
+                          tileBounds: f.raum,
+                          maxNativeZoom: f.nat,
+                          maxZoom: 19,
+                          tileDisplay: TileDisplay.instantaneous(opacity: (s.fachDeck / 100 * f.deck).clamp(0.05, 1).toDouble())),
                     ..._layers(context),
                     // Quellenangabe der Grundkarte (und Luftbild); seit flutter_map 8.4 als ExpandableAttributionLayer
                     ExpandableAttributionLayer(
                         customButtonTooltipTextBuilder: (offen) => offen ? 'Quellen ausblenden' : 'Quellen anzeigen',
-                        expandedBuilder: (_) => Text([prov.attrText, if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | '))),
+                        expandedBuilder: (_) => Text([prov.attrText, ...{for (final f in s.fachSichtbar) f.attr}, if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | '))),
                   ]),
               _topBar(),
               if (!s.ready && s.fatal == null) const Center(child: CircularProgressIndicator()),
