@@ -141,10 +141,18 @@ Future<void> serviceMain(ServiceInstance s) async {
     }
   }
 
+  var gen = 0; // Generation der Planung: eine ersetzte plant sich nicht neu
   Future<void> schedule() async {
     t?.cancel();
+    final g = ++gen;
     if (stop) return;
-    t = Timer.periodic(Duration(seconds: await pollInterval()), (_) => run());
+    // adaptiv (monitor.dart naechsteAbfrage): nach jeder Abfrage neu bestimmt
+    final sek = await naechsteAbfrage();
+    if (g != gen || stop) return;
+    t = Timer(Duration(seconds: sek), () async {
+      await run();
+      if (g == gen) await schedule();
+    });
   }
 
   s.on('stop').listen((_) async {

@@ -19,6 +19,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../accounts.dart';
+import '../akku.dart';
 import '../api.dart';
 import '../ausgang.dart';
 import '../beacon.dart';

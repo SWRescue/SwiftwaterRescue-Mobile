@@ -49,6 +49,21 @@ String? iso(Object? s) {
 }
 
 double? zahl(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+
+/// Body von incident/location für POST standort. akku/laedt (Akkustand des Geräts) nur ohne manual; der Server nimmt Werte 0–100.
+J standortAnfrage(J body) {
+  final manuell = wahr(body['manual']), akku = zahl(body['akku'])?.round();
+  return {
+    'breite': zahl(body['lat']),
+    'laenge': zahl(body['lon']),
+    'genauigkeit': zahl(body['acc']),
+    'manuell': manuell,
+    'abstandGewaesser': zahl(body['wd']),
+    'bewegung': wahr(body['mv']) ? 'bewegt' : null,
+    if (!manuell && akku != null) 'akku': akku,
+    if (!manuell && akku != null && body['laedt'] != null) 'akkuLaedt': wahr(body['laedt']),
+  };
+}
 bool wahr(Object? v) => v == true || v == 1 || v == '1';
 
 /// Einsatzkategorie wie in der PHP-Version: 0 primär, 1 sekundär, 2 freies Ereignis.
@@ -2748,14 +2763,7 @@ class Bruecke {
       return {'ok': true, 'taken': r?['uebernommen'] ?? 0, 'dropped': r?['verworfen'] ?? 0};
     },
     'incident/location': (b, body, _) async {
-      await b._post(b._t('standort'), {
-        'breite': zahl(body['lat']),
-        'laenge': zahl(body['lon']),
-        'genauigkeit': zahl(body['acc']),
-        'manuell': wahr(body['manual']),
-        'abstandGewaesser': zahl(body['wd']),
-        'bewegung': wahr(body['mv']) ? 'bewegt' : null,
-      });
+      await b._post(b._t('standort'), standortAnfrage(body));
       if (body['beacons'] is List && b.einsatz != null) {
         try {
           await b._sichtung(body['beacons'] as List, body['batt'] as List?, body['lat'], body['lon'], body['acc'], b.einsatz);

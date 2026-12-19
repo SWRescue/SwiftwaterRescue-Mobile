@@ -16,24 +16,28 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'accounts.dart';
+import 'akku.dart';
 import 'api.dart';
 import 'ausgang.dart';
 import 'beacon.dart';
 import 'monitor.dart';
 import 'motion.dart';
+import 'ortung.dart';
 import 'standort_puffer.dart';
 import 'sys.dart';
 
 const _minGapMs = 5000, _beatMs = 15000, _retryS = 10;
 
 /// Einstellungen des Positionsstroms, gemeinsam für Einsatz-App und Hintergrund (unter iOS gibt es nur einen Strom, siehe oben).
-LocationSettings locSettings({Duration android = const Duration(seconds: 5)}) {
-  if (Platform.isAndroid) return AndroidSettings(accuracy: LocationAccuracy.best, distanceFilter: 0, intervalDuration: android);
+/// [distanz]: Distanzfilter in Metern, nur Android (die adaptive Ortung im Hintergrund, ortung.dart).
+LocationSettings locSettings({Duration android = const Duration(seconds: 5), int distanz = 0}) {
+  if (Platform.isAndroid) return AndroidSettings(accuracy: LocationAccuracy.best, distanceFilter: distanz, intervalDuration: android);
   if (Platform.isIOS) {
     return AppleSettings(
         accuracy: LocationAccuracy.best,
@@ -129,6 +133,14 @@ class Tracker {
   static bool _busy = false;
   static Future<void>? _syncing;
   static Timer? _retry;
+  // Adaptive Ortung (ortung.dart): Stufe nach Bewegung, Überwachung und Akku
+  static final _bewegung = Bewegungsmelder();
+  static var _stufe = Ortungsstufe.aktiv;
+  static Ortungsstufe? _stromStufe;
+  static var _ueberwacht = false;
+
+  /// Aktuelle Stufe der Ortung (Anzeige und Tests).
+  static Ortungsstufe get stufe => _stufe;
 
   /// Teilt die App gerade einen Standort? (Anzeige im Dienst)
   static bool get active => _sub != null && _accs.isNotEmpty;
@@ -162,12 +174,34 @@ class Tracker {
       }
       return;
     }
-    _sub ??= Geolocator.getPositionStream(locationSettings: locSettings()).listen((p) {
-      _last = p;
-      _push(p, _minGapMs);
-    }, onError: _onError);
+    await _stufeBestimmen();
+    _strom();
     final p = _last;
-    if (p != null) await _push(p, _beatMs);
+    if (p != null) await _push(p, math.max(_beatMs, _stufe.sendenMs));
+  }
+
+  /// Positionsstrom starten oder mit den Einstellungen der Stufe neu starten. Unter iOS gibt es nur einen Strom, den sich die Einsatz-App
+  /// teilt (Issue #183): dort bleibt er unverändert, seltener werden nur die Meldungen.
+  static void _strom() {
+    final s = Platform.isAndroid ? _stufe : Ortungsstufe.aktiv;
+    if (_sub != null && _stromStufe == s) return;
+    _sub?.cancel();
+    _stromStufe = s;
+    _sub = Geolocator.getPositionStream(locationSettings: locSettings(android: s.intervall, distanz: s.distanzM)).listen((p) {
+      _last = p;
+      _bewegung.position(p.latitude, p.longitude, p.speed, DateTime.now().millisecondsSinceEpoch);
+      unawaited(_stufeBestimmen().then((_) {
+        if (_sub != null && _stromStufe != (Platform.isAndroid ? _stufe : Ortungsstufe.aktiv)) _strom();
+        return _push(p, math.max(_minGapMs, _stufe.sendenMs));
+      }));
+    }, onError: _onError);
+  }
+
+  static Future<void> _stufeBestimmen() async {
+    final jetzt = DateTime.now().millisecondsSinceEpoch;
+    if (_ueberwacht) _bewegung.anstossen(jetzt); // Totmann oder Wasserzeit: immer häufig melden
+    final ak = await Akku.stand();
+    _stufe = ortungsstufe(aktiv: _bewegung.aktiv(jetzt), akku: ak?.prozent, laedt: ak?.laedt ?? false);
   }
 
   /// Fehler der Ortung: festhalten, melden und den Strom neu starten (vorher blieb er still stehen, bis die App neu startete).
@@ -193,6 +227,8 @@ class Tracker {
     _busy = true;
     try {
       final now = DateTime.now().millisecondsSinceEpoch;
+      final akku = await Akku.felder();
+      var ueberwacht = false;
       for (final a in List<Account>.from(_accs)) {
         if (await isForeground(a.id)) continue; // die Einsatz-App teilt selbst
         if (now - (_sent[a.id] ?? 0) < gap) continue;
@@ -205,8 +241,10 @@ class Tracker {
           Motion.want(aj['dm_mv'] == true); // Totmann (Issue #242)
           final mv = aj['dm_mv'] == true && Motion.take() ? 1 : null;
           final wd = aj['wt_auto'] == true ? await Beacons.waterD(a, p.latitude, p.longitude) : null; // Wasserzeit (Issue #241)
+          if (aj['dm_mv'] == true || aj['wt_auto'] == true) ueberwacht = true;
+          if (mv != null || (wd != null && wd < 50)) _bewegung.anstossen(now); // bewegt oder am Wasser: häufig melden
           final r = await a.api.call('incident/location',
-              body: {'lat': p.latitude, 'lon': p.longitude, 'acc': p.accuracy, 'water': await Beacons.water(a, p.latitude, p.longitude), 'manual': 0, 'wd': ?wd, 'mv': ?mv, 'beacons': ?bs, if (bs != null) 'batt': ?Beacons.battFor(a)},
+              body: {'lat': p.latitude, 'lon': p.longitude, 'acc': p.accuracy, 'water': await Beacons.water(a, p.latitude, p.longitude), 'manual': 0, 'wd': ?wd, 'mv': ?mv, 'beacons': ?bs, if (bs != null) 'batt': ?Beacons.battFor(a), ...akku},
               timeout: const Duration(seconds: 15));
           if (r['shared'] == false) {
             _off.add(key);
@@ -232,6 +270,7 @@ class Tracker {
           await locResult(a, inc, err: '$e');
         }
       }
+      _ueberwacht = ueberwacht;
       _accs = _accs.where((a) => !_off.contains('${a.id}|${_inc[a.id]}')).toList();
       if (_accs.isEmpty) stop();
     } catch (e) {
@@ -246,6 +285,7 @@ class Tracker {
     _retry = null;
     _sub?.cancel();
     _sub = null;
+    _stromStufe = null;
     _last = null;
   }
 }

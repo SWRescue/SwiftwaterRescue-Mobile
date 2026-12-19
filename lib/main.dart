@@ -107,7 +107,13 @@ class SwiftwaterApp extends StatefulWidget {
 
 class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
   Timer? _t;
+  int _abfrage = 0; // Generation der Planung: eine abgebrochene plant sich nicht neu
   bool _busy = false;
+
+  void _stopAbfrage() {
+    _abfrage++;
+    _t?.cancel();
+  }
 
   @override
   void initState() {
@@ -140,7 +146,8 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
   /// iOS hat keinen Hintergrunddienst, unter Android läuft er nur, wenn er nötig ist (Issue #179): solange die App offen ist, fragt sie
   /// dann selbst ab (Kontenliste, Teilen des Standorts).
   Future<void> _iosPoll() async {
-    _t?.cancel();
+    _stopAbfrage();
+    final gen = _abfrage;
     if (Platform.isAndroid && await serviceNeeded()) return;
     Future<void> run() async {
       if (_busy) return;
@@ -148,7 +155,7 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
       try {
         await pollAll(track: Platform.isIOS);
         if (Platform.isAndroid && await serviceNeeded()) {
-          _t?.cancel(); // z. B. Einsatz angenommen: ab jetzt fragt der Vordergrunddienst ab
+          _stopAbfrage(); // z. B. Einsatz angenommen: ab jetzt fragt der Vordergrunddienst ab
           await syncService();
         }
       } finally {
@@ -156,7 +163,17 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
       }
     }
 
-    _t = Timer.periodic(Duration(seconds: await pollInterval()), (_) => run());
+    // adaptiv (monitor.dart naechsteAbfrage): nach jeder Abfrage neu bestimmt
+    Future<void> planen() async {
+      final s = await naechsteAbfrage();
+      if (gen != _abfrage) return;
+      _t = Timer(Duration(seconds: s), () async {
+        await run();
+        if (gen == _abfrage) await planen();
+      });
+    }
+
+    await planen();
     await run();
   }
 
@@ -168,14 +185,14 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
       syncService();
       syncPush().then((_) => syncService());
     } else if (s == AppLifecycleState.paused) {
-      _t?.cancel();
+      _stopAbfrage();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _t?.cancel();
+    _stopAbfrage();
     super.dispose();
   }
 

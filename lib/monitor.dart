@@ -10,16 +10,30 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accounts.dart';
+import 'akku.dart';
 import 'api.dart';
 import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'notify.dart';
+import 'ortung.dart';
 import 'track.dart';
 
 final prefs = SharedPreferencesAsync();
 
 const intervals = [10, 15, 30, 60];
 Future<int> pollInterval() async => (await prefs.getInt('interval')) ?? 15;
+
+/// Sekunden bis zur nächsten Abfrage ohne Push (adaptiv, ortung.dart): eingestelltes Intervall, im Einsatz höchstens 15 s, ausserhalb
+/// von Einsätzen bei tiefem Akku länger.
+Future<int> naechsteAbfrage() async {
+  final basis = await pollInterval();
+  var imEinsatz = false;
+  for (final a in (await Accounts.load()).where((a) => a.active && !a.loggedOut)) {
+    if ((await accState(a.id)).joined) imEinsatz = true;
+  }
+  final ak = await Akku.stand();
+  return abfrageIntervall(basis, imEinsatz: imEinsatz, akku: ak?.prozent, laedt: ak?.laedt ?? false);
+}
 
 /// Stand eines Kontos für die Anzeige in der Kontenliste.
 class AccState {
