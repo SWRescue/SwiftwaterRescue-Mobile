@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../tresor.dart';
 import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
@@ -72,14 +73,19 @@ Future<void> docOffSync(IncStore s) async {
     final dir = await _offDir(s), want = {for (final x in jl(docMe(s)['off'])) ji(x['id'])!: ji(x['ver']) ?? 1};
     for (final f in dir.listSync().whereType<File>()) {
       final m = RegExp(r'^(\d+)_(\d+)\.(json|bin)$').firstMatch(f.uri.pathSegments.last);
-      if (m == null || want[int.parse(m.group(1)!)] != int.parse(m.group(2)!)) await f.delete();
+      if (m != null && want[int.parse(m.group(1)!)] == int.parse(m.group(2)!)) {
+        await f.tresorNachfuehren(); // aus einer Version ohne Verschlüsselung
+      } else if (f.uri.pathSegments.last != 'list.json') {
+        await f.delete();
+      }
     }
     for (final e in want.entries) {
       final mj = File('${dir.path}/${e.key}_${e.value}.json');
       if (await mj.exists()) continue;
       final d = await s.api.call('doc', query: {'id': '${e.key}'});
-      if (js(d['kind']) == 'file' && d['file'] != null) await File('${dir.path}/${e.key}_${e.value}.bin').writeAsBytes(await docBytes(s, e.key));
-      await mj.writeAsString(jsonEncode(d));
+      // nur verschlüsselt (tresor.dart); ohne Schlüssel bleibt der Eintrag online
+      if (js(d['kind']) == 'file' && d['file'] != null) await File('${dir.path}/${e.key}_${e.value}.bin').tresorSchreiben(await docBytes(s, e.key));
+      await mj.tresorSchreibenText(jsonEncode(d));
     }
   } catch (_) {
     // ohne Verbindung oder Fehler einzelner Einträge: beim nächsten Mal erneut
@@ -92,7 +98,8 @@ Future<J?> _offMeta(IncStore s, int id) async {
   try {
     final dir = await _offDir(s);
     final f = dir.listSync().whereType<File>().where((f) => RegExp('^${id}_\\d+\\.json\$').hasMatch(f.uri.pathSegments.last)).firstOrNull;
-    return f == null ? null : jm(jsonDecode(await f.readAsString()));
+    final t = await f?.tresorLesenText();
+    return t == null ? null : jm(jsonDecode(t));
   } catch (_) {
     return null;
   }
@@ -100,7 +107,7 @@ Future<J?> _offMeta(IncStore s, int id) async {
 
 Future<List<int>?> _offBytes(IncStore s, int id, int ver) async {
   final f = File('${(await _offDir(s)).path}/${id}_$ver.bin');
-  return await f.exists() ? f.readAsBytes() : null;
+  return await f.exists() ? f.tresorLesen() : null;
 }
 
 /// Datei eines Eintrags (doc/get, kein JSON)
@@ -472,11 +479,12 @@ class _DocsPanelState extends State<DocsPanel> {
     try {
       _cacheFile ??= File('${(await _offDir(s)).path}/list.json');
       final r = await s.api.call('docs', query: {'kid': '${docKid(s)}'});
-      unawaited(_cacheFile!.writeAsString(jsonEncode(r)));
+      unawaited(_cacheFile!.tresorSchreibenText(jsonEncode(r)).catchError((_) => _cacheFile!.delete().then((_) {}, onError: (_) {})));
       if (mounted) setState(() => _l = r);
     } on ApiError catch (e) {
       J? c;
-      if (e.offline && _cacheFile != null && await _cacheFile!.exists()) c = jm(jsonDecode(await _cacheFile!.readAsString()));
+      final t = e.offline && _cacheFile != null && await _cacheFile!.exists() ? await _cacheFile!.tresorLesenText() : null;
+      if (t != null) c = jm(jsonDecode(t));
       if (mounted) setState(() => c != null ? _l = c : _err = e.message);
     }
   }

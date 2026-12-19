@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
+import '../tresor.dart';
 import '../i18n.dart';
 import 'ctx.dart';
 import 'heading.dart';
@@ -100,7 +101,8 @@ extension IncPhotos on IncStore {
       await poll();
     } on ApiError catch (e) {
       if (!e.offline || demo) rethrow;
-      await File('${(await _phqDir()).path}/${DateTime.now().millisecondsSinceEpoch}.json').writeAsString(jsonEncode(body));
+      // verschlüsselt (tresor.dart); ohne Schlüssel unverschlüsselt, damit das Foto nicht verloren geht
+      await File('${(await _phqDir()).path}/${DateTime.now().millisecondsSinceEpoch}.json').tresorSchreibenText(jsonEncode(body), klartextErlaubt: true);
       toast(trn('Keine Verbindung: das Foto wird gesendet, sobald die Verbindung zurück ist.')!, 'info');
       ping();
     }
@@ -116,7 +118,8 @@ extension IncPhotos on IncStore {
       for (final f in fs) {
         J? b;
         try {
-          b = jm(jsonDecode(await f.readAsString()));
+          final t = await f.tresorLesenText();
+          if (t != null) b = jm(jsonDecode(t));
         } catch (_) {}
         if (b == null || b.isEmpty) {
           f.deleteSync();
