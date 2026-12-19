@@ -302,6 +302,18 @@ class NeueApi {
     await senden('GET', 'api/konto/ich', null) as Map<String, dynamic>,
   );
 
+  /// Name einer Organisation ohne Anmeldung (für den Einladungslink, Issue #179); null, wenn unbekannt.
+  Future<String?> organisationsname(String mandant) async {
+    final j = await senden(
+      'GET',
+      'api/t/${Uri.encodeComponent(mandant)}/info',
+      null,
+      ohneToken: true,
+    );
+    final n = j is Map ? j['name'] : null;
+    return n is String && n.trim().isNotEmpty ? n.trim() : null;
+  }
+
   /// Einsätze einer Organisation (EI-01): laufende und kürzlich beendete.
   Future<List<EinsatzKurz>> einsaetze(String mandant) async {
     final j = await senden(

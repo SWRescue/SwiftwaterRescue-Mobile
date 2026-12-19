@@ -1,7 +1,7 @@
 // Übergangs-App (ADR 0012): Der alte PHP-Server meldet nach der Umstellung einer Organisation in der Route
 // «version» das Feld umzug = {"url": "https://neu.example.ch/", "mandant": "seeland"}. Die App zeigt dann beim
-// Konto einen Hinweis und öffnet die neue Web-App. Die vollständige native Anbindung an die neue API (lib/neu/)
-// folgt später; bis dahin ist die neue Web-App bzw. PWA der Weg auf den neuen Server.
+// Konto einen Hinweis; «Umstellen» meldet dasselbe Konto direkt am neuen Server an (über lib/neu/, Organisation
+// vorgewählt, Issue #179), «Im Browser öffnen» die neue Web-App.
 import 'package:url_launcher/url_launcher.dart';
 
 /// Ziel eines Umzugs: Adresse des neuen Servers und Kurzname der Organisation (Mandant) dort.
