@@ -886,6 +886,7 @@ class Bruecke {
         'features': {for (final t in typen) '${t['id']}': t['features']},
         'version': null,
         'app_min': await _appMin(),
+        'lock_screen': await _sperre(),
         'session': 1,
         ..._karten(einst),
         ...await _beaconMe(),
@@ -1669,6 +1670,13 @@ class Bruecke {
   Future<String?> _appMin() async {
     final e = await _fliessHolen('meine:erreichbarkeit', _t('meine/erreichbarkeit'), 300) as J?;
     final v = '${e?['mindestversion'] ?? ''}'.trim();
+    return v.isEmpty ? null : v;
+  }
+
+  /// Inhalt der Meldungen auf dem Sperrbildschirm, Einstellung der Organisation (alarme, alle, keine); älterer Server: null
+  Future<String?> _sperre() async {
+    final e = await _fliessHolen('meine:erreichbarkeit', _t('meine/erreichbarkeit'), 300) as J?;
+    final v = '${e?['sperrbildschirm'] ?? ''}'.trim();
     return v.isEmpty ? null : v;
   }
 

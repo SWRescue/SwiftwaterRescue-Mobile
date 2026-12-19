@@ -168,7 +168,10 @@ per Abfrage und fragt höchstens alle 6 Stunden erneut nach.
   Konten und Schlüssel im Schlüsselbund gelten nur für dieses Gerät.
 - **Sperrbildschirm** (Android): Die App erscheint für den Vollbild-Alarm über dem Sperrbildschirm. Solange das Gerät
   gesperrt ist, zeigt sie nur den Alarm; alles andere verdeckt `Sperrschutz` (`sperre.dart`) bis zum Entsperren.
-  Meldungen zeigen auf dem Sperrbildschirm nur bei Alarmen den Inhalt, sonst entscheidet die Einstellung des Geräts.
+  Welche Meldungen auf dem Sperrbildschirm ihren Inhalt zeigen, stellt die Organisation ein (Verwaltung «Erreichbarkeit»,
+  `me.lock_screen` aus `meine/erreichbarkeit`): nur Alarme (Standard), alle oder keine; ohne Inhalt entscheidet die
+  Einstellung des Geräts. Die App merkt sich den Wert je Konto (`sperreMerken`), wenn sie `me` lädt. Unter iOS gilt
+  immer die Einstellung des Geräts («Vorschau zeigen»).
 - **Server-Adresse**: `http` nur für lokale Adressen der Entwicklung; das Anmeldeformular zeigt, an welchen Host die
   Anmeldung geht.
 - **Push** des neuen Servers: Zuordnung über Organisation und Konto (`kontoZuPush`), nicht über die Organisation allein.

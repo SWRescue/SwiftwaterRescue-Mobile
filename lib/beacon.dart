@@ -25,6 +25,7 @@ import 'accounts.dart';
 import 'inc/area.dart';
 import 'inc/util.dart';
 import 'monitor.dart';
+import 'notify.dart';
 
 /// Bluetooth: 0 = nicht vorhanden bzw. aus, 1 = keine Berechtigung, 2 = bereit
 Future<int> btState() async {
@@ -83,7 +84,9 @@ class Beacons {
     }
     if (force || j == null || DateTime.now().millisecondsSinceEpoch - (ji(j['at']) ?? 0) > _ttlMs) {
       try {
-        await putMe(a.id, jm((await a.api.call('me', timeout: const Duration(seconds: 15)))['me']));
+        final me = jm((await a.api.call('me', timeout: const Duration(seconds: 15)))['me']);
+        await putMe(a.id, me);
+        await sperreMerken(a.id, me); // Sperrbildschirm der Meldungen, auch ohne geöffnete Einsatz-App
         j = _cache[a.id];
       } catch (_) {}
     }

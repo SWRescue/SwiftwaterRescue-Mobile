@@ -103,6 +103,34 @@ Future<bool> _pushShows(String acc, String tag) async {
   }
 }
 
+/// Inhalt der Meldungen auf dem Sperrbildschirm, Einstellung der Organisation (me.lock_screen, Verwaltung «Erreichbarkeit»):
+/// alarme = Alarme mit Inhalt, übrige nach der Einstellung des Geräts (Standard); alle = alle mit Inhalt; keine = alle nach dem Gerät.
+/// Je Konto gemerkt, damit auch der Standortdienst und Push im Hintergrund sie kennen. Unter iOS entscheidet immer das Gerät.
+const sperreStandard = 'alarme';
+String _sperreSchluessel(String acc) => 'sperre_$acc';
+
+Future<void> sperreMerken(String acc, Map<String, dynamic>? me) async {
+  final v = me?['lock_screen'];
+  try {
+    if (v is String && const {'alarme', 'alle', 'keine'}.contains(v)) await SharedPreferencesAsync().setString(_sperreSchluessel(acc), v);
+  } catch (_) {}
+}
+
+Future<String> sperreVon(String acc) async {
+  try {
+    return await SharedPreferencesAsync().getString(_sperreSchluessel(acc)) ?? sperreStandard;
+  } catch (_) {
+    return sperreStandard;
+  }
+}
+
+/// Sichtbarkeit auf dem Sperrbildschirm (Android): public zeigt den Inhalt, private nur, wenn das Gerät es erlaubt
+NotificationVisibility sperreSichtbarkeit(String sperre, {required bool alarm}) => switch (sperre) {
+      'alle' => NotificationVisibility.public,
+      'keine' => NotificationVisibility.private,
+      _ => alarm ? NotificationVisibility.public : NotificationVisibility.private,
+    };
+
 /// Meldung zeigen. lvl: crit|high|normal|low; payload = «Konto-ID|Schlüssel» (Antippen öffnet das Konto, bei `i:<Einsatz>` diesen Einsatz, Issue #167).
 /// kind/ksnd: Einsatztyp und dessen Vorgabe für den Ton (kritisch, Issue #171); snd: Ton fest vorgeben (Probe im Profil).
 Future<void> showNote(String acc, String tag, String title, String body, String lvl, {String? sub, int? kind, String? ksnd, String? snd}) async {
@@ -116,6 +144,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   // kritisch: Weckton über den Wecker (sys.dart), klingelt auch lautlos und bei «Nicht stören»; die Meldung selbst wiederholt
   // ihren Ton nur, wenn der Weckton nicht startet
   final ring = crit && Platform.isAndroid && await alarmStart(path: await sndPath(tone));
+  final sperre = await sperreVon(acc);
   final android = AndroidNotificationDetails(ch, ch,
       importance: low ? Importance.low : Importance.max,
       priority: low ? Priority.low : Priority.max,
@@ -127,8 +156,8 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       ongoing: crit,
       silent: low,
       subText: sub,
-      // Sperrbildschirm: nur Alarme mit Inhalt, Nachrichten nach den Einstellungen des Geräts (ohne Inhalt, wenn es so eingestellt ist)
-      visibility: crit || high ? NotificationVisibility.public : NotificationVisibility.private,
+      // Sperrbildschirm nach der Einstellung der Organisation (Standard: nur Alarme mit Inhalt, Nachrichten nach dem Gerät)
+      visibility: sperreSichtbarkeit(sperre, alarm: crit || high),
       styleInformation: BigTextStyleInformation(body),
       tag: tag);
   final ios = DarwinNotificationDetails(

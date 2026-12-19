@@ -489,6 +489,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       me = jm((await api.call('me'))['me']);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
+      unawaited(sperreMerken(acc.id, me)); // Sperrbildschirm der Meldungen (Einstellung der Organisation)
       unawaited(docOffSync(this)); // Dokumente offline (Issue #229)
       mustChange = jb(me!['must_change']);
       pwWeak = jb(me!['pw_weak']);
