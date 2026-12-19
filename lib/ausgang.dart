@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'tresor.dart';
 
 /// Wie lange ein Eintrag höchstens wartet: Danach ist er für den Einsatz wertlos (ein Status von gestern hilft niemandem).
 const ausgangMaxAlter = Duration(hours: 24);
@@ -50,12 +51,23 @@ abstract class AusgangSpeicher {
   Future<void> schreiben(String k, String? v);
 }
 
+/// Verschlüsselt (tresor.dart). Ist der Schlüssel nicht verfügbar, bleibt der Stand unverschlüsselt: Ein vorgemerkter Notruf
+/// darf bei einem Neustart der App nicht verloren gehen.
 class AusgangPrefs implements AusgangSpeicher {
   static final _p = SharedPreferencesAsync();
   @override
-  Future<String?> lesen(String k) => _p.getString(k);
+  Future<String?> lesen(String k) async => Tresor.textLesen(await _p.getString(k));
   @override
-  Future<void> schreiben(String k, String? v) => v == null ? _p.remove(k) : _p.setString(k, v);
+  Future<void> schreiben(String k, String? v) async {
+    if (v == null) return _p.remove(k);
+    String w;
+    try {
+      w = await Tresor.text(v);
+    } on TresorFehler {
+      w = v;
+    }
+    await _p.setString(k, w);
+  }
 }
 
 /// Schlüssel der Warteschlange eines Kontos (auch für aufraeumen.dart)

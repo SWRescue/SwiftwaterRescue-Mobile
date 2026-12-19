@@ -8,8 +8,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api.dart';
 
 const _key = 'accounts';
-// iOS: auch lesbar, solange das Gerät gesperrt ist (Hintergrund, Push); Android: verschlüsselte Ablage
-const storage = FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock));
+// iOS: auch lesbar, solange das Gerät gesperrt ist (Hintergrund, Push), und nur auf diesem Gerät (geht nicht über eine Sicherung
+// auf ein anderes); Einträge älterer Versionen findet das Plugin weiter und schreibt sie neu. Android: verschlüsselte Ablage
+const storage = FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
 
 class Account {
   Account({required this.id, required this.base, required this.username, required this.token, this.name = '', this.org = '', this.alias = '', this.active = true, this.loggedOut = false, this.added = 0, this.uid = 0});
