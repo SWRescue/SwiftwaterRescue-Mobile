@@ -44,8 +44,40 @@ extension _IncInfo on _IncPageState {
   void _navAsk(double lat, double lon, String name, [List<String> lines = const []]) => _sheet(name, lines, lat: lat, lon: lon);
 
   /// abgesuchte Strecken (Issue #243, swPop in web/einsatz/abgesucht.js): Antippen eines Abschnitts im Ufergebiet zeigt Stand und, für die Einsatzleitung, Knöpfe
-  void _sweptTap(LatLng p) {
-    if (s.area == null || !s.swOn || !s.vis('sw') || s.swSegs.isEmpty) return;
+  /// Angaben der eingeblendeten Fachkarten an dieser Stelle (Issue #184): direkt bei geo.admin.ch, ohne Anmeldung und ohne
+  /// Kennung des Geräts; still, wenn nichts getroffen oder keine Verbindung.
+  Future<void> _fachTap(LatLng p) async {
+    if (_fachBusy) return;
+    final cam = mc.camera, b = cam.visibleBounds, lang = I18n.lang;
+    final u = fachUri(s.fachSichtbar, p.latitude, p.longitude, (w: b.west, s: b.south, e: b.east, n: b.north),
+        (x: cam.nonRotatedSize.width, y: cam.nonRotatedSize.height), lang, DateTime.now().year);
+    if (u == null) return;
+    _fachBusy = true;
+    try {
+      final r = await http.get(u, headers: {'User-Agent': appUa}).timeout(const Duration(seconds: 12));
+      if (r.statusCode != 200 || !mounted) return;
+      final t = fachTreffer(jsonDecode(utf8.decode(r.bodyBytes)), s.fachSichtbar, lang);
+      if (t.isEmpty || !mounted) return;
+      await _sheet(t.length == 1 ? t.first.$1.name : 'Fachkarten (swisstopo)', [], extra: (c) => [
+            for (final (e, z) in t) ...[
+              if (t.length > 1) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+              for (final (k, v) in z)
+                Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text.rich(TextSpan(children: [TextSpan(text: '${fachFelder[k] ?? k}: ', style: const TextStyle(fontWeight: FontWeight.w500)), TextSpan(text: v)]))),
+              Mut(e.attr, size: 11),
+            ],
+          ]);
+    } catch (_) {
+      // ohne Verbindung oder bei einer Störung von geo.admin.ch keine Meldung, die Karte bleibt bedienbar
+    } finally {
+      _fachBusy = false;
+    }
+  }
+
+  /// true, wenn eine abgesuchte Strecke getroffen wurde (dann keine Abfrage der Fachkarten)
+  bool _sweptTap(LatLng p) {
+    if (s.area == null || !s.swOn || !s.vis('sw') || s.swSegs.isEmpty) return false;
     SwSeg? x;
     var bd = bankM;
     for (final q in s.swSegs) {
@@ -55,7 +87,7 @@ extension _IncInfo on _IncPageState {
         x = q;
       }
     }
-    if (x == null) return;
+    if (x == null) return false;
     final seg = x, k = seg.k, g = s.swRuns[k], w = s.swWho(seg.uid);
     String tm(num t) => s.now - t > 72000 ? fmtDT(t) : fmtHM(t);
     final t = seg.at != null
@@ -87,6 +119,7 @@ extension _IncInfo on _IncPageState {
               if (!seg.man && seg.at != null) OutlinedButton(onPressed: () => mark(c, 1, false), child: const Text('Jetzt abgesucht')),
               if (run) OutlinedButton(onPressed: () => mark(c, g.on ? 0 : 1, true), child: Text(g.on ? 'Ganze Strecke: nicht abgesucht' : 'Ganze Strecke: abgesucht')),
             ]);
+    return true;
   }
 
   // fester Standort (Issue #182): Eigenschaften, Quelle, Navigationspunkte (mehrere: Auswahl), Sperre für die Einsatzleitung

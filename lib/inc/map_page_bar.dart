@@ -31,6 +31,8 @@ extension _IncBar on _IncPageState {
                             onChanged: (v) => v == null ? null : s.setBase(v),
                             child: Column(
                                 children: s.maps.map((m) => RadioListTile<String>(dense: true, value: m.k, title: Text(m.label))).toList())),
+                        // Fachkarten von geo.admin.ch (Issue #184), mehrere über der Grundkarte
+                        if (s.fach.isNotEmpty) ...[const Divider(), ..._viewFach(c)],
                         if (cats.isNotEmpty) ...[
                           const Divider(),
                           Text('Auf der Karte', style: Theme.of(c).textTheme.titleSmall),
@@ -99,6 +101,58 @@ extension _IncBar on _IncPageState {
         for (final k in ['stau', 'schwellen', 'eng', 'frei'])
           Text.rich(TextSpan(children: [TextSpan(text: '■ ', style: TextStyle(color: flkOf(k).$2)), TextSpan(text: flkOf(k).$1)]), style: const TextStyle(fontSize: 12)),
       ])),
+    ];
+  }
+
+  /// Abschnitt «Fachkarten (swisstopo)»: Gruppen mit Häkchen (alle an/aus) und aufklappbarer Liste, Deckkraft, Legende
+  List<Widget> _viewFach(BuildContext c) {
+    Widget sub(Widget w) => Padding(padding: const EdgeInsets.only(left: 24), child: w);
+    final an = s.fachSichtbar, lang = I18n.lang;
+    return [
+      Text('Fachkarten (swisstopo)', style: Theme.of(c).textTheme.titleSmall),
+      const Mut('Über der Grundkarte, mehrere möglich', size: 12),
+      for (final (g, titel) in [...fachGruppen, ...{for (final e in s.fach) e.gruppe}.where((g) => !fachGruppen.any((x) => x.$1 == g)).map((g) => (g, g))])
+        ...() {
+          final l = s.fach.where((e) => e.gruppe == g).toList();
+          if (l.isEmpty) return <Widget>[];
+          final n = l.where((e) => s.fachAn.contains(e.k)).length, open = s.viewOpen.contains('fk_$g');
+          return [
+            Row(children: [
+              Expanded(
+                  child: CheckboxListTile(
+                      dense: true,
+                      tristate: true,
+                      value: n == 0 ? false : (n == l.length ? true : null),
+                      onChanged: (_) => s.setFach(l.map((e) => e.k), n < l.length),
+                      title: Text.rich(TextSpan(children: [TextSpan(text: titel), TextSpan(text: n > 0 ? ' ($n/${l.length})' : '')])))),
+              IconButton(tooltip: open ? tr('Zuklappen') : tr('Aufklappen'), icon: Icon(open ? Icons.expand_less : Icons.expand_more), onPressed: () => s.toggleViewOpen('fk_$g')),
+            ]),
+            if (open)
+              for (final e in l) sub(CheckboxListTile(dense: true, value: s.fachAn.contains(e.k), onChanged: (x) => s.setFach([e.k], x == true), title: Text(e.name))),
+          ];
+        }(),
+      if (an.isNotEmpty) ...[
+        Row(children: [
+          const Text('Deckkraft'),
+          Expanded(child: Slider(min: 20, max: 100, divisions: 16, value: s.fachDeck.toDouble(), label: '${s.fachDeck} %', onChanged: s.setFachDeck)),
+          Text('${s.fachDeck} %'),
+        ]),
+        if (an.any((e) => e.abfragbar)) const Mut('Karte antippen zeigt Angaben zur Stelle (Abfrage bei geo.admin.ch).', size: 12),
+        ExpansionTile(
+            dense: true,
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Legende der Fachkarten'),
+            children: [
+              for (final e in an)
+                if (e.legendeIn(lang) case final u?)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Image.network(u, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      ])),
+            ]),
+      ],
     ];
   }
 

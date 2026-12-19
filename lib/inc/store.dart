@@ -39,6 +39,7 @@ import 'rd.dart' show durS;
 import 'status.dart' show stNoPos;
 import 'swept.dart';
 import 'photos.dart' show IncPhotos;
+import 'fach.dart';
 import 'util.dart';
 import 'voice.dart';
 
@@ -240,6 +241,10 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   List<MapProv> maps = mapFallback;
   String mapDef = defaultBase;
   String _mapsKey = '';
+  // Fachkarten (Issue #184): angeboten vom Server, eingeblendet nach Wahl dieses Geräts (fk_an), Deckkraft in % (fk_deckkraft)
+  List<FachEbene> fach = [];
+  Set<String> fachAn = {};
+  int fachDeck = 75;
   int? _baseInc;
   bool autoView = false;
   Set<String> poiHide = {};
@@ -562,6 +567,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     geoOff = (p.getStringList('geo_off') ?? []).toSet();
     mtOff = (p.getStringList('mt_off') ?? []).toSet();
     viewOpen = (p.getStringList('view_open') ?? []).toSet();
+    fachAn = (p.getStringList('fk_an') ?? []).toSet();
+    fachDeck = fachDeckkraft(p.getInt('fk_deckkraft'));
     flAll = p.getBool('fl_all') ?? false;
     final b = p.getString('v_base');
     base = _hasMap(b) ? b! : defaultBase;
@@ -585,11 +592,29 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// eingeblendete unter den angebotenen Fachkarten, in der Reihenfolge des Katalogs
+  List<FachEbene> get fachSichtbar => fach.where((e) => fachAn.contains(e.k)).toList();
+
+  void setFach(Iterable<String> keys, bool on) {
+    for (final k in keys) {
+      on ? fachAn.add(k) : fachAn.remove(k);
+    }
+    _sp?.setStringList('fk_an', fachAn.toList());
+    notifyListeners();
+  }
+
+  void setFachDeck(num v) {
+    fachDeck = fachDeckkraft(v);
+    _sp?.setInt('fk_deckkraft', fachDeck);
+    notifyListeners();
+  }
+
   bool _hasMap(String? k) => k != null && maps.any((m) => m.k == k);
   MapProv get prov => maps.firstWhere((m) => m.k == base, orElse: () => maps.first);
 
   /// Liste vom Server übernehmen; true = geändert
   bool _mapsSet(J? src) {
+    if (src != null && src['overlays'] is List) fach = fachListe(src['overlays']);
     if (src == null || src['maps'] is! List) return false;
     final key = jsonEncode([src['maps'], src['map_def']]);
     if (key == _mapsKey) return false;

@@ -807,6 +807,8 @@ class Bruecke {
         if ((k as J)['art'] != 'vektor') _karte(k),
     ],
     'map_def': einst['standardKarte'],
+    // Fachkarten von geo.admin.ch (Issue #184); fehlt bei älteren Servern
+    if (einst['fachebenen'] is List) 'overlays': einst['fachebenen'],
   };
 
   J _typ(J t) {
