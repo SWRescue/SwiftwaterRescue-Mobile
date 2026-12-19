@@ -20525,6 +20525,11 @@
               "string"
             ],
             "description": "Mindestversion der App; ältere Apps zeigen den Hinweis «Bitte App aktualisieren» (VS-08)."
+          },
+          "sperrbildschirm": {
+            "type": "string",
+            "description": "Inhalt der Meldungen auf dem Sperrbildschirm: alarme, alle oder keine (Issue #182).",
+            "default": "alarme"
           }
         },
         "description": "Eigene Erreichbarkeit für «Meine Einsätze» (ER-07)."
