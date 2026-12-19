@@ -17,8 +17,14 @@ spricht mit ihnen nur über die dokumentierte API. Lizenz: [MIT](LICENSE).
 - **API-Vertrag:** `api/swiftwater.json` ist der Teil der OpenAPI-Beschreibung des Servers, den die App nutzt. Die Datei
   und die Demo-Szenarien in `assets/demo/` kommen automatisch per PR «Abgleich mit dem Server»; **nicht von Hand ändern.**
   Braucht die App einen neuen Endpunkt, entsteht er zuerst auf dem Server und kommt mit dem nächsten Abgleich hierher.
-- **Übergangs-App:** Meldet ein alter Server in der Route `version` das Feld `umzug`, zeigt die Kontenliste einen Hinweis
-  mit Knopf zur neuen Web-App (`lib/umzug.dart`).
+- **Übergangs-App:** Meldet ein alter Server in der Route `version` das Feld `umzug`, zeigt die Kontenliste einen Hinweis.
+  «Umstellen» meldet dasselbe Konto am neuen Server an (Organisation vorgewählt), «Im Browser öffnen» die neue Web-App
+  (`lib/umzug.dart`).
+- **Einladung der Organisation:** Die Web-App zeigt unter «Mit der App verbinden» einen QR-Code mit dem Link
+  `<server>/app/<kennung>` (ohne Zugangsdaten). Die Anmeldung scannt ihn (`mobile_scanner`) oder nimmt den eingefügten
+  Link im Feld «Server-Adresse» an, zeigt den Namen der Organisation (`GET /api/t/{mandant}/info`) und wählt sie nach
+  der Anmeldung ohne Rückfrage (`lib/einladung.dart`). Abgemeldete Konten sind in der Kontenliste rot umrandet, mit
+  «Neu anmelden» und «Entfernen» direkt auf der Karte.
 - **Wörterbücher:** `assets/i18n/` steht für sich (Schlüssel = deutscher Text).
 
 ## Was die App kann
@@ -65,6 +71,7 @@ In den Einstellungen der App gibt es dazu Folgendes:
 |---|---|
 | `main.dart` | Start (öffnet das zuletzt verwendete Backend, Issue #166), Navigation, Abfrage bei offener App (iOS, Android ohne Dienst) |
 | `home.dart` | Kontenliste, Anmeldung, Einstellungen |
+| `einladung.dart` | Einladungslink der Organisation lesen, QR-Code scannen |
 | `inc/store.dart` | Einsatz-App: Zustand, Polling `incident/state` (4 s), Aktionen, Ansicht; Teil-Dateien (`part`, Extensions auf `IncStore`): `store_hydro.dart` Pegel und Fliessgeschwindigkeit, `store_alarm.dart` Alarme, Hinweise, Notruf, `store_pos.dart` Suchgebiet und Standort teilen |
 | `ausgang.dart`, `standort_puffer.dart` | Funkloch: Notruf, Annehmen, Status und Quittieren bleiben bei einem vorübergehenden Fehler vorgemerkt (`ausgang_<id>`, der Notruf zuerst, höchstens 24 h) und gehen bei jedem Polling erneut hinaus; Standorte, die nicht durchgehen, werden mit Zeit gemerkt (`pospuffer_<id>`, höchstens 500, alle 10 s) und auf dem neuen Server über `incident/location/batch` nachgetragen |
 | `inc/map_page.dart` | Kartenseite: Zustand, Startansicht, Punktwahl/Bereich zeichnen, `build`; Teil-Dateien (`part`, Extensions auf `_IncPageState`): `map_page_info.dart` Info-Blatt und Personeninfo, `map_page_layers.dart` Ebenen, `map_page_bar.dart` Fenster «Ansicht», Kartenknöpfe, Kopfzeile, Seitenfenster, `map_page_alarm.dart` Alarm-Vollbild, `map_page_pw.dart` Passwort ändern. Felder, Overrides und `MapCtl` bleiben in der Klasse; Extensions rufen `_upd` statt `setState` (bzw. in `IncStore` `_changed` statt `notifyListeners`), da diese `@protected` sind |

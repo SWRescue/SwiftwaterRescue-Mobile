@@ -60,6 +60,7 @@ dependencies:
   qr_flutter: ^4.1.0 # Zwei-Faktor-Anmeldung (Issue #284): QR-Code für die Authenticator-App
   sensors_plus: ^7.1.1 # Totmann (Issue #242): Bewegungssensor als zusätzlicher Hinweis
   battery_plus: ^7.1.2
+  mobile_scanner: ^7.5.1 # Einladung der Organisation (Issue #179): QR-Code mit Server und Organisation scannen
 
 dev_dependencies:
   flutter_test:

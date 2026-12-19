@@ -30,7 +30,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Damit die Einsatzleitung deinen Standort im Einsatz auch bei gesperrtem Bildschirm sieht. Geteilt wird nur, solange du an einem Einsatz teilnimmst.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Für Profilbilder und Bilder im After Action Review.</string>
+	<string>Für Profilbilder, Bilder im After Action Review und zum Scannen des QR-Codes deiner Organisation.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Für Profilbilder und Bilder im After Action Review.</string>
 	<key>UIBackgroundModes</key>

@@ -10,6 +10,7 @@ import 'accounts.dart';
 import 'api.dart';
 import 'aufraeumen.dart';
 import 'demo_ui.dart';
+import 'einladung.dart';
 import 'inc/web.dart' show webSpeicherLeeren;
 import 'main.dart';
 import 'monitor.dart';
@@ -183,6 +184,11 @@ class _HomeState extends State<HomePage> {
     await _changed();
   }
 
+  Future<void> _relogin(Account a, {Umzugsziel? umzug}) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(relogin: a, umzug: umzug)));
+    await _changed();
+  }
+
   Future<void> _setActive(Account a, bool on) async {
     await Accounts.update(a.id, (x) => x.active = on);
     if (on) await pollOne(a..active = true);
@@ -198,12 +204,24 @@ class _HomeState extends State<HomePage> {
       rows.add(Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
-            Expanded(child: Text('Deine Organisation ist auf den neuen Server umgezogen. Bitte melde dich dort an.', style: TextStyle(fontWeight: FontWeight.w600, color: th.colorScheme.error))),
-            TextButton(onPressed: () => umzugOeffnen(uz), child: const Text('Öffnen')),
+            Expanded(child: Text('Deine Organisation ist auf den neuen Server umgezogen. Stelle das Konto hier um.', style: TextStyle(fontWeight: FontWeight.w600, color: th.colorScheme.error))),
           ])));
+      rows.add(Wrap(spacing: 8, children: [
+        FilledButton.tonal(onPressed: () => _relogin(a, umzug: uz), child: const Text('Umstellen')),
+        TextButton(onPressed: () => umzugOeffnen(uz), child: const Text('Im Browser öffnen')),
+      ]));
     }
     if (a.loggedOut) {
-      rows.add(Text('Abgemeldet – bitte neu anmelden', style: TextStyle(color: th.colorScheme.error, fontWeight: FontWeight.w600)));
+      // Abgemeldet (Issue #179): deutlich markiert, mit den zwei sinnvollen Schritten direkt auf der Karte
+      rows.add(Row(children: [
+        Icon(Icons.lock_outline, size: 18, color: th.colorScheme.error),
+        const SizedBox(width: 6),
+        Expanded(child: Text('Abgemeldet: keine Alarme von diesem Backend', style: TextStyle(color: th.colorScheme.error, fontWeight: FontWeight.w600))),
+      ]));
+      rows.add(Wrap(spacing: 8, children: [
+        FilledButton(onPressed: () => _relogin(a), child: const Text('Neu anmelden')),
+        TextButton(onPressed: () => _remove(a), child: const Text('Entfernen')),
+      ]));
     } else if (!a.active) {
       rows.add(Text('Nicht aktiv: keine Alarme von diesem Backend', style: TextStyle(color: th.hintColor)));
     } else {
@@ -248,10 +266,13 @@ class _HomeState extends State<HomePage> {
       }
     }
     return Card(
+      key: ValueKey('konto-${a.id}'),
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      color: a.loggedOut ? th.colorScheme.errorContainer.withValues(alpha: 0.35) : null,
+      shape: a.loggedOut ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: th.colorScheme.error, width: 1.5)) : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => openAccount(a.id),
+        onTap: () => a.loggedOut ? _relogin(a) : openAccount(a.id),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -266,10 +287,7 @@ class _HomeState extends State<HomePage> {
               PopupMenuButton<String>(
                 onSelected: (v) async {
                   if (v == 'open') openAccount(a.id);
-                  if (v == 'login') {
-                    await Navigator.push(context, MaterialPageRoute(builder: (_) => LoginPage(relogin: a)));
-                    await _changed();
-                  }
+                  if (v == 'login') await _relogin(a);
                   if (v == 'rename') _rename(a);
                   if (v == 'remove') _remove(a);
                 },
@@ -338,8 +356,14 @@ class _HomeState extends State<HomePage> {
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.relogin});
+  const LoginPage({super.key, this.relogin, this.einladung, this.umzug});
   final Account? relogin;
+
+  /// Aus einem Einladungslink (Issue #179): Server und Organisation vorausgefüllt.
+  final Einladung? einladung;
+
+  /// Umzug auf den neuen Server (ADR 0012): Konto [relogin] wird dorthin umgestellt.
+  final Umzugsziel? umzug;
   @override
   State<LoginPage> createState() => _LoginState();
 }
@@ -350,6 +374,7 @@ class _LoginState extends State<LoginPage> {
   String? _err;
   NeueApi? _neu; // neuer Server (ADR 0043): Anmeldung über die neue API
   String? _vorgang; // Vorgang der Zwei-Faktor-Anmeldung auf dem neuen Server
+  String? _kennung, _orgName; // Organisation aus Einladung oder Umzug: nach der Anmeldung ohne Rückfrage gewählt
 
   @override
   void initState() {
@@ -360,6 +385,38 @@ class _LoginState extends State<LoginPage> {
       _u.text = r.username;
       _alias.text = r.alias;
     }
+    final z = widget.umzug;
+    if (z != null) _einladen(Einladung(normBase(z.url.toString()), z.mandant));
+    final e = widget.einladung;
+    if (e != null) _einladen(e);
+  }
+
+  /// Server und Organisation aus einer Einladung übernehmen und den Namen der Organisation nachladen.
+  void _einladen(Einladung e) {
+    _srv.text = e.base;
+    _kennung = e.kennung.isEmpty ? null : e.kennung;
+    _orgName = null;
+    final k = _kennung;
+    if (k == null || !baseErlaubt(e.base)) return;
+    Sitzungen.neueApi(e.base).organisationsname(k).then((n) {
+      if (mounted && _kennung == k && normBase(_srv.text) == e.base) setState(() => _orgName = n);
+    }, onError: (_) {});
+  }
+
+  /// Eingabe im Feld «Server-Adresse»: Ein eingefügter Einladungslink wird zu Adresse und Organisation.
+  void _srvGeaendert(String t) {
+    final e = einladungAus(t);
+    if (e != null) {
+      _einladen(e);
+    } else if (_kennung != null && widget.umzug == null) {
+      _kennung = _orgName = null; // andere Adresse: die Organisation der Einladung gilt nicht mehr
+    }
+    setState(() {});
+  }
+
+  Future<void> _scannen() async {
+    final e = await Navigator.push<Einladung>(context, MaterialPageRoute(builder: (_) => const EinladungScannen()));
+    if (e != null && mounted) setState(() => _einladen(e));
   }
 
   Future<void> _go() async {
@@ -402,6 +459,7 @@ class _LoginState extends State<LoginPage> {
           active: old?.active ?? true,
           added: old?.added ?? DateTime.now().millisecondsSinceEpoch,
           uid: (me['id'] as num?)?.toInt() ?? 0);
+      if (old != null && old.base != base && !old.loggedOut) await pushForget(old); // Umzug: alter Server alarmiert nicht mehr
       if (old != null && old.token != a.token && !old.loggedOut) await old.api.logout();
       if (old != null && old.base != base) await clearState(old.id);
       await Accounts.put(a);
@@ -455,7 +513,10 @@ class _LoginState extends State<LoginPage> {
       throw ApiError(ich.organisationen.isEmpty ? 'Dieses Konto gehört zu keiner Organisation.' : 'Für diese Organisation ist die Zwei-Faktor-Anmeldung Pflicht. Bitte zuerst in der Web-App einrichten.');
     }
     var org = l.first;
-    if (l.length > 1) {
+    final k = l.where((o) => o.kennung == _kennung).firstOrNull; // Organisation aus Einladung oder Umzug
+    if (k != null) {
+      org = k;
+    } else if (l.length > 1) {
       if (!mounted) return null;
       final w = await showDialog<MeineOrganisation>(
           context: context,
@@ -479,21 +540,35 @@ class _LoginState extends State<LoginPage> {
         _ => e.status == 0 ? 'Keine Verbindung zum Server' : (e.titel ?? 'Anmeldung fehlgeschlagen (${e.code})'),
       };
 
+  String? _srvHinweis() {
+    final h = baseHost(normBase(_srv.text));
+    if (h == null) return null;
+    final ziel = tr('Die Anmeldung geht an $h');
+    final o = _orgName ?? _kennung;
+    return o == null ? ziel : '$ziel\n${tr('Organisation: $o')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final re = widget.relogin != null;
     return Scaffold(
-      appBar: AppBar(title: Text(re ? 'Neu anmelden' : 'Backend hinzufügen')),
+      appBar: AppBar(title: Text(widget.umzug != null ? 'Auf neuen Server umstellen' : (re ? 'Neu anmelden' : 'Backend hinzufügen'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
           TextField(
               controller: _srv,
-              enabled: !re,
+              enabled: !re && widget.umzug == null,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              onChanged: (_) => setState(() {}),
-              // Ziel der Anmeldung zeigen: Dorthin geht das Passwort
-              decoration: InputDecoration(labelText: trn('Server-Adresse'), hintText: trn('z. B. https://example.ch/swiftwater/'), helperText: baseHost(normBase(_srv.text)) == null ? null : tr('Die Anmeldung geht an ${baseHost(normBase(_srv.text))}'), border: OutlineInputBorder())),
+              onChanged: _srvGeaendert,
+              // Ziel der Anmeldung zeigen: Dorthin geht das Passwort; dazu die Organisation aus der Einladung
+              decoration: InputDecoration(
+                  labelText: trn('Server-Adresse'),
+                  hintText: trn('z. B. https://example.ch/swiftwater/'),
+                  helperText: _srvHinweis(),
+                  helperMaxLines: 2,
+                  suffixIcon: re || widget.umzug != null ? null : IconButton(tooltip: trn('Einladung scannen'), icon: const Icon(Icons.qr_code_scanner), onPressed: _busy ? null : _scannen),
+                  border: const OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(
               controller: _alias,
@@ -524,7 +599,10 @@ class _LoginState extends State<LoginPage> {
           const SizedBox(height: 20),
           FilledButton(onPressed: _busy ? null : _go, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Anmelden')),
           const SizedBox(height: 16),
-          Text('Die Adresse ist dieselbe wie die der Web-App deiner Organisation. Die App erhält eine eigene Anmeldung; der Browser und andere Geräte bleiben angemeldet.',
+          Text(
+              widget.umzug != null
+                  ? 'Deine Organisation arbeitet neu auf diesem Server. Der Benutzername kann dort anders lauten als bisher. Nach der Umstellung kommen die Alarme vom neuen Server.'
+                  : 'Die Adresse ist dieselbe wie die der Web-App deiner Organisation. Statt sie einzutippen, kannst du den QR-Code aus «Mit der App verbinden» in der Web-App scannen oder den Einladungslink einfügen. Die App erhält eine eigene Anmeldung; der Browser und andere Geräte bleiben angemeldet.',
               style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
         ]),
       ),
