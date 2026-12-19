@@ -600,7 +600,9 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         const Divider(),
         ListTile(
           title: const Text('Abfrage-Intervall'),
-          subtitle: Text(Platform.isAndroid ? 'So oft fragt die App alle aktiven Backends im Hintergrund ab.' : 'So oft fragt die App bei offener App ab.'),
+          subtitle: Text(Platform.isAndroid
+              ? 'So oft fragt die App alle aktiven Backends im Hintergrund ab; im Einsatz höchstens alle 15 s, bei tiefem Akku seltener.'
+              : 'So oft fragt die App bei offener App ab; im Einsatz höchstens alle 15 s, bei tiefem Akku seltener.'),
           trailing: DropdownButton<int>(
               value: intervals.contains(_iv) ? _iv : 15,
               items: intervals.map((s) => DropdownMenuItem(value: s, child: Text('$s s'))).toList(),

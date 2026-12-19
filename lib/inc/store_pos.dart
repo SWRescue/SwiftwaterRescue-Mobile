@@ -140,6 +140,7 @@ extension IncPos on IncStore {
     _lastSent = DateTime.now().millisecondsSinceEpoch;
     try {
       final bs = manualPos == null ? await Beacons.forReport(acc) : null; // Fahrzeuge (Issue #177)
+      final akku = manualPos == null && !demo ? await Akku.felder() : const <String, Object>{}; // Akkustand für die Einsatzleitung
       await api.call('incident/location', body: {
         'lat': p.latitude,
         'lon': p.longitude,
@@ -152,7 +153,8 @@ extension IncPos on IncStore {
         if (!otherShown && nets.values.any((n) => n.net != null)) 'wd': waterDist(p, nets.values.map((n) => n.net).whereType<RiverNet>()).clamp(0, 9999).round(),
         // Totmann (Issue #242): Gerät hat sich bewegt (Bewegungssensor, nur solange man überwacht wird)
         if (manualPos == null && dmMotion && Motion.take()) 'mv': 1,
-        'manual': manualPos != null ? 1 : 0
+        'manual': manualPos != null ? 1 : 0,
+        ...akku,
       });
       locStatus = 'Standort wird geteilt (${fmtT(DateTime.now().millisecondsSinceEpoch / 1000)})';
       if (!demo) unawaited(locResult(acc, myIncId));

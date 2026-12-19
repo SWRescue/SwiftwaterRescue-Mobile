@@ -59,6 +59,7 @@ dependencies:
   livekit_client: ^2.15.0
   qr_flutter: ^4.1.0 # Zwei-Faktor-Anmeldung (Issue #284): QR-Code für die Authenticator-App
   sensors_plus: ^7.1.1 # Totmann (Issue #242): Bewegungssensor als zusätzlicher Hinweis
+  battery_plus: ^7.1.2
 
 dev_dependencies:
   flutter_test:
