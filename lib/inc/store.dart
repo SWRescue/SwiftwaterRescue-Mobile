@@ -30,6 +30,7 @@ import '../service.dart';
 import '../standort_puffer.dart';
 import '../sys.dart';
 import '../track.dart';
+import '../tresor.dart';
 import 'area.dart';
 import 'docs.dart';
 import 'heading.dart' show headingWatch;
@@ -488,6 +489,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       me = jm((await api.call('me'))['me']);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
+      unawaited(sperreMerken(acc.id, me)); // Sperrbildschirm der Meldungen (Einstellung der Organisation)
       unawaited(docOffSync(this)); // Dokumente offline (Issue #229)
       mustChange = jb(me!['must_change']);
       pwWeak = jb(me!['pw_weak']);
@@ -498,7 +500,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       }
       roles = jl((await api.call('roles'))['data']);
       modes = jl((await api.call('modes'))['data']);
-      _sp?.setString('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes}));
+      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes})));
       offline = false;
     } on ApiError catch (e) {
       if (e.unauth) {
@@ -507,7 +509,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       // offline: gemerkte Anmeldung und letzten Stand zeigen (bootOffline)
-      final b = _sp?.getString('boot_${acc.id}');
+      final b = await Tresor.textLesen(_sp?.getString('boot_${acc.id}'));
       if (!e.offline || b == null) {
         fatal = e.message;
         notifyListeners();
@@ -519,7 +521,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       me = jm(j['me']);
       roles = jl(j['roles']);
       modes = jl(j['modes']);
-      final l = _sp?.getString('last_${acc.id}');
+      final l = await Tresor.textLesen(_sp?.getString('last_${acc.id}'));
       if (l != null) {
         st = jm(jsonDecode(l));
         msgs.addAll(jl(st!['messages']));
@@ -779,10 +781,21 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   void _saveLast() {
     if (st == null || demo) return;
     try {
-      _sp?.setString('last_${acc.id}', jsonEncode({...st!, 'messages': msgs}));
+      unawaited(_merken('last_${acc.id}', jsonEncode({...st!, 'messages': msgs})));
       _sp?.setInt('lastAt_${acc.id}', DateTime.now().millisecondsSinceEpoch);
     } catch (_) {}
   }
+
+  /// Stand für den Betrieb ohne Netz merken, nur verschlüsselt (tresor.dart); ohne Schlüssel nichts merken.
+  /// Nacheinander, damit ein älterer Stand nicht einen neueren überschreibt (grosse Stände verschlüsselt ein eigenes Isolate).
+  Future<void> _merkenLauf = Future.value();
+  Future<void> _merken(String k, String json) => _merkenLauf = _merkenLauf.then((_) async {
+        try {
+          await _sp?.setString(k, await Tresor.text(json));
+        } catch (_) {
+          await _sp?.remove(k); // kein älterer Stand bleibt stehen
+        }
+      });
 
   List<int> msgIds(J m) {
     final r = m['recipients'];

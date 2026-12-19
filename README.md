@@ -157,11 +157,21 @@ per Abfrage und fragt höchstens alle 6 Stunden erneut nach.
   (`boot_<id>`, `last_<id>`), die vorgemerkten Aktionen und Standorte (`ausgang_<id>`, `pospuffer_<id>`), die
   Offline-Dokumente und die wartenden Fotos (`aufraeumen.dart`) sowie den Speicher der
   Webansicht (`webSpeicherLeeren`). Meldet der Server ab, bleiben nur die noch nicht gesendeten Fotos.
+- **Verschlüsselung** (`tresor.dart`): Die gemerkten Stände, vorgemerkten Aktionen und Standorte liegen nur mit
+  AES-256-GCM verschlüsselt in den Einstellungen, Offline-Dokumente und wartende Fotos ebenso im Datenordner. Der
+  Schlüssel liegt im sicheren Speicher und verlässt das Gerät nicht (iOS: «nur dieses Gerät»); ohne ihn (neues Gerät,
+  Sicherung) gelten die Stände als nicht vorhanden. Stände älterer Versionen bleiben lesbar und werden beim nächsten
+  Schreiben verschlüsselt. Ist der sichere Speicher gestört, legt die App keine Kopien des Servers ab; vorgemerkte
+  Aktionen (Notruf) und eigene Fotos behält sie dann unverschlüsselt, damit sie nicht verloren gehen.
 - **Sicherung**: Android sichert nichts in die Cloud und überträgt nichts auf ein anderes Gerät (`allowBackup`,
-  `data_extraction_rules.xml`).
+  `data_extraction_rules.xml`). iOS nimmt den Datenordner von der iCloud- und Computer-Sicherung aus (`AppDelegate.swift`);
+  Konten und Schlüssel im Schlüsselbund gelten nur für dieses Gerät.
 - **Sperrbildschirm** (Android): Die App erscheint für den Vollbild-Alarm über dem Sperrbildschirm. Solange das Gerät
   gesperrt ist, zeigt sie nur den Alarm; alles andere verdeckt `Sperrschutz` (`sperre.dart`) bis zum Entsperren.
-  Meldungen zeigen auf dem Sperrbildschirm nur bei Alarmen den Inhalt, sonst entscheidet die Einstellung des Geräts.
+  Welche Meldungen auf dem Sperrbildschirm ihren Inhalt zeigen, stellt die Organisation ein (Verwaltung «Erreichbarkeit»,
+  `me.lock_screen` aus `meine/erreichbarkeit`): nur Alarme (Standard), alle oder keine; ohne Inhalt entscheidet die
+  Einstellung des Geräts. Die App merkt sich den Wert je Konto (`sperreMerken`), wenn sie `me` lädt. Unter iOS gilt
+  immer die Einstellung des Geräts («Vorschau zeigen»).
 - **Server-Adresse**: `http` nur für lokale Adressen der Entwicklung; das Anmeldeformular zeigt, an welchen Host die
   Anmeldung geht.
 - **Push** des neuen Servers: Zuordnung über Organisation und Konto (`kontoZuPush`), nicht über die Organisation allein.

@@ -35,6 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
   flutter_secure_storage: ^11.2.0
+  pointycastle: ^4.0.0 # Verschlüsselung der Daten auf dem Gerät (lib/tresor.dart)
   http: ^1.7.0
   flutter_local_notifications: ^23.0.4
   flutter_background_service: ^5.1.0
@@ -62,6 +63,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  shared_preferences_platform_interface: ^2.4.2 # SharedPreferencesAsync im Speicher (Tests)
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
