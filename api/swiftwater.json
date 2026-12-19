@@ -15680,6 +15680,23 @@
             "type": "boolean",
             "description": "Den Status hat die Automatik gesetzt (Anzeige «automatisch»).",
             "default": false
+          },
+          "akku": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Akkustand des Geräts in Prozent, nur für die Einsatzleitung und die Person selbst (Issue #178).",
+            "format": "int32"
+          },
+          "akkuLaedt": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Das Gerät lädt gerade."
           }
         },
         "description": "Teilnehmende Einsatzkraft (EK-02)."
@@ -16628,6 +16645,126 @@
           }
         },
         "description": "Externe Einsatzkraft (EX-01)."
+      },
+      "FachebeneDto": {
+        "required": [
+          "schluessel",
+          "name",
+          "gruppe",
+          "url",
+          "quellenangabe",
+          "nativZoom",
+          "abdeckung",
+          "deckkraft",
+          "abfragbar",
+          "legende",
+          "felder"
+        ],
+        "type": "object",
+        "properties": {
+          "schluessel": {
+            "type": "string",
+            "description": "Kennung der Ebene bei geo.admin.ch, auch für die Abfrage."
+          },
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung."
+          },
+          "gruppe": {
+            "type": "string",
+            "description": "gewaesser, schutz oder luft."
+          },
+          "url": {
+            "type": "string",
+            "description": "Kachel-Adresse mit {z}, {x}, {y} (PNG mit Transparenz)."
+          },
+          "quellenangabe": {
+            "type": "string",
+            "description": "Quellenangabe der Ebene."
+          },
+          "nativZoom": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Grösste Zoomstufe der Kacheln (darüber vergrössert).",
+            "format": "int32"
+          },
+          "abdeckung": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            },
+            "description": "[Süd, West, Nord, Ost]."
+          },
+          "deckkraft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Vorgabe 0 bis 1.",
+            "format": "double"
+          },
+          "abfragbar": {
+            "type": "boolean",
+            "description": "Angaben beim Antippen über die Abfrage von geo.admin.ch."
+          },
+          "legende": {
+            "type": "string",
+            "description": "Adresse des Legendenbilds, «{lang}» = Sprache."
+          },
+          "felder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FachebenenFeldDto"
+            },
+            "description": "Felder des Infofensters."
+          }
+        },
+        "description": "Fachebene von geo.admin.ch als Überlagerung der Grundkarte (Issue #184, ADR 0053)."
+      },
+      "FachebenenFeldDto": {
+        "required": [
+          "attribut",
+          "bezeichnung",
+          "faktor",
+          "einheit"
+        ],
+        "type": "object",
+        "properties": {
+          "attribut": {
+            "type": "string",
+            "description": "Attribut der Abfrage von geo.admin.ch; «{lang}» = Sprache (de, fr, it, en; Rückfall de)."
+          },
+          "bezeichnung": {
+            "type": "string",
+            "description": "Schlüssel der Bezeichnung (z. B. «hoehe»)."
+          },
+          "faktor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Umrechnung des Zahlenwerts.",
+            "format": "double"
+          },
+          "einheit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einheit nach dem Wert."
+          }
+        },
+        "description": "Feld im Infofenster einer abgefragten Fachebene (Issue #184)."
       },
       "FaehigkeitDokumentDto": {
         "required": [
@@ -19948,7 +20085,8 @@
           "navigationsApps",
           "navigationStandard",
           "vergleichsgeschwindigkeiten",
-          "objektartenImEinsatz"
+          "objektartenImEinsatz",
+          "fachebenen"
         ],
         "type": "object",
         "properties": {
@@ -20016,6 +20154,13 @@
               "type": "string"
             },
             "description": "In der Geodaten-Ebene angebotene Objektarten."
+          },
+          "fachebenen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FachebeneDto"
+            },
+            "description": "Angebotene Fachebenen von geo.admin.ch (Issue #184)."
           }
         },
         "description": "Einstellungen der Lage für die Einsatz-App."
@@ -23394,6 +23539,23 @@
               "string"
             ],
             "description": "Erkannte Bewegung: «fahrzeug», «schnell», «bewegt» (Bewegungssensor), «still» oder leer (WZ-04, TM-02)."
+          },
+          "akku": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Akkustand des Geräts in Prozent (0–100), leer = unbekannt; nur vom Gerät, nicht bei «Manuell» (Issue #178).",
+            "format": "int32"
+          },
+          "akkuLaedt": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Das Gerät lädt gerade."
           }
         },
         "description": "Eigener Standort (EK-01)."
