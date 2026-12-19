@@ -10735,6 +10735,47 @@
         }
       }
     },
+    "/api/t/{mandant}/info": {
+      "get": {
+        "tags": [
+          "Plattform"
+        ],
+        "summary": "Öffentliche Angaben einer Organisation (Name), z. B. für die Anmeldeseite; ohne Anmeldung.",
+        "operationId": "MandantInfoAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandantInfoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/lage/einstellungen": {
       "get": {
         "tags": [
@@ -20362,6 +20403,24 @@
         },
         "description": "Ein Luftfahrzeug auf der Karte (HE-01); Einheiten SI."
       },
+      "MandantInfoDto": {
+        "required": [
+          "kennung",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kennung": {
+            "type": "string",
+            "description": "Kennung in Adressen (`/api/t/{kennung}`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name der Organisation."
+          }
+        },
+        "description": "Öffentliche Angaben eines Mandanten, z. B. für die Anmeldeseite; ohne Anmeldung abrufbar."
+      },
       "MangelAnfrage": {
         "required": [
           "punktId",
@@ -25497,6 +25556,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Plattform"
+    },
     {
       "name": "Konto"
     },
