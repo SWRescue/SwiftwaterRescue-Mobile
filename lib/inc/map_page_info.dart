@@ -93,6 +93,11 @@ extension _IncInfo on _IncPageState {
     final t = seg.at != null
         ? 'Abgesucht ${tm(seg.at!)} (vor ${durS((s.now - seg.at!).toDouble())})${w.isNotEmpty ? ' · $w' : ''}${seg.man ? ' · von der Einsatzleitung markiert' : ''}'
         : 'Nicht abgesucht${seg.rst != null ? ' (zurückgesetzt ${tm(seg.rst!)})' : ''}';
+    // Stand je Uferseite in Fliessrichtung (SWRescue/SwiftwaterRescue#117)
+    String sideTxt(String u) {
+      final z = seg.sides[u]!, n = s.swWho(z.uid);
+      return '${tr(swSideName[u]!)}: ${z.at != null ? '${tr('abgesucht')} ${tm(z.at!)}${n.isNotEmpty ? ' · $n' : ''}${z.man ? ' · ${tr('von Hand markiert')}' : ''}' : tr('offen')}';
+    }
     final run = g != null && g.keys.length > 1;
     Future<void> mark(BuildContext c, int v, bool all) async {
       final keys = all ? g!.keys : [k], len = all ? g!.len : seg.len;
@@ -106,8 +111,14 @@ extension _IncInfo on _IncPageState {
       await s.sweptMark(keys, v, len);
     }
 
+    Future<void> markSide(BuildContext c, String u) async {
+      Navigator.pop(c);
+      await s.sweptMark([k], seg.sides[u]!.at != null ? 0 : 1, seg.len, u);
+    }
+
     _sheet('Abschnitt im Suchgebiet', [
       t,
+      for (final u in swSides) sideTxt(u),
       '${swKm(seg.len)}${run ? ' · zusammenhängend ${g.on ? 'abgesucht' : 'nicht abgesucht'}: ${swKm(g.len)}' : ''}',
     ], actions: !s.canManage
         ? null
@@ -118,6 +129,7 @@ extension _IncInfo on _IncPageState {
                 FilledButton(onPressed: () => mark(c, 1, false), child: const Text('Abgesucht')),
               if (!seg.man && seg.at != null) OutlinedButton(onPressed: () => mark(c, 1, false), child: const Text('Jetzt abgesucht')),
               if (run) OutlinedButton(onPressed: () => mark(c, g.on ? 0 : 1, true), child: Text(g.on ? 'Ganze Strecke: nicht abgesucht' : 'Ganze Strecke: abgesucht')),
+              for (final u in swSides) OutlinedButton(onPressed: () => markSide(c, u), child: Text('${tr(swSideName[u]!)}: ${tr(seg.sides[u]!.at != null ? 'zurücksetzen' : 'abgesucht')}')),
             ]);
     return true;
   }

@@ -53,7 +53,16 @@ extension IncSwept on IncStore {
       return;
     }
     final c = jm(st!['swept']);
-    swSegs = sweptCalc(sweptSegs(a.cov), _swInc == ji(inc!['id']) ? swPts.values : const [], _swInc == ji(inc!['id']) ? swMk : const {}, jd(c['m']) ?? 30);
+    // erledigte Aufträge, deren Abschnitt als abgesucht gilt, zählen für ihre Uferseiten (SWRescue/SwiftwaterRescue#117)
+    final done = [
+      for (final t in tasks)
+        if (t['st'] == 'done' && jb(t['swept']) && t['place'] == 'abschnitt')
+          SwTask([
+            for (final p in (t['line'] as List? ?? const []))
+              if (p is List && p.length > 1 && jd(p[0]) != null && jd(p[1]) != null) LatLng(jd(p[0])!, jd(p[1])!),
+          ], swSidesOf(t['side']), jn(t['closed_at']) ?? now, ji(jm(t['closed_by'])['id'])),
+    ];
+    swSegs = sweptCalc(sweptSegs(a.cov), _swInc == ji(inc!['id']) ? swPts.values : const [], _swInc == ji(inc!['id']) ? swMk : const {}, jd(c['m']) ?? 30, tasks: done);
     swRuns = sweptRuns(swSegs);
     final sum = sweptSum(swSegs, swRuns);
     if (sum != null) {
@@ -72,10 +81,10 @@ extension IncSwept on IncStore {
     return p != null ? js(p['name']) : 'Einsatzkraft';
   }
 
-  /// Einsatzleitung: Abschnitte als abgesucht (v = 1) bzw. nicht abgesucht (0) markieren
-  Future<void> sweptMark(List<String> keys, int v, double len) async {
+  /// Einsatzleitung: Abschnitte als abgesucht (v = 1) bzw. nicht abgesucht (0) markieren; side = nur diese Uferseite (l, r, w)
+  Future<void> sweptMark(List<String> keys, int v, double len, [String? side]) async {
     try {
-      await api.call('incident/swept/mark', body: {'keys': keys, 'v': v, 'len': len.round()});
+      await api.call('incident/swept/mark', body: {'keys': side == null ? keys : [for (final k in keys) '$k:$side'], 'v': v, 'len': len.round()});
       toast(v == 1 ? 'Als abgesucht markiert' : 'Zurückgesetzt');
       unawaited(poll());
     } on ApiError catch (e) {

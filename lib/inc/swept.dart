@@ -11,6 +11,43 @@ import 'util.dart';
 
 const segM = 50.0;
 
+/// Uferseiten in Fliessrichtung (SWRescue/SwiftwaterRescue#117): links, rechts, im Wasser. Markierungen der Einsatzleitung
+/// tragen den Schlüssel «Weg:Nummer» (alle Seiten) oder «Weg:Nummer:l|r|w» (eine Seite).
+const swSides = ['l', 'r', 'w'];
+const swSideName = {'l': 'Linkes Ufer', 'r': 'Rechtes Ufer', 'w': 'Im Wasser'};
+
+/// näher an der Gewässerachse lässt sich die Seite nicht unterscheiden: der Standort zählt für beide Ufer
+const nearM = 8.0;
+
+/// höchster Abstand eines Abschnitts von der Linie eines erledigten Auftrags, damit er dazugehört
+const taskM = 15.0;
+
+/// Stand einer Uferseite eines Abschnitts
+class SwSide {
+  num? at; // abgesucht um (null = offen)
+  int? uid;
+  bool man = false; // von der Einsatzleitung markiert oder durch einen erledigten Auftrag
+  num? rst; // zurückgesetzt um
+}
+
+/// Erledigter Auftrag, dessen Abschnitt als abgesucht gilt
+class SwTask {
+  SwTask(this.line, this.sides, this.at, this.uid);
+  final List<LatLng> line;
+  final List<String> sides;
+  final num at;
+  final int? uid;
+}
+
+/// Seiten eines Auftrags («beide», «links», «rechts», «wasser», «alles») als Uferseiten
+List<String> swSidesOf(Object? side) => switch (side) {
+      'links' => const ['l'],
+      'rechts' => const ['r'],
+      'wasser' => const ['w'],
+      'alles' => swSides,
+      _ => const ['l', 'r'],
+    };
+
 class SwSeg {
   SwSeg(this.k, this.w, this.i, this.pts, this.len);
   final String k;
@@ -18,10 +55,14 @@ class SwSeg {
   final List<LatLng> pts;
   final double len;
   final next = <String>[]; // Nachbarn: nächster Abschnitt des Weges und Abschnitte anderer Wege am selben Knoten
-  num? at; // abgesucht um (null = nie bzw. zurückgesetzt)
+  num? at; // beide Ufer abgesucht: Zeitpunkt des älteren Ufers (null = mindestens ein Ufer offen)
   int? uid;
-  bool man = false; // von der Einsatzleitung markiert
-  num? rst; // zurückgesetzt um
+  bool man = false; // beide Ufer von der Einsatzleitung markiert
+  num? rst; // zurückgesetzt um (jüngste Rücksetzung eines Ufers)
+  final sides = {for (final u in swSides) u: SwSide()}; // Stand je Uferseite; das Wasser zählt nicht zum Anteil
+
+  /// Zustand der drei Seiten als Text, z. B. «100» = nur links abgesucht
+  String get sideKey => swSides.map((u) => sides[u]!.at != null ? '1' : '0').join();
 }
 
 class SwRun {
@@ -112,21 +153,76 @@ double sweptDist(SwSeg s, LatLng p) {
   return d;
 }
 
-/// Abdeckung: pts = Standortraster [lat, lon, at, uid], mk = Markierungen je Schlüssel [at, v, uid] (incident/swept), m = Sichtweite über das Ufergebiet hinaus.
-/// Ein Abschnitt gilt als abgesucht mit der letzten Standortmeldung höchstens bankM + m von der Gewässerachse; «abgesucht» der Einsatzleitung zählt mit
-/// seinem Zeitpunkt, «nicht abgesucht» setzt zurück (Meldungen davor zählen nicht mehr).
-List<SwSeg> sweptCalc(List<SwSeg> segs, Iterable<List<num?>> pts, Map<String, List<num?>> mk, double m) {
-  final r = bankM + m;
+/// Abstand von p zur Linie und ob p in Laufrichtung links davon liegt
+({double d, bool left}) sweptSide(List<LatLng> pts, LatLng p) {
+  var d = double.infinity, left = true;
+  const ky = 111320.0;
+  final kx = ky * math.cos(deg2rad(p.latitude));
+  for (var j = 1; j < pts.length; j++) {
+    final a = pts[j - 1], b = pts[j], x = _segDist(a, b, p);
+    if (x < d) {
+      d = x;
+      final ax = (a.longitude - p.longitude) * kx, ay = (a.latitude - p.latitude) * ky;
+      left = (b.latitude - a.latitude) * ky * ax - (b.longitude - a.longitude) * kx * ay > 0;
+    }
+  }
+  return (d: d, left: left);
+}
+
+/// Linie seitlich versetzt; positive Meter = links in Laufrichtung (Darstellung der Uferseiten)
+List<LatLng> sweptShift(List<LatLng> pts, double m) {
+  const ky = 111320.0;
+  return [
+    for (var j = 0; j < pts.length; j++)
+      () {
+        final p = pts[j], a = pts[math.max(0, j - 1)], b = pts[math.min(pts.length - 1, j + 1)];
+        final kx = ky * math.cos(deg2rad(p.latitude)), dx = (b.longitude - a.longitude) * kx, dy = (b.latitude - a.latitude) * ky, l = math.sqrt(dx * dx + dy * dy);
+        return l == 0 ? p : LatLng(p.latitude + dx / l * m / ky, p.longitude - dy / l * m / kx);
+      }(),
+  ];
+}
+
+/// Abdeckung je Uferseite: pts = Standortraster [lat, lon, at, uid], mk = Markierungen je Schlüssel [at, v, uid] (incident/swept),
+/// m = Sichtweite über das Ufergebiet hinaus, tasks = erledigte Aufträge, deren Abschnitt als abgesucht gilt.
+/// Ein Standort höchstens bankM + m von der Gewässerachse zählt für das Ufer, auf dem er liegt; für das andere Ufer nur, wenn er
+/// höchstens die halbe Sichtweite (mindestens nearM) von der Achse entfernt ist. «Abgesucht» der Einsatzleitung und erledigte
+/// Aufträge zählen mit ihrem Zeitpunkt für ihre Seiten, «nicht abgesucht» setzt zurück (Meldungen davor zählen nicht mehr).
+/// Das Wasser wird nur von Hand oder durch Aufträge gesetzt.
+List<SwSeg> sweptCalc(List<SwSeg> segs, Iterable<List<num?>> pts, Map<String, List<num?>> mk, double m, {List<SwTask> tasks = const []}) {
+  final r = bankM + m, opp = math.max(nearM, m / 2);
   const g = 500;
   final cell = <String, List<List<num?>>>{};
   for (final p in pts) {
     (cell['${(p[0]! * g).floor()}:${(p[1]! * g).floor()}'] ??= []).add(p);
   }
+  // neuere der beiden Marken [at, v, uid]
+  List<num?>? newer(List<num?>? x, List<num?>? y) => x == null ? y : (y == null ? x : ((y[0] ?? 0) >= (x[0] ?? 0) ? y : x));
+  final ts = [
+    for (final t in tasks)
+      if (t.line.length > 1)
+        (
+          t: t,
+          s: t.line.map((p) => p.latitude).reduce(math.min) - .001,
+          n: t.line.map((p) => p.latitude).reduce(math.max) + .001,
+          w: t.line.map((p) => p.longitude).reduce(math.min) - .001,
+          e: t.line.map((p) => p.longitude).reduce(math.max) + .001,
+        ),
+  ];
   for (final s in segs) {
-    final x = mk[s.k], rst = x != null && x[1] == 0 ? (x[0] ?? 0) : 0;
-    num at = 0;
-    int? uid;
-    var man = false;
+    // Marke je Seite: die neuere von «alle Seiten», «diese Seite» und den erledigten Aufträgen
+    final mark = <String, List<num?>?>{for (final u in swSides) u: newer(mk[s.k], mk['${s.k}:$u'])};
+    if (ts.isNotEmpty) {
+      final i = (s.pts.length - 1) / 2, p0 = s.pts[i.floor()], p1 = s.pts[i.ceil()];
+      final mid = LatLng((p0.latitude + p1.latitude) / 2, (p0.longitude + p1.longitude) / 2);
+      for (final x in ts) {
+        if (mid.latitude < x.s || mid.latitude > x.n || mid.longitude < x.w || mid.longitude > x.e || sweptSide(x.t.line, mid).d > taskM) continue;
+        for (final u in x.t.sides) {
+          mark[u] = newer(mark[u], [x.t.at, 1, x.t.uid]);
+        }
+      }
+    }
+    num rst(String u) => mark[u] != null && mark[u]![1] == 0 ? (mark[u]![0] ?? 0) : 0;
+    final st = {for (final u in swSides) u: SwSide()};
     final la = s.pts.map((p) => p.latitude), lo = s.pts.map((p) => p.longitude);
     final dy = r / 111320, dx = r / (111320 * math.cos(deg2rad(s.pts[0].latitude)));
     final y0 = ((la.reduce(math.min) - dy) * g).floor(), y1 = ((la.reduce(math.max) + dy) * g).floor();
@@ -135,23 +231,43 @@ List<SwSeg> sweptCalc(List<SwSeg> segs, Iterable<List<num?>> pts, Map<String, Li
       for (var xx = x0; xx <= x1; xx++) {
         for (final p in cell['$y:$xx'] ?? const <List<num?>>[]) {
           final t = p[2] ?? 0;
-          if (t <= at || t < rst) continue;
-          if (sweptDist(s, LatLng(p[0]!.toDouble(), p[1]!.toDouble())) <= r) {
-            at = t;
-            uid = p[3]?.toInt();
+          if (t <= math.min(st['l']!.at ?? 0, st['r']!.at ?? 0)) continue;
+          final q = sweptSide(s.pts, LatLng(p[0]!.toDouble(), p[1]!.toDouble()));
+          if (q.d > r) continue;
+          for (final u in const ['l', 'r']) {
+            final own = (u == 'l') == q.left;
+            if ((own || q.d <= opp) && t > (st[u]!.at ?? 0) && t >= rst(u)) {
+              st[u]!
+                ..at = t
+                ..uid = p[3]?.toInt()
+                ..man = false;
+            }
           }
         }
       }
     }
-    if (x != null && x[1] == 1 && (x[0] ?? 0) >= at) {
-      at = x[0] ?? 0;
-      uid = x[2]?.toInt();
-      man = true;
+    for (final u in swSides) {
+      final x = mark[u], z = st[u]!;
+      if (x != null && x[1] == 1 && (x[0] ?? 0) >= (z.at ?? 0)) {
+        z
+          ..at = x[0] ?? 0
+          ..uid = x[2]?.toInt()
+          ..man = true;
+      }
+      if (z.at != null && z.at! <= 0) z.at = null;
+      z.rst = rst(u) > 0 ? rst(u) : null;
+      s.sides[u]!
+        ..at = z.at
+        ..uid = z.uid
+        ..man = z.man
+        ..rst = z.rst;
     }
-    s.at = at > 0 ? at : null;
-    s.uid = uid;
-    s.man = man;
-    s.rst = rst > 0 ? rst : null;
+    final l = s.sides['l']!, rr = s.sides['r']!, both = l.at != null && rr.at != null, old = both && l.at! <= rr.at! ? l : rr;
+    s.at = both ? old.at : null;
+    s.uid = both ? old.uid : null;
+    s.man = both && l.man && rr.man;
+    final zr = math.max(l.rst ?? 0, rr.rst ?? 0);
+    s.rst = zr > 0 ? zr : null;
   }
   return segs;
 }
@@ -188,12 +304,12 @@ Map<String, SwRun> sweptRuns(List<SwSeg> segs) {
   return r;
 }
 
-/// Kurzfassung für den Hinweis zum Suchgebiet: Anteil abgesucht (nach Länge) und grösste Lücke
+/// Kurzfassung für den Hinweis zum Suchgebiet: Anteil abgesucht (nach Länge, je Ufer die Hälfte) und grösste Lücke, in der mindestens ein Ufer offen ist
 ({int pct, double on, double tot, SwRun? gap})? sweptSum(List<SwSeg> segs, Map<String, SwRun> runs) {
   var tot = 0.0, on = 0.0;
   for (final s in segs) {
     tot += s.len;
-    if (s.at != null) on += s.len;
+    on += s.len * ((s.sides['l']!.at != null ? 1 : 0) + (s.sides['r']!.at != null ? 1 : 0)) / 2; // je Ufer die Hälfte
   }
   if (tot == 0) return null;
   SwRun? gap;
