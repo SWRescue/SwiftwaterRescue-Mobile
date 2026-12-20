@@ -9903,6 +9903,146 @@
         }
       }
     },
+    "/api/t/{mandant}/einstellungen": {
+      "get": {
+        "tags": [
+          "Verwaltung"
+        ],
+        "summary": "Vorgabesprache, Einheit der Geschwindigkeiten und Frist des Applikationslogs.",
+        "operationId": "EinstellungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinstellungenDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Verwaltung"
+        ],
+        "summary": "Einstellungen speichern (ML-03, KO-09, VW-07).",
+        "operationId": "EinstellungenSpeichern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinstellungenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinstellungenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/fahrzeuge/beacons": {
       "get": {
         "tags": [
@@ -16489,6 +16629,41 @@
           }
         },
         "description": "Ziel einer Einsatzkraft (ST-03, ST-08)."
+      },
+      "EinstellungenDto": {
+        "required": [
+          "vorgabesprache",
+          "geschwindigkeit",
+          "applogFristTage"
+        ],
+        "type": "object",
+        "properties": {
+          "vorgabesprache": {
+            "type": "string",
+            "description": "Vorgabesprache (ML-03): de, en, fr oder it."
+          },
+          "geschwindigkeit": {
+            "type": "string",
+            "description": "Standard der Geschwindigkeiten (KO-09): «ms», «kmh» oder «beide»."
+          },
+          "applogFristTage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Aufbewahrung des Applikationslogs in Tagen, 1–365 (VW-07).",
+            "format": "int32"
+          },
+          "lsKuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel für den Punkt der letzten Sichtung in deutschen Texten (#129), 1–8 Buchstaben oder Ziffern; leer = unverändert (Standard «LS»)."
+          }
+        },
+        "description": "Allgemeine Einstellungen der Organisation."
       },
       "EintragAnfrage": {
         "required": [
