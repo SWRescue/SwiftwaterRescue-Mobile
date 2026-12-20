@@ -4107,6 +4107,79 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/absagen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "«Komme nicht» auf das Aufgebot; nur Aufgebotene, die nicht teilnehmen. Eine spätere Annahme hebt die Absage auf (Issue #180).",
+        "operationId": "EinsatzAbsagen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/absuche": {
       "get": {
         "tags": [
@@ -8877,6 +8950,79 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/rueckmeldung": {
+      "delete": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Die eigene Rückmeldung («komme nicht», «komme später») zurücknehmen (Issue #180).",
+        "operationId": "RueckmeldungZuruecknehmen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/sicherheit": {
       "get": {
         "tags": [
@@ -8960,6 +9106,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SicherheitsstandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/spaeter": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "«Komme später» in 1 bis 240 Minuten; nur Aufgebotene, die nicht teilnehmen (Issue #180).",
+        "operationId": "EinsatzSpaeter",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpaeterAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -15025,6 +15263,29 @@
             ],
             "description": "Anzahl Teilnehmende, die zählen.",
             "format": "int32"
+          },
+          "rueckmeldung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigene Rückmeldung auf das Aufgebot: absage, spaeter oder leer (Issue #180)."
+          },
+          "rueckgemeldet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der eigenen Rückmeldung.",
+            "format": "date-time"
+          },
+          "kommtUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ungefähre Ankunft bei «spaeter».",
+            "format": "date-time"
           }
         },
         "description": "Einsatz in der Liste der laufenden bzw. letzten (EI-34, EI-35)."
@@ -15132,6 +15393,42 @@
               "string"
             ],
             "description": "Alarmstufe des Einsatztyps für den Kopf des Menüs (Kritisch, Hoch, Normal, Leise; leer bei Sekundäreinsätzen)."
+          },
+          "rueckmeldungen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Rückmeldungen auf das Aufgebot, solange der Einsatz läuft (Issue #180).",
+                "$ref": "#/components/schemas/RueckmeldungenDto"
+              }
+            ]
+          },
+          "spaeterStufen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Stufen für «Komme später» in Minuten, vom Einsatztyp (Issue #180)."
+          },
+          "spaeterFreiMax": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Höchste frei wählbare Minuten für «Komme später»; 0 = keine freie Eingabe.",
+            "format": "int32",
+            "default": 240
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -16091,6 +16388,44 @@
             "description": "Anzahl Einsätze dieses Typs in der Organisation (wie «Einsätze» in der PHP-Version).",
             "format": "int32",
             "default": 0
+          },
+          "standardoption": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Issue #180: vorgeschlagene Einrückoption ohne Verlauf; leer = die erste.",
+            "format": "uuid"
+          },
+          "spaeterStufen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Issue #180: Stufen für «Komme später» in Minuten."
+          },
+          "spaeterFreiMax": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Issue #180: höchste frei wählbare Minuten; 0 = keine freie Eingabe.",
+            "format": "int32",
+            "default": 240
+          },
+          "spaeterErneutAlarmieren": {
+            "type": "boolean",
+            "description": "Issue #180: nach Ablauf der angekündigten Zeit erneut alarmieren.",
+            "default": true
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -19603,6 +19938,42 @@
             ],
             "description": "Eigenes Konto (für den eigenen Status, ST-04).",
             "format": "uuid"
+          },
+          "rueckmeldung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigene Rückmeldung auf das Aufgebot: absage, spaeter oder leer (Issue #180)."
+          },
+          "rueckgemeldet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der eigenen Rückmeldung.",
+            "format": "date-time"
+          },
+          "kommtUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ungefähre Ankunft bei «spaeter».",
+            "format": "date-time"
+          },
+          "aufgeboten": {
+            "type": "boolean",
+            "description": "Ist aufgeboten und darf mit «komme nicht» oder «komme später» antworten, solange der Einsatz läuft.",
+            "default": false
+          },
+          "vorschlag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vorgeschlagene Einrückoption für die grosse Taste (Issue #180): die der letzten eigenen Teilnahme, sonst die Standardoption des Einsatztyps, sonst die erste; leer, wenn man teilnimmt.",
+            "format": "uuid"
           }
         },
         "description": "Die eigene Lage im Einsatz."
@@ -21531,6 +21902,16 @@
           "aktiv": {
             "type": "boolean",
             "description": "Wählbar."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "So viele nehmen mit dieser Option teil (Zähler auf den Tasten des Alarms, Issue #180).",
+            "format": "int32",
+            "default": 0
           }
         },
         "description": "Einrückoption im Einsatz."
@@ -23170,6 +23551,114 @@
         },
         "description": "Spezialrolle im Einsatz."
       },
+      "RueckmeldungDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "art",
+          "zeit",
+          "kommtUm"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "art": {
+            "type": "string",
+            "description": "spaeter, absage oder offen (keine Antwort)."
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Rückmeldung; leer bei «offen».",
+            "format": "date-time"
+          },
+          "kommtUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ungefähre Ankunft bei «spaeter».",
+            "format": "date-time"
+          }
+        },
+        "description": "Rückmeldung einer Person für die Einsatzleitung (Issue #180)."
+      },
+      "RueckmeldungenDto": {
+        "required": [
+          "aufgeboten",
+          "kommen",
+          "spaeter",
+          "kommenNicht",
+          "offen",
+          "personen"
+        ],
+        "type": "object",
+        "properties": {
+          "aufgeboten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Alarmierte: Aufgebotene ohne die Person, die gestartet hat, und ohne Übungsleitung.",
+            "format": "int32"
+          },
+          "kommen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Aktive Teilnehmende.",
+            "format": "int32"
+          },
+          "spaeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "«Komme später».",
+            "format": "int32"
+          },
+          "kommenNicht": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "«Komme nicht».",
+            "format": "int32"
+          },
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Alarmierte ohne Teilnahme und ohne Rückmeldung.",
+            "format": "int32"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RueckmeldungDto"
+            },
+            "description": "Wer später, nicht oder noch gar nicht antwortete; nur für die Einsatzleitung, sonst leer."
+          }
+        },
+        "description": "Rückmeldungen auf das Aufgebot (Issue #180)."
+      },
       "SchwallbetriebDto": {
         "required": [
           "id",
@@ -23384,6 +23873,24 @@
           }
         },
         "description": "Skriptfehler der Web-App für das Applikationslog (VW-06)."
+      },
+      "SpaeterAnfrage": {
+        "required": [
+          "minuten"
+        ],
+        "type": "object",
+        "properties": {
+          "minuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In so vielen Minuten (1 bis 240).",
+            "format": "int32"
+          }
+        },
+        "description": "«Komme später» (Issue #180)."
       },
       "SpezialrolleAnfrage": {
         "required": [
