@@ -99,7 +99,7 @@ Future<void> demoPanel(BuildContext context, VoidCallback onChanged, {bool first
                 d.mode == 'bsp'
                     ? 'Beispieldaten: Soeben ist ein Alarm für einen Einsatz des gewählten Szenarios eingegangen (fiktiv). Nimm ihn über das Menü an und beobachte, wie die simulierten '
                           'Einsatzkräfte anfahren, Nachrichten senden und den Rettling finden.'
-                    : 'Ohne Daten: Es läuft kein Einsatz. Starte über das Menü einen eigenen und setze einen PLS an einem Fluss; simulierte Einsatzkräfte nehmen an und fahren hin.'
+                    : 'Ohne Daten: Es läuft kein Einsatz. Starte über das Menü einen eigenen und setze eine {LS} an einem Fluss; simulierte Einsatzkräfte nehmen an und fahren hin.'
                           '${d.org != null ? ' Übernommen${'${d.org!['name']}'.isNotEmpty ? ' von ${d.org!['name']}' : ''}: feste Standorte, Einsatztypen, Spezialrollen, Einrückoptionen, Messstationen und deine Einstellungen (nur gelesen, Stand beim Start des Demos).' : ''}',
               ),
               if (szenarien.isNotEmpty) ...[

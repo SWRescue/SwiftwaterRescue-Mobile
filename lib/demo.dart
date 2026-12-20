@@ -775,7 +775,7 @@ class Demo {
     i.ccFit = fit ? [1] : [];
     if (fit && k['plans'] != 1 && i.cc.isEmpty) {
       i.cc.add({'id': 1, 'state': 'suggest', 'at': _now(), 'by': null, 'done': <String, dynamic>{}});
-      _logev(null, 'cc', 'schlägt das Einsatzkonzept «${_ccD['name']}» vor (PLS im Geltungsbereich)');
+      _logev(null, 'cc', 'schlägt das Einsatzkonzept «${_ccD['name']}» vor ({LS} im Geltungsbereich)');
     }
   }
 
@@ -1040,7 +1040,7 @@ class Demo {
     _Step(18, 101, (d, t) => d._setRole(101, d._rl(1), t)),
     _Step(25, 102, (d, t) => d._addPart(102, d._mc('base'), t)),
     _Step(28, 102, (d, t) => d._setRole(102, d._rl(2), t)),
-    _Step(40, 101, (d, t) => d._addMsg(101, 'Bin unterwegs zum PLS und übernehme die Einsatzleitung vor Ort.', ts: t)),
+    _Step(40, 101, (d, t) => d._addMsg(101, 'Bin unterwegs zur {LS} und übernehme die Einsatzleitung vor Ort.', ts: t)),
     _Step(45, 103, (d, t) => d._addPart(103, d._mc('direct'), t)),
     _Step(48, 103, (d, t) => d._setRole(103, d._rl(2), t)),
     _Step(60, 104, (d, t) => d._addPart(104, d._mc('base'), t)),
@@ -1049,7 +1049,7 @@ class Demo {
     _Step(100, 105, (d, t) => d._addPart(105, d._mc('direct'), t)),
     _Step(103, 105, (d, t) => d._setRole(105, d._rl(4), t)),
     _Step(130, 106, (d, t) => d._addPart(106, d._mc('logistics'), t)),
-    _Step(220, 101, (d, t) => d._addMsg(101, 'Vor Ort beim PLS. Bitte Standort teilen und Suchgebiet gemäss Karte absuchen.', ts: t)),
+    _Step(220, 101, (d, t) => d._addMsg(101, 'Vor Ort bei der {LS}. Bitte Standort teilen und Suchgebiet gemäss Karte absuchen.', ts: t)),
     _Step(320, 105, (d, t) => d._addMsg(105, 'Posten flussabwärts bezogen.', ts: t)),
     // Fahrzeuge (Issue #177): Boot beim Ziel abgeladen
     _Step(15, 101, (d, t) => d._vehCrew(101, 4)),
@@ -1087,7 +1087,7 @@ class Demo {
   String _stName(String c) => '${_stL.where((x) => x['code'] == c).firstOrNull?['name'] ?? c}';
   _J? _stPls(_Inc i) {
     final a = _anchor(i);
-    return a == null ? null : {'k': 'pls', 'name': 'PLS', 'lat': a[0], 'lon': a[1]};
+    return a == null ? null : {'k': 'pls', 'name': '{LS}', 'lat': a[0], 'lon': a[1]};
   }
 
   _J _stOne(_Inc i, _J p, int t) {
@@ -1132,7 +1132,7 @@ class Demo {
   _J? _stTgtD(_Inc i, _J b) {
     final k = '${b['kind'] ?? ''}';
     if (k == 'none') return null;
-    if (k == 'pls' || k == 'cc') return _stPls(i) ?? _fail('Der Einsatz hat keinen PLS');
+    if (k == 'pls' || k == 'cc') return _stPls(i) ?? _fail('Der Einsatz hat keine {LS}');
     if (k == 'poi') {
       final q = i.pois.where((x) => '${x['id']}' == '${b['id']}' && x['removed'] == null).firstOrNull ?? _fail('Markierung nicht gefunden');
       final c = q['pts'] is List && (q['pts'] as List).isNotEmpty ? (q['pts'] as List).first as List : _fail('Markierung ohne Ort');
@@ -1904,7 +1904,7 @@ class Demo {
         final at = _fin(b['alarm_at']) ? math.min(_d(b['alarm_at']).toInt(), t) : t, pls = _fin(b['lat']) && _fin(b['lon']);
         final rec = (b['record'] == true || b['record'] == 1) ? 1 : 0, air = b['air'] == null ? ((k['air'] as num?)?.toInt() ?? 0) : (b['air'] == true || b['air'] == 1 ? 1 : 0);
         _inc = _newInc(msg, pls ? _d(b['lat']) : null, pls ? _d(b['lon']) : null, at, _meId, k['id'] as int, rec, air, 'gen')..t0 = t;
-        _logev(_meId, 'start', 'hat den Einsatz gestartet (${k['name']}${rec == 1 ? ', mit Aufzeichnung' : ''}${air == 1 ? ', mit Helikoptern' : ''}${pls ? '' : ', ohne PLS'}): $msg');
+        _logev(_meId, 'start', 'hat den Einsatz gestartet (${k['name']}${rec == 1 ? ', mit Aufzeichnung' : ''}${air == 1 ? ', mit Helikoptern' : ''}${pls ? '' : ', ohne {LS}'}): $msg');
         return {'id': _inc!.id};
       case 'incident/join':
         final i = _needInc();
@@ -2193,7 +2193,7 @@ class Demo {
         if (n.isEmpty) n = r != null && '${r['name']}'.startsWith('Unbekannter Rettling') ? '${r['name']}' : _unknownName();
         final has = b.containsKey('pls'), pj = has && b['pls'] is Map ? b['pls'] as Map : null;
         final pl = pj != null ? [_d(pj['lat']), _d(pj['lon']), _fin(pj['at']) ? _d(pj['at']).toInt() : (i.plsAt ?? i.alarmAt)] : [null, null, null];
-        String plsTxt(String x) => pl[0] == null ? 'übernimmt für «$x» den PLS des Einsatzes' : 'setzt den PLS von «$x» (${_f5(pl[0]!)}, ${_f5(pl[1]!)}, ${_hm(pl[2] as int)})';
+        String plsTxt(String x) => pl[0] == null ? 'übernimmt für «$x» die {LS} des Einsatzes' : 'setzt die {LS} von «$x» (${_f5(pl[0]!)}, ${_f5(pl[1]!)}, ${_hm(pl[2] as int)})';
         if (r != null) {
           if (r['name'] != n || r['descr'] != d) {
             _logev(_meId, 'rescuee', '${r['name'] != n ? 'ändert den Rettling «${r['name']}» zu «$n»' : 'ändert die Beschreibung von «$n»'}${d.isNotEmpty ? ': $d' : ''}');
@@ -2322,11 +2322,11 @@ class Demo {
         }
         return {'ok': true};
       case 'incident/pls':
-        final i = _needLead('Nur die Einsatzleitung kann den PLS des Einsatzes ändern');
+        final i = _needLead('Nur die Einsatzleitung kann die {LS} des Einsatzes ändern');
         if (b['clear'] == true || b['clear'] == 1) {
           i.lat = i.lon = null;
           i.plsAt = null;
-          _logev(_meId, 'pls', 'entfernt den PLS des Einsatzes');
+          _logev(_meId, 'pls', 'entfernt die {LS} des Einsatzes');
           return {'ok': true};
         }
         if (!_fin(b['lat']) || !_fin(b['lon'])) _fail('Ungültige Koordinaten');
@@ -2334,7 +2334,7 @@ class Demo {
         i.lat = _d(b['lat']);
         i.lon = _d(b['lon']);
         i.plsAt = at == i.alarmAt ? null : at;
-        _logev(_meId, 'pls', '${had ? 'ändert' : 'setzt'} den PLS des Einsatzes (${_f5(i.lat!)}, ${_f5(i.lon!)}, ${_hm(at)})');
+        _logev(_meId, 'pls', '${had ? 'ändert' : 'setzt'} die {LS} des Einsatzes (${_f5(i.lat!)}, ${_f5(i.lon!)}, ${_hm(at)})');
         return {'ok': true};
       case 'incident/record':
         final i = _needLead('Nur die Einsatzleitung kann die Aufzeichnung steuern');

@@ -222,7 +222,7 @@ Widget? ccBanner(BuildContext ctx, IncStore s, MapCtl map, String? panel) {
   ccFetch(s);
   final x = ccOf(s), c = ccS(s);
   final l = [
-    for (final y in jl(c['sug'])) (k: 's:${y['id']}', cid: ji(y['concept_id'])!, name: js(y['name']), n: ji(y['n']) ?? 0, why: 'Der PLS liegt im Geltungsbereich', next: false),
+    for (final y in jl(c['sug'])) (k: 's:${y['id']}', cid: ji(y['concept_id'])!, name: js(y['name']), n: ji(y['n']) ?? 0, why: 'Die {LS} liegt im Geltungsbereich', next: false),
     for (final y in ccNext(s)) (k: 'n:${y['id']}', cid: ji(y['id'])!, name: js(y['name']), n: jl(y['items']).length, why: 'Das Suchgebiet erreicht den Geltungsbereich (Anschluss)', next: true),
   ].where((y) => !x.later.contains(y.k)).toList();
   if (l.isEmpty) return null;
@@ -296,7 +296,7 @@ class CcPanel extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Text(js(y['name'])),
-                      if (jb(y['fit'])) const Chip2('passt zum PLS', color: _ccViolet),
+                      if (jb(y['fit'])) const Chip2('passt zur {LS}', color: _ccViolet),
                       if (y['state'] == 'loaded') const Chip2('geladen', color: Color(0xFF5A6B74)),
                     ]),
                     subtitle: Text('${jl(y['items']).length} ${tr(jl(y['items']).length == 1 ? 'Element' : 'Elemente')}${js(y['descr']).isNotEmpty ? ' · ${y['descr']}' : ''}'),
@@ -337,7 +337,7 @@ class CcPanel extends StatelessWidget {
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
             Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(js(cc['name']), style: const TextStyle(fontWeight: FontWeight.bold)),
-              if (jb(cc['fit'])) const Chip2('passt zum PLS', color: _ccViolet),
+              if (jb(cc['fit'])) const Chip2('passt zur {LS}', color: _ccViolet),
               if (cc['state'] == 'loaded') const Chip2('geladen', color: Color(0xFF5A6B74)),
             ]),
             if (js(cc['descr']).isNotEmpty) Mut(js(cc['descr'])),
@@ -438,7 +438,7 @@ Widget? ccLeadCard(BuildContext c, IncStore s, MapCtl map) {
                     ]),
                   ]))),
     for (final x in sug)
-      row(js(x['name']), 'vorgeschlagen', '${tr('Der PLS liegt im Geltungsbereich')} · ${x['n']} ${tr(ji(x['n']) == 1 ? 'Element' : 'Elemente')}', [
+      row(js(x['name']), 'vorgeschlagen', '${tr('Die {LS} liegt im Geltungsbereich')} · ${x['n']} ${tr(ji(x['n']) == 1 ? 'Element' : 'Elemente')}', [
         FilledButton(style: FilledButton.styleFrom(backgroundColor: _ccViolet), onPressed: () => ccOpen(s, map, ji(x['concept_id'])), child: const Text('Vorschau …')),
         OutlinedButton(onPressed: () => ccLoad(c, s, map, ji(x['concept_id'])!), child: const Text('Laden')),
         OutlinedButton(onPressed: () => s.act('incident/concept/dismiss', {'id': ji(x['id'])}), child: const Text('Nicht laden')),
@@ -446,7 +446,7 @@ Widget? ccLeadCard(BuildContext c, IncStore s, MapCtl map) {
     for (final y in ccNext(s))
       row(js(y['name']), 'Anschluss', tr('Das Suchgebiet erreicht den Geltungsbereich.'), [OutlinedButton(onPressed: () => ccOpen(s, map, ji(y['id'])), child: const Text('Vorschau …'))], grey: true),
     for (final id in fit.where((id) => !loaded.any((x) => ji(x['concept_id']) == id) && !sug.any((x) => ji(x['concept_id']) == id)))
-      if (cn(id) != null) row(js(cn(id)!['name']), 'passt zum PLS', '', [OutlinedButton(onPressed: () => ccOpen(s, map, id), child: const Text('Vorschau …'))]),
+      if (cn(id) != null) row(js(cn(id)!['name']), 'passt zur {LS}', '', [OutlinedButton(onPressed: () => ccOpen(s, map, id), child: const Text('Vorschau …'))]),
   ];
   return MCard(title: 'Einsatzkonzepte', buttons: [
     OutlinedButton(onPressed: () => ccOpen(s, map, null), child: Text(loaded.isEmpty ? 'Einsatzkonzept laden …' : 'Anderes Konzept laden …'))

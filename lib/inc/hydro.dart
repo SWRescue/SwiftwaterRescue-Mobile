@@ -43,7 +43,7 @@ String hyNow(IncStore s, String id) {
 /// Distanz zum PLS bei der Erfassung (hyDist)
 String hyDist(IncStore s, String id) {
   final r = s.hyInc.where((x) => js(x['station']) == id && x['dist'] != null).firstOrNull;
-  return r == null ? '' : '${_n((jd(r['dist']) ?? 0) / 1000, 1)} km vom PLS';
+  return r == null ? '' : '${_n((jd(r['dist']) ?? 0) / 1000, 1)} km von der {LS}';
 }
 
 /// Werte zu Beginn und am Ende des Einsatzes (hyPh)
@@ -108,13 +108,13 @@ List<Widget> hyList(BuildContext c, IncStore s, MapCtl map) {
   return [
     if (i != null) ...[
       ...hyRiseW(c, s), // Warnung bei steigendem Pegel oder Abfluss (Issue #246)
-      h5('Beim PLS'),
+      h5('Bei der {LS}'),
       if (is_.isNotEmpty)
         ...is_.map(row)
       else
         Mut(hasPls
             ? 'Noch keine Werte erfasst (keine Messstation im Umkreis oder BAFU nicht erreichbar, siehe Log).'
-            : 'Werden erfasst, sobald ein PLS bekannt ist. Am Einsatzende folgen die Werte derselben Stationen.'),
+            : 'Werden erfasst, sobald eine {LS} bekannt ist. Am Einsatzende folgen die Werte derselben Stationen.'),
       h5('Meine Messstationen'),
     ],
     if (mine.isNotEmpty)

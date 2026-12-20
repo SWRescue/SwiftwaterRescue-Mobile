@@ -25,7 +25,7 @@ spricht mit ihnen nur über die dokumentierte API. Lizenz: [MIT](LICENSE).
   Link im Feld «Server-Adresse» an, zeigt den Namen der Organisation (`GET /api/t/{mandant}/info`) und wählt sie nach
   der Anmeldung ohne Rückfrage (`lib/einladung.dart`). Abgemeldete Konten sind in der Kontenliste rot umrandet, mit
   «Neu anmelden» und «Entfernen» direkt auf der Karte.
-- **Wörterbücher:** `assets/i18n/` steht für sich (Schlüssel = deutscher Text).
+- **Wörterbücher:** `assets/i18n/` steht für sich (Schlüssel = deutscher Text). Der Punkt der letzten Sichtung heisst im Text `{LS}`: in Deutsch das Kürzel der Organisation (`lsKuerzel` aus `GET /api/t/{mandant}/einstellungen`, je Konto gemerkt, Standard «LS»), sonst LKP, DPC oder UPN.
 
 ## Was die App kann
 
@@ -43,7 +43,7 @@ spricht mit ihnen nur über die dokumentierte API. Lizenz: [MIT](LICENSE).
   | leise | Meldung ohne Ton |
   | keine | nichts |
 
-  Die Meldungen nutzen dieselben Schlüssel wie die Web-App (`i:`, `m:`, `e:`), deshalb meldet nichts doppelt. Unter iOS zeigt das System Push-Nachrichten selbst an, eine Meldung der App ersetzt sie dort nicht: Ist das Konto für Push angemeldet, meldet die App Alarm, Nachrichten und Einsatzende im Hintergrund deshalb nicht noch selbst (Issue #184). Ist die Einsatz-App eines Kontos offen, zeigt sie Alarme als Vollbild in der Karte (kritisch mit Weckton über dieselbe Meldung, die «Nicht stören» umgeht); «Quittieren» schliesst die Meldung. Die Überwachung bleibt dann für dieses Konto still. Antippen einer Meldung öffnet die Einsatz-App des Kontos auf dem Einsatzgebiet (Suchgebiet und PLS, ohne Einsatzkräfte), ebenso das Annehmen mit einer Einrückoption.
+  Die Meldungen nutzen dieselben Schlüssel wie die Web-App (`i:`, `m:`, `e:`), deshalb meldet nichts doppelt. Unter iOS zeigt das System Push-Nachrichten selbst an, eine Meldung der App ersetzt sie dort nicht: Ist das Konto für Push angemeldet, meldet die App Alarm, Nachrichten und Einsatzende im Hintergrund deshalb nicht noch selbst (Issue #184). Ist die Einsatz-App eines Kontos offen, zeigt sie Alarme als Vollbild in der Karte (kritisch mit Weckton über dieselbe Meldung, die «Nicht stören» umgeht); «Quittieren» schliesst die Meldung. Die Überwachung bleibt dann für dieses Konto still. Antippen einer Meldung öffnet die Einsatz-App des Kontos auf dem Einsatzgebiet (Suchgebiet und LS, ohne Einsatzkräfte), ebenso das Annehmen mit einer Einrückoption.
 
   Ob ein Alarm kritisch ist, bestimmt der Einsatztyp auf dem Server (Verwaltung → Einsatz → «Einsatztypen», Alarmstufe). Angelegt sind «Einsatz» kritisch und «Übung» normal; eine Übung ist nur im persönlichen Übungsmodus kritisch.
 
@@ -76,7 +76,7 @@ In den Einstellungen der App gibt es dazu Folgendes:
 | `ausgang.dart`, `standort_puffer.dart` | Funkloch: Notruf, Annehmen, Status und Quittieren bleiben bei einem vorübergehenden Fehler vorgemerkt (`ausgang_<id>`, der Notruf zuerst, höchstens 24 h) und gehen bei jedem Polling erneut hinaus; Standorte, die nicht durchgehen, werden mit Zeit gemerkt (`pospuffer_<id>`, höchstens 500, alle 10 s) und auf dem neuen Server über `incident/location/batch` nachgetragen |
 | `inc/map_page.dart` | Kartenseite: Zustand, Startansicht, Punktwahl/Bereich zeichnen, `build`; Teil-Dateien (`part`, Extensions auf `_IncPageState`): `map_page_info.dart` Info-Blatt und Personeninfo, `map_page_layers.dart` Ebenen, `map_page_bar.dart` Fenster «Ansicht», Kartenknöpfe, Kopfzeile, Seitenfenster, `map_page_alarm.dart` Alarm-Vollbild, `map_page_pw.dart` Passwort ändern. Felder, Overrides und `MapCtl` bleiben in der Klasse; Extensions rufen `_upd` statt `setState` (bzw. in `IncStore` `_changed` statt `notifyListeners`), da diese `@protected` sind |
 | `inc/menu.dart` | ☰-Menü mit Registern, Einsatz starten, vorbereitete Übungen |
-| `inc/people.dart`, `msgs.dart`, `res.dart`, `pois.dart`, `rd.dart` | Seitenfenster Einsatzkräfte, Nachrichten, Rettlinge (mit «PLS setzen»), Markierungen & Bereiche (mit festen Standorten), Flussdistanz |
+| `inc/people.dart`, `msgs.dart`, `res.dart`, `pois.dart`, `rd.dart` | Seitenfenster Einsatzkräfte, Nachrichten, Rettlinge (mit «LS setzen»), Markierungen & Bereiche (mit festen Standorten), Flussdistanz |
 | `inc/hydro.dart` | Pegel & Abfluss (Issue #165): Messstationen auf der Karte, Seitenfenster «Messstationen», Menükarte, Auswahl im Profil |
 | `inc/voice.dart` | Funk (Issue #113): Durchsagen aufnehmen (`record`, AAC) und abspielen (`just_audio`), Mithören, Nachsenden, Live-Konferenz über LiveKit (`livekit_client`), Seitenfenster «Funk», Sprechtaste auf der Karte, Leitung (Kanäle, Links für Externe), Profil-Karte |
 | `inc/prefs.dart` | Profil (Konto, Alarmierung, Anzeige, Pegel & Abfluss, Funk, AI-Assistent, Rechtliches) |

@@ -13,7 +13,8 @@ Wörterbücher: `assets/i18n/{en,fr,it}.json`, flach, Schlüssel = deutscher Tex
 
 Regeln:
 - Bestehende Einträge stehen lassen, nur neue ergänzen oder geänderte anpassen.
-- Fachbegriffe einheitlich: PLS bleibt PLS, Rettling = rescuee / personne à secourir / persona da soccorrere, Einsatzleitung = incident command / direction d'intervention / direzione dell'intervento, Einrückoption = response option / option d'engagement / opzione d'intervento, Spezialrolle = special role / rôle spécial / ruolo speciale. Im Zweifel bestehende Übersetzungen desselben Begriffs in den Wörterbüchern suchen und übernehmen.
+- Punkt der letzten Sichtung: Die deutschen Texte schreiben den Platzhalter `{LS}` (feminin: «die {LS}», «zur {LS}»), die App setzt dort das Kürzel der Organisation ein. In den Übersetzungen steht der Begriff ausgeschrieben, nie `{LS}`: LKP (en, «an LKP»), DPC (fr, masculin), UPN (it, «l’UPN», «dell’UPN», «all’UPN»).
+- Fachbegriffe einheitlich: Rettling = rescuee / personne à secourir / persona da soccorrere, Einsatzleitung = incident command / direction d'intervention / direzione dell'intervento, Einrückoption = response option / option d'engagement / opzione d'intervento, Spezialrolle = special role / rôle spécial / ruolo speciale. Im Zweifel bestehende Übersetzungen desselben Begriffs in den Wörterbüchern suchen und übernehmen.
 - Nicht übersetzen: Eigennamen, Produktnamen (swisstopo, BAFU, Rega, OpenStreetMap), Codes, Zahlen und Einheiten.
 - Französisch und Italienisch wie in der Schweiz üblich.
 

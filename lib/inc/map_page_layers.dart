@@ -447,7 +447,7 @@ extension _IncLayers on _IncPageState {
                     height: 22,
                     decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
                     child: const Center(child: Icon(Icons.close, size: 12, color: Colors.white)))),
-            'PLS');
+            '{LS}');
       }
       for (final p in jl(o['pois'])) {
         final pts = poiPts(p), k = js(p['kind']), name = js(p['name']).isNotEmpty ? js(p['name']) : (js(p['sym_name']).isNotEmpty ? js(p['sym_name']) : 'Markierung');

@@ -128,7 +128,7 @@ Future<void> stDlg(BuildContext c, IncStore s, MapCtl map, J p) async {
   var tgt = '';
   final opts = <(String, String)>[
     ('', '– ${tr('unverändert')}${tg.isNotEmpty ? ' ($tg)' : ''} –'),
-    if (s.inc?['lat'] != null) ('pls', 'PLS'),
+    if (s.inc?['lat'] != null) ('pls', '{LS}'),
     if (s.feat('cc')) ('cc', tr('Posten gemäss Einsatzkonzept')),
     for (final q in s.pois.where((q) => q['kind'] != 'line' && q['lat'] != null)) ('poi:${q['id']}', js(q['name']).isEmpty ? tr('Markierung') : js(q['name'])),
     for (final q in s.places.where((q) => q['lat'] != null)) ('place:${q['id']}', js(q['name'])),

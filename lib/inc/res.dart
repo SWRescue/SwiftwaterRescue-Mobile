@@ -27,8 +27,8 @@ String? _resPart(IncStore s, J r) {
 }
 
 String _resPls(IncStore s, J r) => jd(r['pls_lat']) != null
-    ? 'Eigener PLS${s.fcs(r['pls_lat'], r['pls_lon'])} · Drift ab ${fmtDT(jn(r['pls_at']))}'
-    : (jd(s.inc?['lat']) != null ? 'PLS des Einsatzes' : 'Kein PLS');
+    ? 'Eigene {LS}${s.fcs(r['pls_lat'], r['pls_lon'])} · Drift ab ${fmtDT(jn(r['pls_at']))}'
+    : (jd(s.inc?['lat']) != null ? '{LS} des Einsatzes' : 'Keine {LS}');
 
 String _resInfo(IncStore s, J r) =>
     (r['rescued_at'] != null
@@ -71,13 +71,13 @@ Future<void> plsPick(BuildContext c, IncStore s, MapCtl map, {J? res, bool clear
   final i = s.inc;
   if (i == null) return;
   if (res == null && clear) {
-    if (await confirmDlg(c, 'PLS des Einsatzes entfernen? Rettlinge ohne eigenen PLS haben dann kein Suchgebiet mehr.', ok: 'Entfernen', danger: true)) {
+    if (await confirmDlg(c, '{LS} des Einsatzes entfernen? Rettlinge ohne eigene {LS} haben dann kein Suchgebiet mehr.', ok: 'Entfernen', danger: true)) {
       await s.act('incident/pls', {'clear': 1});
     }
     return;
   }
   final name = js(res?['name']);
-  final what = res == null ? 'PLS des Einsatzes' : 'PLS von «$name»';
+  final what = res == null ? '{LS} des Einsatzes' : '{LS} von «$name»';
   final at = res == null
       ? (jd(i['lat']) != null ? jn(i['pls_at']) : jn(i['alarm_at']))
       : (jd(res['pls_lat']) != null ? jn(res['pls_at']) : jn(i['pls_at']));
@@ -133,22 +133,22 @@ Future<void> _editRes(BuildContext c, IncStore s, MapCtl map, int id) async {
                 keyboardType: TextInputType.multiline,
                 decoration: InputDecoration(labelText: trn('Beschreibung (Merkmale, Kleidung, Alter …)'))),
             if (own) ...[
-              Mut('Eigener PLS${s.fcs(r['pls_lat'], r['pls_lon'])}'),
+              Mut('Eigene {LS}${s.fcs(r['pls_lat'], r['pls_lon'])}'),
               if (!takeInc) _dtField(d, 'Drift ab', t, (v) => ss(() => t = v)),
               CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: takeInc,
                   onChanged: (v) => ss(() => takeInc = v == true),
-                  title: const Text('Stattdessen den PLS des Einsatzes übernehmen')),
+                  title: const Text('Stattdessen die {LS} des Einsatzes übernehmen')),
             ] else ...[
-              Mut('PLS: ${incPls ? 'der des Einsatzes${s.fcs(i['lat'], i['lon'], ' (', ')')}, Drift ab ${fmtDT(jn(i['pls_at']))}' : 'noch keiner (der Einsatz hat keinen PLS)'}'),
+              Mut('{LS}: ${incPls ? 'die des Einsatzes${s.fcs(i['lat'], i['lon'], ' (', ')')}, Drift ab ${fmtDT(jn(i['pls_at']))}' : 'noch keine (der Einsatz hat keine {LS})'}'),
               CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: pick,
                   onChanged: (v) => ss(() => pick = v == true),
-                  title: Text(id != 0 ? 'Eigenen PLS auf der Karte setzen' : 'Danach eigenen PLS auf der Karte setzen')),
+                  title: Text(id != 0 ? 'Eigene {LS} auf der Karte setzen' : 'Danach eigene {LS} auf der Karte setzen')),
             ],
           ]));
   final name = n.text.trim(), descr = ds.text;
@@ -268,7 +268,7 @@ class _ResPanelState extends State<ResPanel> {
       if (st != 'ok')
         ?(r['lat'] != null
             ? navBtn(s, r['lat'], r['lon'], name, label: 'Navigieren')
-            : navBtn(s, r['pls_lat'] ?? i['lat'], r['pls_lon'] ?? i['lon'], 'PLS «$name»', label: 'Zum PLS')),
+            : navBtn(s, r['pls_lat'] ?? i['lat'], r['pls_lon'] ?? i['lon'], '{LS} «$name»', label: 'Zur {LS}')),
       if (can)
         Tooltip(
             message: 'Weitere Aktionen',
@@ -294,7 +294,7 @@ class _ResPanelState extends State<ResPanel> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Wrap(spacing: 6, runSpacing: 4, children: [
                           if (r['lat'] != null && st != 'ok') smallBtn('Fundort zurücksetzen', () => _clearLoc(r)),
-                          smallBtn('PLS setzen', () => plsPick(context, s, map, res: r)),
+                          smallBtn('{LS} setzen', () => plsPick(context, s, map, res: r)),
                           smallBtn('✎ Bearbeiten', () => _editRes(context, s, map, id)),
                           if (s.canManage) smallBtn('✕ Entfernen', () => _remove(r), color: accRed),
                         ])),

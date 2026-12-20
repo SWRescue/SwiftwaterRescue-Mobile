@@ -15,6 +15,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const langs = {'de': 'Deutsch', 'en': 'English', 'fr': 'Français', 'it': 'Italiano'};
 
+// Punkt der letzten Sichtung (Issue #129): Die Texte schreiben den Platzhalter {LS} (feminin: «die {LS}», «zur {LS}»).
+// In Deutsch gilt das Kürzel der Organisation (Einstellungen, 1–8 Buchstaben oder Ziffern, Standard «LS»), in den
+// anderen Sprachen der feste Begriff. Die Wörterbücher schreiben im Schlüssel {LS}, in der Übersetzung den Begriff.
+const lsPlatzhalter = '{LS}';
+const lsStandard = 'LS';
+const _lsBegriffe = {'en': 'LKP', 'fr': 'DPC', 'it': 'UPN'};
+
+/// Kürzel der Organisation, wenn gültig (wie der Server: nur Buchstaben und Ziffern, höchstens 8), sonst null
+String? lsGueltig(Object? k) {
+  final s = k is String ? k.trim() : '';
+  return RegExp(r'^[\p{L}\p{N}]{1,8}$', unicode: true).hasMatch(s) ? s : null;
+}
+
 class _Tp {
   final RegExp re;
   final List<int> idx;
@@ -155,9 +168,45 @@ class I18n {
 
   static String tr(String s) {
     final r = _tr(s);
-    if (r == null) return s;
+    if (r == null) return ls(s);
     final lead = RegExp(r'^\s*').firstMatch(s)!.group(0)!, tail = RegExp(r'\s*$').firstMatch(s)!.group(0)!;
-    return '$lead$r$tail';
+    return ls('$lead$r$tail');
+  }
+
+  static String _ls = lsStandard;
+
+  /// Kürzel der Organisation für die deutschen Texte (Issue #129)
+  static String get lsKuerzel => _ls;
+
+  /// Kürzel der Organisation setzen; ungültig oder null = «LS». Baut die App bei einer Änderung neu auf.
+  static void lsSetzen(Object? k) {
+    final n = lsGueltig(k) ?? lsStandard;
+    if (n == _ls) return;
+    _ls = n;
+    changed.value++;
+  }
+
+  /// Begriff für die letzte Sichtung in der aktuellen Sprache
+  static String get lsBegriff => lang == 'de' ? _ls : _lsBegriffe[lang] ?? _ls;
+
+  /// Platzhalter {LS} ersetzen (auch in Texten ohne Übersetzung)
+  static String ls(String s) => s.contains(lsPlatzhalter) ? s.replaceAll(lsPlatzhalter, lsBegriff) : s;
+}
+
+/// Kürzel aus me übernehmen (ls_kuerzel, von der Brücke aus GET einstellungen) und je Konto merken. Fehlt es (Aufruf
+/// fehlgeschlagen, offline, alter Server), gilt das zuletzt bekannte der Organisation, sonst «LS».
+Future<void> lsAusMe(String konto, Map? me) async {
+  final key = 'ls_$konto';
+  SharedPreferences? p;
+  try {
+    p = await SharedPreferences.getInstance();
+  } catch (_) {}
+  if (me != null && me.containsKey('ls_kuerzel')) {
+    final k = lsGueltig(me['ls_kuerzel']) ?? lsStandard;
+    I18n.lsSetzen(k);
+    await p?.setString(key, k);
+  } else {
+    I18n.lsSetzen(p?.getString(key));
   }
 }
 

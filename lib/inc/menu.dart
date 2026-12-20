@@ -34,7 +34,7 @@ import '../disp.dart';
 const _adminPerms = ['users', 'uroles', 'groups', 'avail', 'cfg_inc', 'ex_plan', 'cfg_func', 'cfg_ai', 'cfg_map', 'stats', 'cfg_my', 'aar', 'aar_rel', 'aar_cfg', 'aar_arch', 'archive', 'legal', 'dsar', 'dsar_org', 'anon', 'cfg_conn', 'applog', 'versions', 'docs', 'concepts', 'checks', 'reach', 'masterdata'];
 
 /// Arten der Übungselemente (EXK)
-const _exk = {'pls': 'PLS des Einsatzes', 'res': 'Neuer Rettling', 'seen': 'Rettling gesichtet', 'ext': 'Neue externe Einsatzkraft', 'extdel': 'Externe Einsatzkraft entfernen'};
+const _exk = {'pls': '{LS} des Einsatzes', 'res': 'Neuer Rettling', 'seen': 'Rettling gesichtet', 'ext': 'Neue externe Einsatzkraft', 'extdel': 'Externe Einsatzkraft entfernen'};
 
 List<int> _ints(dynamic v) => v is List ? v.map(ji).whereType<int>().toList() : <int>[];
 
@@ -474,7 +474,7 @@ class _IncMenuState extends State<IncMenu> {
     while (true) {
       final r = await nav.push<String>(MaterialPageRoute(builder: (_) => _StartPage(s: s, d: d)));
       if (r != 'pick') break;
-      final p = await map.pickPoint('Tippe auf die Karte, um den PLS zu setzen.');
+      final p = await map.pickPoint('Tippe auf die Karte, um die {LS} zu setzen.');
       if (p != null) d.pls.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
     }
     d.dispose();
@@ -552,7 +552,7 @@ class _IncMenuState extends State<IncMenu> {
         ('Art', free ? 'Freies Ereignis' : ''),
         sec ? ('Art', 'Sekundäreinsatz (ohne Alarm)') : ('Alarmstufe', lvl),
         ('Folgeeinsatz zu', par == null ? '' : '${js(par['kind_name'])} vom ${fmtDT(jn(par['alarm_at']))}${js(par['message']).isNotEmpty ? ': ${js(par['message'])}' : ''}'),
-        ('PLS', i['lat'] != null ? s.fc(i['lat'], i['lon']) : ''),
+        ('{LS}', i['lat'] != null ? s.fc(i['lat'], i['lon']) : ''),
         ('Fliessgeschw.', s.spd(i['flow_ms'])),
       ]),
       if (rec != 0 || jb(i['public']) || meteoChip(s) != null || hydroChip(s) != null)
@@ -918,18 +918,18 @@ class _IncMenuState extends State<IncMenu> {
       ], buttons: [
         if (i['aufgebot'] != null) OutlinedButton(onPressed: () => _invAdd(c, i), child: const Text('Nachbieten')),
       ]),
-      MCard(title: 'PLS des Einsatzes', children: [
-        Mut('${hasPls ? '${s.fc(i['lat'], i['lon']).isEmpty ? 'gesetzt' : s.fc(i['lat'], i['lon'])} · Drift ab ${fmtDT(jn(i['pls_at']))}' : 'Nicht gesetzt. Ohne PLS des Einsatzes braucht jeder Rettling einen eigenen PLS.'} Gilt für alle Rettlinge ohne eigenen PLS.'),
+      MCard(title: '{LS} des Einsatzes', children: [
+        Mut('${hasPls ? '${s.fc(i['lat'], i['lon']).isEmpty ? 'gesetzt' : s.fc(i['lat'], i['lon'])} · Drift ab ${fmtDT(jn(i['pls_at']))}' : 'Nicht gesetzt. Ohne {LS} des Einsatzes braucht jeder Rettling eine eigene {LS}.'} Gilt für alle Rettlinge ohne eigene {LS}.'),
       ], buttons: [
-        OutlinedButton(onPressed: () => widget.plsPick(c), child: Text(hasPls ? 'PLS verschieben' : 'PLS setzen')),
+        OutlinedButton(onPressed: () => widget.plsPick(c), child: Text(hasPls ? '{LS} verschieben' : '{LS} setzen')),
         if (hasPls)
           OutlinedButton(
               onPressed: () async {
-                if (await confirmDlg(c, 'PLS des Einsatzes entfernen? Rettlinge ohne eigenen PLS haben dann kein Suchgebiet mehr.', ok: 'Entfernen', danger: true)) {
+                if (await confirmDlg(c, '{LS} des Einsatzes entfernen? Rettlinge ohne eigene {LS} haben dann kein Suchgebiet mehr.', ok: 'Entfernen', danger: true)) {
                   s.act('incident/pls', {'clear': 1});
                 }
               },
-              child: const Text('PLS entfernen')),
+              child: const Text('{LS} entfernen')),
       ]),
       // Flusssperren (Issue #182): feste Standorte mit Wirkung «begrenzt Suchgebiet»; einzelne nimmt man im Popup oder im Fenster «Markierungen» aus
       if (s.feat('area') && s.places.any((f) => placeEff(s, f, 'stop')))
@@ -966,7 +966,7 @@ class _IncMenuState extends State<IncMenu> {
       ?docExtCard(c, s), // Dokumente für Externe (Issue #229)
       if (s.feat('sitrep')) // Lagebild als PDF (Issue #249): über die Web-Fassung lagebild.html, die Datei teilt die App über share_plus (swSave)
         MCard(title: 'Lagebild (PDF)', children: [
-          const Mut('Fester Stand für die Übergabe an Polizei, Feuerwehr oder Einsatzzentrale: Karte mit Legende, PLS in LV95 und WGS84, Fliessgeschwindigkeit und Driftdistanz, Rettlinge, Einsatzkräfte je Spezialrolle, Aufträge und die letzten 20 Log-Einträge.'),
+          const Mut('Fester Stand für die Übergabe an Polizei, Feuerwehr oder Einsatzzentrale: Karte mit Legende, {LS} in LV95 und WGS84, Fliessgeschwindigkeit und Driftdistanz, Rettlinge, Einsatzkräfte je Spezialrolle, Aufträge und die letzten 20 Log-Einträge.'),
         ], buttons: [
           OutlinedButton(onPressed: () => openWeb(c, s, 'lagebild.html?inc=${ji(i['id'])}'), child: const Text('Lagebild (PDF)')),
         ]),
@@ -1128,11 +1128,11 @@ class _IncMenuState extends State<IncMenu> {
     final t = j['ago'] == null ? ', Zeitpunkt gibst du bei der Freigabe an' : ((ago ?? 0) > 0 ? ', Drift ab $ago min vor der Freigabe' : '');
     if (kind == 'ext') return 'Erfasst die externe Einsatzkraft «${js(j['name'])}» an diesem Standort.';
     if (kind == 'extdel') return 'Entfernt die externe Einsatzkraft «${ref != null ? js(ref['name']) : '?'}».';
-    if (kind == 'pls') return 'Setzt den PLS des Einsatzes$t.';
-    if (kind == 'res') return 'Erfasst den Rettling «${js(j['name'])}» mit eigenem PLS$t.';
+    if (kind == 'pls') return 'Setzt die {LS} des Einsatzes$t.';
+    if (kind == 'res') return 'Erfasst den Rettling «${js(j['name'])}» mit eigener {LS}$t.';
     return j['ref_id'] == null
-        ? 'Meldet einen gesichteten Rettling und erfasst ihn als ${js(j['name']).isNotEmpty ? '«${js(j['name'])}»' : '«Unbekannter Rettling»'} mit PLS hier$t.'
-        : 'Meldet «${ref != null ? _rn(ref) : '?'}» gesichtet und setzt den PLS neu$t.';
+        ? 'Meldet einen gesichteten Rettling und erfasst ihn als ${js(j['name']).isNotEmpty ? '«${js(j['name'])}»' : '«Unbekannter Rettling»'} mit {LS} hier$t.'
+        : 'Meldet «${ref != null ? _rn(ref) : '?'}» gesichtet und setzt die {LS} neu$t.';
   }
 
   List<Widget> _ex(BuildContext c, J i, List<J> inj) {
@@ -1218,12 +1218,12 @@ class _IncMenuState extends State<IncMenu> {
                 autofocus: true,
                 keyboardType: TextInputType.datetime,
                 decoration: InputDecoration(
-                    labelText: trn('Zeitpunkt des PLS (Beginn der Drift)'), hintText: trn('jetzt'), helperText: trn('leer = jetzt, Minuten vorher (z. B. 15) oder Uhrzeit (z. B. 14:20)'), helperMaxLines: 2),
+                    labelText: trn('Zeitpunkt der {LS} (Beginn der Drift)'), hintText: trn('jetzt'), helperText: trn('leer = jetzt, Minuten vorher (z. B. 15) oder Uhrzeit (z. B. 14:20)'), helperMaxLines: 2),
                 onChanged: (_) => ss(() {})),
             const SizedBox(height: 6),
             Mut(a == null || a > 1440
                 ? 'Nicht erkannt'
-                : 'PLS um ${fmtHM(DateTime.now().millisecondsSinceEpoch / 1000 - a * 60)}${a > 0 ? ' (vor $a min)' : ' (jetzt)'}'),
+                : '{LS} um ${fmtHM(DateTime.now().millisecondsSinceEpoch / 1000 - a * 60)}${a > 0 ? ' (vor $a min)' : ' (jetzt)'}'),
           ]);
         },
         ok: 'Freigeben',
@@ -1561,7 +1561,7 @@ class _StartPageState extends State<_StartPage> {
     }
     final pt = d.pls.text.trim(), p = pt.isEmpty ? null : parseC(pt);
     if (pt.isNotEmpty && p == null) {
-      s.toast('PLS nicht erkannt: LV95, LV03 oder WGS84 dezimal', 'err');
+      s.toast('{LS} nicht erkannt: LV95, LV03 oder WGS84 dezimal', 'err');
       return;
     }
     final body = <String, dynamic>{
@@ -1614,7 +1614,7 @@ class _StartPageState extends State<_StartPage> {
     if (p == null) return [];
     final n = ji(p['missing']) ?? 0;
     return [
-      if (jb(p['pls'])) ('pls', 'PLS übernehmen (mit dem ursprünglichen Zeitpunkt, falls unten keiner eingegeben ist)'),
+      if (jb(p['pls'])) ('pls', '{LS} übernehmen (mit dem ursprünglichen Zeitpunkt, falls unten keiner eingegeben ist)'),
       if (jb(p['flow'])) ('flow', 'Fliessgeschwindigkeit übernehmen'),
       if (n > 0) ('res', n == 1 ? 'Den vermissten Rettling übernehmen' : 'Die $n vermissten Rettlinge übernehmen'),
     ];
@@ -1642,7 +1642,7 @@ class _StartPageState extends State<_StartPage> {
                   child: Text('${js(p['kind_name'])} vom ${fmtDT(jn(p['alarm_at']))}: ${js(p['message'])}', overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() => d.parent = v)),
-      if (_par != null && _takeOpts.isEmpty) const Padding(padding: EdgeInsets.only(top: 4), child: Mut('Nichts zu übernehmen (kein PLS, keine vermissten Rettlinge).')),
+      if (_par != null && _takeOpts.isEmpty) const Padding(padding: EdgeInsets.only(top: 4), child: Mut('Nichts zu übernehmen (keine {LS}, keine vermissten Rettlinge).')),
       for (final t in _takeOpts)
         CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -1691,13 +1691,13 @@ class _StartPageState extends State<_StartPage> {
             Expanded(
                 child: TextField(
                     controller: d.pls,
-                    decoration: InputDecoration(labelText: trn('PLS (optional)'), hintText: trn('LV95, LV03 oder WGS84'), isDense: true))),
+                    decoration: InputDecoration(labelText: trn('{LS} (optional)'), hintText: trn('LV95, LV03 oder WGS84'), isDense: true))),
             const SizedBox(width: 8),
             OutlinedButton(onPressed: () => Navigator.pop(context, 'pick'), child: const Text('Karte')),
           ]),
           const Padding(
               padding: EdgeInsets.only(top: 4),
-              child: Mut('PLS (optional): auf der Karte wählen oder Koordinaten eingeben. Ohne PLS entsteht das Suchgebiet erst mit dem PLS eines Rettlings.')),
+              child: Mut('{LS} (optional): auf der Karte wählen oder Koordinaten eingeben. Ohne {LS} entsteht das Suchgebiet erst mit der {LS} eines Rettlings.')),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
