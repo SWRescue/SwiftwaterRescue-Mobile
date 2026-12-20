@@ -4461,6 +4461,323 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/auftraege": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Auftrag an Personen, Spezialrollen oder Fahrzeuge erteilen, wahlweise mit Abschnitt am Gewässer oder Markierung; nur Einsatzleitung (Issue #117).",
+        "operationId": "AuftragErteilen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/auftraege/{auftragId}": {
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Laufenden Auftrag ändern; nur Einsatzleitung (Issue #117).",
+        "operationId": "AuftragAendern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "auftragId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/auftraege/{auftragId}/status": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Auftrag übernehmen, erledigen oder zurückgeben (Zugewiesene und Einsatzleitung), abbrechen oder daran erinnern (Einsatzleitung) (Issue #117).",
+        "operationId": "AuftragStatus",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "auftragId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragStatusAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/aufzeichnung": {
       "post": {
         "tags": [
@@ -13986,7 +14303,7 @@
               "null",
               "string"
             ],
-            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
+            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\r\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
           }
         },
         "description": "Anmeldung mit Anmeldename oder E-Mail und Passwort (KO-01)."
@@ -14431,7 +14748,7 @@
             "description": "kurz (Gewässernetz endet vorher), gefangen (aufs Gewässer gesetzt), fern (Bezugspunkt nicht am Gewässer) oder netz (Gewässernetz nicht erreichbar)."
           }
         },
-        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\nund bleibt nach dem Erstellen bearbeitbar."
+        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\r\nund bleibt nach dem Erstellen bearbeitbar."
       },
       "AssistentModiDto": {
         "required": [
@@ -14534,6 +14851,435 @@
           }
         },
         "description": "Höchstzahl je aufgenommener Fahrzeugart; leer = unbegrenzt (FZ-02)."
+      },
+      "AuftragAnfrage": {
+        "required": [
+          "titel",
+          "bemerkung",
+          "farbe",
+          "ort",
+          "markierungId",
+          "linie",
+          "laengeMeter",
+          "seite",
+          "absucheMarkieren",
+          "personen",
+          "rollen",
+          "fahrzeuge"
+        ],
+        "type": "object",
+        "properties": {
+          "titel": {
+            "type": "string",
+            "description": "Titel (Pflicht)."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "farbe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "#rrggbb; leer = Vorgabe."
+          },
+          "ort": {
+            "type": "string",
+            "description": "ohne, abschnitt oder markierung."
+          },
+          "markierungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markierung der Lage bei «markierung».",
+            "format": "uuid"
+          },
+          "linie": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Verlauf des Abschnitts, je Punkt [Breite, Länge], wie ihn das Gerät entlang des Gewässers berechnet hat."
+          },
+          "laengeMeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge des Abschnitts.",
+            "format": "double"
+          },
+          "seite": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "beide, links, rechts, wasser oder alles; leer = beide."
+          },
+          "absucheMarkieren": {
+            "type": "boolean",
+            "description": "Beim Erledigen als abgesucht markieren."
+          },
+          "personen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Teilnehmende Personen."
+          },
+          "rollen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Spezialrollen: alle Teilnehmenden mit der Rolle."
+          },
+          "fahrzeuge": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fahrzeuge: alle Personen, die darin sitzen."
+          }
+        },
+        "description": "Auftrag erteilen oder ändern; nur die Einsatzleitung."
+      },
+      "AuftragDto": {
+        "required": [
+          "id",
+          "nummer",
+          "kuerzel",
+          "titel",
+          "bemerkung",
+          "farbe",
+          "ort",
+          "markierungId",
+          "linie",
+          "laengeMeter",
+          "seite",
+          "absucheMarkieren",
+          "personen",
+          "rollen",
+          "fahrzeuge",
+          "status",
+          "erteiltVon",
+          "erteilt",
+          "uebernommenVon",
+          "uebernommen",
+          "abgeschlossenVon",
+          "abgeschlossen",
+          "ergebnis",
+          "rueckmeldung",
+          "erinnert",
+          "meiner",
+          "abgesucht"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Laufnummer je Einsatz.",
+            "format": "int32"
+          },
+          "kuerzel": {
+            "type": "string",
+            "description": "Kürzel für den Funk, z. B. «A4»."
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung der Einsatzleitung."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "#rrggbb, Farbe auf der Karte."
+          },
+          "ort": {
+            "type": "string",
+            "description": "ohne, abschnitt oder markierung."
+          },
+          "markierungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markierung, Linie oder Bereich der Lage bei «markierung».",
+            "format": "uuid"
+          },
+          "linie": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Verlauf des Abschnitts entlang des Gewässers, je Punkt [Breite, Länge]."
+          },
+          "laengeMeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge des Abschnitts in Metern.",
+            "format": "double"
+          },
+          "seite": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Uferseite in Fliessrichtung: beide, links, rechts, wasser oder alles."
+          },
+          "absucheMarkieren": {
+            "type": "boolean",
+            "description": "Beim Erledigen gilt der Abschnitt als abgesucht."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuftragPersonDto"
+            },
+            "description": "Zugewiesene Personen."
+          },
+          "rollen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Zugewiesene Spezialrollen."
+          },
+          "fahrzeuge": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Zugewiesene Fahrzeuge."
+          },
+          "status": {
+            "type": "string",
+            "description": "Offen, Uebernommen, Erledigt oder Abgebrochen."
+          },
+          "erteiltVon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wer erteilt hat.",
+                "$ref": "#/components/schemas/AuftragPersonDto"
+              }
+            ]
+          },
+          "erteilt": {
+            "type": "string",
+            "description": "Zeit.",
+            "format": "date-time"
+          },
+          "uebernommenVon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wer übernommen hat.",
+                "$ref": "#/components/schemas/AuftragPersonDto"
+              }
+            ]
+          },
+          "uebernommen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit.",
+            "format": "date-time"
+          },
+          "abgeschlossenVon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wer erledigt oder abgebrochen hat.",
+                "$ref": "#/components/schemas/AuftragPersonDto"
+              }
+            ]
+          },
+          "abgeschlossen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit.",
+            "format": "date-time"
+          },
+          "ergebnis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "keins, nichts, fund oder teilweise."
+          },
+          "rueckmeldung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Rückmeldung beim Erledigen oder bei «kann nicht»."
+          },
+          "erinnert": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letzte Erinnerung.",
+            "format": "date-time"
+          },
+          "meiner": {
+            "type": "boolean",
+            "description": "Die lesende Person ist zugewiesen (direkt, über Spezialrolle oder Fahrzeug)."
+          },
+          "abgesucht": {
+            "type": "boolean",
+            "description": "Der erledigte Abschnitt zählt für die abgesuchten Strecken."
+          }
+        },
+        "description": "Auftrag der Einsatzleitung (Issue #117)."
+      },
+      "AuftragFahrzeugDto": {
+        "required": [
+          "id",
+          "name",
+          "kuerzel"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Fahrzeug.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel."
+          }
+        },
+        "description": "Fahrzeug, dem ein Auftrag zugewiesen werden kann."
+      },
+      "AuftragPersonDto": {
+        "required": [
+          "kontoId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          }
+        },
+        "description": "Person in einem Auftrag."
+      },
+      "AuftragStatusAnfrage": {
+        "required": [
+          "aktion"
+        ],
+        "type": "object",
+        "properties": {
+          "aktion": {
+            "type": "string",
+            "description": "uebernehmen, erledigen, zurueck («kann nicht») für Zugewiesene und die Einsatzleitung; abbrechen und erinnern nur\r\nfür die Einsatzleitung."
+          },
+          "ergebnis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei «erledigen»: keins, nichts, fund oder teilweise."
+          },
+          "rueckmeldung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freitext bei «erledigen» und «zurueck»."
+          },
+          "absucheMarkieren": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Bei «erledigen»: Abschnitt als abgesucht markieren; leer = wie beim Erteilen gewählt."
+          }
+        },
+        "description": "Zustand eines Auftrags ändern."
       },
       "AufzeichnungAnfrage": {
         "required": [
@@ -15569,6 +16315,26 @@
             "description": "Höchste frei wählbare Minuten für «Komme später»; 0 = keine freie Eingabe.",
             "format": "int32",
             "default": 240
+          },
+          "auftraege": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AuftragDto"
+            },
+            "description": "Aufträge nach Nummer, für alle Teilnehmenden sichtbar (Issue #117); leer, wenn die Funktion aus ist."
+          },
+          "auftragsfahrzeuge": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AuftragFahrzeugDto"
+            },
+            "description": "Fahrzeuge, denen die Einsatzleitung Aufträge zuweisen kann."
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -20427,7 +21193,7 @@
           },
           "art": {
             "type": "string",
-            "description": "posten, markierung, bereich, linie, extern, nachricht, nachbieten, dokumente, flusssperre, funkkanaele oder einstellung."
+            "description": "posten, markierung, bereich, linie, extern, nachricht, nachbieten, dokumente, flusssperre, funkkanaele, einstellung oder auftrag."
           },
           "vorausgewaehlt": {
             "type": "boolean",
@@ -20481,7 +21247,7 @@
               "null",
               "string"
             ],
-            "description": "Posten: Spezialrolle als Auftrag; Externe: Spezialrolle.",
+            "description": "Posten: Spezialrolle als Auftrag; Externe: Spezialrolle; Auftrag: Empfängerin.",
             "format": "uuid"
           },
           "rolleSetzen": {
@@ -24787,7 +25553,7 @@
               "null",
               "string"
             ],
-            "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
+            "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\r\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
             "format": "date-time"
           }
         },
