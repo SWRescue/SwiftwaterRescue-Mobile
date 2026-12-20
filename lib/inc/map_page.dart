@@ -27,6 +27,7 @@ import '../sys.dart';
 import 'area.dart' show bankM, corridor;
 import 'cc.dart';
 import 'ctx.dart';
+import 'spaeter.dart';
 import 'dman.dart';
 import 'fach.dart';
 import 'geo.dart';

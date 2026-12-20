@@ -283,6 +283,8 @@ extension IncAlarm on IncStore {
 (String, String?)? ausgangArt(String route, J? body) => switch (route) {
       'incident/sos' => ('sos', 'sos'),
       'incident/join' => ('join', 'join'),
+      // Rückmeldung auf das Aufgebot (Issue #180): die letzte gilt
+      'incident/decline' || 'incident/later' => ('reply', 'reply'),
       'incident/status' => ('status', 'status:${body?['user_id'] ?? ''}'),
       'incident/sos/ack' => ('ack', 'ack:${body?['id']}'),
       _ => null,

@@ -330,7 +330,10 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     final nme = nx['me'] is Map ? jm(nx['me']) : null, inNow = nme != null && nme['left_at'] == null && nme['mode'] != 'declined';
     for (final x in il) {
       final id = ji(x['id']) ?? 0, k = '${x['kind_name'] ?? 'Einsatz'}';
-      if (id == cur || !jb(x['alarm']) || jb(x['joined']) || _acked.contains('i:$id')) continue;
+      if (!jb(x['alarm']) || jb(x['joined'])) continue;
+      // «später» fällig: auch der angezeigte Einsatz alarmiert nochmals; sonst kein Alarm, wenn quittiert oder beantwortet (Issue #180)
+      final faellig = _spaeterFaellig(x);
+      if (!faellig && (id == cur || _acked.contains('i:$id') || x['reply'] != null)) continue;
       final lv = js(x['level']).isEmpty ? 'crit' : js(x['level']); // auch none: Vollbild in der App (Issue #226)
       final kd = jl(nx['kinds']).where((y) => ji(y['id']) == ji(x['kind_id'])).firstOrNull;
       notify(k.toUpperCase(), js(x['message']), 'i:$id', lv, kind: ji(x['kind_id']), ksnd: kd?['snd'] as String?);
@@ -351,6 +354,18 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     }
     _incPrev = il;
     return sw;
+  }
+
+  /// «Komme später» fällig (Issue #180): Die Zeit ist um, man nimmt noch nicht teil und der Einsatztyp alarmiert nochmals.
+  /// Gibt einmal je Rückmeldung true und gibt dafür den quittierten Alarm des Einsatzes wieder frei (der Server schickt dazu einen Push).
+  bool _spaeterFaellig(J x) {
+    final id = ji(x['id']), at = jn(x['comes_at']);
+    if (id == null || at == null || x['reply'] != 'later' || !jb(x['later_realarm']) || at > now) return false;
+    final k = 'r:$id:${at.toInt()}';
+    if (_acked.contains(k)) return false;
+    _acked.remove('i:$id');
+    _ack(k);
+    return true;
   }
 
   // Felder der Teil-Dateien store_hydro.dart und store_alarm.dart (Extensions haben keine Felder)
@@ -397,6 +412,16 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     final m = myPart;
     return inc != null && m != null && m['left_at'] == null && m['mode'] != 'declined';
   }
+
+  /// Eigene Rückmeldung auf das Aufgebot (Issue #180): kind no («komme nicht»), later («komme später», comes_at) oder null;
+  /// can: aufgeboten und nicht dabei, also darf man so antworten
+  J get reply => st?['reply'] is Map ? jm(st!['reply']) : const {};
+  String? get replyKind => js(reply['kind']).isEmpty ? null : js(reply['kind']);
+  bool get canReply => jb(reply['can']) && !joined;
+  /// so viele nehmen mit dieser Einrückoption teil (Zähler auf den Tasten des Alarms)
+  int modeCount(String? code) => ji(jm(st?['mode_counts'] ?? {})[code]) ?? 0;
+  /// Rückmeldungen aller Alarmierten (Zahlen für alle, Namen nur für die Leitung); null ohne laufenden Einsatz
+  J? get replies => st?['replies'] is Map ? jm(st!['replies']) : null;
 
   bool get canManage => jb(st?['can_manage']);
   bool get exLead => jb(st?['ex_lead']);
@@ -711,7 +736,9 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           _lastMsg = 0;
           _msgInit = false;
           msgs.clear();
-          if (nx['alarm'] != false && !(nx['me'] is Map && jm(nx['me'])['left_at'] == null && jm(nx['me'])['mode'] != 'declined')) {
+          if (nx['alarm'] != false && nx['reply'] is Map && jm(nx['reply'])['kind'] != null) {
+            // schon geantwortet (Issue #180), z. B. auf einem anderen Gerät: kein Alarm
+          } else if (nx['alarm'] != false && !(nx['me'] is Map && jm(nx['me'])['left_at'] == null && jm(nx['me'])['mode'] != 'declined')) {
             notify(kindOf(i).name.toUpperCase(), js(i['message']), 'i:$id', lv, kind: ji(i['kind_id']), ksnd: i['kind'] is Map ? jm(i['kind'])['snd'] as String? : null);
           }
           events.add('inc');

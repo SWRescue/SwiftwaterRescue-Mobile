@@ -408,6 +408,50 @@ class _PeoplePanelState extends State<PeoplePanel> {
         children: l.isEmpty ? [Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Mut(empty))] : (k == 'int' && stGrp(s) ? _stGroups(l, row) : _roleGroups(l, row)));
   }
 
+  /// Rückmeldungen auf das Aufgebot (Issue #180): Zahlen für alle Alarmierten, die Namen (später, kommen nicht, keine Antwort)
+  /// liefert der Server nur der Einsatzleitung; zuklappbar wie die übrigen Gruppen
+  Widget? _replies() {
+    final r = s.replies;
+    if (r == null || (ji(r['alarmed']) ?? 0) == 0) return null;
+    final pp = jl(r['people']);
+    int n(String k) => ji(r[k]) ?? 0;
+    final sum = '✓ ${n('come')} · ⏱ ${n('later')} · ✕ ${n('no')} · ? ${n('open')}';
+    Widget part(String kind, String title) {
+      final l = pp.where((p) => p['kind'] == kind).toList()..sort((a, b) => js(a['name']).toLowerCase().compareTo(js(b['name']).toLowerCase()));
+      if (l.isEmpty) return const SizedBox.shrink();
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.only(top: 6, bottom: 2), child: Text('$title (${l.length})', style: Theme.of(context).textTheme.labelLarge)),
+        for (final p in l)
+          Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(child: Text(js(p['name']))),
+                Mut(switch (kind) {
+                  'later' => (jn(p['comes_at']) ?? 0) < s.now ? 'überfällig (ca. ${fmtHM(jn(p['comes_at']))})' : 'kommt ca. ${fmtHM(jn(p['comes_at']))}',
+                  'no' => fmtHM(jn(p['at'])),
+                  // seit dem Alarm keine Antwort: «vor 5 min» bzw. «gerade eben» (beides schon übersetzt)
+                  _ => jn(s.inc?['alarm_at']) == null ? '' : agoS(s.now, jn(s.inc!['alarm_at'])!),
+                }, size: 12),
+              ])),
+      ]);
+    }
+
+    return FoldGroup(
+        key: const Key('people-rueckmeldungen'),
+        title: 'Rückmeldungen auf das Aufgebot',
+        open: !_fold.contains('reply'),
+        onToggle: () => _toggleFold('reply'),
+        trailing: Mut(sum, size: 12),
+        children: [
+          Mut('${n('alarmed')} alarmiert: ${n('come')} kommen, ${n('later')} später, ${n('no')} kommen nicht, ${n('open')} ohne Antwort.', size: 12),
+          if (pp.isNotEmpty) ...[
+            part('later', 'Kommen später'),
+            part('no', 'Kommen nicht'),
+            part('open', 'Keine Antwort'),
+          ],
+        ]);
+  }
+
   /// Einsatzkräfte der verknüpften Einsätze von Partnerorganisationen (Issue #60), nach Spezialrolle; Zentrieren, Folgen, Info, 🧭 und Anruf wie bei den eigenen
   Widget _jrow(J p) {
     final ll = llOf(p), ext = p['ext'] != null, k = js(p['jk']), f = map.followJId == k;
@@ -487,6 +531,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
                           Expanded(child: Mut(stSum(s), size: 12)),
                           TextButton(onPressed: () => setState(() => stByRole = !stByRole), child: Text(stGrp(s) ? 'Nach Rolle' : 'Nach Status')),
                         ]),
+                      ?_replies(),
                       _group('int', 'Einsatzkräfte mit App', ap, 'Noch niemand im Einsatz.', _row),
                       if (showExt) _group('ext', 'Externe Einsatzkräfte', xl, 'Keine erfasst.', _xrow),
                       ..._joint(),

@@ -37,6 +37,94 @@ extension _IncAlarm on _IncPageState {
     if (mounted) focusArea();
   }
 
+  /// Reihenfolge im Alarm (Issue #180): die vorgeschlagene Option zuerst (Server: letzte eigene Teilnahme, sonst Standardoption
+  /// des Einsatztyps), dann die übrigen wie konfiguriert
+  List<J> _alarmOrder(List<J> ms) {
+    final v = js(s.st?['suggest']), i = ms.indexWhere((x) => x['code'] == v);
+    return i <= 0 ? ms : [ms[i], ...ms.take(i), ...ms.skip(i + 1)];
+  }
+
+  /// «1 kommt», «3 kommen» (Einzahl und Mehrzahl als eigene Texte, damit auch die Übersetzung stimmt)
+  String _kommen(int n, {bool nicht = false}) => '$n ${n == 1 ? 'kommt' : 'kommen'}${nicht ? ' nicht' : ''}';
+
+  /// Taste einer Einrückoption mit Zähler, wie viele schon mit ihr kommen
+  Widget _alarmOpt(AlarmItem a, J x, double h, double fs, {BuildContext? sheet}) {
+    final n = s.modeCount(js(x['code']));
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: FilledButton(
+            key: Key('alarm-opt-${x['code']}'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, minimumSize: Size.fromHeight(h), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+            onPressed: _alarmBusy
+                ? null
+                : () {
+                    if (sheet != null) Navigator.pop(sheet);
+                    _alarmJoin(a, x);
+                  },
+            child: Row(children: [
+              Expanded(
+                  child: Text('Annehmen: ${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w600))),
+              if (n > 0) ...[
+                const SizedBox(width: 8),
+                Semantics(
+                    label: tr(_kommen(n)),
+                    child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: const Color(0xFF1E7A4C), borderRadius: BorderRadius.circular(14)),
+                        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)))),
+              ],
+            ])));
+  }
+
+  /// Übrige Einrückoptionen als Blatt, damit der Alarm auch mit vielen Optionen nicht scrollt
+  Future<void> _alarmMehr(AlarmItem a, List<J> rest) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Weitere Optionen', style: Theme.of(c).textTheme.titleMedium)),
+                for (final x in rest) _alarmOpt(a, x, 60, 18, sheet: c),
+              ]))));
+
+  /// Antwort auf das Aufgebot (Issue #180): «komme nicht» bzw. «komme später»; quittiert den Alarm (Ton aus, keine Wiederholung)
+  /// und bietet 5 s «Rückgängig» an. Keine Rückfrage (Stress, Handschuhe).
+  Future<void> _alarmReply(AlarmItem a, String route, [J? body]) async {
+    if (_alarmBusy) return;
+    _upd(() {
+      _alarmBusy = true;
+      s.alarmFehler = null;
+    });
+    final r = await s.act(route, body, null, true);
+    if (!mounted) return;
+    _upd(() => _alarmBusy = false);
+    if (r == null && !s.vorgemerkt) {
+      _upd(() => s.alarmFehler = s.letzterFehler ?? 'Rückmeldung fehlgeschlagen');
+      return;
+    }
+    if (s.alarm?.key == a.key) await s.ackAlarm();
+    if (!mounted) return;
+    final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 5),
+        content: Text(s.vorgemerkt
+            ? 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.'
+            : route == 'incident/decline'
+                ? 'Du hast abgesagt.'
+                : 'Du kommst später (ca. ${fmtHM(jn(s.reply['comes_at']))}).'),
+        action: s.vorgemerkt ? null : SnackBarAction(label: tr('Rückgängig'), onPressed: () => s.act('incident/reply/undo', null, 'Rückmeldung zurückgenommen'))));
+  }
+
+  /// «Komme später»: Stufen des Einsatztyps, dazu freie Minuten bis zum Höchstwert (0 = keine freie Eingabe)
+  Future<void> _alarmSpaeter(AlarmItem a) async {
+    final steps = [for (final x in (s.st?['later_steps'] as List? ?? const [15, 30, 60])) ji(x) ?? 0].where((x) => x > 0).toList();
+    final max = ji(s.st?['later_max']) ?? 240;
+    final m = await showModalBottomSheet<int>(context: context, isScrollControlled: true, builder: (c) => SpaeterBlatt(steps: steps, max: max));
+    if (m != null && mounted) await _alarmReply(a, 'incident/later', {'minutes': m});
+  }
+
   /// Notruf im Alarm-Vollbild (Issue #240): Distanz, Zeigen und Navigation zur auslösenden Person
   List<Widget> _sosAlarm(AlarmItem a) {
     final id = int.tryParse(RegExp(r'^x:(\d+)$').firstMatch(a.key)?.group(1) ?? ''), x = id == null ? null : sosById(s, id), p = x == null ? null : sosPos(x);
@@ -83,7 +171,7 @@ extension _IncAlarm on _IncPageState {
               ]))));
 
   Widget _alarm(AlarmItem a) {
-    final ms = _alarmModes(a);
+    final ms = _alarmOrder(_alarmModes(a)), reply = ms.isNotEmpty && s.canReply, rs = ms.isEmpty ? null : s.replies;
     final fill = FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16));
     return Positioned.fill(
         child: Material(
@@ -95,8 +183,23 @@ extension _IncAlarm on _IncPageState {
                         child: ConstrainedBox(
                             constraints: BoxConstraints(minHeight: math.max(0, bc.maxHeight - 48)),
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              const Icon(Icons.notifications_active, size: 72, color: Colors.white),
-                              const SizedBox(height: 16),
+                              // «Nur quittieren» als kleiner Link im Kopf (Issue #180): Ton aus, Entscheid später im Menü
+                              if (ms.isNotEmpty)
+                                Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton.icon(
+                                        key: const Key('alarm-still'),
+                                        style: TextButton.styleFrom(foregroundColor: Colors.white),
+                                        onPressed: _alarmBusy
+                                            ? null
+                                            : () async {
+                                                await s.ackAlarm();
+                                                if (s.alarm == null) _sk.currentState?.openDrawer();
+                                              },
+                                        icon: const Icon(Icons.volume_off),
+                                        label: const Text('Ton aus, später entscheiden'))),
+                              Icon(Icons.notifications_active, size: ms.isEmpty ? 72 : 48, color: Colors.white),
+                              SizedBox(height: ms.isEmpty ? 16 : 8),
                               Text(a.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
                               const SizedBox(height: 12),
                               Text(a.body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20)),
@@ -107,41 +210,69 @@ extension _IncAlarm on _IncPageState {
                                 const SizedBox(height: 12),
                                 Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
                               ],
-                              const SizedBox(height: 32),
+                              // Zahlen für alle Alarmierten (Issue #180): kommen, später, nicht, keine Antwort
+                              if (rs != null) ...[
+                                const SizedBox(height: 12),
+                                // je Teil eine Spanne, damit jeder für sich übersetzt wird
+                                Text.rich(
+                                    TextSpan(children: [
+                                      for (final (i, t) in [
+                                        _kommen(ji(rs['come']) ?? 0),
+                                        if ((ji(rs['later']) ?? 0) > 0) '${ji(rs['later'])} später',
+                                        if ((ji(rs['no']) ?? 0) > 0) _kommen(ji(rs['no'])!, nicht: true),
+                                      ].indexed) ...[
+                                        if (i > 0) const TextSpan(text: ' · '),
+                                        TextSpan(text: t),
+                                      ],
+                                    ]),
+                                    key: const Key('alarm-zahlen'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+                              ],
+                              SizedBox(height: ms.isEmpty ? 32 : 20),
                               // Stand der Annahme im Vollbild (vorgemerkt bzw. abgelehnt)
                               if (s.ausgang.eintraege.any((e) => e.art == 'join'))
                                 _alarmHinweis('Kein Netz: Deine Annahme ist vorgemerkt und wird automatisch gesendet, sobald die Verbindung zurück ist.',
                                     Icons.schedule_send),
                               if (s.alarmFehler case final f?) _alarmHinweis('Annehmen fehlgeschlagen: $f', Icons.error_outline),
-                              // Annehmen direkt im Alarm: eine Taste je Einrückoption
-                              for (final x in ms) ...[
-                                FilledButton(
-                                    style: fill,
-                                    onPressed: _alarmBusy ? null : () => _alarmJoin(a, x),
-                                    child: Text('Annehmen: ${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}',
-                                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 18))),
-                                const SizedBox(height: 10),
-                              ],
+                              // Annehmen direkt im Alarm (Issue #180): der Vorschlag gross, höchstens zwei weitere, der Rest im Blatt
+                              if (ms.isNotEmpty) _alarmOpt(a, ms.first, 96, 22),
+                              for (final x in ms.skip(1).take(ms.length > 3 ? 2 : 3)) _alarmOpt(a, x, 60, 18),
+                              if (ms.length > 3)
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: OutlinedButton(
+                                        key: const Key('alarm-mehr'),
+                                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.5), minimumSize: const Size.fromHeight(56)),
+                                        onPressed: _alarmBusy ? null : () => _alarmMehr(a, ms.skip(3).toList()),
+                                        child: Text('Weitere Optionen (${ms.length - 3})', style: const TextStyle(fontSize: 18)))),
                               if (ms.isNotEmpty) const SizedBox(height: 8),
-                              ms.isEmpty
-                                  ? FilledButton(
+                              // feste Tasten unten, umrandet statt gefüllt, damit sie sich klar von den Zusagen abheben
+                              if (reply)
+                                Row(children: [
+                                  Expanded(
+                                      child: OutlinedButton(
+                                          key: const Key('alarm-spaeter'),
+                                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
+                                          onPressed: _alarmBusy ? null : () => _alarmSpaeter(a),
+                                          child: const Text('Komme später', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: OutlinedButton(
+                                          key: const Key('alarm-nicht'),
+                                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
+                                          onPressed: _alarmBusy ? null : () => _alarmReply(a, 'incident/decline'),
+                                          child: const Text('Komme nicht', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
+                                ]),
+                              if (ms.isEmpty)
+                                FilledButton(
                                       style: fill.copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 18))),
                                       onPressed: () async {
                                         await s.ackAlarm();
                                         if (s.alarm == null && a.key.startsWith('i:')) _sk.currentState?.openDrawer();
                                       },
                                       // eigene Totmann-Rückfrage (Issue #242): Quittieren = «OK» an den Server
-                                      child: Text(a.key.startsWith('d:') ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20)))
-                                  : OutlinedButton(
-                                      style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.5), padding: const EdgeInsets.symmetric(vertical: 16)),
-                                      onPressed: _alarmBusy
-                                          ? null
-                                          : () async {
-                                              await s.ackAlarm();
-                                              if (s.alarm == null) _sk.currentState?.openDrawer();
-                                            },
-                                      child: const Text('Nur quittieren', style: TextStyle(fontSize: 18))),
+                                      child: Text(a.key.startsWith('d:') ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
                             ])))))));
   }
 }
