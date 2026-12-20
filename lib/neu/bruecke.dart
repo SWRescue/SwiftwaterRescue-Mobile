@@ -50,6 +50,51 @@ String? iso(Object? s) {
 
 double? zahl(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
 
+/// Rückmeldung auf das Aufgebot (Issue #180) in der Form der App: no = «komme nicht», later = «komme später», open = keine Antwort.
+const rueckArt = {'absage': 'no', 'spaeter': 'later', 'offen': 'open'};
+
+/// Rückmeldungen aus der Lage (Issue #180) in der Form der App: die eigene (reply), die vorgeschlagene Einrückoption (suggest),
+/// die Stufen für «komme später», die Zähler je Einrückoption (mode_counts, Code → Anzahl) und für alle Alarmierten die Zahlen,
+/// für die Leitung auch die Namen (replies). [code] übersetzt die Kennung einer Einrückoption in ihren Code.
+J rueckmeldungAlt(J lage, String? Function(String?) code) {
+  final ich = lage['ich'] as J? ?? const {}, r = lage['rueckmeldungen'] as J?;
+  int n(Object? v) => (v as num?)?.toInt() ?? 0;
+  return {
+    'reply': {
+      'kind': rueckArt[ich['rueckmeldung']],
+      'at': sek(ich['rueckgemeldet']),
+      'comes_at': sek(ich['kommtUm']),
+      // antworten kann, wer aufgeboten ist und nicht teilnimmt, solange der Einsatz läuft (der Server liefert dann aufgeboten)
+      'can': wahr(ich['aufgeboten']) && !wahr(ich['teilnehmend']),
+    },
+    'suggest': code(ich['vorschlag'] as String?),
+    'later_steps': [for (final m in (lage['spaeterStufen'] as List? ?? const [15, 30, 60])) n(m)]..sort(),
+    'later_max': lage['spaeterFreiMax'] == null ? 240 : n(lage['spaeterFreiMax']),
+    'mode_counts': {
+      for (final o in (lage['einrueckoptionen'] as List? ?? []).cast<J>()) ?code(o['id'] as String?): n(o['anzahl']),
+    },
+    'replies': r == null
+        ? null
+        : {
+            'alarmed': n(r['aufgeboten']),
+            'come': n(r['kommen']),
+            'later': n(r['spaeter']),
+            'no': n(r['kommenNicht']),
+            'open': n(r['offen']),
+            'people': [
+              for (final p in (r['personen'] as List? ?? []).cast<J>())
+                {
+                  'user_id': Ids.zahl(p['kontoId'] as String?),
+                  'name': p['name'],
+                  'kind': rueckArt[p['art']] ?? p['art'],
+                  'at': sek(p['zeit']),
+                  'comes_at': sek(p['kommtUm']),
+                },
+            ],
+          },
+  };
+}
+
 /// Body von incident/location für POST standort. akku/laedt (Akkustand des Geräts) nur ohne manual; der Server nimmt Werte 0–100.
 J standortAnfrage(J body) {
   final manuell = wahr(body['manual']), akku = zahl(body['akku'])?.round();
@@ -1262,6 +1307,11 @@ class Bruecke {
         'mine': wahr(e['teilnehmend']) ? 1 : 0,
         'joined': wahr(e['teilnehmend']) ? 1 : 0,
         'alarm': wahr(e['aufgeboten']) ? 1 : 0,
+        // eigene Rückmeldung auf das Aufgebot (Issue #180); later_realarm: der Server alarmiert bei «später» nochmals
+        'reply': rueckArt[e['rueckmeldung']],
+        'reply_at': sek(e['rueckgemeldet']),
+        'comes_at': sek(e['kommtUm']),
+        'later_realarm': t?['spaeterErneutAlarmieren'] == false ? 0 : 1,
         'ex_lead': 0,
         'level': _stufen[t?['alarmstufe']] ?? 'crit',
         'end_level': _stufen[t?['wirksameStufeEnde']] ?? 'normal',
@@ -1515,6 +1565,7 @@ class Bruecke {
       'msg_level': _stufen[typ?['wirksameStufeNachrichten']] ?? 'normal',
       'end_level': _stufen[typ?['wirksameStufeEnde']] ?? 'normal',
       'alarm': wahr(e['aufgeboten']),
+      ...rueckmeldungAlt(lage, _optionCode),
       ...await _abwesenheitJetzt(),
       'air_inc': await _helikopterSchalter(F['air'] == 1),
       ...await _uebungEinsatz(),
@@ -2721,6 +2772,19 @@ class Bruecke {
     },
     'incident/leave': (b, _, _) async {
       await b._post(b._e('austreten'));
+      return _ok;
+    },
+    // Rückmeldung auf das Aufgebot (Issue #180): «komme nicht», «komme später» (Minuten) und zurücknehmen
+    'incident/decline': (b, _, _) async {
+      await b._post(b._e('absagen'));
+      return _ok;
+    },
+    'incident/later': (b, body, _) async {
+      await b._post(b._e('spaeter'), {'minuten': (body['minutes'] as num?)?.toInt()});
+      return _ok;
+    },
+    'incident/reply/undo': (b, _, _) async {
+      await b._del(b._e('rueckmeldung'));
       return _ok;
     },
     'incident/role': (b, body, _) async {

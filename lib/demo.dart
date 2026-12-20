@@ -298,6 +298,9 @@ class _Inc {
   final String script; // bsp | gen
   int t0;
   final done = <int>{};
+  // eigene Rückmeldung auf das Aufgebot (Issue #180): no, later oder null
+  String? reply;
+  int? replyAt, comesAt;
   final parts = <_J>[], log = <_J>[], msgs = <_J>[], pois = <_J>[], res = <_J>[], ext = <_J>[], sos = <_J>[]; // sos: Notrufe (Issue #240)
   final homes = <int, List<_P>>{};
   final cc = <_J>[]; // Einsatzkonzepte (Issue #260)
@@ -611,6 +614,31 @@ class Demo {
   }
 
   _Inc _newInc(String message, double? lat, double? lon, int at, int by, int kindId, int record, int air, String script) => _Inc(++_seqInc, message, lat, lon, at, by, kindId, record, air, script);
+
+  /// Rückmeldungen im Demo (Issue #180): die eigene, Zähler je Einrückoption und die Zahlen; die simulierten Personen kommen alle
+  _J _replyOut(_Inc i) {
+    final act = i.parts.where((p) => p['left_at'] == null && p['mode'] != 'declined').toList();
+    final later = i.reply == 'later' ? 1 : 0, no = i.reply == 'no' ? 1 : 0;
+    return {
+      'reply': {'kind': i.reply, 'at': i.replyAt, 'comes_at': i.comesAt, 'can': i.createdBy != _meId && !_active() && i.endedAt == null},
+      'suggest': null,
+      'later_steps': const [15, 30, 60],
+      'later_max': 240,
+      'mode_counts': {for (final m in _ms) '${m['code']}': act.where((p) => p['mode'] == m['code']).length},
+      'replies': i.endedAt != null
+          ? null
+          : {
+              'alarmed': act.length + later + no,
+              'come': act.length,
+              'later': later,
+              'no': no,
+              'open': 0,
+              'people': [
+                if (i.reply != null && _isLead()) {'user_id': _meId, 'name': _uname(_meId), 'kind': i.reply, 'at': i.replyAt, 'comes_at': i.comesAt},
+              ],
+            },
+    };
+  }
 
   _J _addPart(int uid, String m, [int? ts]) {
     final i = _inc!;
@@ -1736,6 +1764,7 @@ class Demo {
       'msg_level': k['msg_lvl'],
       'end_level': k['end_lvl'],
       'alarm': i.createdBy != _meId,
+      ..._replyOut(i),
       'absent': 0,
       'my_abs': _absNow(),
       'features': _featOf(k),
@@ -1888,7 +1917,32 @@ class Demo {
         }
         final m = _mode('${b['mode'] ?? ''}');
         if (m == null || m['active'] != 1) _fail('Ungültige Auswahl');
+        if (i.reply != null) _logev(_meId, 'doch', 'kommt doch');
+        i.reply = null; // die Annahme hebt die Rückmeldung auf (Issue #180)
         _addPart(_meId, m['code'] as String);
+        return {'ok': true};
+      // Rückmeldung auf das Aufgebot (Issue #180)
+      case 'incident/decline' || 'incident/later':
+        final i = _needInc();
+        if (i.endedAt != null) _fail('Der Einsatz ist beendet');
+        if (_active()) _fail('Du nimmst schon teil. Tritt stattdessen aus.');
+        if (r == 'incident/decline') {
+          if (i.reply != 'no') _logev(_meId, 'absage', 'kommt nicht');
+          i.reply = 'no';
+          i.comesAt = null;
+        } else {
+          final min = _fin(b['minutes']) ? _d(b['minutes']).toInt() : 0;
+          if (min < 1 || min > 240) _fail('Diese Anzahl Minuten ist beim Einsatztyp nicht vorgesehen.');
+          i.reply = 'later';
+          i.comesAt = t + min * 60;
+          _logev(_meId, 'spaeter', 'kommt später (in $min min)');
+        }
+        i.replyAt = t;
+        return {'ok': true};
+      case 'incident/reply/undo':
+        final i = _needInc();
+        if (i.reply != null) _logev(_meId, 'rueckmeldung_zurueck', 'nimmt die Rückmeldung zurück');
+        i.reply = i.replyAt = i.comesAt = null;
         return {'ok': true};
       case 'incident/leave':
         _needInc();

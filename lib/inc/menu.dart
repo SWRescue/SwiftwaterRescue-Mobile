@@ -15,6 +15,7 @@ import '../version.dart';
 import 'cc.dart';
 import 'checks.dart';
 import 'ctx.dart';
+import 'spaeter.dart';
 import 'docs.dart';
 import 'flow.dart';
 import 'hydro.dart';
@@ -605,8 +606,18 @@ class _IncMenuState extends State<IncMenu> {
           Mut('${abs != null ? '⏸ ${_absTxt(abs)}. ' : ''}Du bist abwesend gemeldet und wurdest nicht alarmiert, kannst aber trotzdem teilnehmen.')
         else if (st['alarm'] == false)
           Mut('Du bist für diesen Einsatz nicht aufgeboten, ${jb(jm(i['kind'])['open_all']) ? 'kannst aber trotzdem teilnehmen.' : 'die Einsatzleitung hat aber allen den Beitritt erlaubt.'}'),
+        // eigene Rückmeldung auf das Aufgebot (Issue #180); doch kommen geht jederzeit über die Annahme
+        if (_replyTxt() case final t?) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t, key: const Key('menu-rueckmeldung'), style: const TextStyle(fontWeight: FontWeight.w600))),
       ], buttons: [
-        for (final x in act) FilledButton(onPressed: _busy.contains('join') ? null : () => _join(x), child: Text('Einsatz annehmen\n${mLabel(x)}', textAlign: TextAlign.center)),
+        for (final x in act)
+          FilledButton(
+              onPressed: _busy.contains('join') ? null : () => _join(x),
+              child: Text('${s.replyKind != null ? 'Doch kommen' : 'Einsatz annehmen'}\n${mLabel(x)}${s.modeCount(js(x['code'])) > 0 ? ' · ${s.modeCount(js(x['code']))}' : ''}', textAlign: TextAlign.center)),
+        if (s.canReply && s.replyKind != 'later') OutlinedButton(onPressed: _busy.contains('reply') ? null : _later, child: const Text('Komme später')),
+        if (s.canReply && s.replyKind != 'no')
+          OutlinedButton(onPressed: _busy.contains('reply') ? null : () => _run('reply', 'incident/decline', null, 'Du hast abgesagt.'), child: const Text('Komme nicht')),
+        if (s.canReply && s.replyKind != null)
+          TextButton(onPressed: _busy.contains('reply') ? null : () => _run('reply', 'incident/reply/undo', null, 'Rückmeldung zurückgenommen'), child: const Text('Rückmeldung zurücknehmen')),
       ]));
     }
     if (st['plan'] is Map) out.add(_planCard(jm(st['plan'])));
@@ -703,6 +714,20 @@ class _IncMenuState extends State<IncMenu> {
     return out;
   }
 
+  /// Eigene Rückmeldung als Satz (Issue #180), null ohne Rückmeldung
+  String? _replyTxt() => switch (s.replyKind) {
+        'no' => 'Du hast abgesagt (${fmtHM(jn(s.reply['at']))}).',
+        'later' => 'Du kommst später (ca. ${fmtHM(jn(s.reply['comes_at']))}).',
+        _ => null,
+      };
+
+  /// «Komme später» aus dem Menü: Minuten wie im Alarm wählen
+  Future<void> _later() async {
+    final steps = [for (final x in (s.st?['later_steps'] as List? ?? const [15, 30, 60])) ji(x) ?? 0].where((x) => x > 0).toList();
+    final m = await showModalBottomSheet<int>(context: context, isScrollControlled: true, builder: (c) => SpaeterBlatt(steps: steps, max: ji(s.st?['later_max']) ?? 240));
+    if (m != null && mounted) await _run('reply', 'incident/later', {'minutes': m}, 'Rückmeldung gesendet');
+  }
+
   Future<void> _join(J x) async {
     // Parallele Einsätze (Issue #167): man nimmt höchstens an einem teil, der Server verlässt den anderen
     final o = s.myInc, i = s.inc;
@@ -734,7 +759,7 @@ class _IncMenuState extends State<IncMenu> {
                 TextSpan(text: ' ${js(x['message']).isEmpty ? '–' : js(x['message'])}', style: TextStyle(fontWeight: ji(x['id']) == cur ? FontWeight.w600 : null)),
                 TextSpan(
                     text:
-                        ' · ${fmtDT(jn(x['alarm_at']))}${jb(x['mine']) ? ' · du nimmst teil' : jb(x['ex_lead']) ? ' · Übungsleitung' : jb(x['alarm']) && !jb(x['joined']) ? ' · alarmiert' : ''}',
+                        ' · ${fmtDT(jn(x['alarm_at']))}${jb(x['mine']) ? ' · du nimmst teil' : jb(x['ex_lead']) ? ' · Übungsleitung' : x['reply'] == 'no' ? ' · ✕ abgesagt ${fmtHM(jn(x['reply_at']))}' : x['reply'] == 'later' ? ' · ⏱ kommst ca. ${fmtHM(jn(x['comes_at']))}' : jb(x['alarm']) && !jb(x['joined']) ? ' · alarmiert' : ''}',
                     style: TextStyle(fontSize: 12, color: Theme.of(c).colorScheme.onSurfaceVariant, fontWeight: jb(x['alarm']) && !jb(x['joined']) && !jb(x['mine']) ? FontWeight.bold : null)),
               ]))),
               const SizedBox(width: 6),

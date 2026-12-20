@@ -371,7 +371,12 @@ extension _IncBar on _IncPageState {
   Widget? _joinBan() {
     final st = s.st, m = s.myPart;
     if (s.inc == null || st == null || jb(st['blocked']) || s.exLead || s.joined || !s.iModes.any((x) => jb(x['active']))) return null;
-    final t = m != null && m['left_at'] != null ? 'Du nimmst nicht mehr an diesem Einsatz teil.' : 'Einsatz noch nicht angenommen.';
+    // nach einer Rückmeldung auf das Aufgebot (Issue #180) steht sie im Band; Antippen bietet «Doch kommen» an
+    final t = switch (s.replyKind) {
+      'no' => 'Du hast abgesagt (${fmtHM(jn(s.reply['at']))}).',
+      'later' => 'Du kommst später (ca. ${fmtHM(jn(s.reply['comes_at']))}).',
+      _ => m != null && m['left_at'] != null ? 'Du nimmst nicht mehr an diesem Einsatz teil.' : 'Einsatz noch nicht angenommen.',
+    };
     return Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Material(
