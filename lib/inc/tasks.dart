@@ -1,0 +1,434 @@
+// Fenster «Aufträge» der nativen Einsatz-App (SWRescue/SwiftwaterRescue#117, Gegenstück zur Karte «Aufträge» der Web-App):
+// Die Einsatzleitung erteilt Aufträge an Personen, Spezialrollen oder Fahrzeuge, wahlweise mit einem Abschnitt am Gewässer
+// oder einer Markierung. Zugewiesene übernehmen, melden «Erledigt» mit Ergebnis oder «Kann nicht». Der Server liefert die
+// Aufträge mit incident/state (tasks, task_vehs); Zustand: store_task.dart, Kartenebene: map_page_layers.dart.
+import 'package:flutter/material.dart' hide Text;
+import 'package:latlong2/latlong.dart';
+
+import 'ctx.dart';
+import 'pois.dart';
+import 'rd.dart';
+import 'store.dart';
+import 'util.dart';
+import '../i18n.dart';
+
+/// Vorgabe der Farbe eines Auftrags (wie der Server)
+const taskColor = '#1f6fd1';
+const taskColors = [(taskColor, 'Blau'), ('#ff9f1c', 'Orange'), ('#ff4d2e', 'Rot'), ('#ffd23f', 'Gelb'), ('#35c27a', 'Grün'), ('#c78cff', 'Violett')];
+const taskStName = {'open': 'Offen', 'taken': 'Übernommen', 'done': 'Erledigt', 'cancelled': 'Abgebrochen'};
+const taskSideName = {'beide': 'beide Ufer', 'links': 'linkes Ufer', 'rechts': 'rechtes Ufer', 'wasser': 'im Wasser', 'alles': 'beide Ufer und Wasser'};
+const taskResName = {'keins': 'ohne Angabe', 'nichts': 'Nichts gefunden', 'fund': 'Fund', 'teilweise': 'Nur teilweise abgesucht'};
+
+/// Auftrag läuft: offen oder übernommen
+bool taskRuns(J a) => a['st'] == 'open' || a['st'] == 'taken';
+
+/// Laufende Aufträge zuerst (eigene voran, dann nach Nummer), danach die abgeschlossenen, neuste zuerst
+({List<J> run, List<J> closed}) taskOrder(List<J> l) {
+  int nr(J a) => ji(a['nr']) ?? 0;
+  int mine(J a) => jb(a['mine']) ? 1 : 0;
+  return (
+    run: l.where(taskRuns).toList()..sort((a, b) => mine(b) != mine(a) ? mine(b) - mine(a) : nr(a) - nr(b)),
+    closed: l.where((a) => !taskRuns(a)).toList()..sort((a, b) => nr(b) - nr(a)),
+  );
+}
+
+/// Eigene Aufträge, die noch niemand übernommen hat (Zähler am Kartenknopf)
+List<J> taskMineOpen(List<J> l) => l.where((a) => jb(a['mine']) && a['st'] == 'open').toList();
+
+/// Linie des Abschnitts
+List<LatLng> taskLine(J a) => [
+      for (final p in (a['line'] as List? ?? const []))
+        if (p is List && p.length > 1 && jd(p[0]) != null && jd(p[1]) != null) LatLng(jd(p[0])!, jd(p[1])!),
+    ];
+
+/// Mitte der Linie nach Länge (Kürzel auf der Karte)
+LatLng? taskMid(List<LatLng> l) {
+  if (l.isEmpty) return null;
+  var tot = 0.0;
+  for (var i = 1; i < l.length; i++) {
+    tot += geoDist(l[i - 1], l[i]);
+  }
+  var d = tot / 2;
+  for (var i = 1; i < l.length; i++) {
+    final x = geoDist(l[i - 1], l[i]);
+    if (x >= d && x > 0) {
+      final f = d / x;
+      return LatLng(l[i - 1].latitude + (l[i].latitude - l[i - 1].latitude) * f, l[i - 1].longitude + (l[i].longitude - l[i - 1].longitude) * f);
+    }
+    d -= x;
+  }
+  return l.last;
+}
+
+/// Laufender Auftrag je Person für das Fenster «Einsatzkräfte»: übernommene vor offenen. Zuweisungen über ein Fahrzeug
+/// kennt nur der Server; sie erscheinen bei der Person, sobald sie übernommen hat.
+Map<int, J> taskByUser(List<J> l, List<J> participants) {
+  final r = <int, J>{};
+  final run = l.where(taskRuns).toList()..sort((a, b) => (ji(a['nr']) ?? 0) - (ji(b['nr']) ?? 0));
+  for (final a in run) {
+    final u = ji(jm(a['taken_by'])['id']);
+    if (u != null) r.putIfAbsent(u, () => a);
+  }
+  for (final a in run.where((a) => a['st'] == 'open')) {
+    final roles = (a['roles'] as List? ?? const []).map(ji).toSet();
+    for (final u in [
+      ...jl(a['users']).map((p) => ji(p['id'])),
+      ...participants.where((p) => p['left_at'] == null && p['role_id'] != null && roles.contains(ji(p['role_id']))).map((p) => ji(p['user_id'])),
+    ]) {
+      if (u != null) r.putIfAbsent(u, () => a);
+    }
+  }
+  return r;
+}
+
+/// Zeile im Fenster «Einsatzkräfte»: «Auftrag A4» bzw. «Auftrag A4 (offen)»
+String? taskOfPerson(IncStore s, J p) {
+  if (!s.taskOn) return null;
+  final a = taskByUser(s.tasks, s.participants)[ji(p['user_id'])];
+  if (a == null) return null;
+  return a['st'] == 'taken' ? 'Auftrag ${js(a['code'])}' : 'Auftrag ${js(a['code'])} (offen)';
+}
+
+/// Empfänger als Text: Personen, Spezialrollen, Fahrzeuge
+String taskTo(IncStore s, J a) => [
+      ...jl(a['users']).map((p) => js(p['name'])),
+      for (final r in (a['roles'] as List? ?? const [])) js(s.roleOf(r)?['name']),
+      for (final v in (a['vehs'] as List? ?? const [])) js(s.taskVehs.where((x) => ji(x['id']) == ji(v)).firstOrNull?['name']),
+    ].where((x) => x.isNotEmpty).join(', ');
+
+J? _poiOf(IncStore s, dynamic id) => id == null ? null : s.pois.where((p) => ji(p['id']) == ji(id)).firstOrNull;
+
+List<LatLng> _poiLl(J p) {
+  final ll = llOf(p);
+  return ll != null ? [ll] : poiPts(p);
+}
+
+/// Punkte des Orts eines Auftrags: Abschnitt bzw. Markierung, leer ohne Ort
+List<LatLng> taskPts(IncStore s, J a) {
+  if (a['place'] == 'abschnitt') return taskLine(a);
+  final p = a['place'] == 'markierung' ? _poiOf(s, a['poi_id']) : null;
+  return p == null ? const [] : _poiLl(p);
+}
+
+String _placeTxt(IncStore s, J a) {
+  if (a['place'] == 'abschnitt') {
+    final len = jd(a['len']);
+    return ['Abschnitt am Gewässer', if (len != null) kmT(len), tr(taskSideName[a['side']] ?? 'beide Ufer')].join(' · ');
+  }
+  if (a['place'] == 'markierung') {
+    final p = _poiOf(s, a['poi_id']);
+    return p == null ? 'Markierung' : '${poiKindName(p)} «${js(p['name'])}»';
+  }
+  return '';
+}
+
+/// Entwurf eines Auftrags: bleibt bestehen, solange Anfang und Ende des Abschnitts auf der Karte gewählt werden
+class _Draft {
+  _Draft(J? a)
+      : id = a?['id'],
+        title = TextEditingController(text: js(a?['title'])),
+        note = TextEditingController(text: js(a?['note'])),
+        color = js(a?['color']).isEmpty ? taskColor : js(a!['color']).toLowerCase(),
+        place = a == null ? 'ohne' : js(a['place']),
+        line = a == null ? [] : taskLine(a),
+        len = jd(a?['len']),
+        side = js(a?['side']).isEmpty ? 'beide' : js(a!['side']),
+        sweep = a == null || a['place'] != 'abschnitt' || jb(a['sweep']),
+        poi = ji(a?['poi_id']),
+        users = {...jl(a?['users']).map((p) => ji(p['id'])).whereType<int>()},
+        roles = {...(a?['roles'] as List? ?? const []).map(ji).whereType<int>()},
+        vehs = {...(a?['vehs'] as List? ?? const []).map(ji).whereType<int>()};
+  final dynamic id;
+  final TextEditingController title, note;
+  String color, place, side;
+  List<LatLng> line;
+  double? len;
+  bool sweep;
+  int? poi;
+  final Set<int> users, roles, vehs;
+
+  String? get missing => title.text.trim().isEmpty
+      ? 'Der Auftrag braucht einen Titel.'
+      : users.isEmpty && roles.isEmpty && vehs.isEmpty
+          ? 'Wähle mindestens eine Person, eine Spezialrolle oder ein Fahrzeug.'
+          : place == 'abschnitt' && line.length < 2
+              ? 'Wähle Anfang und Ende des Abschnitts auf der Karte.'
+              : place == 'markierung' && poi == null
+                  ? 'Wähle eine Markierung.'
+                  : null;
+
+  J body() => {
+        'id': ?id,
+        'title': title.text.trim(),
+        'note': note.text.trim(),
+        'color': color,
+        'place': place,
+        'poi_id': place == 'markierung' ? poi : null,
+        'line': place == 'abschnitt' ? [for (final p in line) [double.parse(p.latitude.toStringAsFixed(7)), double.parse(p.longitude.toStringAsFixed(7))]] : null,
+        'len': place == 'abschnitt' ? len : null,
+        'side': place == 'abschnitt' ? side : null,
+        'sweep': place == 'abschnitt' && sweep ? 1 : 0,
+        'users': users.toList(),
+        'roles': roles.toList(),
+        'vehs': vehs.toList(),
+      };
+}
+
+/// Auftrag erteilen (a == null) bzw. ändern; nur die Einsatzleitung. Für den Abschnitt schliesst das Formular, bis Anfang
+/// und Ende auf der Karte gewählt sind, und öffnet danach wieder mit denselben Angaben.
+Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
+  final d = _Draft(a);
+  final ppl = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && ji(p['user_id']) != null).toList();
+  final pois = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true).toList();
+  if (d.poi != null && !pois.any((p) => ji(p['id']) == d.poi)) d.poi = null;
+  Widget chips(Iterable<(int, String)> all, Set<int> sel, StateSetter ss) => Wrap(spacing: 6, runSpacing: 2, children: [
+        for (final (id, name) in all)
+          FilterChip(label: Text(name), selected: sel.contains(id), onSelected: (v) => ss(() => v ? sel.add(id) : sel.remove(id))),
+      ]);
+  Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Mut(t));
+  for (;;) {
+    if (!c.mounted) return;
+    var pick = false;
+    final ok = await formDlg(
+        c,
+        a == null ? 'Neuer Auftrag' : 'Auftrag ${js(a['code'])} ändern',
+        (dc, ss) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                  controller: d.title,
+                  autofocus: a == null && d.title.text.isEmpty,
+                  maxLength: 120,
+                  onChanged: (_) => ss(() {}),
+                  decoration: InputDecoration(labelText: trn('Auftrag'), hintText: trn('z. B. Linkes Ufer absuchen'))),
+              TextField(controller: d.note, maxLength: 500, minLines: 1, maxLines: 4, decoration: InputDecoration(labelText: trn('Bemerkung'))),
+              head('An'),
+              chips([for (final p in ppl) (ji(p['user_id'])!, js(p['name']))], d.users, ss),
+              if (s.iRoles.isNotEmpty) ...[
+                head('Spezialrollen'),
+                chips([for (final r in s.iRoles) if (ji(r['id']) != null) (ji(r['id'])!, js(r['name']))], d.roles, ss),
+              ],
+              if (s.taskVehs.isNotEmpty) ...[
+                head('Fahrzeuge'),
+                chips([for (final v in s.taskVehs) if (ji(v['id']) != null) (ji(v['id'])!, js(v['name']))], d.vehs, ss),
+              ],
+              if (s.iRoles.isNotEmpty || s.taskVehs.isNotEmpty)
+                const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Mut('Bei Spezialrollen und Fahrzeugen sehen alle den Auftrag, die dazugehören. Sobald jemand übernimmt, gilt er als übernommen.', size: 12)),
+              head('Ort'),
+              Wrap(spacing: 6, runSpacing: 2, children: [
+                for (final (k, n) in [('ohne', 'Ohne Ort'), ('abschnitt', 'Abschnitt am Gewässer'), if (pois.isNotEmpty) ('markierung', 'Markierung')])
+                  ChoiceChip(label: Text(n), selected: d.place == k, onSelected: (_) => ss(() => d.place = k)),
+              ]),
+              if (d.place == 'abschnitt') ...[
+                if (d.line.length > 1) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Abschnitt: ${kmT(d.len ?? 0)}')),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: smallBtn(d.line.length > 1 ? 'Abschnitt neu wählen' : 'Anfang und Ende auf der Karte wählen', () {
+                      pick = true;
+                      Navigator.pop(dc, false);
+                    })),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                    initialValue: taskSideName.containsKey(d.side) ? d.side : 'beide',
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: trn('Uferseite (in Fliessrichtung)')),
+                    items: [for (final e in taskSideName.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                    onChanged: (v) => ss(() => d.side = v ?? 'beide')),
+                CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: d.sweep,
+                    onChanged: (v) => ss(() => d.sweep = v == true),
+                    title: const Text('Nach «Erledigt» als abgesucht markieren')),
+              ],
+              if (d.place == 'markierung')
+                Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: DropdownButtonFormField<int>(
+                        initialValue: d.poi,
+                        isExpanded: true,
+                        decoration: InputDecoration(labelText: trn('Markierung, Linie oder Bereich')),
+                        items: [
+                          for (final p in pois)
+                            if (ji(p['id']) != null)
+                              DropdownMenuItem(value: ji(p['id']), child: Text('${tr(poiKindName(p))}: ${js(p['name'])}', overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: (v) => ss(() => d.poi = v))),
+              head('Farbe auf der Karte'),
+              ColorPick(value: taskColors.any((x) => x.$1 == d.color) ? d.color : taskColor, onChanged: (v) => ss(() => d.color = v), colors: taskColors),
+            ]),
+        ok: a == null ? 'Auftrag erteilen' : 'Speichern',
+        valid: () {
+          final m = d.missing;
+          if (m != null) s.toast(m, 'err');
+          return m == null;
+        });
+    if (pick) {
+      map.closeMenu();
+      final pa = await map.pickPoint('Auftrag: Anfang am Gewässer antippen');
+      final pb = pa == null ? null : await map.pickPoint('Auftrag: Ende am Gewässer antippen');
+      c = map.ctx; // Fenster und Formular sind für die Punktwahl geschlossen, ihr Kontext besteht nicht mehr
+      if (!c.mounted) return;
+      if (pa != null && pb != null) {
+        final r = await rdSection(s, pa, pb);
+        if (!c.mounted) return;
+        if (r.err != null) {
+          s.toast(r.err!, 'err');
+        } else {
+          d.line = r.pts;
+          d.len = r.d;
+        }
+      }
+      continue;
+    }
+    if (ok) await s.act('incident/task/save', d.body(), a == null ? 'Auftrag erteilt.' : null);
+    map.openPanel('task');
+    return;
+  }
+}
+
+/// «Erledigt» melden: Ergebnis, Rückmeldung und beim Abschnitt, ob er als abgesucht gilt
+Future<void> taskDone(BuildContext c, IncStore s, J a) async {
+  var res = 'keins', sweep = jb(a['sweep']);
+  final txt = TextEditingController(), sec = a['place'] == 'abschnitt';
+  final ok = await formDlg(
+      c,
+      'Auftrag ${js(a['code'])}: Erledigt melden',
+      (dc, ss) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text(js(a['title']), style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 2, children: [
+              for (final k in ['nichts', 'fund', 'teilweise'])
+                ChoiceChip(
+                    label: Text(taskResName[k]!),
+                    selected: res == k,
+                    onSelected: (v) => ss(() {
+                          res = v ? k : 'keins';
+                          if (sec && jb(a['sweep'])) sweep = res != 'teilweise';
+                        })),
+            ]),
+            TextField(controller: txt, maxLength: 500, minLines: 1, maxLines: 4, decoration: InputDecoration(labelText: trn('Rückmeldung (freiwillig)'))),
+            if (sec)
+              CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: sweep,
+                  onChanged: (v) => ss(() => sweep = v == true),
+                  title: const Text('Abschnitt als abgesucht markieren')),
+          ]),
+      ok: 'Erledigt melden');
+  if (!ok) return;
+  await s.act('incident/task/status', {'id': a['id'], 'action': 'erledigen', 'result': res, 'reply': txt.text.trim().isEmpty ? null : txt.text.trim(), 'sweep': ?(sec ? (sweep ? 1 : 0) : null)});
+}
+
+/// «Kann nicht» melden: Der Auftrag ist wieder offen, die Einsatzleitung erfährt es
+Future<void> taskBack(BuildContext c, IncStore s, J a) async {
+  final t = await inputDlg(c, 'Auftrag ${js(a['code'])}: «Kann nicht» melden', label: 'Grund (freiwillig)', multi: true, ok: '«Kann nicht» melden');
+  if (t == null) return;
+  await s.act('incident/task/status', {'id': a['id'], 'action': 'zurueck', 'reply': t.trim().isEmpty ? null : t.trim()});
+}
+
+class TaskPanel extends StatefulWidget {
+  const TaskPanel({super.key, required this.s, required this.map});
+  final IncStore s;
+  final MapCtl map;
+  @override
+  State<TaskPanel> createState() => _TaskPanelState();
+}
+
+class _TaskPanelState extends State<TaskPanel> {
+  IncStore get s => widget.s;
+  MapCtl get map => widget.map;
+  final _more = <int>{}; // aufgeklappte «⋯» je Auftrag
+  bool _closedOpen = false;
+
+  Future<void> _status(J a, String action, [String? ok]) => s.act('incident/task/status', {'id': a['id'], 'action': action}, ok);
+
+  Future<void> _cancel(J a) async {
+    if (!await confirmDlg(context, 'Auftrag ${js(a['code'])} «${js(a['title'])}» abbrechen?', ok: 'Auftrag abbrechen', cancel: 'Zurück', danger: true)) return;
+    await _status(a, 'abbrechen');
+  }
+
+  void _show(List<LatLng> pts) {
+    map.follow(null);
+    pts.length == 1 ? map.centerOn(pts.first) : map.fitPts(pts);
+    if (MediaQuery.sizeOf(context).width < 760) map.openPanel(null); // am Handy deckt das Fenster die Karte ab
+  }
+
+  Widget _row(J a) {
+    final t = Theme.of(context), id = ji(a['id']) ?? 0, run = taskRuns(a), mine = jb(a['mine']), lead = s.canManage, st = js(a['st']);
+    final more = lead && run && _more.contains(id), col = hexColor(a['color'], hexColor(taskColor));
+    final pts = taskPts(s, a), place = _placeTxt(s, a), to = taskTo(s, a);
+    final taken = jm(a['taken_by']), closed = jm(a['closed_by']);
+    final res = js(a['result']);
+    final lines = <String>[
+      if (to.isNotEmpty) '${tr('An')}: $to',
+      if (place.isNotEmpty) place,
+      if (st == 'taken') '${tr('übernommen von')} ${js(taken['name'])} · ${fmtT(jn(a['taken_at']))}',
+      if (st == 'open') '${tr('Erteilt')} ${fmtT(jn(a['at']))}${js(jm(a['by'])['name']).isNotEmpty ? ' · ${js(jm(a['by'])['name'])}' : ''}',
+      if (!run) '${tr(taskStName[st] ?? st)} ${fmtT(jn(a['closed_at']))}${js(closed['name']).isNotEmpty ? ' · ${js(closed['name'])}' : ''}',
+      if (st == 'done' && res.isNotEmpty && res != 'keins') '${tr(taskResName[res] ?? res)}${jb(a['swept']) ? ' · ${tr('gilt als abgesucht')}' : ''}',
+      if (st == 'done' && (res.isEmpty || res == 'keins') && jb(a['swept'])) tr('gilt als abgesucht'),
+    ];
+    final btns = <Widget>[
+      if (run && mine && st == 'open') smallBtn('Auftrag übernehmen', () => _status(a, 'uebernehmen'), primary: true),
+      if (run && (mine || lead)) smallBtn('Erledigt', () => taskDone(context, s, a), primary: st == 'taken' && mine),
+      if (run && mine) smallBtn('Kann nicht', () => taskBack(context, s, a)),
+      if (pts.isNotEmpty) smallBtn('Zeigen', () => _show(pts)),
+      if (run && pts.isNotEmpty) ?navBtn(s, pts.first.latitude, pts.first.longitude, 'Auftrag ${js(a['code'])}'),
+      if (lead && run) Tooltip(message: trn('Weitere Aktionen'), child: smallBtn('⋯', () => setState(() => more ? _more.remove(id) : _more.add(id)))),
+    ];
+    return Opacity(
+        opacity: run ? 1 : .75,
+        child: Card(
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: mine && st == 'open' ? BorderSide(color: col, width: 2) : BorderSide.none),
+            child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Chip2(js(a['code']), color: col),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(js(a['title']), style: const TextStyle(fontWeight: FontWeight.bold))),
+                    Chip2(taskStName[st] ?? st, color: switch (st) { 'open' => accOrange, 'taken' => const Color(0xFF2563EB), 'done' => okGreen, _ => t.colorScheme.surfaceContainerHighest }),
+                  ]),
+                  if (js(a['note']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(js(a['note']), style: t.textTheme.bodyMedium)),
+                  for (final l in lines) Padding(padding: const EdgeInsets.only(top: 3), child: Text(l, style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 12))),
+                  if (js(a['reply']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('«${js(a['reply'])}»', style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
+                  if (btns.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: btns)),
+                  if (more)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Wrap(spacing: 6, runSpacing: 4, children: [
+                          smallBtn('Erinnern', () => _status(a, 'erinnern', 'Erinnerung gesendet.')),
+                          smallBtn('✎ Bearbeiten', () => taskEdit(context, s, map, a)),
+                          smallBtn('Auftrag abbrechen', () => _cancel(a), color: accRed),
+                        ])),
+                ]))));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final head = PanelHead('Aufträge', onClose: () => map.openPanel(null));
+        if (!s.taskOn) return Column(children: [head, const Padding(padding: EdgeInsets.all(16), child: Mut('Kein laufender Einsatz.'))]);
+        final o = taskOrder(s.tasks);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          head,
+          Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
+            if (o.run.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Mut('Keine laufenden Aufträge.')) else ...o.run.map(_row),
+            if (o.closed.isNotEmpty)
+              FoldGroup(title: 'Abgeschlossen', count: o.closed.length, open: _closedOpen, onToggle: () => setState(() => _closedOpen = !_closedOpen), children: o.closed.map(_row).toList()),
+          ])),
+          if (s.canManage)
+            Container(
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).dividerColor))),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                child: Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: () => taskEdit(context, s, map), child: const Text('+ Auftrag erteilen')))),
+        ]);
+      });
+}

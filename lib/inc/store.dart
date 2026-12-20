@@ -50,6 +50,7 @@ part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
 part 'store_swept.dart';
+part 'store_task.dart';
 
 /// Kategorien auf der Karte (VIEW in common.js): Schlüssel, Bezeichnung, Funktion
 const viewCatsAll = [
@@ -61,6 +62,7 @@ const viewCatsAll = [
   ('place', 'Feste Standorte', 'place'),
   ('area', 'Suchgebiet', 'area'),
   ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
+  ('task', 'Aufträge', 'task'), // SWRescue/SwiftwaterRescue#117
   ('pt', 'Markierungen', 'poi'),
   ('ar', 'Bereiche', 'poi'),
   ('ln', 'Linien', 'poi'),
@@ -164,6 +166,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
   int? _lastIncId;
   bool _msgInit = false;
+  bool _taskInit = false; // Aufträge (store_task.dart): erster Stand gilt als gesehen
+  final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
   bool ready = false, offline = false, closed = false;
   String? fatal; // Start fehlgeschlagen
   int? offAt; // Zeitpunkt der letzten Verbindung (ms)
@@ -461,7 +465,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<(String, String, String)> viewCats() =>
-      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
 
   /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
   List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();
@@ -738,6 +742,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           _lastIncId = id;
           _lastMsg = 0;
           _msgInit = false;
+          _taskInit = false;
+          _taskSeen.clear();
           msgs.clear();
           if (nx['alarm'] != false && nx['reply'] is Map && jm(nx['reply'])['kind'] != null) {
             // schon geantwortet (Issue #180), z. B. auf einem anderen Gerät: kein Alarm
@@ -756,6 +762,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr);
         }
         _msgInit = true;
+        _taskNote(nx, inNow, cr);
         final was = ji(inc?['id']) == id ? myPart : null; // nur derselbe Einsatz (parallele Einsätze: Anzeige gewechselt)
         if (was != null && was['left_at'] == null && was['mode'] != 'declined' && nm != null && nm['left_at'] != null && !selfLeft) {
           notify('AUS EINSATZ ENTFERNT', 'Die Einsatzleitung hat dich aus dem Einsatz entfernt.', 'k:$id:${nm['left_at']}', kr);

@@ -204,6 +204,40 @@ extension _IncLayers on _IncPageState {
     if (lns.isNotEmpty) {
       out.add(PolylineLayer(polylines: lns.map((p) => Polyline(points: poiPts(p), color: hexColor(p['color']), strokeWidth: 4)).toList()));
     }
+    // Aufträge der Einsatzleitung (SWRescue/SwiftwaterRescue#117): laufende Abschnitte in der Farbe des Auftrags, Kürzel auf halber Länge
+    if (s.taskOn && s.vis('task')) {
+      final ts = [for (final a in s.tasks) if (taskRuns(a) && a['place'] == 'abschnitt' && taskLine(a).length > 1) a];
+      if (ts.isNotEmpty) {
+        out.add(PolylineLayer(polylines: [
+          for (final a in ts)
+            Polyline(
+                points: taskLine(a),
+                color: hexColor(a['color'], hexColor(taskColor)).withValues(alpha: .85),
+                strokeWidth: 7,
+                borderColor: Colors.white,
+                borderStrokeWidth: 1.5,
+                pattern: a['st'] == 'open' ? StrokePattern.dashed(segments: const [14, 8]) : const StrokePattern.solid()),
+        ]));
+        out.add(MarkerLayer(markers: [
+          for (final a in ts)
+            Marker(
+                point: taskMid(taskLine(a))!,
+                width: 64,
+                height: 26,
+                child: GestureDetector(
+                    onTap: () => openPanel('task'),
+                    child: Center(
+                        child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                                color: hexColor(a['color'], hexColor(taskColor)),
+                                border: Border.all(color: Colors.white, width: 2),
+                                borderRadius: BorderRadius.circular(6),
+                                boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 4, offset: Offset(0, 1))]),
+                            child: Text(js(a['code']), maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)))))),
+        ]));
+      }
+    }
     if (ars.isNotEmpty) {
       out.add(PolygonLayer(
           polygons: ars

@@ -9,6 +9,7 @@ import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import 'status.dart';
+import 'tasks.dart';
 import 'veh.dart';
 import 'wtime.dart';
 import '../i18n.dart';
@@ -303,7 +304,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
     return _entry(
       lead: _mk(p),
       title: '${js(p['name'])}${me ? ' (du)' : ''}',
-      lines: ['${js(s.modeOf(js(p['mode']))['name'])} · ${has ? 'Standort ${agoS(s.now, jn(p['loc_at']) ?? s.now)}' : 'kein Standort'}', ?vehOfPerson(s, p), ?telTxt(s, p), if (cs.isNotEmpty) cs, if (has) s.etaTxt([llOf(p)])].where((x) => x.isNotEmpty).toList(),
+      lines: ['${js(s.modeOf(js(p['mode']))['name'])} · ${has ? 'Standort ${agoS(s.now, jn(p['loc_at']) ?? s.now)}' : 'kein Standort'}', ?vehOfPerson(s, p), ?taskOfPerson(s, p), ?telTxt(s, p), if (cs.isNotEmpty) cs, if (has) s.etaTxt([llOf(p)])].where((x) => x.isNotEmpty).toList(),
       extra: _extra([stLine(s, p), wtLine(s, p)]), // Statusmeldungen (Issue #306), Wasserzeit (Issue #241)
       buttons: [
         if (has) smallBtn('Zentrieren', () => _center(p)),

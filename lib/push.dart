@@ -63,6 +63,10 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
     case 'nachricht':
       final b = Ids.zahl(d['bezug'] as String?);
       r['tag'] = b != null ? 'm:$b' : 'm:p${'${d['text']}'.hashCode}';
+    case 'auftrag':
+      // je Auftrag mehrere Meldungen (erteilt, erinnert, erledigt): rep = jede zeigen, nicht nur die erste mit diesem Schlüssel
+      r['tag'] = 'a:${Ids.zahl(d['bezug'] as String?) ?? e ?? 0}';
+      r['rep'] = '1';
     case 'ende':
       r['tag'] = 'e:${e ?? 0}';
       if (e != null) r['end'] = '$e';
@@ -74,6 +78,13 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = art;
   }
   return r;
+}
+
+/// Schlüssel der Meldung: wiederholbare Meldungen (rep, z. B. Aufträge) erhalten die Kennung der Nachricht dazu,
+/// damit die zweite zum selben Bezug nicht als schon gemeldet gilt.
+String pushSchluessel(Map<String, dynamic> d, String nachricht) {
+  final tag = '${d['tag'] ?? 'sw'}';
+  return d['rep'] == '1' && nachricht.isNotEmpty ? '$tag:$nachricht' : tag;
 }
 
 /// Konto zur Nachricht finden: srv = Host und Pfad des Backends, uid = Empfänger; beim neuen Server die Organisation (mandant).
@@ -106,7 +117,7 @@ Future<void> _show(RemoteMessage m) async {
   unawaited(reachPushSeen());
   final a = await accountFor(d);
   if (a == null || !a.active) return;
-  final tag = '${d['tag'] ?? 'sw'}';
+  final tag = pushSchluessel(d, m.messageId ?? '${m.sentTime?.millisecondsSinceEpoch ?? ''}');
   // Einsatzende (Issue #174): zuerst die Meldungen des Einsatzes zurücknehmen; rt = nur zurücknehmen, nichts Neues zeigen
   if (d['end'] != null) {
     await cancelIncNotes(a.id, int.tryParse('${d['end']}'));
