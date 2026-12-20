@@ -69,7 +69,7 @@ List<double>? fpD(J p, int h) {
 
 String fpRel(J p) {
   final km = ((jd(p['dist']) ?? 0) / 1000).toStringAsFixed(1);
-  return js(p['rel']) == 'luft' ? '$km km vom PLS (Luftlinie)' : '$km km ${js(p['rel'])} des PLS';
+  return js(p['rel']) == 'luft' ? '$km km von der {LS} (Luftlinie)' : '$km km ${js(p['rel'])} der {LS}';
 }
 
 /// Diagramm der Driftspanne (fpSvg): gemessen weiss, Vorhersage blau mit Spanne, eingestellte Geschwindigkeit gelb gestrichelt

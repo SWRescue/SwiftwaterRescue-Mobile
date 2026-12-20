@@ -77,7 +77,7 @@ Widget? meteoCard(BuildContext c, IncStore s) {
   if (s.inc == null || !s.feat('meteo') || s.st?['meteo'] is! Map) return null;
   final m = jm(s.st!['meteo']), w = s.mtInc;
   return MCard(title: 'Unwetterwarnungen', children: [
-    if (w.isEmpty) Mut(m['err'] != null ? '⚠ ${js(m['err'])}' : 'Keine Warnung für PLS und Einsatzkräfte.'),
+    if (w.isEmpty) Mut(m['err'] != null ? '⚠ ${js(m['err'])}' : 'Keine Warnung für {LS} und Einsatzkräfte.'),
     ...w.map((x) => mtRow(s, x)),
     CheckboxListTile(
         dense: true,

@@ -8,9 +8,9 @@ extension IncPos on IncStore {
     final i = inc;
     if (i == null) return [];
     final src = jl(st?['sources']), l = <({double lat, double lon, num? at, String label, bool on, J? res})>[];
-    if (jd(i['lat']) != null) l.add((lat: jd(i['lat'])!, lon: jd(i['lon'])!, at: jn(i['pls_at']), label: 'PLS des Einsatzes', on: src.any((s) => !jb(s['own'])), res: null));
+    if (jd(i['lat']) != null) l.add((lat: jd(i['lat'])!, lon: jd(i['lon'])!, at: jn(i['pls_at']), label: '{LS} des Einsatzes', on: src.any((s) => !jb(s['own'])), res: null));
     for (final r in rescuees.where((r) => jd(r['pls_lat']) != null)) {
-      l.add((lat: jd(r['pls_lat'])!, lon: jd(r['pls_lon'])!, at: jn(r['pls_at']), label: 'PLS «${js(r['name'])}»', on: resSt(r) == 'miss', res: r));
+      l.add((lat: jd(r['pls_lat'])!, lon: jd(r['pls_lon'])!, at: jn(r['pls_at']), label: '{LS} «${js(r['name'])}»', on: resSt(r) == 'miss', res: r));
     }
     return l;
   }

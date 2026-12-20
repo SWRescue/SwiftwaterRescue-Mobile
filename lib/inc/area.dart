@@ -459,7 +459,7 @@ class AreaPart {
   final LatLng at;
   final polys = <List<LatLng>>[];
   final circles = <({LatLng c, double r})>[];
-  String get label => names.isEmpty ? 'PLS des Einsatzes' : names.join(', ');
+  String get label => names.isEmpty ? '{LS} des Einsatzes' : names.join(', ');
 }
 
 class SearchArea {
@@ -501,9 +501,9 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
   if (srcs.isEmpty) {
     final miss = rs.where((x) => x['rescued_at'] == null && x['lat'] == null).toList();
     r.info.add(rs.isEmpty
-        ? 'Suchgebiet: Kein PLS gesetzt.'
+        ? 'Suchgebiet: Keine {LS} gesetzt.'
         : miss.isNotEmpty
-            ? 'Suchgebiet: Kein PLS für ${miss.map((x) => '«${x['name']}»').join(', ')}. PLS des Einsatzes oder der Rettlinge setzen.'
+            ? 'Suchgebiet: Keine {LS} für ${miss.map((x) => '«${x['name']}»').join(', ')}. {LS} des Einsatzes oder der Rettlinge setzen.'
             : 'Suchgebiet: Alle Rettlinge gefunden.');
     return r;
   }
@@ -523,9 +523,9 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
     final lat = jd(s['lat'])!, lon = jd(s['lon'])!, at = jn(s['at']) ?? now, d = flow * fz * (now - at), k = srcKey(lat, lon);
     final names = (s['names'] is List ? (s['names'] as List).map((e) => '$e').toList() : <String>[]);
     final who = names.isNotEmpty ? ' «${names.join('», «')}»' : '';
-    final lbl = srcs.length > 1 || who.isNotEmpty ? 'Suchgebiet ab PLS$who (${fmtDT(at)}): ' : 'Suchgebiet: ';
+    final lbl = srcs.length > 1 || who.isNotEmpty ? 'Suchgebiet ab {LS}$who (${fmtDT(at)}): ' : 'Suchgebiet: ';
     if (d <= 0) {
-      r.info.add('${lbl}Der Zeitpunkt des PLS liegt in der Zukunft.');
+      r.info.add('${lbl}Der Zeitpunkt der {LS} liegt in der Zukunft.');
       continue;
     }
     final c = LatLng(lat, lon), p = AreaPart(partKey(lat, lon, at), names, c);
@@ -560,18 +560,18 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
     }
     final rel = relCtx(n.net!, fa, flow), a = riverArea(n.net!, c, d, posts, stops, rel, r.cov);
     if (a == null) {
-      circle('Kein Gewässer nahe der PLS.');
+      circle('Kein Gewässer nahe der {LS}.');
       continue;
     }
     r._reachSrc.add((c: c, at: at, d: d, n: n.net!, rel: rel));
     r.polys.addAll(a.polys);
     r.lines.addAll(a.lines);
     p.polys.addAll(a.polys);
-    r.info.add('$lbl${(a.maxLen / 1000).toStringAsFixed(1)} km Flusslauf ab PLS (Driftdistanz ${d.round()} m${pc != 0 ? ', Zuschlag ${pc > 0 ? '+' : ''}${pc.round()} %' : ''}${rel != null ? ', mit Geschwindigkeit je Abschnitt' : ''}), Ufergebiet ${bankM.round()} m je Seite${a.cutBy != null ? ', endet ${a.cutBy}.' : '.'}');
+    r.info.add('$lbl${(a.maxLen / 1000).toStringAsFixed(1)} km Flusslauf ab {LS} (Driftdistanz ${d.round()} m${pc != 0 ? ', Zuschlag ${pc > 0 ? '+' : ''}${pc.round()} %' : ''}${rel != null ? ', mit Geschwindigkeit je Abschnitt' : ''}), Ufergebiet ${bankM.round()} m je Seite${a.cutBy != null ? ', endet ${a.cutBy}.' : '.'}');
   }
   if (srcs.length > 1) {
     final riv = r.parts.where((p) => p.polys.isNotEmpty).length, circ = r.parts.length - riv, none = srcs.length - r.parts.length;
-    r.short = 'Suchgebiet aus ${srcs.length} PLS: $riv entlang Gewässer${circ > 0 ? ', $circ als Kreis' : ''}${none > 0 ? ', $none ohne Gebiet' : ''}';
+    r.short = 'Suchgebiet aus ${srcs.length} {LS}: $riv entlang Gewässer${circ > 0 ? ', $circ als Kreis' : ''}${none > 0 ? ', $none ohne Gebiet' : ''}';
   }
   r._flow = flow;
   r._posts = posts;

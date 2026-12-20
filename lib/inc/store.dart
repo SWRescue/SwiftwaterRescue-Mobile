@@ -19,6 +19,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../accounts.dart';
+import '../i18n.dart' show lsAusMe;
 import '../akku.dart';
 import '../api.dart';
 import '../ausgang.dart';
@@ -56,7 +57,7 @@ const viewCatsAll = [
   ('cone', 'Richtungskegel (eigener Standort)', ''), // Issue #317
   ('ext', 'Externe Einsatzkräfte', 'ext'),
   ('res', 'Rettlinge', 'res'),
-  ('pls', 'PLS', ''),
+  ('pls', '{LS}', ''),
   ('place', 'Feste Standorte', 'place'),
   ('area', 'Suchgebiet', 'area'),
   ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
@@ -519,6 +520,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_ausgangStand()); // vorgemerkte Aktionen aus der letzten Sitzung
     try {
       me = jm((await api.call('me'))['me']);
+      unawaited(lsAusMe(acc.id, me)); // Kürzel der letzten Sichtung (Issue #129)
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
       unawaited(sperreMerken(acc.id, me)); // Sperrbildschirm der Meldungen (Einstellung der Organisation)
       unawaited(docOffSync(this)); // Dokumente offline (Issue #229)
@@ -550,6 +552,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       }
       final j = jm(jsonDecode(b));
       me = jm(j['me']);
+      unawaited(lsAusMe(acc.id, null)); // offline: zuletzt bekanntes Kürzel der Organisation
       roles = jl(j['roles']);
       modes = jl(j['modes']);
       final l = await Tresor.textLesen(_sp?.getString('last_${acc.id}'));

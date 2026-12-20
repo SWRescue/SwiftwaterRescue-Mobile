@@ -491,8 +491,8 @@ class _PoisPanelState extends State<PoisPanel> {
   List<Widget> _pls() {
     final pl = s.plsList();
     return [
-      _grp('pls', 'Point last seen (PLS)', pl.length, [
-        if (pl.isEmpty) const Padding(padding: EdgeInsets.only(left: 40), child: Mut('Kein PLS gesetzt')),
+      _grp('pls', 'Letzte Sichtung ({LS})', pl.length, [
+        if (pl.isEmpty) const Padding(padding: EdgeInsets.only(left: 40), child: Mut('Keine {LS} gesetzt')),
         ...pl.map((p) => _item(
             sw: _swatch('', pls: true, off: !p.on),
             name: p.label,
@@ -634,7 +634,7 @@ class _PoisPanelState extends State<PoisPanel> {
             final k = 'j:${js(o['k'])}', ps = jl(o['pois']), pl = jl(o['pls']), pf = jl(o['places']).where((f) => llOf(f) != null).toList(), down = jn(o['down']) == 1;
             final rows = <Widget>[
               for (final p in pl)
-                jointRow(context, s, map, 'PLS${js(p['label']).isNotEmpty ? ' «${js(p['label'])}»' : ''}', '', jointPts([[p['lat'], p['lon']]]), btn: 'Zeigen'),
+                jointRow(context, s, map, '{LS}${js(p['label']).isNotEmpty ? ' «${js(p['label'])}»' : ''}', '', jointPts([[p['lat'], p['lon']]]), btn: 'Zeigen'),
               for (final p in ps)
                 () {
                   final kd = js(p['kind']), sn = js(p['sym_name']), nm = js(p['name']).isNotEmpty ? js(p['name']) : (sn.isNotEmpty ? sn : (_kn[kd] ?? ''));

@@ -955,8 +955,23 @@ class Bruecke {
         ...await _dokumenteMe(),
         'hydro': await _meineStationen(),
         'ai': await _assistentMe(),
+        ...await _lsKuerzel(),
       },
     };
+  }
+
+  /// Kürzel für die letzte Sichtung (Issue #129) aus den Einstellungen der Organisation (darf jedes Mitglied lesen).
+  /// Schlägt der Aufruf fehl, fehlt ls_kuerzel, und die App nimmt das zuletzt bekannte Kürzel (lsAusMe).
+  Future<J> _lsKuerzel() => lsKuerzelAus(() => _get(_t('einstellungen')));
+
+  /// Antwort von GET einstellungen in ls_kuerzel übersetzen; Fehler und unerwartete Antworten ergeben nichts.
+  static Future<J> lsKuerzelAus(Future<dynamic> Function() laden) async {
+    try {
+      final e = await laden();
+      return e is J ? {'ls_kuerzel': '${e['lsKuerzel'] ?? ''}'} : const {};
+    } catch (_) {
+      return const {};
+    }
   }
 
   J _rolle(J r) => {
@@ -2078,7 +2093,7 @@ class Bruecke {
     if (wahr(body['st'])) {
       final v = await _fliessHolen('vorhersage:$einsatz', _e('fliessvorhersage'), 0, frisch: true) as J?;
       final m = zahl((v?['vorschlag'] as J?)?['mitte']);
-      if (m == null) throw ApiError('Keine Messstation mit Kennlinie beim PLS', 409);
+      if (m == null) throw ApiError('Keine Messstation mit Kennlinie bei der {LS}', 409);
       await _put(_e('fliessgeschwindigkeit'), {'meterProSekunde': (m * 100).round() / 100, 'quelle': 'Messstation ${v?['name'] ?? v?['stationId']}'});
       await _put(pfad, {'zuschlag': false, 'faktoren': false, 'punktmessungEntfernen': true});
     }
