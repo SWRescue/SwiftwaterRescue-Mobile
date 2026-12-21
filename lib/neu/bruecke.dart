@@ -96,6 +96,77 @@ J rueckmeldungAlt(J lage, String? Function(String?) code) {
 }
 
 /// Body von incident/location für POST standort. akku/laedt (Akkustand des Geräts) nur ohne manual; der Server nimmt Werte 0–100.
+/// Zustände der Aufträge in der Form der App
+const auftragStatusAlt = {'Offen': 'open', 'Uebernommen': 'taken', 'Erledigt': 'done', 'Abgebrochen': 'cancelled'};
+
+/// Aufträge der Einsatzleitung (SWRescue/SwiftwaterRescue#117) aus der Lage in die Form der App: tasks und task_vehs.
+/// Ohne Liste (Funktion aus, nicht teilnehmend) fehlen beide Felder; die App zeigt dann nichts an.
+J auftraegeAlt(J lage) {
+  final l = lage['auftraege'];
+  if (l is! List) return const {};
+  J? person(Object? p) => p is Map ? {'id': Ids.zahl(p['kontoId'] as String?), 'name': p['name']} : null;
+  return {
+    'tasks': [
+      for (final a in l.cast<J>())
+        {
+          'id': Ids.zahl(a['id'] as String?),
+          'nr': zahl(a['nummer'])?.toInt() ?? 0,
+          'code': a['kuerzel'],
+          'title': a['titel'],
+          'note': a['bemerkung'],
+          'color': a['farbe'],
+          'place': a['ort'] ?? 'ohne',
+          'poi_id': Ids.zahl(a['markierungId'] as String?),
+          'line': [
+            for (final p in (a['linie'] as List? ?? const []))
+              if (p is List && p.length > 1 && zahl(p[0]) != null && zahl(p[1]) != null) [zahl(p[0]), zahl(p[1])],
+          ],
+          'len': zahl(a['laengeMeter']),
+          'side': a['seite'],
+          'sweep': wahr(a['absucheMarkieren']) ? 1 : 0,
+          'users': [for (final p in (a['personen'] as List? ?? const [])) ?person(p)],
+          'roles': [for (final r in (a['rollen'] as List? ?? const [])) ?Ids.zahl('$r')],
+          'vehs': [for (final f in (a['fahrzeuge'] as List? ?? const [])) ?Ids.zahl('$f')],
+          'st': auftragStatusAlt[a['status']] ?? 'open',
+          'by': person(a['erteiltVon']),
+          'at': sek(a['erteilt']),
+          'taken_by': person(a['uebernommenVon']),
+          'taken_at': sek(a['uebernommen']),
+          'closed_by': person(a['abgeschlossenVon']),
+          'closed_at': sek(a['abgeschlossen']),
+          'result': a['ergebnis'],
+          'reply': a['rueckmeldung'],
+          'reminded_at': sek(a['erinnert']),
+          'mine': wahr(a['meiner']) ? 1 : 0,
+          'swept': wahr(a['abgesucht']) ? 1 : 0,
+        },
+    ],
+    'task_vehs': [
+      for (final f in (lage['auftragsfahrzeuge'] as List? ?? const []).cast<J>()) {'id': Ids.zahl(f['id'] as String?), 'name': f['name'], 'code': f['kuerzel']},
+    ],
+  };
+}
+
+/// Auftrag der App (incident/task/save) als Anfrage des Servers; unbekannte Kennungen fallen weg.
+J auftragAnfrage(J body) {
+  final ort = switch (body['place']) { 'abschnitt' => 'abschnitt', 'markierung' => 'markierung', _ => 'ohne' };
+  List<String> ids(Object? l) => [for (final x in (l as List? ?? const [])) ?Ids.guid(x)];
+  return {
+    'titel': '${body['title'] ?? ''}'.trim(),
+    'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
+    'farbe': body['color'],
+    'ort': ort,
+    'markierungId': ort == 'markierung' ? Ids.guid(body['poi_id']) : null,
+    'linie': ort == 'abschnitt' ? body['line'] : null,
+    'laengeMeter': ort == 'abschnitt' ? zahl(body['len']) : null,
+    'seite': ort == 'abschnitt' ? body['side'] ?? 'beide' : null,
+    'absucheMarkieren': ort == 'abschnitt' && wahr(body['sweep']),
+    'personen': ids(body['users']),
+    'rollen': ids(body['roles']),
+    'fahrzeuge': ids(body['vehs']),
+  };
+}
+
 J standortAnfrage(J body) {
   final manuell = wahr(body['manual']), akku = zahl(body['akku'])?.round();
   return {
@@ -1581,6 +1652,7 @@ class Bruecke {
       'end_level': _stufen[typ?['wirksameStufeEnde']] ?? 'normal',
       'alarm': wahr(e['aufgeboten']),
       ...rueckmeldungAlt(lage, _optionCode),
+      if (F['task'] == 1) ...auftraegeAlt(lage),
       ...await _abwesenheitJetzt(),
       'air_inc': await _helikopterSchalter(F['air'] == 1),
       ...await _uebungEinsatz(),
@@ -2981,6 +3053,21 @@ class Bruecke {
           for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)],
         ],
       };
+    },
+    // Aufträge der Einsatzleitung (SWRescue/SwiftwaterRescue#117)
+    'incident/task/save': (b, body, _) async {
+      final id = Ids.guid(body['id']), a = auftragAnfrage(body);
+      id == null ? await b._post(b._e('auftraege'), a) : await b._put(b._e('auftraege/$id'), a);
+      return _ok;
+    },
+    'incident/task/status': (b, body, _) async {
+      await b._post(b._e('auftraege/${Ids.muss(body['id'])}/status'), {
+        'aktion': body['action'],
+        'ergebnis': body['result'],
+        'rueckmeldung': body['reply'],
+        'absucheMarkieren': body['sweep'] == null ? null : wahr(body['sweep']),
+      });
+      return _ok;
     },
     'incident/photo': (b, body, _) async {
       if (body['inc'] != null && Ids.guid(body['inc']) != null && Ids.guid(body['inc']) != b.einsatz) {

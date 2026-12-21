@@ -186,6 +186,26 @@ class RdState extends ChangeNotifier {
   }
 }
 
+/// Abschnitt entlang des Gewässers zwischen zwei Punkten für einen Auftrag (SWRescue/SwiftwaterRescue#117): Punkte in
+/// Fliessrichtung und Länge in Metern, oder err mit dem Grund. Ohne Verbindung in Fliessrichtung gilt die Reihenfolge der Wahl.
+Future<({List<LatLng> pts, double d, String? err})> rdSection(IncStore s, LatLng pa, LatLng pb) async {
+  ({List<LatLng> pts, double d, String? err}) no(String e) => (pts: const <LatLng>[], d: 0, err: e);
+  final air = geoDist(pa, pb);
+  if (air > rdMaxM) return no('Die Punkte liegen ${kmT(air)} auseinander (Luftlinie), möglich sind höchstens ${(rdMaxM / 1000).round()} km.');
+  final Map<int, _Node> g;
+  try {
+    g = await RdState()._graph(s, pa, pb);
+  } catch (e) {
+    return no('Gewässernetz nicht verfügbar: $e');
+  }
+  final sa = _snap(g, pa), sb = _snap(g, pb);
+  if (sa == null || sa.e > snapM) return no('Kein Gewässer im Umkreis von ${snapM.round()} m um Punkt A.');
+  if (sb == null || sb.e > snapM) return no('Kein Gewässer im Umkreis von ${snapM.round()} m um Punkt B.');
+  final r = _path(g, sa, sb, true) ?? _path(g, sb, sa, true) ?? _path(g, sa, sb, false);
+  if (r == null || r.pts.length < 2 || r.d < 1) return no('Zwischen den beiden Punkten gibt es keinen Weg entlang des Gewässers.');
+  return (pts: r.pts, d: r.d, err: null);
+}
+
 class _RdErr implements Exception {
   _RdErr(this.m);
   final String m;

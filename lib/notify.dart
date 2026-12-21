@@ -179,7 +179,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
 /// dieses Einsatzes; Nachrichten (m:) und Durchsagen (v:) tragen keinen Einsatz und gehen mit. Der Weckton endet nur, wenn dessen Alarm dabei war.
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
-  final re = inc == null ? RegExp(r'^[imkvxh]:') : RegExp('^(i:$inc\$|k:$inc:|[mvxh]:)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
+  final re = inc == null ? RegExp(r'^[imkvxha]:') : RegExp('^(i:$inc\$|k:$inc:|[mvxha]:)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
     for (final n in await notes.getActiveNotifications()) {

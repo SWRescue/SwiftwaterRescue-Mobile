@@ -253,6 +253,7 @@ extension _IncBar on _IncPageState {
       // ohne Einsatz: Fahrzeuge im selben Fenster (Issue #177)
       if (i == null && vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
       if (i != null && s.feat('res')) _fab('Rettlinge', const Text('R', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), () => _togglePanel('res'), count: _resCount, active: _panel == 'res'),
+      if (s.taskOn) _fab('Aufträge', const Icon(Icons.assignment_turned_in), () => _togglePanel('task'), count: taskMineOpen(s.tasks).length, active: _panel == 'task'), // SWRescue/SwiftwaterRescue#117
       if (i != null && s.feat('msg')) _fab('Nachrichten', const Icon(Icons.chat), () => _togglePanel('msgs'), count: s.unread, active: _panel == 'msgs'),
       if (s.vx.on) _fab('Funk', const Icon(Icons.mic), () => _togglePanel('vx'), count: s.vx.unheard(null), active: _panel == 'vx'),
       if ((i != null && s.feat('poi')) || s.places.isNotEmpty)
@@ -435,6 +436,7 @@ extension _IncBar on _IncPageState {
         'people' => PeoplePanel(s: s, map: this),
         'msgs' => MsgsPanel(s: s, map: this),
         'res' => ResPanel(s: s, map: this),
+        'task' => s.taskOn ? TaskPanel(s: s, map: this) : null,
         'pois' => PoisPanel(s: s, map: this),
         'rd' => RdPanel(s: s, map: this, rd: rd),
         'docs' => docBtn(s) ? DocsPanel(s: s, map: this) : null,
