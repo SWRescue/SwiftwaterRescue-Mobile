@@ -24,7 +24,7 @@ import '../push.dart';
 import '../service.dart';
 import '../sperre.dart';
 import '../sys.dart';
-import 'area.dart' show bankM, corridor;
+import 'area.dart' show bankM;
 import 'cc.dart';
 import 'ctx.dart';
 import 'spaeter.dart';

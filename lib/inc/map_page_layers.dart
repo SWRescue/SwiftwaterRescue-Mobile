@@ -178,23 +178,28 @@ extension _IncLayers on _IncPageState {
     // abgesuchte Strecken (Issue #243): grün = abgesucht (verblasst über st.swept.h Stunden), grau gestrichelt = nie bzw. zurückgesetzt; Antippen in _onTap
     if (a != null && s.swOn && s.vis('sw') && s.swSegs.isNotEmpty) {
       final fade = s.swFade;
-      out.add(PolygonLayer(
-          polygons: s.swSegs.map((x) {
-            if (x.at == null) {
-              return Polygon(
-                  points: corridor(x.pts, bankM),
-                  color: const Color(0xFF8A8F98).withValues(alpha: .3),
-                  borderColor: const Color(0xCC8A8F98),
-                  borderStrokeWidth: 1,
-                  pattern: StrokePattern.dashed(segments: const [4, 4]));
-            }
-            final f = ((s.now - x.at!) / fade).clamp(0.0, 1.0);
-            return Polygon(
-                points: corridor(x.pts, bankM),
-                color: const Color(0xFF22C55E).withValues(alpha: .6 - .42 * f),
-                borderColor: const Color(0xFF16A34A).withValues(alpha: .9 - .6 * f),
-                borderStrokeWidth: 1);
-          }).toList()));
+      // je Ufer das halbe Band neben der Gewässerachse (links und rechts in Fliessrichtung), das Wasser auf der Achse, nur wenn abgesucht
+      Polygon half(SwSeg x, String u) {
+        final z = x.sides[u]!, pts = [...x.pts, ...sweptShift(x.pts, u == 'l' ? bankM : -bankM).reversed];
+        if (z.at == null) {
+          return Polygon(
+              points: pts,
+              color: const Color(0xFF8A8F98).withValues(alpha: .3),
+              borderColor: const Color(0xCC8A8F98),
+              borderStrokeWidth: 1,
+              pattern: StrokePattern.dashed(segments: const [4, 4]));
+        }
+        final f = ((s.now - z.at!) / fade).clamp(0.0, 1.0);
+        return Polygon(points: pts, color: const Color(0xFF22C55E).withValues(alpha: .6 - .42 * f), borderColor: const Color(0xFF16A34A).withValues(alpha: .9 - .6 * f), borderStrokeWidth: 1);
+      }
+
+      out.add(PolygonLayer(polygons: [for (final x in s.swSegs) ...[half(x, 'l'), half(x, 'r')]]));
+      final wet = s.swSegs.where((x) => x.sides['w']!.at != null).toList();
+      if (wet.isNotEmpty) {
+        out.add(PolylineLayer(polylines: [
+          for (final x in wet) Polyline(points: x.pts, color: const Color(0xFF0EA5E9).withValues(alpha: .95 - .6 * ((s.now - x.sides['w']!.at!) / fade).clamp(0.0, 1.0)), strokeWidth: 4),
+        ]));
+      }
     }
     // Bereiche und Markierungen
     final ps = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true && !s.poiHide.contains('${p['id']}')).toList();
