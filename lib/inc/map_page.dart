@@ -44,6 +44,7 @@ import 'piktogramme.dart';
 import 'pois.dart';
 import 'prefs.dart';
 import 'rd.dart';
+import 'material.dart';
 import 'res.dart';
 import 'sos.dart';
 import 'swept.dart';
