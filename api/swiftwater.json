@@ -7907,6 +7907,189 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/material": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Fehlendes Soll-Material der Fahrzeuge, eigenes Einsatzmaterial («Bitte mitbringen») und für die Einsatzleitung, wer was ausgeliehen hat.",
+        "operationId": "EinsatzmaterialAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinsatzmaterialDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/material/meldungen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Verlust, Schaden oder Verbrauch im Einsatz melden; Einsatzlog, Verlauf und Mangel.",
+        "operationId": "EinsatzmaterialMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinsatzmaterialMeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/messstationen": {
       "get": {
         "tags": [
@@ -11830,6 +12013,724 @@
         }
       }
     },
+    "/api/t/{mandant}/material/ausleihen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Gescannten Gegenstand selbst ausleihen.",
+        "operationId": "MaterialSelbstAusleihen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelbstausleiheAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusleiheDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/ausleihen/{id}/frist": {
+      "put": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Eigene Ausleihe verlängern (bis zur Höchstdauer, ohne Reservationen anderer zu verdrängen).",
+        "operationId": "MaterialSelbstVerlaengern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FristAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/ausleihen/{id}/rueckgabe": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Eigene Ausleihe zurückgeben.",
+        "operationId": "MaterialSelbstZurueckgeben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckgabeAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/katalog": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Ausleihbares Material mit Verfügbarkeit im Zeitraum.",
+        "operationId": "MaterialkatalogAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "von",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialkatalogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/meine": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Eigene Ausleihen, Zuteilungen und Reservationen.",
+        "operationId": "MeinMaterialAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeinMaterialDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/reservationen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Selbst reservieren bzw. beantragen.",
+        "operationId": "MaterialReservieren",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/reservationen/{id}": {
+      "delete": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Eigene Reservation stornieren.",
+        "operationId": "ReservationStornieren",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/material/scan/{kennung}": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Gegenstand zum QR-Code: Zustand und ob man ihn selbst ausleihen kann.",
+        "operationId": "MaterialScannen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kennung",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/meine-rechte": {
       "get": {
         "tags": [
@@ -14303,7 +15204,7 @@
               "null",
               "string"
             ],
-            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\r\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
+            "description": "Kennung aus einer früheren Anmeldung auf diesem Gerät (string? TokenDto.Geraetekennung, optional): Für ein\nbekanntes Gerät gelten die Sperren nach Fehlversuchen anderer nicht."
           }
         },
         "description": "Anmeldung mit Anmeldename oder E-Mail und Passwort (KO-01)."
@@ -14748,7 +15649,7 @@
             "description": "kurz (Gewässernetz endet vorher), gefangen (aufs Gewässer gesetzt), fern (Bezugspunkt nicht am Gewässer) oder netz (Gewässernetz nicht erreichbar)."
           }
         },
-        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\r\nund bleibt nach dem Erstellen bearbeitbar."
+        "description": "Vorgeschlagenes Übungselement (AI-09). Der Standort ist aus Bezugspunkt und Versatz gerechnet, eine Näherung,\nund bleibt nach dem Erstellen bearbeitbar."
       },
       "AssistentModiDto": {
         "required": [
@@ -15255,7 +16156,7 @@
         "properties": {
           "aktion": {
             "type": "string",
-            "description": "uebernehmen, erledigen, zurueck («kann nicht») für Zugewiesene und die Einsatzleitung; abbrechen und erinnern nur\r\nfür die Einsatzleitung."
+            "description": "uebernehmen, erledigen, zurueck («kann nicht») für Zugewiesene und die Einsatzleitung; abbrechen und erinnern nur\nfür die Einsatzleitung."
           },
           "ergebnis": {
             "type": [
@@ -15372,6 +16273,148 @@
           }
         },
         "description": "Ausbildung erfassen."
+      },
+      "AusleiheDto": {
+        "required": [
+          "id",
+          "artikelId",
+          "artikel",
+          "gegenstandId",
+          "nummer",
+          "groesse",
+          "menge",
+          "kontoId",
+          "planungId",
+          "partnerId",
+          "bei",
+          "von",
+          "bis",
+          "ueberfaellig",
+          "lagerort",
+          "zweck",
+          "maxTage"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gegenstand.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Inventar-Nr."
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grösse."
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge.",
+            "format": "int32"
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "planungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Planung.",
+            "format": "uuid"
+          },
+          "partnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Partnerorganisation.",
+            "format": "uuid"
+          },
+          "bei": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Person, Planung oder Partnerorganisation."
+          },
+          "von": {
+            "type": "string",
+            "description": "Ausgegeben.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zurück bis; leer = persönlich zugeteilt.",
+            "format": "date-time"
+          },
+          "ueberfaellig": {
+            "type": "boolean",
+            "description": "Rückgabe überfällig."
+          },
+          "lagerort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pfad des Lagerorts, an den es zurückgehört."
+          },
+          "zweck": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zweck."
+          },
+          "maxTage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Höchste Dauer laut Artikel.",
+            "format": "int32"
+          }
+        },
+        "description": "Eine Ausleihe bzw. persönliche Zuteilung."
       },
       "BeaconkonfigurationDto": {
         "required": [
@@ -16944,6 +17987,109 @@
           }
         },
         "description": "Teilnehmende Einsatzkraft (EK-02)."
+      },
+      "EinsatzmaterialDto": {
+        "required": [
+          "leitung",
+          "fahrzeuge",
+          "mitbringen",
+          "ausgeliehen",
+          "meldbar"
+        ],
+        "type": "object",
+        "properties": {
+          "leitung": {
+            "type": "boolean",
+            "description": "Die Person sieht als Einsatzleitung, wer was ausgeliehen hat."
+          },
+          "fahrzeuge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrzeugbeladungDto"
+            },
+            "description": "Fahrzeuge mit Soll-Beladung, bei denen etwas fehlt."
+          },
+          "mitbringen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusleiheDto"
+            },
+            "description": "Eigenes ausgeliehenes Einsatzmaterial («Bitte mitbringen»)."
+          },
+          "ausgeliehen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusleiheDto"
+            },
+            "description": "Ausgeliehenes Material der aktiven Einsatzkräfte; nur für die Einsatzleitung."
+          },
+          "meldbar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeldbaresMaterialDto"
+            },
+            "description": "Material auf den Fahrzeugen, das als Verlust, Schaden oder Verbrauch gemeldet werden kann."
+          }
+        },
+        "description": "Material im Einsatz (Issue #200, Entscheid 9)."
+      },
+      "EinsatzmaterialMeldungAnfrage": {
+        "required": [
+          "art",
+          "gegenstandId",
+          "artikelId",
+          "lagerortId",
+          "menge",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "«verlust», «schaden» oder «verbrauch»."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einzelstück (bei Verlust und Schaden).",
+            "format": "uuid"
+          },
+          "artikelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Artikel ohne Einzelstück (Mengen, Verbrauch).",
+            "format": "uuid"
+          },
+          "lagerortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lagerort, von dem die Menge abgeht.",
+            "format": "uuid"
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge (ohne Einzelstück).",
+            "format": "int32"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung (bis 500 Zeichen); bei Schaden nötig."
+          }
+        },
+        "description": "Verlust, Schaden oder Verbrauch im Einsatz; steht im Einsatzlog und im Verlauf des Materials."
       },
       "EinsatzmessungDto": {
         "required": [
@@ -18818,6 +19964,39 @@
         },
         "description": "Beacon eines Fahrzeugs für die native App."
       },
+      "FahrzeugbeladungDto": {
+        "required": [
+          "fahrzeugId",
+          "lagerortId",
+          "name",
+          "fehlend"
+        ],
+        "type": "object",
+        "properties": {
+          "fahrzeugId": {
+            "type": "string",
+            "description": "Fahrzeug.",
+            "format": "uuid"
+          },
+          "lagerortId": {
+            "type": "string",
+            "description": "Lagerort des Fahrzeugs.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name des Fahrzeugs."
+          },
+          "fehlend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FehlpositionDto"
+            },
+            "description": "Positionen unter dem Soll."
+          }
+        },
+        "description": "Fehlendes Soll-Material eines Fahrzeugs."
+      },
       "FahrzeugeDto": {
         "required": [
           "sichtbar",
@@ -19084,6 +20263,95 @@
           }
         },
         "description": "Fahrzeuge, Arten und Einstellungen für die Verwaltung."
+      },
+      "FehlgrundDto": {
+        "required": [
+          "nummer",
+          "menge",
+          "arten",
+          "bei"
+        ],
+        "type": "object",
+        "properties": {
+          "nummer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Inventar-Nr. des Einzelstücks; leer bei Mengen."
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ausgeliehene Menge; 1 bei Einzelstücken.",
+            "format": "int32"
+          },
+          "arten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "«ausgeliehen», «set» (im ausgeliehenen Set) oder Sperrgründe wie «pruefung», «lebensdauer», «ablauf», «belastet», «reparatur», «gesperrt»."
+          },
+          "bei": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei wem es ausgeliehen ist."
+          }
+        },
+        "description": "Grund, warum Soll-Material nicht bereit ist."
+      },
+      "FehlpositionDto": {
+        "required": [
+          "artikelId",
+          "artikel",
+          "soll",
+          "ist",
+          "gruende"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "soll": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Soll-Anzahl.",
+            "format": "int32"
+          },
+          "ist": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Bereit im Fahrzeug.",
+            "format": "int32"
+          },
+          "gruende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FehlgrundDto"
+            },
+            "description": "Warum es fehlt, je Einzelstück oder ausgeliehener Menge."
+          }
+        },
+        "description": "Position unter dem Soll, mit Gründen."
       },
       "FesteStandorteDto": {
         "required": [
@@ -20123,6 +21391,20 @@
         },
         "description": "Fotos eines Einsatzes."
       },
+      "FristAnfrage": {
+        "required": [
+          "bis"
+        ],
+        "type": "object",
+        "properties": {
+          "bis": {
+            "type": "string",
+            "description": "Neue Frist.",
+            "format": "date-time"
+          }
+        },
+        "description": "Frist einer Ausleihe ändern."
+      },
       "FunkDto": {
         "required": [
           "an",
@@ -21045,6 +22327,108 @@
         },
         "description": "Kartenanbieter für die Karte (KA-13)."
       },
+      "KatalogartikelDto": {
+        "required": [
+          "id",
+          "name",
+          "kategorie",
+          "art",
+          "beschreibung",
+          "groessen",
+          "ausleihe",
+          "maxTage",
+          "faehigkeitFehlt",
+          "verfuegbar",
+          "frei",
+          "jeGroesse"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kategorie": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kategorie."
+          },
+          "art": {
+            "type": "string",
+            "description": "einzel, menge oder set."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung."
+          },
+          "groessen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Grössen."
+          },
+          "ausleihe": {
+            "type": "string",
+            "description": "frei oder freigabe."
+          },
+          "maxTage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Höchste Dauer in Tagen.",
+            "format": "int32"
+          },
+          "faehigkeitFehlt": {
+            "type": "boolean",
+            "description": "Der anfragenden Person fehlt die nötige Fähigkeit."
+          },
+          "verfuegbar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Im gewählten Zeitraum frei ohne Freigabe.",
+            "format": "int32"
+          },
+          "frei": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Mit Antrag (Reserve bzw. Soll unterschreiten) höchstens so viele.",
+            "format": "int32"
+          },
+          "jeGroesse": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Verfügbar je Grösse."
+          }
+        },
+        "description": "Artikel im Katalog für Mitglieder."
+      },
       "KennzahlDto": {
         "required": [
           "stunden",
@@ -21893,6 +23277,32 @@
         },
         "description": "Markierung, Bereich oder Linie der Einsatzleitung (MB-01, MB-12)."
       },
+      "MaterialkatalogDto": {
+        "required": [
+          "selbstbedienung",
+          "privatErlaubt",
+          "artikel"
+        ],
+        "type": "object",
+        "properties": {
+          "selbstbedienung": {
+            "type": "boolean",
+            "description": "Mitglieder reservieren selbst."
+          },
+          "privatErlaubt": {
+            "type": "boolean",
+            "description": "Private Nutzung erlaubt."
+          },
+          "artikel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KatalogartikelDto"
+            },
+            "description": "Ausleihbare Artikel."
+          }
+        },
+        "description": "Katalog für einen Zeitraum."
+      },
       "MeinFeedbackDto": {
         "required": [
           "einsatzId",
@@ -21961,6 +23371,35 @@
           }
         },
         "description": "Offene Anfrage an die angemeldete Person (Meine Einsätze)."
+      },
+      "MeinMaterialDto": {
+        "required": [
+          "ausleihen",
+          "reservationen",
+          "selbstbedienung"
+        ],
+        "type": "object",
+        "properties": {
+          "ausleihen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusleiheDto"
+            },
+            "description": "Laufende Ausleihen und persönliche Zuteilungen."
+          },
+          "reservationen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationDto"
+            },
+            "description": "Reservationen, die nicht vorbei sind."
+          },
+          "selbstbedienung": {
+            "type": "boolean",
+            "description": "Mitglieder reservieren selbst."
+          }
+        },
+        "description": "Mein Material: Ausleihen, Zuteilungen und Reservationen."
       },
       "MeineAusbildungDto": {
         "required": [
@@ -22216,6 +23655,55 @@
           }
         },
         "description": "Eigene Verfügbarkeit: Stand, Abwesenheiten und Regeln."
+      },
+      "MeldbaresMaterialDto": {
+        "required": [
+          "artikelId",
+          "gegenstandId",
+          "name",
+          "lagerortId",
+          "ort",
+          "menge"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einzelstück; leer bei Mengen- und Verbrauchsmaterial.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name des Artikels, bei Einzelstücken mit Inventar-Nr."
+          },
+          "lagerortId": {
+            "type": "string",
+            "description": "Lagerort (Fahrzeug oder Fach darin).",
+            "format": "uuid"
+          },
+          "ort": {
+            "type": "string",
+            "description": "Pfad des Lagerorts."
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge am Lagerort; 1 bei Einzelstücken.",
+            "format": "int32"
+          }
+        },
+        "description": "Material auf einem Fahrzeug, für eine Meldung im Einsatz."
       },
       "MessstationDto": {
         "required": [
@@ -24268,6 +25756,274 @@
         },
         "description": "Regel erfassen oder ändern."
       },
+      "ReservationAnfrage": {
+        "required": [
+          "von",
+          "bis",
+          "zweck",
+          "privat",
+          "positionen"
+        ],
+        "type": "object",
+        "properties": {
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "zweck": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zweck, 1 bis 200 Zeichen."
+          },
+          "privat": {
+            "type": "boolean",
+            "description": "Private Nutzung."
+          },
+          "positionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationspositionAnfrage"
+            },
+            "description": "Was reserviert wird."
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Für eine andere Person (nur Verwaltung).",
+            "format": "uuid"
+          },
+          "planungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Für eine Planung (Leitung der Planung oder Verwaltung).",
+            "format": "uuid"
+          }
+        },
+        "description": "Material reservieren bzw. beantragen."
+      },
+      "ReservationDto": {
+        "required": [
+          "id",
+          "status",
+          "kontoId",
+          "planungId",
+          "partnerId",
+          "fuer",
+          "von",
+          "bis",
+          "zweck",
+          "privat",
+          "positionen",
+          "unterschreitung",
+          "hinweis",
+          "erfasst",
+          "antwort",
+          "darfEntscheiden"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "angefragt, bestaetigt, abgelehnt, storniert oder abgeholt."
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "planungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Planung.",
+            "format": "uuid"
+          },
+          "partnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Partnerorganisation.",
+            "format": "uuid"
+          },
+          "fuer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Person, Planung oder Partnerorganisation."
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "zweck": {
+            "type": "string",
+            "description": "Zweck."
+          },
+          "privat": {
+            "type": "boolean",
+            "description": "Private Nutzung."
+          },
+          "positionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationspositionDto"
+            },
+            "description": "Positionen."
+          },
+          "unterschreitung": {
+            "type": "boolean",
+            "description": "Unterschreitet Einsatzreserve oder Soll-Beladung."
+          },
+          "hinweis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Folge der Unterschreitung."
+          },
+          "erfasst": {
+            "type": "string",
+            "description": "Erfasst.",
+            "format": "date-time"
+          },
+          "antwort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Antwort der Zuständigen."
+          },
+          "darfEntscheiden": {
+            "type": "boolean",
+            "description": "Die anfragende Person darf freigeben oder ablehnen."
+          }
+        },
+        "description": "Reservation bzw. Antrag."
+      },
+      "ReservationspositionAnfrage": {
+        "required": [
+          "artikelId",
+          "anzahl",
+          "groesse",
+          "gegenstandId"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl 1 bis 999.",
+            "format": "int32"
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gewünschte Grösse."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ein bestimmtes Einzelstück.",
+            "format": "uuid"
+          }
+        },
+        "description": "Position einer Reservation."
+      },
+      "ReservationspositionDto": {
+        "required": [
+          "artikelId",
+          "artikel",
+          "anzahl",
+          "groesse",
+          "gegenstandId",
+          "nummer"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl.",
+            "format": "int32"
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grösse."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bestimmtes Einzelstück.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Inventar-Nr. des Einzelstücks."
+          }
+        },
+        "description": "Position einer Reservation mit Namen."
+      },
       "RettlingAnfrage": {
         "required": [
           "name",
@@ -24492,6 +26248,53 @@
         },
         "description": "Spezialrolle im Einsatz."
       },
+      "RueckgabeAnfrage": {
+        "required": [
+          "zustand",
+          "text",
+          "belastet",
+          "einsatzId",
+          "lagerortId"
+        ],
+        "type": "object",
+        "properties": {
+          "zustand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ok, mangel oder verloren."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung des Mangels bzw. Verlusts."
+          },
+          "belastet": {
+            "type": "boolean",
+            "description": "Sturz oder Belastung: bis zur Prüfung sperren."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Im Einsatz gebraucht.",
+            "format": "uuid"
+          },
+          "lagerortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei Mengen: zurück an diesen Lagerort (leer = woher sie kam).",
+            "format": "uuid"
+          }
+        },
+        "description": "Rückgabe."
+      },
       "RueckmeldungDto": {
         "required": [
           "kontoId",
@@ -24600,6 +26403,116 @@
         },
         "description": "Rückmeldungen auf das Aufgebot (Issue #180)."
       },
+      "ScanDto": {
+        "required": [
+          "gegenstandId",
+          "artikelId",
+          "artikel",
+          "nummer",
+          "groesse",
+          "lagerort",
+          "sperren",
+          "ausleiheId",
+          "meine",
+          "bis",
+          "ausleihbar",
+          "grund",
+          "maxTage",
+          "naechstePruefung"
+        ],
+        "type": "object",
+        "properties": {
+          "gegenstandId": {
+            "type": "string",
+            "description": "Gegenstand.",
+            "format": "uuid"
+          },
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "nummer": {
+            "type": "string",
+            "description": "Inventar-Nr."
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grösse."
+          },
+          "lagerort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pfad des Lagerorts."
+          },
+          "sperren": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Gründe, warum er nicht verwendbar ist."
+          },
+          "ausleiheId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Laufende Ausleihe.",
+            "format": "uuid"
+          },
+          "meine": {
+            "type": "boolean",
+            "description": "Die Ausleihe ist die eigene."
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zurück bis.",
+            "format": "date-time"
+          },
+          "ausleihbar": {
+            "type": "boolean",
+            "description": "Die Person kann ihn jetzt selbst ausleihen."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Warum nicht (Code), z. B. freigabe, faehigkeit, gesperrt, ausgeliehen, reserviert."
+          },
+          "maxTage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Höchste Dauer in Tagen.",
+            "format": "int32"
+          },
+          "naechstePruefung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Prüfung.",
+            "format": "date"
+          }
+        },
+        "description": "Ergebnis eines Scans (QR-Code eines Gegenstands)."
+      },
       "SchwallbetriebDto": {
         "required": [
           "id",
@@ -24643,6 +26556,41 @@
           }
         },
         "description": "Schwallbetrieb im Umkreis eines PLS (PA-20)."
+      },
+      "SelbstausleiheAnfrage": {
+        "required": [
+          "kennung",
+          "bis",
+          "zweck",
+          "privat"
+        ],
+        "type": "object",
+        "properties": {
+          "kennung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung aus dem QR-Code."
+          },
+          "bis": {
+            "type": "string",
+            "description": "Zurück bis.",
+            "format": "date-time"
+          },
+          "zweck": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zweck."
+          },
+          "privat": {
+            "type": "boolean",
+            "description": "Private Nutzung."
+          }
+        },
+        "description": "Selbst ausleihen nach einem Scan."
       },
       "SicherheitsstandDto": {
         "required": [
@@ -25553,7 +27501,7 @@
               "null",
               "string"
             ],
-            "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\r\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
+            "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
             "format": "date-time"
           }
         },
@@ -27033,6 +28981,9 @@
     },
     {
       "name": "Mittel-Verwaltung"
+    },
+    {
+      "name": "Material"
     },
     {
       "name": "Kommunikation"
