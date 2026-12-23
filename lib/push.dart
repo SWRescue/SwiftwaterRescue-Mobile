@@ -74,12 +74,17 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = e == null ? 'sw' : 'i:$e';
       r['rt'] = '1';
       if (e != null) r['end'] = '$e';
-    case 'verfuegbarkeit':
-      // jede Anfrage zeigen (die Nachricht nennt keine Kennung der Anfrage), sonst gälte ab der zweiten jede als schon gemeldet
+    case 'sos' || 'totmann' || 'wasserzeit' || 'durchsage':
+      // Diese meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln (x:, d:, v:, Wasserzeit): Jede Push-Nachricht
+      // zusätzlich zu zeigen, ergäbe jeden dieser Alarme doppelt
+      r['tag'] = art;
+    default:
+      // Übrige Hinweise (Material, Fahrzeug, Dokument, Unwetter, Testalarm …) nennen keine Kennung und kommen nur über Push: jede Nachricht
+      // zeigen, sonst gälte ab der zweiten jede als schon gemeldet
       r['tag'] = art;
       r['rep'] = '1';
-    default:
-      r['tag'] = art;
+      // bei offener Einsatz-App ebenso, ausser sie zeigt ihn selbst (Fliessgeschwindigkeit, h:)
+      if (art != 'fliess_meldung') r['hinweis'] = '1';
   }
   return r;
 }
@@ -131,7 +136,7 @@ Future<void> _show(RemoteMessage m) async {
     }
   }
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
-      kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?);
+      kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1');
 }
 
 @pragma('vm:entry-point')
