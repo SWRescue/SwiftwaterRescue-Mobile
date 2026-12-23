@@ -710,7 +710,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
           _text('anlass', 'Anlass', 200),
           if (js(_wagen?['treibstoff']).isNotEmpty) ...[
             CheckboxListTile(
-                contentPadding: EdgeInsets.zero, value: _getankt, onChanged: (v) => setState(() => _getankt = v == true), title: Text(strom ? 'Geladen' : 'Getankt')),
+                contentPadding: EdgeInsets.zero, value: _getankt, onChanged: (v) => setState(() => _getankt = v == true), title: Text(strom ? 'Aufgeladen' : 'Getankt')),
             if (_getankt) ...[
               _text('menge', '${tr('Menge')} ($einheit)', 10, zahl: true),
               _text('betrag', 'Betrag (CHF)', 10, zahl: true),
@@ -720,7 +720,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
           ],
           _text('bemerkung', 'Bemerkung', 500, zeilen: 3),
           if (!_korrigieren && widget.daten['nachfrageOrdnung'] == true) ...[
-            const Text('Alles in Ordnung?', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text('Fahrzeug in Ordnung?', style: TextStyle(fontWeight: FontWeight.bold)),
             Wrap(spacing: 6, children: [
               ChoiceChip(label: const Text('👍 Ja'), selected: _inOrdnung == true, onSelected: (_) => setState(() => _inOrdnung = true)),
               ChoiceChip(label: const Text('⚠ Schaden melden'), selected: _inOrdnung == false, onSelected: (_) => setState(() => _inOrdnung = false)),

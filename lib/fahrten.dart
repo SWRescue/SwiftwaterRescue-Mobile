@@ -65,7 +65,7 @@ String zaehlerEinheit(J? fahrzeug, String schluessel) {
 String zaehlerName(J z) => '${z['name'] ?? const {'km': 'Kilometerstand', 'h': 'Betriebsstunden'}[z['schluessel']] ?? 'Eigener Zähler'}';
 
 /// Beschriftung der Zunahme während der Fahrt
-String zaehlerDazu(String schluessel) => const {'km': 'Gefahren', 'h': 'Gelaufen'}[schluessel] ?? 'Dazu';
+String zaehlerDazu(String schluessel) => const {'km': 'Gefahrene km', 'h': 'Gelaufen'}[schluessel] ?? 'Dazu';
 
 double? letzterStand(J? fahrzeug, String schluessel) =>
     zahlOderNull(_jliste(fahrzeug?['staende']).where((s) => s['zaehler'] == schluessel).firstOrNull?['stand']);
