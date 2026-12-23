@@ -10543,6 +10543,881 @@
         }
       }
     },
+    "/api/t/{mandant}/fahrten": {
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Fahrt von Hand nachtragen.",
+        "operationId": "FahrtNachtragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrtAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FahrtDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/erkannt": {
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Ausserhalb eines Einsatzes erkannte Fahrt melden (native App); braucht Schalter und Zustimmung.",
+        "operationId": "FahrtErkanntMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrtErkanntAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/kennung/{kennung}": {
+      "get": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Fahrzeug zum QR-Code am Armaturenbrett.",
+        "operationId": "FahrzeugZurKennung",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kennung",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FahrzeugwahlDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/meine": {
+      "get": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Seite «Fahrten»: laufende und zu bestätigende Fahrten, letzte Fahrten und Auswahl der Fahrzeuge.",
+        "operationId": "MeineFahrtenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineFahrtenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/start": {
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Fahrt von Hand oder mit QR-Code starten.",
+        "operationId": "FahrtStarten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrtStartenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FahrtDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/zustimmung": {
+      "put": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Der Erkennung ausserhalb von Einsätzen zustimmen oder die Zustimmung widerrufen.",
+        "operationId": "FahrterkennungZustimmen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrterkennungZustimmungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/{id}": {
+      "put": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Laufende Fahrt abschliessen, Vorschlag bestätigen oder Fahrt korrigieren.",
+        "operationId": "FahrtSpeichern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrtAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FahrtDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Fahrt löschen; eigene oder mit beiden Rechten.",
+        "operationId": "FahrtLoeschen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrten/{id}/antwort": {
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Vorschlag beantworten: mitgefahren, jemand anders oder verwerfen.",
+        "operationId": "FahrtBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrtAntwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/fahrzeuge/akte": {
+      "get": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Alle Fahrzeuge mit Bereitschaft, Zählerstand, nächstem Termin und Handlungsbedarf.",
+        "operationId": "FahrzeuguebersichtAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FahrzeuguebersichtDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/fahrzeuge/beacons": {
       "get": {
         "tags": [
@@ -13269,6 +14144,283 @@
         }
       }
     },
+    "/api/t/{mandant}/schaeden": {
+      "get": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Offene und in den letzten 90 Tagen behobene Schäden und Mängel (CL-08), mit «alle» auch früher behobene.",
+        "operationId": "SchaedenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alle",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchadenlisteDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Schaden oder Mangel melden (CL-08); «nicht mehr fahrbar» sperrt das Fahrzeug.",
+        "operationId": "SchadenMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchadenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchadenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/schaeden/{id}/dateien": {
+      "post": {
+        "tags": [
+          "Fahrzeugakte"
+        ],
+        "summary": "Foto (ohne Aufnahmeort gespeichert) oder PDF zum Schaden.",
+        "operationId": "SchadenDateiHochladen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AktendateiAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AktendateiDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/skriptfehler": {
       "post": {
         "tags": [
@@ -15163,6 +16315,103 @@
         },
         "description": "Abwesenheit erfassen oder ändern."
       },
+      "AktendateiAnfrage": {
+        "required": [
+          "name",
+          "typ",
+          "daten"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "typ": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "daten": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Foto oder PDF hochladen, Inhalt als Base64."
+      },
+      "AktendateiDto": {
+        "required": [
+          "id",
+          "name",
+          "foto",
+          "groesse",
+          "hochgeladen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Dateiname."
+          },
+          "foto": {
+            "type": "boolean",
+            "description": "Foto (JPEG) statt PDF."
+          },
+          "groesse": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Bytes.",
+            "format": "int32"
+          },
+          "hochgeladen": {
+            "type": "string",
+            "description": "Hochgeladen am.",
+            "format": "date-time"
+          }
+        },
+        "description": "Foto oder PDF."
+      },
+      "AktenrechteDto": {
+        "required": [
+          "verwalten",
+          "fahrtenbuch",
+          "maengel",
+          "verantwortlich"
+        ],
+        "type": "object",
+        "properties": {
+          "verwalten": {
+            "type": "boolean",
+            "description": "«Fahrzeuge verwalten»."
+          },
+          "fahrtenbuch": {
+            "type": "boolean",
+            "description": "«Fahrtenbuch einsehen»: Fahrten aller Fahrzeuge."
+          },
+          "maengel": {
+            "type": "boolean",
+            "description": "Darf Schäden und Mängel aller Fahrzeuge bearbeiten."
+          },
+          "verantwortlich": {
+            "type": "boolean",
+            "description": "Für mindestens ein Fahrzeug verantwortlich."
+          }
+        },
+        "description": "Was die Person in der Fahrzeugakte darf."
+      },
       "AnmeldenAnfrage": {
         "required": [
           "anmeldename",
@@ -16548,6 +17797,58 @@
           }
         },
         "description": "Benutzerrolle für Auswahllisten."
+      },
+      "BereitschaftDto": {
+        "required": [
+          "stufe",
+          "gruende"
+        ],
+        "type": "object",
+        "properties": {
+          "stufe": {
+            "type": "string",
+            "description": "einsatzbereit, eingeschraenkt oder nicht_einsatzbereit."
+          },
+          "gruende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BereitschaftsgrundDto"
+            },
+            "description": "Gründe, der schwerste zuerst."
+          }
+        },
+        "description": "Bereitschaft eines Fahrzeugs, immer mit Grund."
+      },
+      "BereitschaftsgrundDto": {
+        "required": [
+          "art",
+          "text",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "hand, schaden_gesperrt, freigabe, schaden, beladung oder termin."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund von Hand, Schaden oder Termin."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl fehlender Artikel bei «beladung».",
+            "format": "int32"
+          }
+        },
+        "description": "Grund einer Stufe."
       },
       "BestaetigungDto": {
         "required": [
@@ -19361,6 +20662,500 @@
         },
         "description": "Fähigkeit im Katalog (AU-01)."
       },
+      "FahrpersonDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "Person zur Auswahl als Fahrerin oder Fahrer."
+      },
+      "FahrtAnfrage": {
+        "required": [
+          "fahrzeugId",
+          "beginn",
+          "ende",
+          "fahrerIds",
+          "zweck",
+          "anlass",
+          "von",
+          "ziel",
+          "bemerkung",
+          "staende",
+          "inOrdnung",
+          "tankung",
+          "trotzdemSpeichern"
+        ],
+        "type": "object",
+        "properties": {
+          "fahrzeugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrzeug (nur beim Nachtragen).",
+            "format": "uuid"
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "ende": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "fahrerIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Wer gefahren ist, bei einem Wechsel mehrere; leer = die handelnde Person."
+          },
+          "zweck": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "einsatz, uebung, werkstatt, verschiebung oder anderes."
+          },
+          "anlass": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Anlass."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ausgangsort."
+          },
+          "ziel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ziel."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "staende": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FahrtstandDto"
+            },
+            "description": "Zählerstände."
+          },
+          "inOrdnung": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Antwort auf «Alles in Ordnung?»."
+          },
+          "tankung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Tankung während der Fahrt oder leer.",
+                "$ref": "#/components/schemas/TankungAnfrage"
+              }
+            ]
+          },
+          "trotzdemSpeichern": {
+            "type": "boolean",
+            "description": "Unplausible Stände wurden bestätigt."
+          },
+          "ohneAusbildung": {
+            "type": "boolean",
+            "description": "Die fehlende Ausbildung wurde bestätigt.",
+            "default": false
+          }
+        },
+        "description": "Fahrt abschliessen, bestätigen, nachtragen oder korrigieren."
+      },
+      "FahrtAntwortAnfrage": {
+        "required": [
+          "art",
+          "personIds"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "mitgefahren, andere (mit Person) oder verwerfen (keine Fahrt)."
+          },
+          "personIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Wer gefahren sein könnte, bei «andere»; alle werden gefragt."
+          }
+        },
+        "description": "Antwort auf «Bist du gefahren?», wenn nicht."
+      },
+      "FahrtDto": {
+        "required": [
+          "id",
+          "fahrzeugId",
+          "status",
+          "herkunft",
+          "beginn",
+          "ende",
+          "fahrerIds",
+          "fahrer",
+          "zweck",
+          "anlass",
+          "von",
+          "ziel",
+          "bemerkung",
+          "einsatzId",
+          "streckeM",
+          "fahrzeitS",
+          "staende",
+          "mitgefuehrt",
+          "tankungen",
+          "bearbeitbar",
+          "gefragt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "fahrzeugId": {
+            "type": "string",
+            "description": "Fahrzeug.",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "laufend, vorschlag oder bestaetigt."
+          },
+          "herkunft": {
+            "type": "string",
+            "description": "einsatz, ausserhalb, gestartet, qr oder nachgetragen."
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "ende": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende oder leer.",
+            "format": "date-time"
+          },
+          "fahrerIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Wer gefahren ist, in der Reihenfolge der Angabe; leer = offen oder nicht einsehbar."
+          },
+          "fahrer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Namen, durch Komma getrennt, oder leer."
+          },
+          "zweck": {
+            "type": "string",
+            "description": "einsatz, uebung, werkstatt, verschiebung oder anderes."
+          },
+          "anlass": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Anlass."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ausgangsort."
+          },
+          "ziel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ziel."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einsatz oder leer.",
+            "format": "uuid"
+          },
+          "streckeM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Geschätzte Strecke in Metern.",
+            "format": "double"
+          },
+          "fahrzeitS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Geschätzte Zeit in Bewegung in Sekunden.",
+            "format": "double"
+          },
+          "staende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrtstandDto"
+            },
+            "description": "Zählerstände."
+          },
+          "mitgefuehrt": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Namen der Anhänger und verladenen Fahrzeuge."
+          },
+          "tankungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TankungDto"
+            },
+            "description": "Tankungen während der Fahrt."
+          },
+          "bearbeitbar": {
+            "type": "boolean",
+            "description": "Die Person darf sie ändern."
+          },
+          "gefragt": {
+            "type": "boolean",
+            "description": "Die Person wird gefragt, ob sie gefahren ist."
+          }
+        },
+        "description": "Eine Fahrt."
+      },
+      "FahrtErkanntAnfrage": {
+        "required": [
+          "uuid",
+          "major",
+          "minor",
+          "beginn",
+          "ende",
+          "streckeM",
+          "fahrzeitS",
+          "von",
+          "ziel"
+        ],
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "iBeacon-UUID."
+          },
+          "major": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Major.",
+            "format": "int32"
+          },
+          "minor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Minor.",
+            "format": "int32"
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "ende": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "streckeM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Strecke in Metern.",
+            "format": "double"
+          },
+          "fahrzeitS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Zeit in Bewegung in Sekunden.",
+            "format": "double"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ortschaft am Anfang."
+          },
+          "ziel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ortschaft am Ende."
+          }
+        },
+        "description": "Von der nativen App ausserhalb von Einsätzen erkannte Fahrt; nur das Ergebnis, keine Wegpunkte."
+      },
+      "FahrtStartenAnfrage": {
+        "required": [
+          "fahrzeugId",
+          "kennung",
+          "staende"
+        ],
+        "type": "object",
+        "properties": {
+          "fahrzeugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrzeug oder leer, wenn die Kennung aus dem QR-Code mitkommt.",
+            "format": "uuid"
+          },
+          "kennung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung aus dem QR-Code oder leer."
+          },
+          "staende": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FahrtstandDto"
+            },
+            "description": "Abgelesene Anfangsstände; leer = letzter bekannter Stand."
+          },
+          "ohneAusbildung": {
+            "type": "boolean",
+            "description": "Die fehlende Ausbildung wurde bestätigt.",
+            "default": false
+          }
+        },
+        "description": "Fahrt am Fahrzeug starten."
+      },
+      "FahrterkennungZustimmungAnfrage": {
+        "required": [
+          "an"
+        ],
+        "type": "object",
+        "properties": {
+          "an": {
+            "type": "boolean"
+          }
+        },
+        "description": "Zustimmung zur Erkennung ausserhalb von Einsätzen geben oder widerrufen."
+      },
+      "FahrtstandDto": {
+        "required": [
+          "zaehler",
+          "beginn",
+          "ende"
+        ],
+        "type": "object",
+        "properties": {
+          "zaehler": {
+            "type": "string"
+          },
+          "beginn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "ende": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "Zählerstand am Anfang und Ende."
+      },
       "FahrzeugAnfrage": {
         "required": [
           "name",
@@ -19451,9 +21246,42 @@
               "string"
             ],
             "format": "int32"
+          },
+          "kennzeichen": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verantwortliche": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "verantwortlicheGruppen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "faehigkeitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
-        "description": "Fahrzeug anlegen oder ändern."
+        "description": "Fahrzeug anlegen oder ändern; ohne Verantwortliche bleiben sie, das Kontrollschild und die nötige Ausbildung unverändert."
       },
       "FahrzeugBeaconAnfrage": {
         "required": [
@@ -19827,6 +21655,27 @@
               "format": "uuid"
             },
             "description": "Mögliche Träger zum Verladen bzw. Anhängen."
+          },
+          "bereitschaft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Berechnete Bereitschaft mit Grund (Issue #207).",
+                "$ref": "#/components/schemas/BereitschaftDto"
+              }
+            ]
+          },
+          "offeneFahrten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Im Einsatz erkannte Fahrten, die noch niemand bestätigt hat.",
+            "format": "int32",
+            "default": 0
           }
         },
         "description": "Ein Fahrzeug auf der Karte (FZ-01, FZ-11)."
@@ -19857,7 +21706,9 @@
           "nimmtPersonen",
           "wasserfahrzeug",
           "aufnahmen",
-          "gesamtMax"
+          "gesamtMax",
+          "zaehler",
+          "treibstoff"
         ],
         "type": "object",
         "properties": {
@@ -19914,6 +21765,20 @@
             ],
             "description": "Höchstzahl über alle Arten oder leer.",
             "format": "int32"
+          },
+          "zaehler": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZaehlerDto"
+            },
+            "description": "Zähler, der erste ist der Hauptzähler (Issue #207)."
+          },
+          "treibstoff": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Treibstoff oder leer = wird nicht getankt."
           }
         },
         "description": "Fahrzeugart (FZ-02)."
@@ -20112,6 +21977,83 @@
         },
         "description": "Einstellungen der Fahrzeuge (FZ-04 bis FZ-09)."
       },
+      "FahrzeugkarteDto": {
+        "required": [
+          "fahrzeug",
+          "kennzeichen",
+          "beschreibung",
+          "offeneSchaeden",
+          "zuBestaetigen",
+          "naechsterTermin",
+          "beladungFehlt",
+          "handlungsbedarf"
+        ],
+        "type": "object",
+        "properties": {
+          "fahrzeug": {
+            "description": "Fahrzeug.",
+            "$ref": "#/components/schemas/FahrzeugwahlDto"
+          },
+          "kennzeichen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kontrollschild."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung."
+          },
+          "offeneSchaeden": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Offene Schäden und Mängel.",
+            "format": "int32"
+          },
+          "zuBestaetigen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Vorschläge und offene Fahrten.",
+            "format": "int32"
+          },
+          "naechsterTermin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Nächster Termin oder leer.",
+                "$ref": "#/components/schemas/WartungsterminDto"
+              }
+            ]
+          },
+          "beladungFehlt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Artikel, die in der Soll-Beladung fehlen; leer = keine Soll-Beladung.",
+            "format": "int32"
+          },
+          "handlungsbedarf": {
+            "type": "boolean",
+            "description": "Nicht einsatzbereit, eingeschränkt, Fahrten zu bestätigen oder Termin bald."
+          }
+        },
+        "description": "Karte in der Übersicht."
+      },
       "FahrzeugkontrolleDto": {
         "required": [
           "faellig",
@@ -20238,11 +22180,67 @@
         },
         "description": "Ergebnis einer Meldung."
       },
+      "FahrzeuguebersichtDto": {
+        "required": [
+          "rechte",
+          "nichtEinsatzbereit",
+          "offeneSchaeden",
+          "termine30Tage",
+          "zuBestaetigen",
+          "fahrzeuge"
+        ],
+        "type": "object",
+        "properties": {
+          "rechte": {
+            "$ref": "#/components/schemas/AktenrechteDto"
+          },
+          "nichtEinsatzbereit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "offeneSchaeden": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "termine30Tage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "zuBestaetigen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fahrzeuge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrzeugkarteDto"
+            }
+          }
+        },
+        "description": "Übersicht der Fahrzeuge mit Kennzahlen."
+      },
       "FahrzeugverwaltungDto": {
         "required": [
           "arten",
           "fahrzeuge",
-          "einstellungen"
+          "einstellungen",
+          "faehigkeiten"
         ],
         "type": "object",
         "properties": {
@@ -20250,19 +22248,121 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FahrzeugartDto"
-            }
+            },
+            "description": "Fahrzeugarten."
           },
           "fahrzeuge": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FahrzeugDto"
-            }
+            },
+            "description": "Fahrzeuge."
           },
           "einstellungen": {
+            "description": "Einstellungen.",
             "$ref": "#/components/schemas/FahrzeugeinstellungenDto"
+          },
+          "faehigkeiten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialwahlDto"
+            },
+            "description": "Fähigkeiten der Ausbildung zur Auswahl."
           }
         },
         "description": "Fahrzeuge, Arten und Einstellungen für die Verwaltung."
+      },
+      "FahrzeugwahlDto": {
+        "required": [
+          "id",
+          "name",
+          "kuerzel",
+          "farbe",
+          "artId",
+          "art",
+          "zaehler",
+          "staende",
+          "treibstoff",
+          "faehrt",
+          "bearbeitbar",
+          "bereitschaft",
+          "unterwegs",
+          "ausbildungFehlt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "Farbe."
+          },
+          "artId": {
+            "type": "string",
+            "description": "Fahrzeugart.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "Name der Art."
+          },
+          "zaehler": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZaehlerDto"
+            },
+            "description": "Zähler der Art."
+          },
+          "staende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZaehlerwertDto"
+            },
+            "description": "Aktuelle Stände."
+          },
+          "treibstoff": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Treibstoff oder leer = wird nicht getankt."
+          },
+          "faehrt": {
+            "type": "boolean",
+            "description": "Hat Zähler oder nimmt Personen auf; Anhänger fahren nur mit."
+          },
+          "bearbeitbar": {
+            "type": "boolean",
+            "description": "Die Person verwaltet es oder ist dafür verantwortlich."
+          },
+          "bereitschaft": {
+            "description": "Bereitschaft.",
+            "$ref": "#/components/schemas/BereitschaftDto"
+          },
+          "unterwegs": {
+            "type": "boolean",
+            "description": "Jemand hat eine Fahrt gestartet und noch nicht abgeschlossen."
+          },
+          "ausbildungFehlt": {
+            "type": "boolean",
+            "description": "Der anfragenden Person fehlt die nötige Ausbildung."
+          }
+        },
+        "description": "Fahrzeug für Auswahl und Erfassung."
       },
       "FehlgrundDto": {
         "required": [
@@ -23303,6 +25403,25 @@
         },
         "description": "Katalog für einen Zeitraum."
       },
+      "MaterialwahlDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          }
+        },
+        "description": "Auswahl für Formulare (feste Standorte, Fahrzeuge, Einsatzgruppen, Personen, Fähigkeiten)."
+      },
       "MeinFeedbackDto": {
         "required": [
           "einsatzId",
@@ -23488,6 +25607,67 @@
           }
         },
         "description": "Eigene Erreichbarkeit für «Meine Einsätze» (ER-07)."
+      },
+      "MeineFahrtenDto": {
+        "required": [
+          "offen",
+          "letzte",
+          "fahrzeuge",
+          "personen",
+          "ich",
+          "nachfrageOrdnung",
+          "ausserhalbErlaubt",
+          "ausserhalbZugestimmt"
+        ],
+        "type": "object",
+        "properties": {
+          "offen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrtDto"
+            },
+            "description": "Laufende Fahrten der Person und Vorschläge, nach denen sie gefragt wird."
+          },
+          "letzte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrtDto"
+            },
+            "description": "Ihre letzten Fahrten."
+          },
+          "fahrzeuge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrzeugwahlDto"
+            },
+            "description": "Fahrzeuge zur Auswahl."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrpersonDto"
+            },
+            "description": "Aktive Mitglieder, für «Jemand anders» und «Gefahren von»."
+          },
+          "ich": {
+            "type": "string",
+            "description": "Die anfragende Person, Vorgabe für «Gefahren von».",
+            "format": "uuid"
+          },
+          "nachfrageOrdnung": {
+            "type": "boolean",
+            "description": "Nach der Fahrt «Alles in Ordnung?» fragen."
+          },
+          "ausserhalbErlaubt": {
+            "type": "boolean",
+            "description": "Die Organisation erlaubt die Erkennung ausserhalb von Einsätzen."
+          },
+          "ausserhalbZugestimmt": {
+            "type": "boolean",
+            "description": "Die Person hat zugestimmt."
+          }
+        },
+        "description": "Seite «Fahrten» einer Person."
       },
       "MeineFeedbacksDto": {
         "required": [
@@ -25809,6 +27989,17 @@
             ],
             "description": "Für eine Planung (Leitung der Planung oder Verwaltung).",
             "format": "uuid"
+          },
+          "kontoIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Für mehrere Personen, je eine Reservation (nur Verwaltung); geht vor `KontoId`."
           }
         },
         "description": "Material reservieren bzw. beantragen."
@@ -26512,6 +28703,304 @@
           }
         },
         "description": "Ergebnis eines Scans (QR-Code eines Gegenstands)."
+      },
+      "SchadenAnfrage": {
+        "required": [
+          "fahrzeugId",
+          "text",
+          "art",
+          "einsatzrelevant",
+          "verursacher",
+          "bauteil",
+          "hergang",
+          "zeitpunkt",
+          "fahrbar",
+          "dritte",
+          "fahrtId",
+          "einsatzId"
+        ],
+        "type": "object",
+        "properties": {
+          "fahrzeugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrzeug; leer = Material ohne Fahrzeug.",
+            "format": "uuid"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Titel."
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "mangel, beschaedigung, unfall oder vandalismus."
+          },
+          "einsatzrelevant": {
+            "type": "boolean",
+            "description": "Erscheint im Einsatz beim Fahrzeug."
+          },
+          "verursacher": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "selbst, dritte oder leer."
+          },
+          "bauteil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bauteil."
+          },
+          "hergang": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hergang."
+          },
+          "zeitpunkt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt oder leer = jetzt.",
+            "format": "date-time"
+          },
+          "fahrbar": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ja, eingeschraenkt oder nein."
+          },
+          "dritte": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beteiligte Dritte."
+          },
+          "fahrtId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zugehörige Fahrt.",
+            "format": "uuid"
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zugehöriger Einsatz.",
+            "format": "uuid"
+          },
+          "gegenstand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Betroffener Gegenstand."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gegenstand der Materialverwaltung.",
+            "format": "uuid"
+          }
+        },
+        "description": "Schaden oder Mangel melden bzw. ändern."
+      },
+      "SchadenDto": {
+        "required": [
+          "id",
+          "fahrzeugId",
+          "text",
+          "art",
+          "status",
+          "einsatzrelevant",
+          "sperrt",
+          "fahrbar",
+          "erfasst",
+          "erfasstVon",
+          "behoben",
+          "behobenVon",
+          "bemerkung",
+          "gegenstand",
+          "gegenstandId",
+          "bauteil",
+          "werkstatt",
+          "bereitAb",
+          "bearbeitbar",
+          "fotos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "fahrzeugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrzeug; leer = Material ohne Fahrzeug.",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "art": {
+            "type": "string",
+            "description": "mangel, beschaedigung, unfall oder vandalismus."
+          },
+          "status": {
+            "type": "string",
+            "description": "gemeldet, reparatur oder behoben."
+          },
+          "einsatzrelevant": {
+            "type": "boolean",
+            "description": "Erscheint im Einsatz beim Fahrzeug."
+          },
+          "sperrt": {
+            "type": "boolean",
+            "description": "Sperrt das Fahrzeug."
+          },
+          "fahrbar": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ja, eingeschraenkt, nein oder leer."
+          },
+          "erfasst": {
+            "type": "string",
+            "description": "Erfasst am.",
+            "format": "date-time"
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name."
+          },
+          "behoben": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Behoben am.",
+            "format": "date-time"
+          },
+          "behobenVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung zur Behebung."
+          },
+          "gegenstand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Betroffener Gegenstand."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gegenstand der Materialverwaltung.",
+            "format": "uuid"
+          },
+          "bauteil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bauteil."
+          },
+          "werkstatt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Werkstatt."
+          },
+          "bereitAb": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Voraussichtlich bereit ab.",
+            "format": "date"
+          },
+          "bearbeitbar": {
+            "type": "boolean",
+            "description": "Die Person darf ihn bearbeiten."
+          },
+          "fotos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Fotos und Dokumente.",
+            "format": "int32"
+          }
+        },
+        "description": "Schaden oder Mangel. Kosten, Versicherung und Dritte nur für Verantwortliche und Verwaltung."
+      },
+      "SchadenlisteDto": {
+        "required": [
+          "rechte",
+          "fahrzeuge",
+          "schaeden"
+        ],
+        "type": "object",
+        "properties": {
+          "rechte": {
+            "$ref": "#/components/schemas/AktenrechteDto"
+          },
+          "fahrzeuge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FahrzeugwahlDto"
+            }
+          },
+          "schaeden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchadenDto"
+            }
+          }
+        },
+        "description": "Schäden und Mängel aller Fahrzeuge."
       },
       "SchwallbetriebDto": {
         "required": [
@@ -27574,6 +30063,123 @@
         },
         "description": "Fundstelle der Suche (DO-05)."
       },
+      "TankungAnfrage": {
+        "required": [
+          "zeit",
+          "menge",
+          "betrag",
+          "stand",
+          "voll"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "betrag": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "stand": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "voll": {
+            "type": "boolean"
+          }
+        },
+        "description": "Tankung erfassen."
+      },
+      "TankungDto": {
+        "required": [
+          "id",
+          "fahrzeugId",
+          "zeit",
+          "treibstoff",
+          "menge",
+          "betrag",
+          "stand",
+          "voll"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "fahrzeugId": {
+            "type": "string",
+            "description": "Fahrzeug.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "treibstoff": {
+            "type": "string",
+            "description": "Treibstoff."
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Liter, bei Strom kWh, bei Gas kg.",
+            "format": "double"
+          },
+          "betrag": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Betrag oder leer.",
+            "format": "double"
+          },
+          "stand": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Stand des Hauptzählers oder leer.",
+            "format": "double"
+          },
+          "voll": {
+            "type": "boolean",
+            "description": "Voll getankt."
+          }
+        },
+        "description": "Eine Tankung."
+      },
       "TestalarmAnfrage": {
         "required": [
           "stufe"
@@ -28605,6 +31211,154 @@
         },
         "description": "Warngebiet; Ringe als Listen von [Breite, Länge]."
       },
+      "WartungsterminDto": {
+        "required": [
+          "id",
+          "fahrzeugId",
+          "name",
+          "art",
+          "intervallMonate",
+          "zaehler",
+          "intervallStand",
+          "faelligAm",
+          "faelligBei",
+          "bemerkung",
+          "tage",
+          "rest",
+          "voraussichtlich",
+          "naechstes",
+          "ueberfaellig",
+          "anteil",
+          "bearbeitbar"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Termin.",
+            "format": "uuid"
+          },
+          "fahrzeugId": {
+            "type": "string",
+            "description": "Fahrzeug.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "art": {
+            "type": "string",
+            "description": "service, mfk, pruefung, reifen oder anderes."
+          },
+          "intervallMonate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Wiederholung nach Monaten oder leer.",
+            "format": "int32"
+          },
+          "zaehler": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zähler für Stand und Intervall oder leer."
+          },
+          "intervallStand": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Wiederholung nach Zählerstand oder leer.",
+            "format": "double"
+          },
+          "faelligAm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fällig am.",
+            "format": "date"
+          },
+          "faelligBei": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Fällig bei Zählerstand.",
+            "format": "double"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "tage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Tage bis zum Datum, negativ = überfällig.",
+            "format": "int32"
+          },
+          "rest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Rest bis zum Zählerstand.",
+            "format": "double"
+          },
+          "voraussichtlich": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Geschätztes Datum, an dem der Zählerstand erreicht ist.",
+            "format": "date"
+          },
+          "naechstes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Früheres von Datum und Schätzung.",
+            "format": "date"
+          },
+          "ueberfaellig": {
+            "type": "boolean",
+            "description": "Überfällig."
+          },
+          "anteil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Verstrichener Anteil des Intervalls, 0 bis 1.",
+            "format": "double"
+          },
+          "bearbeitbar": {
+            "type": "boolean",
+            "description": "Die Person darf ihn ändern und erledigen."
+          }
+        },
+        "description": "Nächster Termin eines Fahrzeugs."
+      },
       "WassertemperaturAnfrage": {
         "required": [
           "grad"
@@ -28780,6 +31534,66 @@
           }
         },
         "description": "Zehn einmal gültige Wiederherstellungscodes; werden nur jetzt angezeigt."
+      },
+      "ZaehlerDto": {
+        "required": [
+          "schluessel",
+          "name",
+          "einheit",
+          "pflicht"
+        ],
+        "type": "object",
+        "properties": {
+          "schluessel": {
+            "type": "string",
+            "description": "«km», «h» oder ein eigener Schlüssel."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name eines eigenen Zählers, sonst leer."
+          },
+          "einheit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einheit eines eigenen Zählers, sonst leer."
+          },
+          "pflicht": {
+            "type": "boolean",
+            "description": "Endstand ist beim Abschliessen einer Fahrt Pflicht."
+          }
+        },
+        "description": "Zähler einer Fahrzeugart (Issue #207)."
+      },
+      "ZaehlerwertDto": {
+        "required": [
+          "zaehler",
+          "stand",
+          "zeit"
+        ],
+        "type": "object",
+        "properties": {
+          "zaehler": {
+            "type": "string"
+          },
+          "stand": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "zeit": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Aktueller Stand eines Zählers."
       },
       "ZielSetzenAnfrage": {
         "required": [
@@ -28984,6 +31798,9 @@
     },
     {
       "name": "Material"
+    },
+    {
+      "name": "Fahrzeugakte"
     },
     {
       "name": "Kommunikation"
