@@ -7,6 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// muss im API-Vertrag api/swiftwater.json stehen (gekürzte Kopie aus dem Server-Repo, ADR 0048). Ein umbenannter oder entfernter
 /// Endpunkt fällt so schon im Build auf und nicht erst auf dem Gerät.
 void main() {
+  test('Felder der Verfügbarkeitsanfragen stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('VerfuegbarkeitsanfrageDto'), containsAll(['id', 'bezug', 'von', 'bis', 'antwort', 'zusageVon', 'zusageBis']));
+    expect(felder('VerfuegbarkeitsantwortAnfrage'), unorderedEquals(['antwort', 'von', 'bis']));
+  });
+
   test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {
     final datei = File('api/swiftwater.json');
     if (!datei.existsSync()) {

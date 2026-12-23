@@ -74,6 +74,10 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = e == null ? 'sw' : 'i:$e';
       r['rt'] = '1';
       if (e != null) r['end'] = '$e';
+    case 'verfuegbarkeit':
+      // jede Anfrage zeigen (die Nachricht nennt keine Kennung der Anfrage), sonst gälte ab der zweiten jede als schon gemeldet
+      r['tag'] = art;
+      r['rep'] = '1';
     default:
       r['tag'] = art;
   }
@@ -143,7 +147,10 @@ Future<void> pushBackground(RemoteMessage m) async {
 Future<void> initPush(void Function(String accId, String tag) onOpen) async {
   if (!await _initFirebase()) return;
   FirebaseMessaging.onBackgroundMessage(pushBackground);
-  FirebaseMessaging.onMessage.listen(_show);
+  FirebaseMessaging.onMessage.listen((m) {
+    if (istAnfrage(pushDaten(m.data)['tag'] as String?)) anfragenStand.value++; // offene Ansicht der Anfragen gleich nachführen
+    _show(m);
+  });
   Future<void> open(RemoteMessage m) async {
     final d = pushDaten(m.data), a = await accountFor(d);
     if (a != null) {

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../beacon.dart';
 import '../disp.dart';
+import '../monitor.dart' show anfragenStand;
 import '../notify.dart';
 import '../push.dart';
 import '../sounds.dart';
@@ -29,6 +30,7 @@ import 'store.dart';
 import 'totp.dart';
 import 'util.dart';
 import 'veh.dart';
+import 'verfuegbarkeit.dart';
 import 'voice.dart';
 import '../i18n.dart';
 
@@ -102,6 +104,7 @@ class _PrefsPageState extends State<PrefsPage> {
     _loadLoc();
     _loadSnd();
     s.addListener(_onAlarm);
+    anfragenStand.addListener(_loadAbs); // eine Zusage ändert die eigenen Abwesenheiten
     SharedPreferences.getInstance().then((p) {
       final v = p.getString('talvl');
       if (mounted && v != null && _taTxt.containsKey(v)) setState(() => _taLvl = v);
@@ -111,6 +114,7 @@ class _PrefsPageState extends State<PrefsPage> {
   @override
   void dispose() {
     s.removeListener(_onAlarm);
+    anfragenStand.removeListener(_loadAbs);
     if (_probe != null) alarmStop();
     _probeT?.cancel();
     _taT?.cancel();
@@ -1090,10 +1094,12 @@ class _PrefsPageState extends State<PrefsPage> {
             if (me == null) return const Center(child: CircularProgressIndicator());
             return RefreshIndicator(
                 onRefresh: () async {
-                  await Future.wait([s.reloadMe(), _loadAbs(), _loadSess(), _loadLoc()]);
+                  anfragenStand.value++; // Anfragen und Abwesenheiten
+                  await Future.wait([s.reloadMe(), _loadSess(), _loadLoc()]);
                 },
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
                   _konto(me),
+                  if (s.api.neu && !s.demo) Verfuegbarkeitsanfragen(api: s.api, onZugesagt: () => zugesagt(s)),
                   _alarm(me),
                   if (!s.demo && (ji(jm(me['skills'])['n']) ?? 0) > 0) SkillPrefs(s: s), // Ausbildung (Issue #117)
                   _anzeige(me),

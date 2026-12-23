@@ -3645,6 +3645,18 @@ class Bruecke {
       b._fliess.remove('meine:verfuegbarkeit');
       return _ok;
     },
+    // «Bist du verfügbar?»: Anfragen der Organisation; kein Gegenstück in der PHP-Version, darum in der Form der neuen API
+    'avail/requests': (b, _, _) async => {'data': await b._get(b._t('ich/verfuegbarkeitsanfragen')) as List},
+    'avail/answer': (b, body, _) async {
+      final teil = body['antwort'] == 'teilweise';
+      final r = await b._post(b._t('ich/verfuegbarkeitsanfragen/${materialGuid(body['id'])}/antwort'), {
+        'antwort': body['antwort'],
+        'von': teil ? body['von'] : null,
+        'bis': teil ? body['bis'] : null,
+      }) as J;
+      b._fliess.remove('meine:verfuegbarkeit'); // eine Zusage ändert die eigenen Abwesenheiten
+      return r;
+    },
     'avail/rules': (b, _, _) async {
       final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
       int min(Object? hm) {
