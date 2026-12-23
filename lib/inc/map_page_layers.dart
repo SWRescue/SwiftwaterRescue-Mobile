@@ -201,6 +201,24 @@ extension _IncLayers on _IncPageState {
         ]));
       }
     }
+    // Abfangplan (SWRescue/SwiftwaterRescue#212): Stellen in der Farbe der Ampel, solange das Fenster offen ist
+    if (_panel == 'abf' && s.abf != null) {
+      out.add(MarkerLayer(markers: [
+        for (final z in s.abfPlan()?.stellen ?? const <AbfZeile>[])
+          Marker(
+              point: z.w.s.p,
+              width: 170,
+              height: 44,
+              alignment: Alignment.topCenter,
+              child: IgnorePointer(
+                  child: Center(
+                      child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: abfColor(z.ampel), border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(6)),
+                          child: Text(z.ampel == null ? z.w.s.name : '${z.w.s.name} · ${tr(abfAmpelName[z.ampel]!)}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: abfFg(z.ampel), fontSize: 12, fontWeight: FontWeight.bold)))))),
+      ]));
+    }
     // Bereiche und Markierungen
     final ps = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true && !s.poiHide.contains('${p['id']}')).toList();
     final ars = ps.where((p) => js(p['kind']) == 'area' && s.vis('ar')).toList(), pts = ps.where((p) => js(p['kind']) == 'point' && s.vis('pt')).toList();

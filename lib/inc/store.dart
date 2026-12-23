@@ -34,18 +34,21 @@ import '../standort_puffer.dart';
 import '../sys.dart';
 import '../track.dart';
 import '../tresor.dart';
+import 'abfang_calc.dart';
 import 'area.dart';
 import 'docs.dart';
 import 'heading.dart' show headingWatch;
-import 'pois.dart' show poiPts, placePts;
+import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
 import 'status.dart' show stNoPos;
 import 'swept.dart';
+import 'tasks.dart' show taskByUser;
 import 'photos.dart' show IncPhotos;
 import 'fach.dart';
 import 'util.dart';
 import 'voice.dart';
 
+part 'store_abfang.dart';
 part 'store_alarm.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
@@ -171,6 +174,14 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
   final _taskReady = <int, num?>{}; // eigener Auftrag → zuletzt gesehene Frist «Bereit bis»
   final _taskReadyOwn = <int, num?>{}; // selbst gesetzte Frist: dazu keine Meldung
+  // Abfangplan (store_abfang.dart): Wahl der Person und der Teams von Hand, Fahrzeiten (s), Versand neuer Fristen
+  String? abfWahl;
+  final abfHand = <int, int>{}; // Stelle → Person
+  Map<String, num> abfFahrt = {};
+  String _abfFahrtKey = '', _abfSig = '';
+  bool _abfFehler = false;
+  Timer? _abfUhr;
+  final _abfGesendet = <String, num>{};
   bool ready = false, offline = false, closed = false;
   String? fatal; // Start fehlgeschlagen
   int? offAt; // Zeitpunkt der letzten Verbindung (ms)
@@ -750,6 +761,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           _taskSeen.clear();
           _taskReady.clear();
           _taskReadyOwn.clear();
+          _abfReset();
           msgs.clear();
           if (nx['alarm'] != false && nx['reply'] is Map && jm(nx['reply'])['kind'] != null) {
             // schon geantwortet (Issue #180), z. B. auf einem anderen Gerät: kein Alarm
@@ -803,6 +815,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(flMapSync());
       _poiHideLoad();
       _calcArea();
+      _abfPruefen();
       _syncPos();
       _checkArea();
       _saveLast();
@@ -920,6 +933,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     _fg?.cancel();
+    _abfUhr?.cancel();
     _stopPos();
     if (!demo) setForeground(null);
     vx.dispose();

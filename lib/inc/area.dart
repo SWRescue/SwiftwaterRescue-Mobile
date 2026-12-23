@@ -453,8 +453,12 @@ String srcKey(double lat, double lon) => '${lat.toStringAsFixed(6)},${lon.toStri
 String partKey(double lat, double lon, num at) => '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}@$at';
 
 class AreaPart {
-  AreaPart(this.key, this.names, this.at);
+  AreaPart(this.key, this.names, this.at, {this.t = 0, this.ids = const []});
   final String key;
+  final num t; // Beginn der Drift (Unix-Zeit)
+  final List<String> ids; // Kennungen der Rettlinge, leer beim PLS des Einsatzes (Abfangplan)
+  bool reachable = false; // Gewässernetz da, Strecken lassen sich rechnen
+  bool netOk = false; // … und es lädt kein grösseres nach
   final List<String> names;
   final LatLng at;
   final polys = <List<LatLng>>[];
@@ -472,11 +476,11 @@ class SearchArea {
   String? short;
   bool get empty => polys.isEmpty && circles.isEmpty;
   // ETA (Issue #258): Teilgebiete entlang des Gewässers mit Netz und Driftdistanz
-  final _reachSrc = <({LatLng c, num at, double d, RiverNet n, RelCtx? rel})>[];
+  final _reachSrc = <({String key, LatLng c, num at, double d, RiverNet n, RelCtx? rel})>[];
   double _flow = 0, _fz = 1;
   List<({LatLng p, String name})> _posts = const [];
   List<J> _stops = const [];
-  String _pk = '';
+  String _pk = '', _sk = '';
 
   /// wann das Suchgebiet entlang des Gewässers eine Stelle flussabwärts erreicht: at (Unix-Zeit), d = Meter bis dorthin; inside = schon erreicht; null = nicht (oder unbekannt)
   ({num at, double d, bool inside})? eta(LatLng p) {
@@ -489,6 +493,17 @@ class SearchArea {
       if (best == null || at < best.at) best = (at: at, d: d - q.d, inside: false);
     }
     return best;
+  }
+
+  /// Strecke ab einer {LS} bis zu einer Stelle flussabwärts (Abfangplan): meter = Flussdistanz, d = in Metern der Grundgeschwindigkeit.
+  /// Flusssperren beenden den Weg, besetzte Posten nicht. null = nicht erreichbar oder ohne Netz.
+  ({double meter, double d})? reach(String key, LatLng p) {
+    final q = _reachSrc.where((x) => x.key == key).firstOrNull;
+    if (q == null) return null;
+    final m = riverReach(q.n, q.c, p, const [], _stops, _sk);
+    if (m == null) return null;
+    final d = q.rel == null ? m : riverReach(q.n, q.c, p, const [], _stops, _sk + q.rel!.key, q.rel);
+    return d == null ? null : (meter: m, d: d);
   }
 
   bool contains(LatLng p) => circles.any((c) => geoDist(p, c.c) <= c.r) || polys.any((pl) => inPoly(p, pl));
@@ -528,7 +543,7 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
       r.info.add('${lbl}Der Zeitpunkt der {LS} liegt in der Zukunft.');
       continue;
     }
-    final c = LatLng(lat, lon), p = AreaPart(partKey(lat, lon, at), names, c);
+    final c = LatLng(lat, lon), p = AreaPart(partKey(lat, lon, at), names, c, t: at, ids: [for (final x in (s['ids'] is List ? s['ids'] as List : const [])) '$x']);
     r.parts.add(p);
     var n = nets[k];
     final now0 = DateTime.now().millisecondsSinceEpoch, w = netWant(c, far);
@@ -563,7 +578,9 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
       circle('Kein Gewässer nahe der {LS}.');
       continue;
     }
-    r._reachSrc.add((c: c, at: at, d: d, n: n.net!, rel: rel));
+    p.reachable = true;
+    p.netOk = !n.loading;
+    r._reachSrc.add((key: p.key, c: c, at: at, d: d, n: n.net!, rel: rel));
     r.polys.addAll(a.polys);
     r.lines.addAll(a.lines);
     p.polys.addAll(a.polys);
@@ -576,6 +593,7 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
   r._flow = flow;
   r._posts = posts;
   r._stops = stops;
+  r._sk = 'strecke${jsonEncode(stops.map((q) => [q['lat'], q['lon'], q['pts']]).toList())}';
   r._pk = jsonEncode([
     posts.map((q) => [q.p.latitude, q.p.longitude]).toList(),
     stops.map((q) => [q['lat'], q['lon'], q['pts']]).toList(),
