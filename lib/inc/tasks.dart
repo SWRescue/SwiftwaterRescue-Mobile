@@ -32,6 +32,18 @@ bool taskRuns(J a) => a['st'] == 'open' || a['st'] == 'taken';
   );
 }
 
+/// Zeitpunkt zur gewählten Uhrzeit: der nächstgelegene zu [now], damit «00:10» kurz vor Mitternacht morgen meint
+DateTime taskReadyAt(int hour, int minute, DateTime now) {
+  DateTime day(int d) => DateTime(now.year, now.month, now.day + d, hour, minute);
+  return [day(0), day(1), day(-1)].reduce((a, b) => b.difference(now).abs() < a.difference(now).abs() ? b : a);
+}
+
+/// Frist als Text: Uhrzeit, an einem anderen Tag mit Datum
+String taskReadyTxt(num ts, DateTime now) {
+  final d = tsDate(ts);
+  return d.year == now.year && d.month == now.month && d.day == now.day ? fmtHM(ts) : fmtDT(ts);
+}
+
 /// Eigene Aufträge, die noch niemand übernommen hat (Zähler am Kartenknopf)
 List<J> taskMineOpen(List<J> l) => l.where((a) => jb(a['mine']) && a['st'] == 'open').toList();
 
@@ -135,6 +147,8 @@ class _Draft {
         side = js(a?['side']).isEmpty ? 'beide' : js(a!['side']),
         sweep = a == null || a['place'] != 'abschnitt' || jb(a['sweep']),
         poi = ji(a?['poi_id']),
+        ready = jn(a?['ready']),
+        ready0 = jn(a?['ready']),
         users = {...jl(a?['users']).map((p) => ji(p['id'])).whereType<int>()},
         roles = {...(a?['roles'] as List? ?? const []).map(ji).whereType<int>()},
         vehs = {...(a?['vehs'] as List? ?? const []).map(ji).whereType<int>()};
@@ -145,6 +159,8 @@ class _Draft {
   double? len;
   bool sweep;
   int? poi;
+  num? ready; // Bereit bis (Sekunden), null = ohne Frist
+  final num? ready0; // Frist beim Öffnen: Nur eine geänderte geht an den Server
   final Set<int> users, roles, vehs;
 
   String? get missing => title.text.trim().isEmpty
@@ -171,6 +187,7 @@ class _Draft {
         'users': users.toList(),
         'roles': roles.toList(),
         'vehs': vehs.toList(),
+        if (ready != ready0) 'ready': ready,
       };
 }
 
@@ -200,6 +217,16 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
                   onChanged: (_) => ss(() {}),
                   decoration: InputDecoration(labelText: trn('Auftrag'), hintText: trn('z. B. Linkes Ufer absuchen'))),
               TextField(controller: d.note, maxLength: 500, minLines: 1, maxLines: 4, decoration: InputDecoration(labelText: trn('Bemerkung'))),
+              Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(children: [
+                    Expanded(child: Text(d.ready == null ? 'Bereit bis: ohne Frist' : 'Bereit bis ${taskReadyTxt(d.ready!, DateTime.now())}')),
+                    smallBtn(d.ready == null ? 'Uhrzeit wählen' : 'Ändern', () async {
+                      final t = await showTimePicker(context: dc, initialTime: TimeOfDay.fromDateTime(d.ready == null ? DateTime.now().add(const Duration(minutes: 30)) : tsDate(d.ready!)));
+                      if (t != null && dc.mounted) ss(() => d.ready = taskReadyAt(t.hour, t.minute, DateTime.now()).millisecondsSinceEpoch ~/ 1000);
+                    }),
+                    if (d.ready != null) ...[const SizedBox(width: 6), smallBtn('Entfernen', () => ss(() => d.ready = null))],
+                  ])),
               head('An'),
               chips([for (final p in ppl) (ji(p['user_id'])!, js(p['name']))], d.users, ss),
               if (s.iRoles.isNotEmpty) ...[
@@ -282,6 +309,7 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
       }
       continue;
     }
+    if (ok && ji(d.id) != null) s.taskReadyOwn(ji(d.id)!, d.ready);
     if (ok) await s.act('incident/task/save', d.body(), a == null ? 'Auftrag erteilt.' : null);
     map.openPanel('task');
     return;
@@ -362,7 +390,7 @@ class _TaskPanelState extends State<TaskPanel> {
     final more = lead && run && _more.contains(id), col = hexColor(a['color'], hexColor(taskColor));
     final pts = taskPts(s, a), place = _placeTxt(s, a), to = taskTo(s, a);
     final taken = jm(a['taken_by']), closed = jm(a['closed_by']);
-    final res = js(a['result']);
+    final res = js(a['result']), ready = jn(a['ready']);
     final lines = <String>[
       if (to.isNotEmpty) '${tr('An')}: $to',
       if (place.isNotEmpty) place,
@@ -395,6 +423,10 @@ class _TaskPanelState extends State<TaskPanel> {
                     Chip2(taskStName[st] ?? st, color: switch (st) { 'open' => accOrange, 'taken' => const Color(0xFF2563EB), 'done' => okGreen, _ => t.colorScheme.surfaceContainerHighest }),
                   ]),
                   if (js(a['note']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(js(a['note']), style: t.textTheme.bodyMedium)),
+                  if (ready != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text('Bereit bis ${taskReadyTxt(ready, DateTime.now())}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
                   for (final l in lines) Padding(padding: const EdgeInsets.only(top: 3), child: Text(l, style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 12))),
                   if (js(a['reply']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('«${js(a['reply'])}»', style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
                   if (btns.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: btns)),

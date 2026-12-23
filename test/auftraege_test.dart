@@ -47,6 +47,7 @@ void main() {
           'erinnert': null,
           'meiner': true,
           'abgesucht': false,
+          'bereitBis': '2026-12-20T10:30:00Z',
         },
       ],
       'auftragsfahrzeuge': [
@@ -68,6 +69,7 @@ void main() {
     expect((a['taken_by'] as Map)['id'], Ids.zahl(anna));
     expect((a['taken_at'] as int) - (a['at'] as int), 120);
     expect(a['closed_by'], isNull);
+    expect((a['ready'] as int) - (a['at'] as int), 1800);
     expect(r['task_vehs'], [
       {'id': Ids.zahl(boot), 'name': 'Boot 1', 'code': 'B1'},
     ]);
@@ -113,6 +115,28 @@ void main() {
     expect([mk['ort'], mk['markierungId'], mk['linie'], mk['laengeMeter'], mk['seite'], mk['absucheMarkieren']], ['markierung', marke, null, null, null, false]);
     final oh = auftragAnfrage({'title': 'Material holen', 'note': 'beim Depot', 'place': 'irgendwas'});
     expect([oh['ort'], oh['bemerkung'], oh['personen']], ['ohne', 'beim Depot', isEmpty]);
+  });
+
+  test('Brücke: Frist «Bereit bis» geht nur geändert an den Server', () {
+    final ohne = auftragAnfrage({'title': 'Posten'});
+    expect(ohne.containsKey('bereitBis') || ohne.containsKey('ohneBereitBis'), isFalse);
+    final z = DateTime.utc(2026, 12, 20, 10, 30);
+    final mit = auftragAnfrage({'title': 'Posten', 'ready': z.millisecondsSinceEpoch ~/ 1000});
+    expect(DateTime.parse('${mit['bereitBis']}'), z);
+    expect('${mit['bereitBis']}', endsWith('Z'));
+    expect(mit.containsKey('ohneBereitBis'), isFalse);
+    final weg = auftragAnfrage({'title': 'Posten', 'ready': null});
+    expect([weg['ohneBereitBis'], weg.containsKey('bereitBis')], [true, false]);
+  });
+
+  test('Frist: Uhrzeit meint den nächstgelegenen Zeitpunkt, Datum nur an einem anderen Tag', () {
+    final spaet = DateTime(2026, 12, 20, 23, 50), frueh = DateTime(2026, 12, 21, 0, 5), tag = DateTime(2026, 12, 20, 14);
+    expect(taskReadyAt(0, 10, spaet), DateTime(2026, 12, 21, 0, 10));
+    expect(taskReadyAt(23, 58, frueh), DateTime(2026, 12, 20, 23, 58));
+    expect(taskReadyAt(15, 30, tag), DateTime(2026, 12, 20, 15, 30));
+    final ts = DateTime(2026, 12, 21, 0, 10).millisecondsSinceEpoch ~/ 1000;
+    expect(taskReadyTxt(ts, frueh), '00:10');
+    expect(taskReadyTxt(ts, spaet), '21.12., 00:10');
   });
 
   test('Push: jede Meldung zu einem Auftrag erhält einen eigenen Schlüssel', () {

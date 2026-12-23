@@ -140,6 +140,7 @@ J auftraegeAlt(J lage) {
           'reminded_at': sek(a['erinnert']),
           'mine': wahr(a['meiner']) ? 1 : 0,
           'swept': wahr(a['abgesucht']) ? 1 : 0,
+          'ready': sek(a['bereitBis']),
         },
     ],
     'task_vehs': [
@@ -148,10 +149,12 @@ J auftraegeAlt(J lage) {
   };
 }
 
-/// Auftrag der App (incident/task/save) als Anfrage des Servers; unbekannte Kennungen fallen weg.
+/// Auftrag der App (incident/task/save) als Anfrage des Servers; unbekannte Kennungen fallen weg. Die Frist «Bereit bis»
+/// (ready, Sekunden) geht nur mit, wenn sie geändert wurde: Ohne Angabe behält der Server sie und rechnet sie weiter nach.
 J auftragAnfrage(J body) {
   final ort = switch (body['place']) { 'abschnitt' => 'abschnitt', 'markierung' => 'markierung', _ => 'ohne' };
   List<String> ids(Object? l) => [for (final x in (l as List? ?? const [])) ?Ids.guid(x)];
+  final frist = zahl(body['ready']);
   return {
     'titel': '${body['title'] ?? ''}'.trim(),
     'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
@@ -165,6 +168,8 @@ J auftragAnfrage(J body) {
     'personen': ids(body['users']),
     'rollen': ids(body['roles']),
     'fahrzeuge': ids(body['vehs']),
+    if (frist != null) 'bereitBis': DateTime.fromMillisecondsSinceEpoch((frist * 1000).round(), isUtc: true).toIso8601String(),
+    if (frist == null && body.containsKey('ready')) 'ohneBereitBis': true,
   };
 }
 
