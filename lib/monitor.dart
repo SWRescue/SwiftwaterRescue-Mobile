@@ -99,17 +99,17 @@ bool istAnfrage(String? tag) => tag == 'verfuegbarkeit' || (tag?.startsWith('ver
 /// Zählt hoch, wenn sich eigene Verfügbarkeitsanfragen geändert haben (Meldung bei offener App, Antwort): Offene Ansichten laden neu.
 final anfragenStand = ValueNotifier<int>(0);
 
-/// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Verfügbarkeitsanfragen, die dort sonst nirgends auffallen.
-bool trotzOffenerApp(String tag, String lvl) => istAnfrage(tag) || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
+/// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Hinweise, die nur über Push kommen (hinweis, push.dart).
+bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
 
 /// Meldung zeigen, ausser schon gemeldet oder die Web-App des Kontos ist offen (dann nur merken). Alarme der Stufen crit und high
 /// zeigt die App immer: Nur ihre Meldung umgeht «Nicht stören» und klingelt sicher (sicherer als ein Ton in der Seite).
 /// Quittiert man den Alarm in der App (inc/store.dart), schliesst sie die Meldung.
 /// kind/ksnd: Einsatztyp und Vorgabe des Tons für kritische Alarme (sounds.dart).
-Future<void> report(Account a, String tag, String title, String body, String lvl, {int? kind, String? ksnd}) async {
+Future<void> report(Account a, String tag, String title, String body, String lvl, {int? kind, String? ksnd, bool hinweis = false}) async {
   if (lvl == 'none') return;
   if (!await markTag(a.id, tag)) return;
-  if (!trotzOffenerApp(tag, lvl) && await isForeground(a.id)) return;
+  if (!trotzOffenerApp(tag, lvl, hinweis: hinweis) && await isForeground(a.id)) return;
   await showNote(a.id, tag, title, body, lvl, sub: a.label, kind: kind, ksnd: ksnd);
 }
 
