@@ -54,6 +54,7 @@ import 'tasks.dart';
 import 'store.dart';
 import 'util.dart';
 import 'veh.dart';
+import 'verfuegbarkeit.dart';
 import 'voice.dart';
 import 'web.dart' show webSpeicherLeeren;
 import 'status.dart';
@@ -92,6 +93,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App nach dem Antippen einer Meldung das Einsatzgebiet zeigen soll (openAccount mit focus)
   static final focusReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App die Antwortseite der Verfügbarkeitsanfragen öffnen soll (Meldung angetippt)
+  static final anfragenReq = ValueNotifier<String?>(null);
 
   @override
   State<IncPage> createState() => _IncPageState();
@@ -166,8 +170,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     Disp.i.addListener(_onDisp); // Nachtmodus, Handschuhmodus (Issue #310)
     IncPage.focusReq.addListener(_onFocusReq);
     _onFocusReq();
+    IncPage.anfragenReq.addListener(_onAnfragenReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onAnfragenReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
       if (s.demo && !Demo.i.welcomed && mounted) {
@@ -185,6 +191,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   void dispose() {
     if (IncPage.openId == widget.account.id) IncPage.openId = null;
     IncPage.focusReq.removeListener(_onFocusReq);
+    IncPage.anfragenReq.removeListener(_onAnfragenReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -524,6 +531,17 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     if (IncPage.focusReq.value != widget.account.id) return;
     IncPage.focusReq.value = null;
     focusArea();
+  }
+
+  void _onAnfragenReq() {
+    if (!mounted || IncPage.anfragenReq.value != widget.account.id) return;
+    IncPage.anfragenReq.value = null;
+    if (identical(AnfragenSeite.offen, s)) {
+      anfragenStand.value++;
+      return;
+    }
+    closeMenu();
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AnfragenSeite(s: s)));
   }
 
   @override

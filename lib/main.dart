@@ -28,7 +28,8 @@ final navKey = GlobalKey<NavigatorState>();
 
 /// Einsatz-App eines Kontos öffnen (aus der Liste, nach dem Antippen einer Meldung oder einer Push-Nachricht).
 /// focus: aus einer Meldung geöffnet, die Einsatz-App zeigt das Einsatzgebiet (IncPage.focusReq).
-/// tag: Schlüssel der Meldung; bei einem Alarm (`i:<Einsatz>`) zeigt die Einsatz-App diesen Einsatz (parallele Einsätze, Issue #167).
+/// tag: Schlüssel der Meldung; bei einem Alarm (`i:<Einsatz>`) zeigt die Einsatz-App diesen Einsatz (parallele Einsätze, Issue #167),
+/// bei einer Verfügbarkeitsanfrage die Antwortseite (IncPage.anfragenReq).
 Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
   if (id == demoId) return openDemo(); // Meldung aus dem Demo-Modus angetippt (Issue #74)
   final l = await Accounts.load();
@@ -41,7 +42,11 @@ Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
   }
   final ii = int.tryParse(RegExp(r'^i:(\d+)$').firstMatch(tag ?? '')?.group(1) ?? '');
   if (ii != null) IncStore.selReq.value = (id, ii);
-  if (focus) IncPage.focusReq.value = id;
+  if (istAnfrage(tag)) {
+    IncPage.anfragenReq.value = id;
+  } else if (focus) {
+    IncPage.focusReq.value = id;
+  }
   await prefs.setString('last_acc', id); // zuletzt verwendetes Backend, beim nächsten Start wieder geöffnet (Issue #166)
   // bereits offen: nicht doppelt öffnen
   if (IncPage.openId == id) return;

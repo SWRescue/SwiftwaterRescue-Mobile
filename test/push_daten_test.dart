@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swiftwater_rescue/monitor.dart';
 import 'package:swiftwater_rescue/neu/ids.dart';
 import 'package:swiftwater_rescue/push.dart';
 
@@ -33,5 +34,28 @@ void main() {
     expect(rt['rt'], '1');
     expect(rt['tag'], 'i:$z');
     expect(pushDaten({'art': 'stilltest', 'mandant': 'dev', 'text': 'x'}), {'mandant': 'dev', 'ping': '1'});
+  });
+
+  test('Verfügbarkeitsanfrage: jede zählt als neue Meldung und führt zur Antwortseite', () {
+    final d = pushDaten({'art': 'verfuegbarkeit', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Bist du verfügbar?', 'text': 'Bootsführer: 26.12. 08:00–20:00'});
+    expect(d['tag'], 'verfuegbarkeit'); // iOS öffnet mit diesem Schlüssel
+    expect(d['t'], 'Bist du verfügbar?');
+    final eins = pushSchluessel(d, 'm1'), zwei = pushSchluessel(d, 'm2');
+    expect(eins, isNot(zwei));
+    expect(pushSchluessel(d, 'm1'), eins); // dieselbe Nachricht nur einmal
+    for (final k in ['verfuegbarkeit', eins, zwei]) {
+      expect(istAnfrage(k), isTrue);
+      expect(trotzOffenerApp(k, 'normal'), isTrue);
+    }
+  });
+
+  test('Hinweis an Verantwortliche ist keine Anfrage', () {
+    final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
+    expect(istAnfrage(d['tag'] as String), isFalse);
+    expect(trotzOffenerApp('bereitschaft', 'normal'), isFalse);
+    expect(istAnfrage(null), isFalse);
+    expect(trotzOffenerApp('i:1', 'crit'), isTrue);
+    expect(trotzOffenerApp('i:1', 'normal'), isFalse);
+    expect(trotzOffenerApp('m:1', 'high'), isFalse);
   });
 }
