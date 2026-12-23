@@ -32,6 +32,7 @@ import 'util.dart';
 import 'veh.dart';
 import 'verfuegbarkeit.dart';
 import 'voice.dart';
+import 'vorwarnung.dart';
 import '../i18n.dart';
 
 /// Arten der Abwesenheit (ABS_KIND)
@@ -1101,6 +1102,7 @@ class _PrefsPageState extends State<PrefsPage> {
                   _konto(me),
                   if (s.api.neu && !s.demo) Verfuegbarkeitsanfragen(api: s.api, onZugesagt: () => zugesagt(s)),
                   _alarm(me),
+                  if (s.api.neu && !s.demo) VorwarnSchalter(api: s.api),
                   if (!s.demo && (ji(jm(me['skills'])['n']) ?? 0) > 0) SkillPrefs(s: s), // Ausbildung (Issue #117)
                   _anzeige(me),
                   ?_wt(me),

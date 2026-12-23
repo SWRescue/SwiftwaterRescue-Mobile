@@ -157,7 +157,9 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
   if (!await _initFirebase()) return;
   FirebaseMessaging.onBackgroundMessage(pushBackground);
   FirebaseMessaging.onMessage.listen((m) {
-    if (istAnfrage(pushDaten(m.data)['tag'] as String?)) anfragenStand.value++; // offene Ansicht der Anfragen gleich nachführen
+    final tag = pushDaten(m.data)['tag'] as String?; // offene Ansicht gleich nachführen
+    if (istAnfrage(tag)) anfragenStand.value++;
+    if (istVorwarnung(tag)) vorwarnStand.value++;
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {

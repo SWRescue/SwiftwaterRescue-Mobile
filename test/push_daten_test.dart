@@ -87,6 +87,19 @@ void main() {
     expect(pushDoppel('m:1'), isNull);
   });
 
+  test('Vorwarnung: jede zählt einzeln, auch bei offener App, und führt zu den laufenden Vorwarnungen', () {
+    final d = pushDaten({'art': 'vorwarnung', 'mandant': 'dev', 'stufe': 'Leise', 'titel': 'Vorwarnung Hochwasser', 'text': 'Reuss, Luzern'});
+    final eins = pushSchluessel(d, 'm1');
+    expect(eins, isNot(pushSchluessel(d, 'm2')));
+    expect((d['silent'], d['hinweis']), ('1', '1'));
+    for (final k in ['vorwarnung', eins]) {
+      expect(istVorwarnung(k), isTrue);
+      expect(istAnfrage(k), isFalse);
+    }
+    expect(istVorwarnung('verfuegbarkeit:m1'), isFalse);
+    expect(istVorwarnung(null), isFalse);
+  });
+
   test('Hinweis an Verantwortliche ist keine Anfrage', () {
     final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
     expect(istAnfrage(d['tag'] as String), isFalse);
