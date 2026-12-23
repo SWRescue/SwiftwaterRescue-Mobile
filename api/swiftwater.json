@@ -12863,6 +12863,346 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/vorwarnungen": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Erhält die Person Vorwarnungen ohne Einsatz (#220)?",
+        "operationId": "MeineVorwarnungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineVorwarnungenDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Vorwarnungen ohne Einsatz für sich ein- oder ausschalten (#220).",
+        "operationId": "MeineVorwarnungenSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeineVorwarnungenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/vorwarnungen/laufend": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Laufende Vorwarnungen für die eigene Person mit der eigenen Antwort (#220).",
+        "operationId": "LaufendeVorwarnungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LaufendeVorwarnungDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/vorwarnungen/{id}/antwort": {
+      "put": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Auf eine laufende Vorwarnung freiwillig antworten oder die Antwort zurücknehmen (#220).",
+        "operationId": "VorwarnungBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VorwarnantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/info": {
       "get": {
         "tags": [
@@ -25677,6 +26017,80 @@
         },
         "description": "Kacheln der Lagewand (Issue #214), z. B. kraefte, vermisste, pegel, ereignisse."
       },
+      "LaufendeVorwarnungDto": {
+        "required": [
+          "id",
+          "art",
+          "name",
+          "text",
+          "beginn",
+          "gemeldet",
+          "meineAntwort",
+          "bereit",
+          "nichtVerfuegbar",
+          "persoenlich"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung der Regel, für die Antwort.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "`station` oder `unwetter`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Gewässer und Ort bzw. Name des Gebiets."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text der letzten Meldung."
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Erste Meldung.",
+            "format": "date-time"
+          },
+          "gemeldet": {
+            "type": "string",
+            "description": "Letzte Meldung.",
+            "format": "date-time"
+          },
+          "meineAntwort": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Eigene Antwort, leer = keine."
+          },
+          "bereit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl der Antworten «Ich bin bereit».",
+            "format": "int32"
+          },
+          "nichtVerfuegbar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl der Antworten «Heute nicht verfügbar».",
+            "format": "int32"
+          },
+          "persoenlich": {
+            "type": "boolean",
+            "description": "Eigene Vorwarnung der Person, ohne Antworten."
+          }
+        },
+        "description": "Laufende Vorwarnung für die eigene Person."
+      },
       "LaufpunktDto": {
         "required": [
           "id",
@@ -26502,6 +26916,19 @@
           }
         },
         "description": "Eigene Verfügbarkeit: Stand, Abwesenheiten und Regeln."
+      },
+      "MeineVorwarnungenDto": {
+        "required": [
+          "erhalten"
+        ],
+        "type": "object",
+        "properties": {
+          "erhalten": {
+            "type": "boolean",
+            "description": "Vorwarnungen dieser Organisation erhalten."
+          }
+        },
+        "description": "Eigene Einstellung zu den Vorwarnungen."
       },
       "MeldbaresMaterialDto": {
         "required": [
@@ -31931,6 +32358,22 @@
           }
         },
         "description": "Ein Vorschlag an die Redaktion (DO-07)."
+      },
+      "VorwarnantwortAnfrage": {
+        "required": [
+          "bereit"
+        ],
+        "type": "object",
+        "properties": {
+          "bereit": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Ja = «Ich bin bereit», nein = «Heute nicht verfügbar», leer = Antwort zurücknehmen."
+          }
+        },
+        "description": "Freiwillige Antwort auf eine laufende Vorwarnung."
       },
       "WarngebietDto": {
         "required": [
