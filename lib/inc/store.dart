@@ -169,6 +169,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   bool _msgInit = false;
   bool _taskInit = false; // Aufträge (store_task.dart): erster Stand gilt als gesehen
   final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
+  final _taskReady = <int, num?>{}; // eigener Auftrag → zuletzt gesehene Frist «Bereit bis»
+  final _taskReadyOwn = <int, num?>{}; // selbst gesetzte Frist: dazu keine Meldung
   bool ready = false, offline = false, closed = false;
   String? fatal; // Start fehlgeschlagen
   int? offAt; // Zeitpunkt der letzten Verbindung (ms)
@@ -746,6 +748,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           _msgInit = false;
           _taskInit = false;
           _taskSeen.clear();
+          _taskReady.clear();
+          _taskReadyOwn.clear();
           msgs.clear();
           if (nx['alarm'] != false && nx['reply'] is Map && jm(nx['reply'])['kind'] != null) {
             // schon geantwortet (Issue #180), z. B. auf einem anderen Gerät: kein Alarm

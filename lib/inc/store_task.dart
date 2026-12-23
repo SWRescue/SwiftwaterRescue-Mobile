@@ -11,7 +11,10 @@ extension IncTask on IncStore {
   /// Fahrzeuge, denen die Einsatzleitung Aufträge zuweisen kann
   List<J> get taskVehs => jl(st?['task_vehs']);
 
-  /// Neue eigene Aufträge und Erinnerungen melden, solange die Einsatz-App offen ist (Push zeigt sie dann nicht).
+  /// Die Einsatzleitung setzt die Frist gerade selbst: Dazu braucht sie keine Meldung.
+  void taskReadyOwn(int id, num? ready) => _taskReadyOwn[id] = ready;
+
+  /// Neue eigene Aufträge, Erinnerungen und geänderte Fristen melden, solange die Einsatz-App offen ist (Push zeigt sie dann nicht).
   /// Was beim Öffnen schon da ist, gilt als gesehen; wer den Auftrag selbst erteilt hat, erhält keine Meldung.
   void _taskNote(J nx, bool inNow, String lvl) {
     for (final a in nx['tasks'] is List ? jl(nx['tasks']) : const <J>[]) {
@@ -24,7 +27,12 @@ extension IncTask on IncStore {
         } else if (was != null && rem > was) {
           notify('Erinnerung: Auftrag ${js(a['code'])}', js(a['title']), 'a:$id:r$rem', lvl);
         }
+        final ready = jn(a['ready']);
+        if (was != null && ready != null && ready != _taskReady[id] && !(_taskReadyOwn.containsKey(id) && _taskReadyOwn[id] == ready)) {
+          notify('Auftrag ${js(a['code'])}: neu bereit bis ${fmtHM(ready)}', js(a['title']), 'a:$id:b$ready', lvl);
+        }
       }
+      _taskReady[id] = jn(a['ready']);
       _taskSeen[id] = rem;
     }
     _taskInit = true;
