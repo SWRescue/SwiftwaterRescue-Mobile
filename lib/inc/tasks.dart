@@ -148,7 +148,8 @@ class _Draft {
         sweep = a == null || a['place'] != 'abschnitt' || jb(a['sweep']),
         poi = ji(a?['poi_id']),
         ready = jn(a?['ready']),
-        ready0 = jn(a?['ready']),
+        ready0 = a?['id'] == null ? null : jn(a?['ready']),
+        abf = a?['abf'] is Map ? jm(a!['abf']) : null,
         users = {...jl(a?['users']).map((p) => ji(p['id'])).whereType<int>()},
         roles = {...(a?['roles'] as List? ?? const []).map(ji).whereType<int>()},
         vehs = {...(a?['vehs'] as List? ?? const []).map(ji).whereType<int>()};
@@ -160,6 +161,7 @@ class _Draft {
   bool sweep;
   int? poi;
   num? ready; // Bereit bis (Sekunden), null = ohne Frist
+  J? abf; // Verknüpfung mit dem Abfangplan; von Hand geändert gilt sie nicht mehr
   final num? ready0; // Frist beim Öffnen: Nur eine geänderte geht an den Server
   final Set<int> users, roles, vehs;
 
@@ -188,13 +190,15 @@ class _Draft {
         'roles': roles.toList(),
         'vehs': vehs.toList(),
         if (ready != ready0) 'ready': ready,
+        if (ready != ready0 && ready != null && abf != null) 'abf': abf,
       };
 }
 
 /// Auftrag erteilen (a == null) bzw. ändern; nur die Einsatzleitung. Für den Abschnitt schliesst das Formular, bis Anfang
 /// und Ende auf der Karte gewählt sind, und öffnet danach wieder mit denselben Angaben.
-Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
-  final d = _Draft(a);
+/// pre: vorbereiteter Entwurf eines neuen Auftrags (Abfangplan)
+Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) async {
+  final d = _Draft(a ?? pre);
   final ppl = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && ji(p['user_id']) != null).toList();
   final pois = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true).toList();
   if (d.poi != null && !pois.any((p) => ji(p['id']) == d.poi)) d.poi = null;
@@ -219,14 +223,23 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
               TextField(controller: d.note, maxLength: 500, minLines: 1, maxLines: 4, decoration: InputDecoration(labelText: trn('Bemerkung'))),
               Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Row(children: [
-                    Expanded(child: Text(d.ready == null ? 'Bereit bis: ohne Frist' : 'Bereit bis ${taskReadyTxt(d.ready!, DateTime.now())}')),
+                  child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(d.ready == null ? 'Bereit bis: ohne Frist' : 'Bereit bis ${taskReadyTxt(d.ready!, DateTime.now())}'),
                     smallBtn(d.ready == null ? 'Uhrzeit wählen' : 'Ändern', () async {
                       final t = await showTimePicker(context: dc, initialTime: TimeOfDay.fromDateTime(d.ready == null ? DateTime.now().add(const Duration(minutes: 30)) : tsDate(d.ready!)));
-                      if (t != null && dc.mounted) ss(() => d.ready = taskReadyAt(t.hour, t.minute, DateTime.now()).millisecondsSinceEpoch ~/ 1000);
+                      if (t != null && dc.mounted) {
+                        ss(() {
+                          d.ready = taskReadyAt(t.hour, t.minute, DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+                          d.abf = null;
+                        });
+                      }
                     }),
-                    if (d.ready != null) ...[const SizedBox(width: 6), smallBtn('Entfernen', () => ss(() => d.ready = null))],
+                    if (d.ready != null) smallBtn('Entfernen', () => ss(() => d.ready = d.abf = null)),
                   ])),
+              if (d.abf != null)
+                const Mut(
+                    'Aus dem Abfangplan: Ändern sich {LS} oder Fliessgeschwindigkeit, wird die Uhrzeit neu gerechnet und das Team informiert. Eine von Hand geänderte Uhrzeit bleibt stehen.',
+                    size: 12),
               head('An'),
               chips([for (final p in ppl) (ji(p['user_id'])!, js(p['name']))], d.users, ss),
               if (s.iRoles.isNotEmpty) ...[
@@ -311,7 +324,7 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a]) async {
     }
     if (ok && ji(d.id) != null) s.taskReadyOwn(ji(d.id)!, d.ready);
     if (ok) await s.act('incident/task/save', d.body(), a == null ? 'Auftrag erteilt.' : null);
-    map.openPanel('task');
+    map.openPanel(!ok && pre != null ? 'abf' : 'task');
     return;
   }
 }

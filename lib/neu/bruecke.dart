@@ -141,6 +141,7 @@ J auftraegeAlt(J lage) {
           'mine': wahr(a['meiner']) ? 1 : 0,
           'swept': wahr(a['abgesucht']) ? 1 : 0,
           'ready': sek(a['bereitBis']),
+          if (a['abfang'] case final Map v) 'abf': {'sid': Ids.zahl(v['stelleId'] as String?), 'teil': v['teil'], 'basis': v['basis']},
         },
     ],
     'task_vehs': [
@@ -154,7 +155,7 @@ J auftraegeAlt(J lage) {
 J auftragAnfrage(J body) {
   final ort = switch (body['place']) { 'abschnitt' => 'abschnitt', 'markierung' => 'markierung', _ => 'ohne' };
   List<String> ids(Object? l) => [for (final x in (l as List? ?? const [])) ?Ids.guid(x)];
-  final frist = zahl(body['ready']);
+  final frist = zahl(body['ready']), abf = body['abf'], stelle = abf is Map ? Ids.guid(abf['sid']) : null;
   return {
     'titel': '${body['title'] ?? ''}'.trim(),
     'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
@@ -170,6 +171,7 @@ J auftragAnfrage(J body) {
     'fahrzeuge': ids(body['vehs']),
     if (frist != null) 'bereitBis': DateTime.fromMillisecondsSinceEpoch((frist * 1000).round(), isUtc: true).toIso8601String(),
     if (frist == null && body.containsKey('ready')) 'ohneBereitBis': true,
+    if (frist != null && stelle != null) 'abfang': {'stelleId': stelle, 'teil': '${(abf as Map)['teil']}', 'basis': '${abf['basis']}'},
   };
 }
 
@@ -1702,6 +1704,7 @@ class Bruecke {
       'voice': funk,
       ...(F['hydro'] == 1 ? await _pegelEinsatz() : const {'hydro': <J>[]}),
       ...await _fliessEinsatz(bild, F['hydro'] == 1),
+      'abf': await _abfangEinsatz(lage, F['hydro'] == 1),
       'meteo': F['meteo'] == 1 ? await _unwetterEinsatz() : null,
       'meteo_types': F['meteo'] == 1 ? await _unwetterTypen() : const [],
       'cc': F['cc'] == 1 ? await _konzeptZustand() : null,
@@ -2008,6 +2011,22 @@ class Bruecke {
       },
       'flow_pred': an ? await _fliessVorhersage(abschnitte, angewandt) : null,
       'flow_map': an ? await _fliessKarteInfo() : null,
+    };
+  }
+
+  /// st.abf: Vorgaben des Abfangplans (nur Einsatzleitung) mit der Driftspanne der Verwaltung; ok 0 = Driftspanne fehlt noch.
+  Future<J?> _abfangEinsatz(J lage, bool an) async {
+    final v = lage['abfang'];
+    if (v is! Map) return null;
+    final ea = an ? await _einsatzAbschnitte() : null;
+    return {
+      'res': zahl(v['reserveMin']),
+      'prep': zahl(v['ruestMin']),
+      'det': zahl(v['umwegfaktor']),
+      'kmh': zahl(v['kmh']),
+      'd0': zahl(ea?['driftTief']),
+      'd1': zahl(ea?['driftHoch']),
+      'ok': !an || ea != null ? 1 : 0,
     };
   }
 
@@ -2801,7 +2820,7 @@ class Bruecke {
       return ip == null
           ? []
           : [
-              {...ip, 'names': <String>[]},
+              {...ip, 'names': <String>[], 'ids': <String>['pls']},
             ];
     }
     final o = <String, J>{};
@@ -2810,7 +2829,9 @@ class Bruecke {
       final p = r['pls_lat'] != null ? <String, dynamic>{'lat': r['pls_lat'], 'lon': r['pls_lon'], 'at': r['pls_at'], 'own': 1} : ip;
       if (p == null) continue;
       final k = '${p['lat']},${p['lon']},${p['at']}';
-      ((o[k] ??= {...p, 'names': <String>[]})['names'] as List).add('${r['name']}');
+      final q = o[k] ??= {...p, 'names': <String>[], 'ids': <String>[]};
+      (q['names'] as List).add('${r['name']}');
+      if (Ids.guid(r['id']) case final g?) (q['ids'] as List).add(g);
     }
     return o.values.toList();
   }
@@ -3105,6 +3126,19 @@ class Bruecke {
         'absucheMarkieren': body['sweep'] == null ? null : wahr(body['sweep']),
       });
       return _ok;
+    },
+    // Abfangplan (SWRescue/SwiftwaterRescue#212): neu gerechnete Frist und Fahrzeiten des Routingdiensts
+    'incident/task/ready': (b, body, _) async {
+      await b._post(b._e('auftraege/${Ids.muss(body['id'])}/bereit-bis'), {'bereitBis': iso(body['ready']), 'bisher': body['was'], 'basis': body['basis']});
+      return _ok;
+    },
+    'incident/abfang/times': (b, body, _) async {
+      final l = await b._post(b._e('abfangplan/fahrzeiten'), {
+        'stellen': [for (final x in (body['at'] as List).cast<Map>()) {'id': Ids.muss(x['id']), 'breite': x['lat'], 'laenge': x['lon']}],
+      });
+      return {
+        'times': [for (final x in (l as List? ?? const []).cast<J>()) {'u': Ids.zahl(x['kontoId'] as String?), 's': Ids.zahl(x['stelleId'] as String?), 't': zahl(x['sekunden'])}],
+      };
     },
     // Material (SWRescue/SwiftwaterRescue#200): nur auf dem neuen Server, ohne Gegenstück in der PHP-Version. Die Antworten
     // bleiben in der Form der neuen API (Kennungen als GUID, Zeiten ISO 8601); materialGuid prüft Kennungen aus der App.
