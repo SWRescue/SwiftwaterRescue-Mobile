@@ -5,6 +5,7 @@
 // Parallele Einsätze (Issue #167): ohne X-Inc liefert der Server den Einsatz, an dem man teilnimmt (sonst den neusten); Nachrichten und
 // Durchsagen gelten diesem. Alarme und Ende meldet die Überwachung für alle laufenden aus incidents (Stand incs), ältere Server wie bisher.
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,7 @@ import 'akku.dart';
 import 'api.dart';
 import 'aufraeumen.dart';
 import 'beacon.dart';
+import 'fahrten.dart';
 import 'notify.dart';
 import 'ortung.dart';
 import 'track.dart';
@@ -238,7 +240,18 @@ Future<int> pollAll({bool track = true}) async {
   final l = (await Accounts.load()).where((a) => a.active && !a.loggedOut).toList();
   final r = await Future.wait(l.map(pollOne));
   final st = {for (var i = 0; i < l.length; i++) l[i].id: r[i]};
-  if (!track) return l.length;
+  // Fahrten und Schäden aus dem Funkloch: nur die Oberfläche, der Dienst hätte einen eigenen Stand
+  if (!track || Platform.isIOS) {
+    for (final a in l.where((a) => a.api.neu)) {
+      try {
+        await Fahrtenpuffer.fuer(a.id).nachsenden(a.api);
+      } catch (_) {}
+    }
+  }
+  if (!track) {
+    await Beacons.ueberwachen();
+    return l.length;
+  }
   try {
     await Tracker.sync(); // Standort im Einsatz teilen (track.dart)
   } catch (e) {

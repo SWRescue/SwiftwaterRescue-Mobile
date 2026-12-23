@@ -63,7 +63,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'boot_a': '{}', 'last_a': '{}', 'boot_b': '{}', 'view_open': <String>[]});
     final w = await Directory.systemTemp.createTemp('swr');
     try {
-      for (final o in ['docs/a', 'phq_a', 'docs/b']) {
+      for (final o in ['docs/a', 'phq_a', 'fpq_a', 'docs/b']) {
         await File('${w.path}/$o/x.bin').create(recursive: true);
       }
       // der Server hat abgemeldet: wartende Fotos bleiben
@@ -74,8 +74,10 @@ void main() {
       expect(sp.getString('boot_b'), isNotNull);
       expect(Directory('${w.path}/docs/a').existsSync(), isFalse);
       expect(Directory('${w.path}/phq_a').existsSync(), isTrue);
+      expect(Directory('${w.path}/fpq_a').existsSync(), isTrue);
       await kontoDatenLoeschen('a', wurzel: w.path);
       expect(Directory('${w.path}/phq_a').existsSync(), isFalse);
+      expect(Directory('${w.path}/fpq_a').existsSync(), isFalse);
       expect(Directory('${w.path}/docs/b').existsSync(), isTrue);
     } finally {
       await w.delete(recursive: true);

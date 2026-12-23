@@ -14,6 +14,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:record/record.dart';
 
 import 'accounts.dart';
+import 'fahrtwache.dart';
 import 'monitor.dart';
 import 'notify.dart';
 import 'push.dart';
@@ -71,6 +72,7 @@ Future<bool> serviceNeeded() async {
   if (l.isEmpty) return false;
   if (await serviceAlways()) return true;
   if (await _micWanted()) return true; // Live-Konferenz im Hintergrund (Issue #113)
+  if (await Fahrtwache.aktiv()) return true; // misst gerade eine Fahrt ausserhalb eines Einsatzes
   for (final a in l) {
     if (await pushStatus(a) != 'on') return true; // ohne Push nur über die Abfrage
     if ((await accState(a.id)).joined) return true; // Standort im Einsatz teilen, Einsatzende erkennen

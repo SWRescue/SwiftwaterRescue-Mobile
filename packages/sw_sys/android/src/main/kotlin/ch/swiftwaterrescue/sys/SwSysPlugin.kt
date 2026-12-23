@@ -257,7 +257,14 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
                 val ms = (call.argument<Int>("ms") ?: 5000).toLong().coerceIn(500, 20000)
                 Beacons.scan(ctx, uuids, ms) { result.success(it) }
             }
-            "beaconWatch" -> result.success(Beacons.watch(ctx, call.argument<List<String>>("uuids") ?: emptyList()))
+            "beaconWatch" -> {
+                Beacons.fahrten(ctx, call.argument<Boolean>("fahrten") ?: false)
+                result.success(Beacons.watch(ctx, call.argument<List<String>>("uuids") ?: emptyList()))
+            }
+            "fahrtPause" -> {
+                Beacons.fahrtPause(ctx, call.argument<Number>("ms")?.toLong() ?: 0)
+                result.success(true)
+            }
             "beaconPending" -> result.success(Beacons.pending(ctx))
             else -> result.notImplemented()
         }

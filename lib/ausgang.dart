@@ -53,7 +53,10 @@ abstract class AusgangSpeicher {
 
 /// Verschlüsselt (tresor.dart). Ist der Schlüssel nicht verfügbar, bleibt der Stand unverschlüsselt: Ein vorgemerkter Notruf
 /// darf bei einem Neustart der App nicht verloren gehen.
+/// Zwischenstände, die der Server jederzeit neu liefert, brauchen das nicht: klartextErlaubt false wirft dann TresorFehler.
 class AusgangPrefs implements AusgangSpeicher {
+  AusgangPrefs({this.klartextErlaubt = true});
+  final bool klartextErlaubt;
   static final _p = SharedPreferencesAsync();
   @override
   Future<String?> lesen(String k) async => Tresor.textLesen(await _p.getString(k));
@@ -64,6 +67,7 @@ class AusgangPrefs implements AusgangSpeicher {
     try {
       w = await Tresor.text(v);
     } on TresorFehler {
+      if (!klartextErlaubt) rethrow;
       w = v;
     }
     await _p.setString(k, w);

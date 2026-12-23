@@ -7,13 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accounts.dart';
 import 'ausgang.dart';
+import 'fahrten.dart';
+import 'fahrtwache.dart';
 import 'standort_puffer.dart';
 
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
 List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id'];
 
 /// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart) und wartende Fotos (inc/photos.dart)
-List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', if (fotos) '$wurzel/phq_$id'];
+List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id)]];
 
 /// Gemerkte Stände und Dateien eines Kontos löschen. fotos: false behält die Fotos, die noch nicht gesendet sind
 /// (der Server hat abgemeldet, nach der neuen Anmeldung gehen sie hinaus).
@@ -29,6 +31,11 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     final p = AusgangPrefs();
     await p.schreiben(ausgangSchluessel(id), null);
     await p.schreiben(pufferSchluessel(id), null);
+    // Fahrten: der Zwischenstand geht immer, noch nicht gesendete Fahrten und Schäden wie die Fotos nur beim eigenen Abmelden
+    await p.schreiben(fahrtenStandSchluessel(id), null);
+    if (fotos) await p.schreiben(fahrtenSchluessel(id), null);
+    Fahrtenpuffer.vergessen(id);
+    await Fahrtwache.vergessen(id);
   } catch (_) {}
   try {
     final w = wurzel ?? (await getApplicationSupportDirectory()).path;

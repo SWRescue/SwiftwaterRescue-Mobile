@@ -24,6 +24,7 @@ import '../akku.dart';
 import '../api.dart';
 import '../ausgang.dart';
 import '../beacon.dart';
+import '../fahrten.dart' show Fahrtenpuffer;
 import '../demo.dart';
 import '../monitor.dart';
 import '../motion.dart';
@@ -712,6 +713,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _polling = true;
     final g = _selGen;
     unawaited(ausgangSenden()); // Funkloch: vorgemerkte Aktionen, unabhängig vom Stand
+    if (api.neu && !demo) unawaited(Fahrtenpuffer.fuer(acc.id).nachsenden(api).then((_) {}, onError: (_) {})); // Fahrten und Schäden
     try {
       var nx = await api.call('incident/state', query: {'since': '$_lastMsg', ...vx.query(), 'oth': '1', ..._jmQ()});
       if (g != _selGen) {
