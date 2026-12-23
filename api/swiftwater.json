@@ -4107,6 +4107,108 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/abfangplan/fahrzeiten": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Fahrzeiten der Einsatzkräfte zu den Stellen des Abfangplans; leer ohne Routingdienst; nur Einsatzleitung (Issue #212).",
+        "operationId": "AbfangFahrzeiten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FahrzeitenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FahrzeitDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/absagen": {
       "post": {
         "tags": [
@@ -4600,6 +4702,115 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AuftragAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/auftraege/{auftragId}/bereit-bis": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Neu gerechnete Frist eines Auftrags aus dem Abfangplan; meldet sie dem Team, wenn sie sich wesentlich ändert; nur Einsatzleitung (Issue #212).",
+        "operationId": "AuftragBereitBis",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "auftragId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragBereitBisAnfrage"
               }
             }
           },
@@ -15816,6 +16027,40 @@
   },
   "components": {
     "schemas": {
+      "AbfangstelleDto": {
+        "required": [
+          "id",
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Fester Standort oder Markierung.",
+            "format": "uuid"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Lage (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Lage (WGS84).",
+            "format": "double"
+          }
+        },
+        "description": "Stelle des Abfangplans."
+      },
       "AbfangvorgabenDto": {
         "required": [
           "reserveMin",
@@ -17219,6 +17464,30 @@
           }
         },
         "description": "Auftrag erteilen oder ändern; nur die Einsatzleitung."
+      },
+      "AuftragBereitBisAnfrage": {
+        "required": [
+          "bereitBis",
+          "bisher",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "bereitBis": {
+            "type": "string",
+            "description": "Neue Frist.",
+            "format": "date-time"
+          },
+          "bisher": {
+            "type": "string",
+            "description": "Kennwert, der bisher am Auftrag steht; gilt er nicht mehr, hat ein anderes Gerät schon gerechnet."
+          },
+          "basis": {
+            "type": "string",
+            "description": "Kennwert der neuen Grundlagen."
+          }
+        },
+        "description": "Neu gerechnete Frist nach einer Änderung von LS oder Fliessgeschwindigkeit; nur die Einsatzleitung."
       },
       "AuftragDto": {
         "required": [
@@ -21303,6 +21572,52 @@
           }
         },
         "description": "Zählerstand am Anfang und Ende."
+      },
+      "FahrzeitDto": {
+        "required": [
+          "kontoId",
+          "stelleId",
+          "sekunden"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Einsatzkraft.",
+            "format": "uuid"
+          },
+          "stelleId": {
+            "type": "string",
+            "description": "Stelle.",
+            "format": "uuid"
+          },
+          "sekunden": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Fahrzeit laut Routingdienst.",
+            "format": "double"
+          }
+        },
+        "description": "Fahrzeit einer Einsatzkraft zu einer Stelle."
+      },
+      "FahrzeitenAnfrage": {
+        "required": [
+          "stellen"
+        ],
+        "type": "object",
+        "properties": {
+          "stellen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbfangstelleDto"
+            },
+            "description": "Höchstens zehn Stellen."
+          }
+        },
+        "description": "Fahrzeiten der Einsatzkräfte zu den Stellen des Abfangplans."
       },
       "FahrzeugAnfrage": {
         "required": [
