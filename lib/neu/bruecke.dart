@@ -3657,6 +3657,17 @@ class Bruecke {
       b._fliess.remove('meine:verfuegbarkeit'); // eine Zusage ändert die eigenen Abwesenheiten
       return r;
     },
+    // Vorwarnung ohne Einsatz: laufende, freiwillige Antwort (null nimmt sie zurück) und Abschalten; in der Form der neuen API
+    'vorwarn/laufend': (b, _, _) async => {'data': await b._get(b._t('ich/vorwarnungen/laufend')) as List},
+    'vorwarn/antwort': (b, body, _) async {
+      await b._put(b._t('ich/vorwarnungen/${materialGuid(body['id'])}/antwort'), {'bereit': body['bereit']});
+      return _ok;
+    },
+    'vorwarn/erhalten': (b, body, _) async {
+      if (body['erhalten'] is! bool) return await b._get(b._t('ich/vorwarnungen')) as J;
+      await b._put(b._t('ich/vorwarnungen'), {'erhalten': body['erhalten']});
+      return _ok;
+    },
     'avail/rules': (b, _, _) async {
       final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
       int min(Object? hm) {

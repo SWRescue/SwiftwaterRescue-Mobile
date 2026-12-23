@@ -99,6 +99,12 @@ bool istAnfrage(String? tag) => tag == 'verfuegbarkeit' || (tag?.startsWith('ver
 /// Zählt hoch, wenn sich eigene Verfügbarkeitsanfragen geändert haben (Meldung bei offener App, Antwort): Offene Ansichten laden neu.
 final anfragenStand = ValueNotifier<int>(0);
 
+/// Meldung zu einer Vorwarnung ohne Einsatz (push.dart): Antippen führt zu den laufenden Vorwarnungen.
+bool istVorwarnung(String? tag) => tag == 'vorwarnung' || (tag?.startsWith('vorwarnung:') ?? false);
+
+/// Zählt hoch, wenn sich laufende Vorwarnungen geändert haben (Meldung bei offener App, Antwort): Offene Ansichten laden neu.
+final vorwarnStand = ValueNotifier<int>(0);
+
 /// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Hinweise, die nur über Push kommen (hinweis, push.dart).
 bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
 

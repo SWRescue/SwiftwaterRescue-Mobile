@@ -29,7 +29,7 @@ final navKey = GlobalKey<NavigatorState>();
 /// Einsatz-App eines Kontos öffnen (aus der Liste, nach dem Antippen einer Meldung oder einer Push-Nachricht).
 /// focus: aus einer Meldung geöffnet, die Einsatz-App zeigt das Einsatzgebiet (IncPage.focusReq).
 /// tag: Schlüssel der Meldung; bei einem Alarm (`i:<Einsatz>`) zeigt die Einsatz-App diesen Einsatz (parallele Einsätze, Issue #167),
-/// bei einer Verfügbarkeitsanfrage die Antwortseite (IncPage.anfragenReq).
+/// bei einer Verfügbarkeitsanfrage die Antwortseite (IncPage.anfragenReq), bei einer Vorwarnung die laufenden Vorwarnungen (IncPage.vorwarnReq).
 Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
   if (id == demoId) return openDemo(); // Meldung aus dem Demo-Modus angetippt (Issue #74)
   final l = await Accounts.load();
@@ -44,6 +44,8 @@ Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
   if (ii != null) IncStore.selReq.value = (id, ii);
   if (istAnfrage(tag)) {
     IncPage.anfragenReq.value = id;
+  } else if (istVorwarnung(tag)) {
+    IncPage.vorwarnReq.value = id;
   } else if (focus) {
     IncPage.focusReq.value = id;
   }

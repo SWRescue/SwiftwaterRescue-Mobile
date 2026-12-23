@@ -14,6 +14,14 @@ void main() {
     expect(felder('VerfuegbarkeitsantwortAnfrage'), unorderedEquals(['antwort', 'von', 'bis']));
   });
 
+  test('Felder der Vorwarnungen stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('LaufendeVorwarnungDto'), containsAll(['id', 'name', 'text', 'gemeldet', 'meineAntwort', 'bereit', 'nichtVerfuegbar', 'persoenlich']));
+    expect(felder('VorwarnantwortAnfrage'), ['bereit']);
+    expect(felder('MeineVorwarnungenDto'), ['erhalten']);
+  });
+
   test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {
     final datei = File('api/swiftwater.json');
     if (!datei.existsSync()) {

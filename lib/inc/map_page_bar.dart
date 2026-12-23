@@ -349,6 +349,7 @@ extension _IncBar on _IncPageState {
                                 key: const Key('ausgang-anzahl'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                         ]))),
                 ?_joinBan(),
+                if (s.ready && s.inc == null && s.api.neu && !s.demo) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
                 ?sosBar(context, s, this),
                 ?dmBar(context, s, this), // Totmann (Issue #242)
                 ?ccBanner(context, s, this, _panel), // Einsatzkonzepte (Issue #260)

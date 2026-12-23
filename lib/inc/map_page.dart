@@ -56,6 +56,7 @@ import 'util.dart';
 import 'veh.dart';
 import 'verfuegbarkeit.dart';
 import 'voice.dart';
+import 'vorwarnung.dart';
 import 'web.dart' show webSpeicherLeeren;
 import 'status.dart';
 import 'wtime.dart';
@@ -96,6 +97,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App die Antwortseite der Verfügbarkeitsanfragen öffnen soll (Meldung angetippt)
   static final anfragenReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App die laufenden Vorwarnungen öffnen soll (Meldung angetippt)
+  static final vorwarnReq = ValueNotifier<String?>(null);
 
   @override
   State<IncPage> createState() => _IncPageState();
@@ -171,9 +175,11 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.focusReq.addListener(_onFocusReq);
     _onFocusReq();
     IncPage.anfragenReq.addListener(_onAnfragenReq);
+    IncPage.vorwarnReq.addListener(_onVorwarnReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAnfragenReq();
+      _onVorwarnReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
       if (s.demo && !Demo.i.welcomed && mounted) {
@@ -192,6 +198,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     if (IncPage.openId == widget.account.id) IncPage.openId = null;
     IncPage.focusReq.removeListener(_onFocusReq);
     IncPage.anfragenReq.removeListener(_onAnfragenReq);
+    IncPage.vorwarnReq.removeListener(_onVorwarnReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -543,6 +550,19 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     closeMenu();
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => AnfragenSeite(s: s)));
   }
+
+  void _onVorwarnReq() {
+    if (!mounted || IncPage.vorwarnReq.value != widget.account.id) return;
+    IncPage.vorwarnReq.value = null;
+    if (identical(VorwarnungSeite.offen, s)) {
+      vorwarnStand.value++;
+      return;
+    }
+    closeMenu();
+    _vorwarnungen();
+  }
+
+  void _vorwarnungen() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VorwarnungSeite(s: s)));
 
   @override
   void focusArea() {
