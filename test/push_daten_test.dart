@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swiftwater_rescue/monitor.dart';
 import 'package:swiftwater_rescue/neu/ids.dart';
+import 'package:swiftwater_rescue/notify.dart';
 import 'package:swiftwater_rescue/push.dart';
 
 void main() {
@@ -45,8 +46,45 @@ void main() {
     expect(pushSchluessel(d, 'm1'), eins); // dieselbe Nachricht nur einmal
     for (final k in ['verfuegbarkeit', eins, zwei]) {
       expect(istAnfrage(k), isTrue);
-      expect(trotzOffenerApp(k, 'normal'), isTrue);
+      expect(trotzOffenerApp(k, 'normal', hinweis: d['hinweis'] == '1'), isTrue);
     }
+  });
+
+  test('Hinweise nur über Push: jede Nachricht zählt einzeln, auch bei offener App', () {
+    for (final art in ['material', 'fahrzeug', 'dokument', 'bereitschaft', 'feedback', 'ziel', 'unwetter', 'pa_warnung', 'test', 'probe']) {
+      final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': 'Leise', 'titel': 'T'});
+      expect(pushSchluessel(d, 'm1'), '$art:m1');
+      expect(pushSchluessel(d, 'm2'), '$art:m2');
+      expect(d['hinweis'], '1', reason: art);
+      expect(istAnfrage(pushSchluessel(d, 'm1')), isFalse);
+    }
+    // zeigt die offene Einsatz-App selbst
+    final f = pushDaten({'art': 'fliess_meldung', 'mandant': 'dev', 'stufe': 'Hoch', 'einsatzId': e});
+    expect(pushSchluessel(f, 'm1'), 'fliess_meldung:m1');
+    expect(f['hinweis'], isNull);
+  });
+
+  test('Was die Überwachung im Einsatz selbst meldet, kommt über Push nicht jedes Mal dazu', () {
+    for (final art in ['wasserzeit', 'durchsage']) {
+      final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': 'Hoch', 'einsatzId': e});
+      expect(pushSchluessel(d, 'm2'), art);
+      expect(d['hinweis'], isNull);
+    }
+    expect(pushDaten({'art': 'alarm', 'mandant': 'dev', 'einsatzId': e})['hinweis'], isNull);
+  });
+
+  test('Notruf und Totmann: jede Nachricht zeigen, quittieren schliesst beide Meldungen', () {
+    for (final (art, eigen) in [('sos', 'x:1'), ('totmann', 'd:1')]) {
+      final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': 'Kritisch', 'einsatzId': e});
+      final eins = pushSchluessel(d, 'm1');
+      expect(eins, '$art:m1');
+      expect(pushSchluessel(d, 'm2'), isNot(eins));
+      expect(d['crit'], '1');
+      expect(d['hinweis'], isNull); // die offene Einsatz-App zeigt den Alarm selbst
+      expect(eins, startsWith(pushDoppel(eigen)!));
+    }
+    expect(pushDoppel('i:1'), isNull);
+    expect(pushDoppel('m:1'), isNull);
   });
 
   test('Hinweis an Verantwortliche ist keine Anfrage', () {

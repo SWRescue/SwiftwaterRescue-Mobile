@@ -179,7 +179,9 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
 /// dieses Einsatzes; Nachrichten (m:) und Durchsagen (v:) tragen keinen Einsatz und gehen mit. Der Weckton endet nur, wenn dessen Alarm dabei war.
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
-  final re = inc == null ? RegExp(r'^[imkvxha]:') : RegExp('^(i:$inc\$|k:$inc:|[mvxha]:)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
+  // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
+  const push = 'ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann';
+  final re = inc == null ? RegExp('^([imkvxha]|$push):') : RegExp('^(i:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
     for (final n in await notes.getActiveNotifications()) {
@@ -195,7 +197,19 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
   if (stop) await alarmStop();
 }
 
+/// Notruf (x:) und Totmann (d:) kommen auch über Push (push.dart): Anfang des Schlüssels dieser zweiten Meldung, sonst null
+String? pushDoppel(String tag) => tag.startsWith('x:') ? 'sos:' : (tag.startsWith('d:') ? 'totmann:' : null);
+
 Future<void> cancelNote(String acc, String tag) async {
   if (tag.startsWith('i:') || tag.startsWith('t:') || tag.startsWith('x:')) await alarmStop(); // Alarm (bzw. Testalarm, Notruf) quittiert: Weckton aus
   await notes.cancel(id: noteId(acc, tag), tag: tag);
+  // quittiert: die zweite Meldung über Push ebenfalls schliessen
+  final doppel = pushDoppel(tag);
+  if (doppel == null || !Platform.isAndroid) return;
+  try {
+    for (final n in await notes.getActiveNotifications()) {
+      final t = n.tag ?? '';
+      if (t.startsWith(doppel) && n.id == noteId(acc, t)) await notes.cancel(id: n.id!, tag: t);
+    }
+  } catch (_) {}
 }
