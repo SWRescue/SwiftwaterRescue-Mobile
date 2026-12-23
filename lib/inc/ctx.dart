@@ -35,7 +35,7 @@ abstract class MapCtl {
   /// Bereich zeichnen (Eckpunkte antippen, Rückgängig/Fertig/Abbrechen), null = abgebrochen
   Future<List<LatLng>?> drawArea(String hint, {Color color, bool line});
 
-  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | pois | rd | null
+  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | mat | pois | rd | null
   void openPanel(String? p);
 
   /// Seitenmenü (☰) schliessen

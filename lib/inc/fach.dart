@@ -18,7 +18,7 @@ const fachGruppen = [
 /// Bezeichnungen der Felder im Infoblatt
 const fachFelder = {
   'typ': 'Typ',
-  'material': 'Material',
+  'material': 'Werkstoff',
   'hoehe': 'Höhe',
   'bemerkung': 'Bemerkung',
   'name': 'Name',

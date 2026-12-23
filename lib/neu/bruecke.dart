@@ -167,6 +167,37 @@ J auftragAnfrage(J body) {
   };
 }
 
+/// Kennung des Materials (GUID) aus der App; anderes wirft, damit nichts Fremdes in einen Pfad gelangt.
+String materialGuid(Object? v) {
+  final g = v is String ? v.trim() : '';
+  if (!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(g)) throw StateError('Unbekannte Kennung');
+  return g;
+}
+
+/// Kennung aus dem QR-Code eines Gegenstands (wie kennungAus der Web-App): ganzer Link `…/material/q/<kennung>` oder nur die
+/// Kennung bzw. Inventar-Nr.; leer wirft.
+String materialKennung(Object? text) {
+  final t = '${text ?? ''}'.trim();
+  final m = RegExp(r'/material/q/([^/?#\s]+)').firstMatch(t);
+  final k = m == null ? t : Uri.decodeComponent(m.group(1)!);
+  if (k.isEmpty) throw StateError('Keine Kennung');
+  return k;
+}
+
+/// Meldung zu Verlust, Schaden oder Verbrauch im Einsatz als Anfrage des Servers: Einzelstück oder Menge an einem Lagerort.
+J materialMeldung(J body) {
+  final g = body['gegenstandId'] is String ? materialGuid(body['gegenstandId']) : null;
+  final text = '${body['text'] ?? ''}'.trim();
+  return {
+    'art': body['art'],
+    'gegenstandId': g,
+    'artikelId': g == null ? materialGuid(body['artikelId']) : null,
+    'lagerortId': g == null ? materialGuid(body['lagerortId']) : null,
+    'menge': g == null ? (zahl(body['menge'])?.toInt() ?? 1) : 0,
+    'text': text.isEmpty ? null : text,
+  };
+}
+
 J standortAnfrage(J body) {
   final manuell = wahr(body['manual']), akku = zahl(body['akku'])?.round();
   return {
@@ -3066,6 +3097,42 @@ class Bruecke {
         'ergebnis': body['result'],
         'rueckmeldung': body['reply'],
         'absucheMarkieren': body['sweep'] == null ? null : wahr(body['sweep']),
+      });
+      return _ok;
+    },
+    // Material (SWRescue/SwiftwaterRescue#200): nur auf dem neuen Server, ohne Gegenstück in der PHP-Version. Die Antworten
+    // bleiben in der Form der neuen API (Kennungen als GUID, Zeiten ISO 8601); materialGuid prüft Kennungen aus der App.
+    'material/incident': (b, _, _) async => await b._get(b._e('material')) as J,
+    'material/incident/report': (b, body, _) async {
+      await b._post(b._e('material/meldungen'), materialMeldung(body));
+      return _ok;
+    },
+    'material/mine': (b, _, _) async => await b._get(b._t('material/meine')) as J,
+    'material/catalog': (b, _, q) async =>
+        await b._get(b._t('material/katalog?von=${Uri.encodeQueryComponent(q['von'] ?? '')}&bis=${Uri.encodeQueryComponent(q['bis'] ?? '')}')) as J,
+    'material/scan': (b, _, q) async => await b._get(b._t('material/scan/${Uri.encodeComponent(materialKennung(q['kennung']))}')) as J,
+    'material/reserve': (b, body, _) async => await b._post(b._t('material/reservationen'), body) as J,
+    'material/reservation/cancel': (b, body, _) async {
+      await b._del(b._t('material/reservationen/${materialGuid(body['id'])}'));
+      return _ok;
+    },
+    'material/borrow': (b, body, _) async => await b._post(b._t('material/ausleihen'), {
+          'kennung': materialKennung(body['kennung']),
+          'bis': body['bis'],
+          'zweck': body['zweck'],
+          'privat': wahr(body['privat']),
+        }) as J,
+    'material/extend': (b, body, _) async {
+      await b._put(b._t('material/ausleihen/${materialGuid(body['id'])}/frist'), {'bis': body['bis']});
+      return _ok;
+    },
+    'material/return': (b, body, _) async {
+      await b._post(b._t('material/ausleihen/${materialGuid(body['id'])}/rueckgabe'), {
+        'zustand': body['zustand'] ?? 'ok',
+        'text': body['text'],
+        'belastet': wahr(body['belastet']),
+        'einsatzId': null,
+        'lagerortId': null,
       });
       return _ok;
     },
