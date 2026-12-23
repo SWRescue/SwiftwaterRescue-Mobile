@@ -15816,6 +15816,54 @@
   },
   "components": {
     "schemas": {
+      "AbfangvorgabenDto": {
+        "required": [
+          "reserveMin",
+          "ruestMin",
+          "umwegfaktor",
+          "kmh"
+        ],
+        "type": "object",
+        "properties": {
+          "reserveMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ab so vielen Minuten Reserve «reicht» es.",
+            "format": "int32"
+          },
+          "ruestMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Rüstzeit am Posten in Minuten.",
+            "format": "int32"
+          },
+          "umwegfaktor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Faktor auf die Luftlinie (wie bei der Eintreffzeit).",
+            "format": "double"
+          },
+          "kmh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Angenommene Fahrgeschwindigkeit in km/h.",
+            "format": "double"
+          }
+        },
+        "description": "Vorgaben für den Abfangplan (Issue #212); gerechnet wird im Gerät."
+      },
       "Abgleichstatus": {
         "enum": [
           "Aktuell",
@@ -17002,6 +17050,30 @@
         },
         "description": "Höchstzahl je aufgenommener Fahrzeugart; leer = unbegrenzt (FZ-02)."
       },
+      "AuftragAbfangDto": {
+        "required": [
+          "stelleId",
+          "teil",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "stelleId": {
+            "type": "string",
+            "description": "Fester Standort oder Markierung.",
+            "format": "uuid"
+          },
+          "teil": {
+            "type": "string",
+            "description": "Person: Kennung des Rettlings oder «pls»."
+          },
+          "basis": {
+            "type": "string",
+            "description": "Kennwert der Grundlagen der Rechnung, ohne Koordinaten."
+          }
+        },
+        "description": "Verknüpfung eines Auftrags mit dem Abfangplan (Issue #212)."
+      },
       "AuftragAnfrage": {
         "required": [
           "titel",
@@ -17120,6 +17192,30 @@
               "format": "uuid"
             },
             "description": "Fahrzeuge: alle Personen, die darin sitzen."
+          },
+          "bereitBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Spätestens bereit bis; leer = beim Ändern unverändert, damit ältere Geräte die Frist nicht löschen.",
+            "format": "date-time"
+          },
+          "ohneBereitBis": {
+            "type": "boolean",
+            "description": "Beim Ändern die Frist entfernen.",
+            "default": false
+          },
+          "abfang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Verknüpfung mit dem Abfangplan; leer = eine geänderte Frist gilt als von Hand gesetzt.",
+                "$ref": "#/components/schemas/AuftragAbfangDto"
+              }
+            ]
           }
         },
         "description": "Auftrag erteilen oder ändern; nur die Einsatzleitung."
@@ -17347,6 +17443,25 @@
           "abgesucht": {
             "type": "boolean",
             "description": "Der erledigte Abschnitt zählt für die abgesuchten Strecken."
+          },
+          "bereitBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Spätestens bereit bis (Issue #212); leer ohne Frist.",
+            "format": "date-time"
+          },
+          "abfang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Verknüpfung mit dem Abfangplan, solange das Gerät die Frist nachrechnet.",
+                "$ref": "#/components/schemas/AuftragAbfangDto"
+              }
+            ]
           }
         },
         "description": "Auftrag der Einsatzleitung (Issue #117)."
@@ -18251,18 +18366,40 @@
       "EinsatzAbschnitteDto": {
         "required": [
           "vorgaben",
-          "abschnitte"
+          "abschnitte",
+          "driftTief",
+          "driftHoch"
         ],
         "type": "object",
         "properties": {
           "vorgaben": {
+            "description": "Vorgaben der Abschnitte.",
             "$ref": "#/components/schemas/AbschnittsvorgabenDto"
           },
           "abschnitte": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FliessabschnittDto"
-            }
+            },
+            "description": "Abschnitte der Gewässer beim PLS."
+          },
+          "driftTief": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Untergrenze der Drift im Verhältnis zur Fliessgeschwindigkeit (Issue #212).",
+            "format": "double"
+          },
+          "driftHoch": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Obergrenze der Drift im Verhältnis zur Fliessgeschwindigkeit, mit Zusatzmarge.",
+            "format": "double"
           }
         },
         "description": "Abschnitte beim Einsatz mit den Vorgaben (PA-14, PA-15)."
@@ -18679,6 +18816,17 @@
               "$ref": "#/components/schemas/AuftragFahrzeugDto"
             },
             "description": "Fahrzeuge, denen die Einsatzleitung Aufträge zuweisen kann."
+          },
+          "abfang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Vorgaben für den Abfangplan, nur für die Einsatzleitung; leer, wenn die Funktion aus ist.",
+                "$ref": "#/components/schemas/AbfangvorgabenDto"
+              }
+            ]
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
