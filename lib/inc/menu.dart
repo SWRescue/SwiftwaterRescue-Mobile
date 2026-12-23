@@ -22,6 +22,7 @@ import 'hydro.dart';
 import 'meteo.dart';
 import 'pois.dart';
 import 'skills.dart';
+import 'fahrten.dart';
 import 'mein_material.dart';
 import 'store.dart';
 import 'util.dart';
@@ -350,6 +351,7 @@ class _IncMenuState extends State<IncMenu> {
       ?docCard(c, s, map), // Dokumente (Issue #229)
       ?_calCard(c),
       ?matCard(c, s), // Mein Material (SWRescue/SwiftwaterRescue#200)
+      ?fahrtenKarte(c, s),
       ?_sched(c),
       ?hydroCard(c, s, map, widget.openPrefs),
       ?_tools(),

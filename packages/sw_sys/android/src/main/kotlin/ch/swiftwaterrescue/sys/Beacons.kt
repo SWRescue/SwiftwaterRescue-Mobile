@@ -177,6 +177,38 @@ object Beacons {
         }
     }
 
+    /** Fahrten ausserhalb von Einsätzen erkennen (nur mit Zustimmung, lib/fahrtwache.dart): Der Empfänger startet dann den Dienst der App */
+    fun fahrten(c: Context, an: Boolean) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("fahrten", an).apply()
+    }
+
+    /** Nicht losgefahren: so lange den Dienst nicht wieder starten (das Fahrzeug steht z. B. nebenan) */
+    fun fahrtPause(c: Context, ms: Long) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("fahrt_ab", if (ms > 0) System.currentTimeMillis() + ms else 0).apply()
+    }
+
+    /**
+     * Beacon in der Nähe: den Vordergrunddienst der App starten, der dann kurz misst. Aus dem Hintergrund erlaubt Android das nur mit
+     * Standort «Immer» und z. B. der Ausnahme von der Akku-Optimierung; sonst bleibt es bei der abgelegten Sichtung.
+     */
+    fun fahrtStarten(c: Context) {
+        val sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!sp.getBoolean("fahrten", false)) return
+        val now = System.currentTimeMillis()
+        val weg = now - sp.getLong("fahrt_gesehen", 0) > 10 * 60_000 // neue Annäherung: Pause vergessen
+        sp.edit().putLong("fahrt_gesehen", now).apply()
+        if (!weg && now < sp.getLong("fahrt_ab", 0)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && c.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        if (c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        // höchstens ein Start je Minute; läuft der Dienst schon, holt er die Sichtungen bei der nächsten Abfrage ab
+        sp.edit().putLong("fahrt_ab", now + 60_000).apply()
+        try {
+            val i = Intent().setClassName(c, "id.flutter.flutter_background_service.BackgroundService")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) c.startForegroundService(i) else c.startService(i)
+        } catch (_: Exception) {
+        }
+    }
+
     /** Sichtung ablegen: je Beacon die letzte (Zeitpunkt in s, stärkstes Signal innerhalb einer Minute) */
     fun store(c: Context, uuid: String, major: Int, minor: Int, rssi: Int) {
         val sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -209,7 +241,7 @@ object Beacons {
     }
 }
 
-/** Empfänger des Hintergrund-Scans: legt die Sichtungen nur ab, gesendet wird von der App (mit Standort) */
+/** Empfänger des Hintergrund-Scans: legt die Sichtungen ab und startet für die Erkennung von Fahrten den Dienst; gesendet wird von der App */
 class BeaconReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         @Suppress("DEPRECATION")
@@ -219,5 +251,6 @@ class BeaconReceiver : BroadcastReceiver() {
             val b = Beacons.parse(r) ?: continue
             Beacons.store(c, b.first, b.second, b.third, r.rssi)
         }
+        Beacons.fahrtStarten(c)
     }
 }

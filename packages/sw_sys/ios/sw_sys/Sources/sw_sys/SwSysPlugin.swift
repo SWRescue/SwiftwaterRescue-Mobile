@@ -10,6 +10,8 @@ import UIKit
 //   Betreten, auch wenn sie geschlossen ist; dann höchstens 10 s Ranging, um Major/Minor zu lesen. Die Sichtungen liegen bis zum Abholen
 //   (beaconPending) in UserDefaults; die App erhält «beaconEvent» und meldet sie mit dem Standort. Braucht den Standort «Immer».
 //   Bei jedem Aufruf fragt es zusätzlich den Zustand der Regionen ab (requestState): Wer schon beim Fahrzeug ist, betritt die Region nicht neu.
+// - fahrten (Argument von beaconWatch, nur mit Zustimmung der Person): zusätzlich grössere Ortsveränderungen (Significant Location Change).
+//   Wer länger beim Fahrzeug war und dann losfährt, betritt die Region nicht neu; die App erhält dann beaconEvent mit true.
 // Ohne «Genauer Standort» (reduzierte Genauigkeit) gibt es weder Ranging noch Region Monitoring: Zustand 3, requestBluetooth bittet dann
 // um den genauen Standort für diese Nutzung (Schlüssel «beacons» in NSLocationTemporaryUsageDescriptionDictionary).
 // Batteriestand (Issue #224): iBeacon-Frames sieht nur CoreLocation, den Frame «Device Info» von DX-Smart (Service-Daten 0xFEAB, Byte 0 = Prozent,
@@ -25,6 +27,7 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
     private var scanResult: FlutterResult?
     private var scanCons: [CLBeaconIdentityConstraint] = []
     private var bgCons: [CLBeaconIdentityConstraint] = []
+    private var bewegt = false // seit dem letzten beaconEvent eine grössere Ortsveränderung
     private var bgTask: UIBackgroundTaskIdentifier = .invalid
     private var cm: CBCentralManager? = nil // nur während eines Scans
     private var battBest: [String: [String: Any]] = [:]
@@ -83,6 +86,11 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
         case "beaconWatch":
             let want = Set(uuids.map { SwSysPlugin.prefix + $0.uuidString })
             for r in lm.monitoredRegions where r.identifier.hasPrefix(SwSysPlugin.prefix) && !want.contains(r.identifier) { lm.stopMonitoring(for: r) }
+            if args["fahrten"] as? Bool ?? false, !uuids.isEmpty, auth() == .authorizedAlways, CLLocationManager.significantLocationChangeMonitoringAvailable() {
+                lm.startMonitoringSignificantLocationChanges()
+            } else {
+                lm.stopMonitoringSignificantLocationChanges()
+            }
             if uuids.isEmpty || auth() != .authorizedAlways || !CLLocationManager.isMonitoringAvailable(for: CLBeaconRegion.self) { result(false); return }
             let have = Set(lm.monitoredRegions.map { $0.identifier })
             for u in uuids {
@@ -175,6 +183,17 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
         NSLog("sw_sys: Region Monitoring fehlgeschlagen für %@: %@", region?.identifier ?? "-", error.localizedDescription)
     }
 
+    // Grössere Ortsveränderung: Ist ein Fahrzeug in der Nähe? Der Ort selbst wird hier nicht gebraucht
+    public func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let l = locations.last, -l.timestamp.timeIntervalSinceNow < 120 else { return }
+        bewegt = true
+        for r in lm.monitoredRegions where r.identifier.hasPrefix(SwSysPlugin.prefix) { lm.requestState(for: r) }
+    }
+
+    public func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        NSLog("sw_sys: Ortsveränderung nicht verfügbar: %@", error.localizedDescription)
+    }
+
     // Region betreten (auch bei geschlossener App): höchstens 10 s Ranging, dann der App melden
     public func locationManager(_ m: CLLocationManager, didDetermineState s: CLRegionState, for region: CLRegion) {
         guard s == .inside, let r = region as? CLBeaconRegion, r.identifier.hasPrefix(SwSysPlugin.prefix) else { return }
@@ -187,7 +206,8 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
             guard let self = self else { return }
             self.lm.stopRangingBeacons(satisfying: c)
             self.bgCons.removeAll { $0 == c }
-            self.channel?.invokeMethod("beaconEvent", arguments: nil)
+            self.channel?.invokeMethod("beaconEvent", arguments: self.bewegt)
+            self.bewegt = false
             if self.bgCons.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 15) { self.endBg() } } // Zeit zum Senden
         }
     }

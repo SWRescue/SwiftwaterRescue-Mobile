@@ -486,7 +486,14 @@ class _MatScanSeiteState extends State<MatScanSeite> {
 
 /// Kamera: liefert den Inhalt des ersten QR-Codes (Link oder Kennung) oder null beim Zurückgehen
 class MatQrScannen extends StatefulWidget {
-  const MatQrScannen({super.key});
+  const MatQrScannen({
+    super.key,
+    this.text = 'QR-Code auf der Etikette des Materials scannen.',
+    this.ohneKamera = 'Ohne Zugriff auf die Kamera lässt sich kein QR-Code scannen. Gib die Inventar-Nr. ein.',
+  });
+
+  /// Hinweis unter dem Kamerabild und Meldung ohne Berechtigung
+  final String text, ohneKamera;
   @override
   State<MatQrScannen> createState() => _MatQrScannenState();
 }
@@ -516,7 +523,7 @@ class _MatQrScannenState extends State<MatQrScannen> {
           errorBuilder: (_, f) => Center(
               child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(f.errorCode == MobileScannerErrorCode.permissionDenied ? 'Ohne Zugriff auf die Kamera lässt sich kein QR-Code scannen. Gib die Inventar-Nr. ein.' : 'Die Kamera lässt sich nicht starten.',
+                  child: Text(f.errorCode == MobileScannerErrorCode.permissionDenied ? widget.ohneKamera : 'Die Kamera lässt sich nicht starten.',
                       textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)))),
         ),
         Positioned(
@@ -526,7 +533,7 @@ class _MatQrScannenState extends State<MatQrScannen> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(8)),
-            child: const Text('QR-Code auf der Etikette des Materials scannen.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 16)),
+            child: Text(widget.text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
           ),
         ),
       ]));

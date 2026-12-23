@@ -10,6 +10,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../fahrten.dart' show fahrzeugKennung;
 import '../version.dart' show appVersion;
 import 'api.dart';
 import '../i18n.dart';
@@ -913,7 +914,7 @@ class Bruecke {
       if (h == null) throw ApiError('Auf dem neuen Server noch nicht verfügbar', 501);
       return await h(this, b, query ?? const {});
     } on ApiFehler catch (f) {
-      throw ApiError(_text(f), f.status);
+      throw ApiError(_text(f), f.status, null, f.code);
     } on StateError {
       throw ApiError('Eintrag nicht mehr vorhanden', 404);
     }
@@ -3134,6 +3135,40 @@ class Bruecke {
         'einsatzId': null,
         'lagerortId': null,
       });
+      return _ok;
+    },
+    // Fahrten und Schäden der Fahrzeuge: nur neuer Server, Antworten wie beim Material in der Form der neuen API
+    'trips/mine': (b, _, _) async => await b._get(b._t('fahrten/meine')) as J,
+    'trips/scan': (b, _, q) async {
+      final k = fahrzeugKennung(q['kennung']);
+      if (k.isEmpty) throw StateError('Keine Kennung');
+      return await b._get(b._t('fahrten/kennung/${Uri.encodeComponent(k)}')) as J;
+    },
+    'trips/start': (b, body, _) async => await b._post(b._t('fahrten/start'), {
+          'fahrzeugId': body['fahrzeugId'] == null ? null : materialGuid(body['fahrzeugId']),
+          'kennung': body['kennung'] == null ? null : fahrzeugKennung(body['kennung']),
+          'staende': body['staende'],
+          'ohneAusbildung': wahr(body['ohneAusbildung']),
+        }) as J,
+    'trips/save': (b, body, _) async => (body['id'] == null
+        ? await b._post(b._t('fahrten'), body['fahrt'])
+        : await b._put(b._t('fahrten/${materialGuid(body['id'])}'), body['fahrt'])) as J,
+    'trips/answer': (b, body, _) async {
+      await b._post(b._t('fahrten/${materialGuid(body['id'])}/antwort'), {'art': body['art'], 'personIds': body['personIds']});
+      return _ok;
+    },
+    'trips/consent': (b, body, _) async {
+      await b._put(b._t('fahrten/zustimmung'), {'an': wahr(body['on'])});
+      return _ok;
+    },
+    'trips/detected': (b, body, _) async {
+      await b._post(b._t('fahrten/erkannt'), body);
+      return _ok;
+    },
+    'damage/list': (b, _, _) async => await b._get(b._t('schaeden')) as J,
+    'damage/report': (b, body, _) async => await b._post(b._t('schaeden'), body) as J,
+    'damage/photo': (b, body, _) async {
+      await b._post(b._t('schaeden/${materialGuid(body['id'])}/dateien'), {'name': body['name'], 'typ': body['typ'], 'daten': body['daten']});
       return _ok;
     },
     'incident/photo': (b, body, _) async {

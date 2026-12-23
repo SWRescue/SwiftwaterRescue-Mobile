@@ -22,6 +22,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:sw_sys/sw_sys.dart';
 
 import 'accounts.dart';
+import 'fahrtwache.dart';
 import 'inc/area.dart';
 import 'inc/util.dart';
 import 'monitor.dart';
@@ -141,34 +142,58 @@ class Beacons {
     _handler = true;
     try {
       swSys.setMethodCallHandler((MethodCall c) async {
-        if (c.method == 'beaconEvent') await flush();
+        if (c.method == 'beaconEvent') await flush(bewegt: c.arguments == true);
         return null;
       });
     } catch (_) {}
   }
 
   static Future<void> sync() async {
-    listen();
-    final w = <String>{};
+    await ueberwachen();
     for (final a in await _accs()) {
-      final j = await cfg(a), c = _c(j);
-      if (c != null && jb(c['home']) && jb(j?['on'])) w.addAll(jl(c['list']).map((v) => js(v['uuid']).toUpperCase()));
+      await Fahrtwache.nachsenden(a);
     }
-    try {
-      await swSys.invokeMethod('beaconWatch', {'uuids': w.toList()});
-    } catch (_) {}
     await flush();
   }
 
+  /// Hintergrund-Scan einrichten: für den Standort der Fahrzeuge (home) und für die Erkennung von Fahrten (fahrtwache.dart). Unter
+  /// Android ruft es auch die offene App auf, weil der Dienst mit Push nur bei Bedarf läuft.
+  static Future<void> ueberwachen() async {
+    listen();
+    final w = <String>{};
+    var fahrten = false;
+    for (final a in await _accs()) {
+      final j = await cfg(a), c = _c(j);
+      if (c == null) continue;
+      final f = await Fahrtwache.an(a);
+      fahrten = fahrten || f;
+      if (f || jb(c['home']) && jb(j?['on'])) w.addAll(jl(c['list']).map((v) => js(v['uuid']).toUpperCase()));
+    }
+    try {
+      await swSys.invokeMethod('beaconWatch', {'uuids': w.toList(), 'fahrten': fahrten});
+    } catch (_) {}
+  }
+
   /// Sichtungen aus dem Hintergrund-Scan melden (ausserhalb von Einsätzen, ohne Person)
-  static Future<void> flush() async {
+  static Future<void> flush({bool bewegt = false}) async {
     List<J> l;
     try {
       l = ((await swSys.invokeMethod<List>('beaconPending')) ?? []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
     } catch (_) {
       return;
     }
+    // Alte Sichtungen nicht mit dem heutigen Standort melden (Android: der Dienst läuft mit Push nur bei Bedarf)
+    final grenze = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 300;
+    l.removeWhere((b) => (ji(b['at']) ?? grenze) < grenze);
     if (l.isEmpty) return;
+    await Fahrtwache.gesehen(l, bewegt: bewegt);
+    // Den Standort der Fahrzeuge nur bestimmen, wenn ein Konto ihn meldet
+    var melden = false;
+    for (final a in await _accs()) {
+      final j = await cfg(a);
+      melden = melden || jb(_c(j)?['home']) && jb(j?['on']);
+    }
+    if (!melden) return;
     Position? p;
     try {
       p = await Geolocator.getLastKnownPosition();

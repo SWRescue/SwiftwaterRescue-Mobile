@@ -14,12 +14,15 @@ import 'i18n.dart';
 const appUa = 'SwiftwaterRescueApp/$appVersion';
 
 class ApiError implements Exception {
-  ApiError(this.message, [this.status = 0, this.data]);
+  ApiError(this.message, [this.status = 0, this.data, this.code]);
   final String message;
   final int status;
 
   /// ganze Antwort des Servers (z. B. query und servers bei 502 der Route overpass)
   final Map<String, dynamic>? data;
+
+  /// Stabiler Fehlercode des neuen Servers, z. B. fahrt.ausbildung
+  final String? code;
   bool get unauth => status == 401;
   bool get offline => status == 0;
   @override

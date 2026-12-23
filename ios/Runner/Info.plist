@@ -28,11 +28,11 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Für Durchsagen und die Live-Konferenz im Funk des Einsatzes.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Damit die Einsatzleitung deinen Standort im Einsatz auch bei gesperrtem Bildschirm sieht. Geteilt wird nur, solange du an einem Einsatz teilnimmst.</string>
+	<string>Damit die Einsatzleitung deinen Standort im Einsatz auch bei gesperrtem Bildschirm sieht. Geteilt wird nur, solange du an einem Einsatz teilnimmst. Stimmst du der Erkennung von Fahrten zu, misst die App ausserdem die Strecke, wenn du in einem Fahrzeug deiner Organisation fährst; dein Weg wird nicht gespeichert.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Für Profilbilder, Bilder im After Action Review und zum Scannen des QR-Codes deiner Organisation.</string>
+	<string>Für Profilbilder, Bilder im After Action Review, Fotos von Schäden und zum Scannen von QR-Codes deiner Organisation, ihrer Fahrzeuge und ihres Materials.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Für Profilbilder und Bilder im After Action Review.</string>
+	<string>Für Profilbilder, Bilder im After Action Review und Fotos von Schäden.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
