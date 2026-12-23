@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swiftwater_rescue/monitor.dart';
 import 'package:swiftwater_rescue/neu/ids.dart';
+import 'package:swiftwater_rescue/notify.dart';
 import 'package:swiftwater_rescue/push.dart';
 
 void main() {
@@ -64,12 +65,26 @@ void main() {
   });
 
   test('Was die Überwachung im Einsatz selbst meldet, kommt über Push nicht jedes Mal dazu', () {
-    for (final art in ['sos', 'totmann', 'wasserzeit', 'durchsage']) {
+    for (final art in ['wasserzeit', 'durchsage']) {
       final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': 'Hoch', 'einsatzId': e});
       expect(pushSchluessel(d, 'm2'), art);
       expect(d['hinweis'], isNull);
     }
     expect(pushDaten({'art': 'alarm', 'mandant': 'dev', 'einsatzId': e})['hinweis'], isNull);
+  });
+
+  test('Notruf und Totmann: jede Nachricht zeigen, quittieren schliesst beide Meldungen', () {
+    for (final (art, eigen) in [('sos', 'x:1'), ('totmann', 'd:1')]) {
+      final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': 'Kritisch', 'einsatzId': e});
+      final eins = pushSchluessel(d, 'm1');
+      expect(eins, '$art:m1');
+      expect(pushSchluessel(d, 'm2'), isNot(eins));
+      expect(d['crit'], '1');
+      expect(d['hinweis'], isNull); // die offene Einsatz-App zeigt den Alarm selbst
+      expect(eins, startsWith(pushDoppel(eigen)!));
+    }
+    expect(pushDoppel('i:1'), isNull);
+    expect(pushDoppel('m:1'), isNull);
   });
 
   test('Hinweis an Verantwortliche ist keine Anfrage', () {

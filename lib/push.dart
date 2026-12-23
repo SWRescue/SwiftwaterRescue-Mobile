@@ -74,9 +74,13 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = e == null ? 'sw' : 'i:$e';
       r['rt'] = '1';
       if (e != null) r['end'] = '$e';
-    case 'sos' || 'totmann' || 'wasserzeit' || 'durchsage':
-      // Diese meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln (x:, d:, v:, Wasserzeit): Jede Push-Nachricht
-      // zusätzlich zu zeigen, ergäbe jeden dieser Alarme doppelt
+    case 'sos' || 'totmann':
+      // Auch die Überwachung meldet sie im Einsatz (x:, d:). Trotzdem jede Nachricht zeigen: Hält das System die Überwachung an, bleibt nur
+      // Push, und hier ist doppelt besser als gar nicht. Bei offener Einsatz-App zeigt sie den Alarm selbst.
+      r['tag'] = art;
+      r['rep'] = '1';
+    case 'wasserzeit' || 'durchsage':
+      // meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln: nicht jedes Mal doppelt
       r['tag'] = art;
     default:
       // Übrige Hinweise (Material, Fahrzeug, Dokument, Unwetter, Testalarm …) nennen keine Kennung und kommen nur über Push: jede Nachricht
