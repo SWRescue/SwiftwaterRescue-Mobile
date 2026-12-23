@@ -12699,6 +12699,170 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/verfuegbarkeitsanfragen": {
+      "get": {
+        "tags": [
+          "Verwaltung"
+        ],
+        "summary": "Eigene laufende und künftige Anfragen zur Verfügbarkeit.",
+        "operationId": "MeineVerfuegbarkeitsanfragenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VerfuegbarkeitsanfrageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/verfuegbarkeitsanfragen/{id}/antwort": {
+      "post": {
+        "tags": [
+          "Verwaltung"
+        ],
+        "summary": "Eigene Anfrage beantworten; eine Zusage nimmt den Zeitraum aus den eigenen Abwesenheiten in dieser Organisation aus.",
+        "operationId": "VerfuegbarkeitsanfrageBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerfuegbarkeitsantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerfuegbarkeitsanfrageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/info": {
       "get": {
         "tags": [
@@ -19301,6 +19465,17 @@
           "alleNachrichtenLesen": {
             "type": "boolean",
             "description": "Alle angemeldeten Personen dürfen Nachrichten laufender Einsätze lesen."
+          },
+          "lagewand": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Kacheln der Lagewand (Issue #214); beim Speichern leer = unverändert.",
+                "$ref": "#/components/schemas/LagewandvorgabenDto"
+              }
+            ]
           }
         },
         "description": "Einstellungen für alle Einsätze der Organisation."
@@ -25473,6 +25648,35 @@
         ],
         "description": "Form einer Markierung oder eines festen Standorts."
       },
+      "LagewandvorgabenDto": {
+        "required": [
+          "links",
+          "rechts",
+          "initialen"
+        ],
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kacheln links der Karte in ihrer Reihenfolge."
+          },
+          "rechts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kacheln rechts der Karte in ihrer Reihenfolge."
+          },
+          "initialen": {
+            "type": "boolean",
+            "description": "Personen nur mit Initialen zeigen."
+          }
+        },
+        "description": "Kacheln der Lagewand (Issue #214), z. B. kraefte, vermisste, pegel, ereignisse."
+      },
       "LaufpunktDto": {
         "required": [
           "id",
@@ -31245,6 +31449,94 @@
           }
         },
         "description": "Eine Unwetterwarnung (UW-01, UW-04)."
+      },
+      "VerfuegbarkeitsanfrageDto": {
+        "required": [
+          "id",
+          "bezug",
+          "von",
+          "bis",
+          "antwort",
+          "zusageVon",
+          "zusageBis"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "bezug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fehlende Fähigkeit oder Einsatzgruppe; leer = Einsatzkräfte allgemein."
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "antwort": {
+            "type": "string",
+            "description": "«offen», «ja», «teilweise» oder «nein»."
+          },
+          "zusageVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn der Zusage.",
+            "format": "date-time"
+          },
+          "zusageBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende der Zusage.",
+            "format": "date-time"
+          }
+        },
+        "description": "Anfrage an die angemeldete Person."
+      },
+      "VerfuegbarkeitsantwortAnfrage": {
+        "required": [
+          "antwort",
+          "von",
+          "bis"
+        ],
+        "type": "object",
+        "properties": {
+          "antwort": {
+            "type": "string",
+            "description": "«ja», «teilweise» oder «nein»."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nur bei «teilweise»: Beginn innerhalb der Anfrage.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nur bei «teilweise»: Ende innerhalb der Anfrage.",
+            "format": "date-time"
+          }
+        },
+        "description": "Antwort auf eine Anfrage."
       },
       "VersionDto": {
         "required": [
