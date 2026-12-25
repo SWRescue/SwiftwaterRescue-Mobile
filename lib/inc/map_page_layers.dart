@@ -24,6 +24,14 @@ extension _IncLayers on _IncPageState {
             if (label != null && label.isNotEmpty) _label(label),
           ])));
 
+  Marker _ortMk(LatLng p, Widget bild, VoidCallback onTap) => Marker(point: p, width: 34, height: 34, child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.translucent, child: Center(child: bild)));
+
+  /// Blatt schliessen, dann ausführen
+  void _zu(BuildContext c, VoidCallback f) {
+    Navigator.pop(c);
+    f();
+  }
+
   /// Markierung mit Einsatzsymbol (Issue #146): Symbol mit der Mitte bzw. dem unteren Rand (sym_foot, z. B. Einsatzleitung) auf dem Punkt, Name darunter
   Marker _symMk(LatLng p, J m, VoidCallback onTap) {
     const sz = 32.0, h = 96.0;
@@ -306,6 +314,34 @@ extension _IncLayers on _IncPageState {
                                   color: accRed, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 3)]),
                               child: const Center(child: Icon(Icons.close, size: 14, color: Colors.white)))))))
               .toList()));
+    }
+    // Einsatzort und mit «Adresse suchen» gefundener Punkt
+    if (s.vis('ort')) {
+      if (llOf(s.ort) case final p?) {
+        final o = s.ort!;
+        out.add(MarkerLayer(markers: [
+          _ortMk(p, svgBild(einsatzortSvg(ortFarbe), width: 32, height: 32), () => _sheet('Einsatzort', [ortText(o, s.csys), ortRest(o, s.csys)], actions: (c) => [
+                if (s.feat('nav')) FilledButton(onPressed: () => _zu(c, () => ortNavigieren(s, p)), child: const Text('🧭 Navigieren')),
+                if (s.canManage) OutlinedButton(onPressed: () => _zu(c, () => ortAendern(context, s, this)), child: const Text('Ändern')),
+              ])),
+        ]));
+      }
+    }
+    if (s.gesucht case final g? when g.p != null) {
+      final p = g.p!;
+      out.add(MarkerLayer(markers: [
+        _ortMk(p, const Icon(Icons.location_searching, size: 32, color: ortFarbe, shadows: [Shadow(color: Colors.white, blurRadius: 4)]), () => _sheet('Gesuchte Adresse', [g.adr], actions: (c) => [
+              if (s.feat('nav')) FilledButton(onPressed: () => _zu(c, () => navGo(s, p.latitude, p.longitude, g.adr)), child: const Text('🧭 Navigieren')),
+              if (s.ortOn && s.canManage)
+                OutlinedButton(
+                    onPressed: () => _zu(c, () {
+                          s.setGesucht(null);
+                          ortAendern(context, s, this, vorlage: g);
+                        }),
+                    child: const Text('Als Einsatzort übernehmen')),
+              OutlinedButton(onPressed: () => _zu(c, () => s.setGesucht(null)), child: const Text('Marke entfernen')),
+            ])),
+      ]));
     }
     // Rettlinge und frühere Rettling-Markierungen
     if (s.vis('res') && s.feat('res')) {

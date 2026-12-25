@@ -34,6 +34,8 @@ import 'anfahrt.dart';
 import 'ctx.dart';
 import 'spaeter.dart';
 import 'dman.dart';
+import 'einsatzort.dart';
+import 'einsatzort_regeln.dart';
 import 'fach.dart';
 import 'geo.dart';
 import 'heading.dart';
@@ -344,6 +346,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
       ..._exts.map((p) => llOf(p)!),
       ...s.rescuees.where((r) => r['lat'] != null && r['rescued_at'] == null).map((r) => llOf(r)!),
       ...s.plsList().where((p) => p.on).map((p) => LatLng(p.lat, p.lon)),
+      ?llOf(s.ort),
     ];
     if (pts.isEmpty) {
       final p = s.plsList().firstOrNull;
@@ -373,6 +376,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
         if (s.vis('ext')) ..._exts.map((p) => llOf(p)!),
         if (s.vis('res')) ...s.rescuees.where((r) => r['lat'] != null && r['rescued_at'] == null).map((r) => llOf(r)!),
         if (s.vis('pls')) ...s.plsList().where((p) => p.on).map((p) => LatLng(p.lat, p.lon)),
+        if (s.vis('ort')) ?llOf(s.ort),
       ];
 
   void _autoFit() {
@@ -624,6 +628,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     final area = s.feat('area') ? _areaPts() : <LatLng>[];
     final pls = s.plsList(), on = pls.where((p) => p.on).toList();
     final pts = [...area, ...(on.isNotEmpty ? on : pls).map((p) => LatLng(p.lat, p.lon))];
+    if (pts.isEmpty) pts.addAll([?llOf(s.ort)]);
     if (pts.isEmpty) return; // noch kein PLS: beim nächsten Polling
     // Nur bei geändertem Ziel neu ausrichten (Issue #225), sonst springt die Karte bei jeder Aktualisierung auf dieselben PLS zurück
     final k = '$_areaFocus|${pts.map((p) => '${p.latitude.toStringAsFixed(5)},${p.longitude.toStringAsFixed(5)}').join(';')}';

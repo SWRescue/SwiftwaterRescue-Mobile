@@ -340,6 +340,39 @@ J? treffpunktAlt(Object? t) {
   return {'lat': zahl(t['breite']), 'lon': zahl(t['laenge']), 'name': t['name'] ?? ''};
 }
 
+/// Einsatzort in der Form der App; ohne = null. Ohne Punkt ist die Adresse Freitext.
+J? ortAlt(Object? o) => o is! Map
+    ? null
+    : {'adr': o['adresse'] ?? '', 'lat': zahl(o['breite']), 'lon': zahl(o['laenge']), 'obj': o['objekt'] ?? '', 'zus': o['zusatz'] ?? ''};
+
+/// Einsatzort der App als Inhalt für den Server; leere Texte fehlen
+J? ortNeu(Object? o) {
+  if (o is! Map) return null;
+  String? t(String k) => '${o[k] ?? ''}'.trim().isEmpty ? null : '${o[k]}'.trim();
+  return {'adresse': t('adr'), 'breite': zahl(o['lat']), 'laenge': zahl(o['lon']), 'objekt': t('obj'), 'zusatz': t('zus')};
+}
+
+/// Antwort der Adresssuche: p = im Text erkannte Koordinaten, list = Vorschläge (own = eigene Region, nr = mit Hausnummer, off = amtlich),
+/// reg = durchsuchte Regionen, load = Regionen, die der Server noch lädt
+J adresssucheAlt(J r) => {
+  'p': r['punkt'] is Map ? {'lat': zahl((r['punkt'] as Map)['breite']), 'lon': zahl((r['punkt'] as Map)['laenge'])} : null,
+  'list': [
+    for (final v in (r['vorschlaege'] as List? ?? const []).cast<J>())
+      {
+        'adr': v['adresse'],
+        'str': [v['strasse'], v['nummer']].where((x) => '${x ?? ''}'.isNotEmpty).join(' '),
+        'ort': [v['plz'], v['ort'], v['region']].where((x) => '${x ?? ''}'.isNotEmpty).join(' '),
+        'nr': '${v['nummer'] ?? ''}'.isEmpty ? 0 : 1,
+        'lat': zahl(v['breite']),
+        'lon': zahl(v['laenge']),
+        'off': wahr(v['offiziell']) ? 1 : 0,
+        'own': wahr(v['eigene']) ? 1 : 0,
+      },
+  ],
+  'reg': r['regionen'] ?? const [],
+  'load': r['laedt'] ?? const [],
+};
+
 /// Stand je Empfänger (nur für die Einsatzleitung): st gesehen|zugestellt|offen|unbekannt, d/s = zugestellt und gesehen um,
 /// a = Antwort (uebernommen|zurueck|erledigt|text) um aa
 List<J> zustellungAlt(Object? l) => [
@@ -1279,8 +1312,13 @@ class Bruecke {
       'grp_def': [for (final g in (t['gruppenVorauswahl'] as List? ?? [])) Ids.zahl('$g')],
       'can': _rechte.contains('inc_lead') || _rechte.isNotEmpty ? 1 : 0,
       'features': f,
+      // Meldung beim Start: Format des Typs, sonst der Organisation, leer = Vorgabe; null = der Server kennt es nicht, dann kein Vorschlag
+      'fmt': _kenntOrt ? '${t['meldungsformat'] ?? (_konfig?['einstellungen'] as J?)?['meldungsformat'] ?? ''}' : null,
     };
   }
+
+  /// Einsatzort samt Meldungsformat und LS beim Start; ältere Server kennen die Funktion nicht
+  bool get _kenntOrt => (_konfig?['funktionen'] as List? ?? const []).contains('ort');
 
   List<J> _typen(J k) => [
     for (final t in (k['einsatztypen'] as List? ?? []))
@@ -1706,6 +1744,7 @@ class Bruecke {
       return {
         'id': Ids.zahl(e['id'] as String),
         'message': e['meldung'],
+        'ort': ortAlt(e['einsatzort']),
         'alarm_at': sek(e['alarmzeit']),
         'kind_id': Ids.zahl(e['einsatztypId'] as String?),
         'kind_name': e['typname'],
@@ -1878,6 +1917,7 @@ class Bruecke {
       'message': ein['meldung'],
       'lat': zahl(pls?['breite']),
       'lon': zahl(pls?['laenge']),
+      'ort': ortAlt(lage['einsatzort']),
       'alarm_at': sek(ein['alarmzeit']),
       'pls_at': pls == null ? null : sek(pls['zeit']),
       'created_at': sek(ein['gestartet']),
@@ -3156,8 +3196,9 @@ class Bruecke {
     return const {'pls_lat': null, 'pls_lon': null, 'pls_at': null};
   }
 
-  static const _zielAlt = {'pls': 'pls', 'posten': 'cc', 'standort': 'place', 'markierung': 'poi', 'punkt': 'pt'};
-  static const _zielNeu = {'pls': 'pls', 'cc': 'posten', 'place': 'standort', 'poi': 'markierung', 'pt': 'punkt', 'none': 'keins'};
+  // pls = Einsatzort, ohne ihn die LS; ls = immer die LS
+  static const _zielAlt = {'pls': 'pls', 'ls': 'ls', 'posten': 'cc', 'standort': 'place', 'markierung': 'poi', 'punkt': 'pt'};
+  static const _zielNeu = {'pls': 'pls', 'ls': 'ls', 'cc': 'posten', 'place': 'standort', 'poi': 'markierung', 'pt': 'punkt', 'none': 'keins'};
 
   /// Statusmeldungen (Issue #306) in der Form von stState: list = Status des Einsatztyps, p = je Person.
   static J? _statusListe(J lage) {
@@ -3466,6 +3507,20 @@ class Bruecke {
         await b._put(b._e('pls'), {'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'zeit': iso(body['at'])});
       }
       return _ok;
+    },
+    // Einsatzort setzen, ändern und (clear) entfernen; die LS setzt der Server dabei nie
+    'incident/ort': (b, body, _) async {
+      if (wahr(body['clear'])) {
+        await b._del(b._e('einsatzort'));
+      } else {
+        await b._put(b._e('einsatzort'), ortNeu(body));
+      }
+      return _ok;
+    },
+    'adresse/suchen': (b, body, _) async => adresssucheAlt(await b._post(b._t('adressen/suchen'), {'text': body['text']}) as J),
+    'adresse/naechste': (b, body, _) async {
+      final r = await b._post(b._t('adressen/naechste'), {'breite': zahl(body['lat']), 'laenge': zahl(body['lon'])}) as J, n = r['naechste'] as J?;
+      return {'adr': n?['adresse'], 'm': zahl(n?['meter'])?.toInt()};
     },
     'incident/flow': (b, body, _) async {
       await b._put(b._e('fliessgeschwindigkeit'), {'meterProSekunde': zahl(body['flow_ms']), 'quelle': body['src']});
@@ -3907,6 +3962,7 @@ class Bruecke {
       return _ok;
     },
     'incident/start': (b, body, _) async {
+      final direkt = b._kenntOrt, ls = body['lat'] != null && body['lon'] != null;
       final r = await b._post(b._t('einsaetze'), {
         'einsatztypId': Ids.muss(body['kind_id']),
         'meldung': body['message'],
@@ -3917,11 +3973,12 @@ class Bruecke {
         'bezugId': Ids.guid(body['parent_id']),
         'aufzeichnen': body.containsKey('record') ? wahr(body['record']) : null,
         'partner': <J>[],
+        if (direkt) ...{'plsBreite': ls ? zahl(body['lat']) : null, 'plsLaenge': ls ? zahl(body['lon']) : null, 'einsatzort': ortNeu(body['ort'])},
       }) as J;
       final id = r['id'] as String;
       b.einsatz = id;
-      if (body['lat'] != null && body['lon'] != null) {
-        // Den PLS darf nur die Einsatzleitung setzen: nach dem Einrücken nachtragen.
+      if (ls && !direkt) {
+        // Älterer Server: Den PLS darf nur die Einsatzleitung setzen, darum nach dem Einrücken nachtragen.
         b._plsOffen[id] = {'breite': zahl(body['lat']), 'laenge': zahl(body['lon']), 'zeit': null};
         await b._plsNachtragen();
       }

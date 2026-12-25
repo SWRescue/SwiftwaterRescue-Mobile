@@ -54,6 +54,11 @@ String fahrzeugSvg(Color farbe) {
       '<circle cx="5" cy="10" r="2" fill="#ffffff" stroke="$f" stroke-width="1.5"/><circle cx="15" cy="10" r="2" fill="#ffffff" stroke="$f" stroke-width="1.5"/></svg>';
 }
 
+/// Einsatzort: weisses Haus auf violettem Quadrat (SWRescue/SwiftwaterRescue#246).
+String einsatzortSvg(Color farbe) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30">'
+    '<rect x="-14" y="-14" width="28" height="28" rx="5" fill="${_hex(farbe)}" stroke="#ffffff" stroke-width="2"/>'
+    '<path d="M-10 1 L0 -9 L10 1 M-7 0 V9 H7 V0" $_linie stroke="#ffffff" stroke-width="2.6"/><path d="M-2 9 V3 H2 V9" fill="#ffffff"/></svg>';
+
 /// Wählbare Piktogramme fester Standorte; die Schlüssel legt der Server fest. `{c}` steht für die Zeichenfarbe.
 const _standortbild = <String, String>{
   'einstieg': '<path d="M0 -8.5 V1 M-3.5 -2.5 L0 1.5 L3.5 -2.5" $_linie stroke="{c}" stroke-width="2.2"/><path d="M-7.5 6.5 $_welle" $_linie stroke="{c}" stroke-width="1.8"/>',
