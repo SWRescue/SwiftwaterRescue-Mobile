@@ -487,6 +487,9 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   bool leadMode(String? k) => jb(modeOf(k)['lead_rights']);
   J? roleOf(dynamic id) => id == null ? null : roles.where((r) => '${r['id']}' == '$id').firstOrNull;
   bool can(String p) => (me?['perms'] is List) && (me!['perms'] as List).contains(p);
+
+  /// Modul der Lizenz eingeschaltet? Ohne Angabe (älterer Server) gelten alle.
+  bool modul(String m) => switch (me?['module']) { final List l => l.contains(m), _ => true };
   bool get isAdmin => jb(me?['is_admin']);
 
   String get csys => js(me?['coord_sys']).isNotEmpty ? js(me!['coord_sys']) : (js(me?['coord_default']).isNotEmpty ? js(me!['coord_default']) : 'lv95');

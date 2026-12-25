@@ -1111,6 +1111,7 @@ class Bruecke {
         'must_change': wahr(ich['passwortWechselNoetig']) ? 1 : 0,
         'totp': {'on': wahr(ich['zweiFaktorAktiv']) ? 1 : 0},
         'perms': _rechte,
+        'module': r['module'],
         'is_admin': wahr(r['istSystemadministrator']) ? 1 : 0,
         'exercise_mode': wahr(ich['uebungsmodus']) ? 1 : 0,
         'speed_unit': ich['geschwindigkeit'],

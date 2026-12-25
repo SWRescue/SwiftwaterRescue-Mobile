@@ -30,8 +30,8 @@ const matGruende = {
   'reserviert': 'In dieser Zeit ist das Material reserviert oder in einer Reserve.',
 };
 
-/// Karte im Menü (ohne Einsatz): nur neuer Server, nicht im Demo
-Widget? matCard(BuildContext c, IncStore s) => !s.api.neu || s.demo
+/// Karte im Menü (ohne Einsatz): nur neuer Server mit dem Modul «Material», nicht im Demo
+Widget? matCard(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('material')
     ? null
     : MCard(title: 'Mein Material', buttons: [
         OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeinMaterialSeite(api: s.api))), child: const Text('📦 Mein Material öffnen')),

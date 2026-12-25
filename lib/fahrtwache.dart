@@ -241,6 +241,9 @@ class Fahrtwache {
     if (s != null && DateTime.now().millisecondsSinceEpoch - (s['at'] as num) < _standMs) return s['an'] == true;
     try {
       return await standMerken(a.id, await a.api.call('trips/mine'));
+    } on ApiError catch (e) {
+      // Organisation ohne das Modul: nicht mehr erkennen und erst nach 30 min wieder fragen
+      return e.code == 'lizenz.modul_fehlt' ? await standMerken(a.id, const {}) : s?['an'] == true;
     } catch (_) {
       return s?['an'] == true;
     }
