@@ -21116,6 +21116,16 @@
           "basis": {
             "type": "string",
             "description": "Kennwert der Grundlagen der Rechnung, ohne Koordinaten."
+          },
+          "server": {
+            "type": "boolean",
+            "description": "Der Server rechnet die Frist nach (ADR 0075); Geräte senden dann nichts. In Anfragen ohne Wirkung.",
+            "default": false
+          },
+          "pruefen": {
+            "type": "boolean",
+            "description": "Die Frist lässt sich nicht mehr nachrechnen, die Einsatzleitung ist gewarnt. In Anfragen ohne Wirkung.",
+            "default": false
           }
         },
         "description": "Verknüpfung eines Auftrags mit dem Abfangplan (Issue #212)."
@@ -21544,7 +21554,7 @@
                 "type": "null"
               },
               {
-                "description": "Verknüpfung mit dem Abfangplan, solange das Gerät die Frist nachrechnet.",
+                "description": "Verknüpfung mit dem Abfangplan, solange die Frist nachgerechnet wird.",
                 "$ref": "#/components/schemas/AuftragAbfangDto"
               }
             ]
