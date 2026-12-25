@@ -10775,6 +10775,590 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Rückzugsalarm «Alle aus dem Wasser» oder «Gebiet räumen» an alle im Einsatz, auch bei den Partnern; nur Einsatzleitung.",
+        "operationId": "RueckzugAusloesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckzugAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug/partner": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Stand des Rückzugsalarms bei den Partnern im gemeinsamen Einsatz; nur Einsatzleitung.",
+        "operationId": "RueckzugPartnerAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RueckzugPartnerDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug/{rueckzugId}/antwort": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Eigene Antwort: «zugestellt», sobald die App den Alarm anzeigt, dann «gesehen», «im_wasser» oder «sicher»; nach einem Funkloch mit der Zeit der Eingabe.",
+        "operationId": "RueckzugAntworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "rueckzugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckzugAntwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug/{rueckzugId}/aufheben": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Rückzugsalarm aufheben und alle informieren, auf Wunsch laufende Aufträge abbrechen; nur Einsatzleitung.",
+        "operationId": "RueckzugAufheben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "rueckzugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckzugAufhebenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug/{rueckzugId}/bestaetigen": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Person per Funk als sicher bestätigen, auch Externe und freie Personen; nur Einsatzleitung.",
+        "operationId": "RueckzugBestaetigen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "rueckzugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckzugBestaetigenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/rueckzug/{rueckzugId}/erneut": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Alle, die noch fehlen, sofort nochmals alarmieren; nur Einsatzleitung.",
+        "operationId": "RueckzugErneut",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "rueckzugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/sicherheit": {
       "get": {
         "tags": [
@@ -36181,6 +36765,392 @@
         },
         "description": "Rückmeldungen auf das Aufgebot (Issue #180)."
       },
+      "RueckzugAnfrage": {
+        "required": [
+          "art",
+          "grund"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "wasser oder gebiet."
+          },
+          "grund": {
+            "type": "string",
+            "description": "pegel, gewitter, schwall oder anderer."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zusatz, höchstens 200 Zeichen."
+          }
+        },
+        "description": "Rückzugsalarm auslösen."
+      },
+      "RueckzugAntwortAnfrage": {
+        "required": [
+          "antwort"
+        ],
+        "type": "object",
+        "properties": {
+          "antwort": {
+            "type": "string",
+            "description": "zugestellt, gesehen, im_wasser oder sicher."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe, wenn die Antwort nach einem Funkloch nachkommt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Antwort der Person."
+      },
+      "RueckzugAufhebenAnfrage": {
+        "type": "object",
+        "properties": {
+          "auftraegeAbbrechen": {
+            "type": "boolean",
+            "description": "Laufende Aufträge abbrechen; sonst laufen sie weiter.",
+            "default": false
+          }
+        },
+        "description": "Rückzugsalarm aufheben."
+      },
+      "RueckzugBestaetigenAnfrage": {
+        "required": [
+          "personId"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "description": "Konto oder Kennung der Person ohne Konto.",
+            "format": "uuid"
+          }
+        },
+        "description": "Person per Funk als sicher bestätigen."
+      },
+      "RueckzugDto": {
+        "required": [
+          "id",
+          "art",
+          "grund",
+          "text",
+          "signal",
+          "ausgeloest",
+          "von",
+          "ich",
+          "sicher",
+          "alle",
+          "personen",
+          "auftraege",
+          "mitPartnern",
+          "darfAufheben"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "«wasser» (alle aus dem Wasser) oder «gebiet» (Gebiet räumen)."
+          },
+          "grund": {
+            "type": "string",
+            "description": "pegel, gewitter, schwall oder anderer."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zusatz der Einsatzleitung oder leer."
+          },
+          "signal": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Funk- oder Pfeifensignal der Organisation oder leer."
+          },
+          "ausgeloest": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auslösende Person oder Partnerorganisation."
+          },
+          "ich": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Stand der handelnden Person; leer, wenn sie nicht teilnimmt.",
+                "$ref": "#/components/schemas/RueckzugIchDto"
+              }
+            ]
+          },
+          "sicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In Sicherheit, ohne Personen auf der Anfahrt.",
+            "format": "int32"
+          },
+          "alle": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Alle Gefährdeten, ohne Personen auf der Anfahrt.",
+            "format": "int32"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RueckzugPersonDto"
+            },
+            "description": "Alle Personen, wer fehlt zuoberst; nur für die Einsatzleitung, sonst leer."
+          },
+          "auftraege": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Laufende Aufträge (für die Frage beim Aufheben); nur für die Einsatzleitung.",
+            "format": "int32"
+          },
+          "mitPartnern": {
+            "type": "boolean",
+            "description": "Gemeinsamer Einsatz: Der Stand der Partner lässt sich abfragen."
+          },
+          "darfAufheben": {
+            "type": "boolean",
+            "description": "Die handelnde Person darf bestätigen, erneut alarmieren und aufheben."
+          }
+        },
+        "description": "Laufender Rückzugsalarm (Issue #218)."
+      },
+      "RueckzugIchDto": {
+        "required": [
+          "stand",
+          "zugestellt",
+          "imWasser",
+          "anfahrt",
+          "fertig"
+        ],
+        "type": "object",
+        "properties": {
+          "stand": {
+            "type": "string",
+            "description": "keine, gesehen, sicher oder sos."
+          },
+          "zugestellt": {
+            "type": "boolean",
+            "description": "Die App hat die Anzeige schon gemeldet."
+          },
+          "imWasser": {
+            "type": "boolean",
+            "description": "Im Wasser: «Ich bin sicher» ist nötig."
+          },
+          "anfahrt": {
+            "type": "boolean",
+            "description": "Auf der Anfahrt: Es genügt «Verstanden»."
+          },
+          "fertig": {
+            "type": "boolean",
+            "description": "Es fehlt keine Antwort mehr."
+          }
+        },
+        "description": "Eigener Stand im Rückzugsalarm."
+      },
+      "RueckzugPartnerDto": {
+        "required": [
+          "organisation",
+          "alarmiert",
+          "sicher",
+          "alle",
+          "fehlende",
+          "fehler"
+        ],
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "type": "string",
+            "description": "Name."
+          },
+          "alarmiert": {
+            "type": "boolean",
+            "description": "Der Alarm läuft dort."
+          },
+          "sicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In Sicherheit.",
+            "format": "int32"
+          },
+          "alle": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Alle Gefährdeten.",
+            "format": "int32"
+          },
+          "fehlende": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Namen der Personen, die noch fehlen."
+          },
+          "fehler": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fehlercode, wenn der Partner nicht antwortet, sonst leer."
+          }
+        },
+        "description": "Stand einer Partnerorganisation im gemeinsamen Einsatz."
+      },
+      "RueckzugPersonDto": {
+        "required": [
+          "id",
+          "art",
+          "name",
+          "stand",
+          "zugestellt",
+          "imWasser",
+          "anfahrt",
+          "fertig",
+          "zeit",
+          "bestaetigtVon",
+          "breite",
+          "laenge",
+          "standortZeit",
+          "auftrag",
+          "ausgetreten"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Konto oder Kennung der Person ohne Konto.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "kraft, extern oder frei; die letzten beiden bestätigt die Einsatzleitung per Funk."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "stand": {
+            "type": "string",
+            "description": "keine, gesehen, sicher oder sos."
+          },
+          "zugestellt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit, zu der die App den Alarm angezeigt hat; leer = kein Empfang gemeldet.",
+            "format": "date-time"
+          },
+          "imWasser": {
+            "type": "boolean",
+            "description": "Im Wasser."
+          },
+          "anfahrt": {
+            "type": "boolean",
+            "description": "Auf der Anfahrt; zählt nicht als gefährdet."
+          },
+          "fertig": {
+            "type": "boolean",
+            "description": "In Sicherheit bzw. Empfang bestätigt."
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der letzten Antwort.",
+            "format": "date-time"
+          },
+          "bestaetigtVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Per Funk bestätigt durch; leer = selbst."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Letzter Standort (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Letzter Standort.",
+            "format": "double"
+          },
+          "standortZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des letzten Standorts.",
+            "format": "date-time"
+          },
+          "auftrag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Laufender Auftrag."
+          },
+          "ausgetreten": {
+            "type": "boolean",
+            "description": "Nimmt nicht mehr teil, ohne sich in Sicherheit gemeldet zu haben."
+          }
+        },
+        "description": "Stand einer Person für die Einsatzleitung."
+      },
       "ScanDto": {
         "required": [
           "gegenstandId",
@@ -37023,6 +37993,17 @@
               "$ref": "#/components/schemas/HinweisDto"
             },
             "description": "Aktuelle Warnungen für den Kopf des Menüs."
+          },
+          "rueckzug": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Laufender Rückzugsalarm oder leer (Issue #218); bei jedem Einsatztyp verfügbar.",
+                "$ref": "#/components/schemas/RueckzugDto"
+              }
+            ]
           }
         },
         "description": "Sicherheit im Einsatz für die Einsatz-App: Notrufe, Wasserzeit, Totmann und Hinweise."
