@@ -257,6 +257,7 @@ J abloesungsvorschlaegeAlt(J v) => {
     for (final p in (v['nachbieten'] as List? ?? const []).cast<J>())
       {'id': Ids.zahl(p['kontoId'] as String?), 'name': p['name'], 'invited': wahr(p['aufgeboten']) ? 1 : 0, 'shift_to': sek(p['schichtBis'])},
   ],
+  'single': wahr(v['einzelpersonen']) ? 1 : 0, // Einsatztyp lässt Einzelpersonen zu
   'avail': [
     for (final x in (v['verfuegbar'] as List? ?? const []).cast<J>()) {'h': zahl(x['stunden'])?.toInt() ?? 0, 'n': zahl(x['anzahl'])?.toInt() ?? 0},
   ],
@@ -3198,6 +3199,21 @@ class Bruecke {
     },
     'incident/relief/clear': (b, body, _) async {
       await b._del(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/abloesung'));
+      return _ok;
+    },
+    // Weitere Gruppen oder Personen aufbieten; der Server alarmiert nur die neu Aufgebotenen
+    'incident/invite/add': (b, body, _) async {
+      try {
+        await b._post(b._e('nachbieten'), {
+          'alle': wahr(body['all']),
+          'gruppen': [for (final g in (body['groups'] as List? ?? [])) Ids.muss(g)],
+          'personen': [for (final p in (body['persons'] as List? ?? [])) Ids.muss(p)],
+        });
+      } on ApiFehler catch (f) {
+        // Ohne Fehlercode des Servers fehlt der Endpunkt selbst (älterer Server)
+        if ((f.status == 404 || f.status == 405) && f.code == 'allgemein.unerwartet') throw ApiError('Dieser Server kennt das Nachbieten noch nicht.', f.status);
+        rethrow;
+      }
       return _ok;
     },
     'incident/kick': (b, body, _) async {

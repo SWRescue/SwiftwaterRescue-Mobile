@@ -331,6 +331,7 @@ class _Inc {
   // eigene Rückmeldung auf das Aufgebot (Issue #180): no, later oder null
   String? reply;
   int? replyAt, comesAt;
+  final nachgeboten = <int>{}; // Personen aus Demo._reserve
   final parts = <_J>[], log = <_J>[], msgs = <_J>[], pois = <_J>[], res = <_J>[], ext = <_J>[], sos = <_J>[]; // sos: Notrufe (Issue #240)
   final homes = <int, List<_P>>{};
   final cc = <_J>[]; // Einsatzkonzepte (Issue #260)
@@ -574,7 +575,10 @@ class Demo {
   };
 
   // ---------- Hilfen ----------
-  String _uname(int? id) => id == _meId ? '${_me['name']}' : (_names[id] ?? '?');
+  String _uname(int? id) => id == _meId ? '${_me['name']}' : (_names[id] ?? _reserve[id] ?? '?');
+
+  /// erfundene Personen, die nicht aufgeboten sind: zum Nachbieten im Fenster «Ablösungen»
+  static const _reserve = {901: 'Gina Beispiel', 902: 'Hugo Muster'};
 
   /// simulierte Personen: die des Szenarios (101, 102 … in seiner Reihenfolge), sonst die Vorgabe
   late final Map<int, String> _names = sz == null ? _simNames : {for (final (k, p) in sz!.personen.indexed) 101 + k: '${p['name']}'};
@@ -665,11 +669,11 @@ class Demo {
       'replies': i.endedAt != null
           ? null
           : {
-              'alarmed': act.length + later + no,
+              'alarmed': act.length + later + no + i.nachgeboten.length,
               'come': act.length,
               'later': later,
               'no': no,
-              'open': 0,
+              'open': i.nachgeboten.length,
               'people': [
                 if (i.reply != null && _isLead()) {'user_id': _meId, 'name': _uname(_meId), 'kind': i.reply, 'at': i.replyAt, 'comes_at': i.comesAt},
               ],
@@ -1428,8 +1432,15 @@ class Demo {
               'ok': _stOne(i, p, t)['eta'] == null ? true : null,
             },
     ],
-    'invite': <_J>[],
-    'avail': <_J>[],
+    'invite': <_J>[
+      if (!_ablPosten(i, von))
+        for (final e in _reserve.entries) {'id': e.key, 'name': e.value, 'invited': i.nachgeboten.contains(e.key) ? 1 : 0, 'shift_to': null},
+    ],
+    'single': 1,
+    'avail': <_J>[
+      if (!_ablPosten(i, von))
+        for (final h in const [2, 4, 8]) {'h': h, 'n': h < 8 ? _reserve.length : 1},
+    ],
   };
 
   void _ablLoeschen(_J p) => p['abl_wunsch'] = p['abl_durch'] = null;
@@ -2744,7 +2755,11 @@ class Demo {
         _logev(_meId, 'sitrep', b['anon'] == true || b['anon'] == 1 ? 'erstellt ein Lagebild (PDF, Namen anonym)' : 'erstellt ein Lagebild (PDF)');
         return {'ok': true};
       case 'incident/invite/add':
-        _fail('Im Demo-Modus sind bereits alle Personen aufgeboten.');
+        final i = _needLead(), neu = [for (final p in b['persons'] as List? ?? const []) if (_reserve.containsKey(p) && !i.nachgeboten.contains(p)) p as int];
+        if (neu.isEmpty) _fail('Im Demo-Modus sind bereits alle Personen aufgeboten.');
+        i.nachgeboten.addAll(neu); // bleiben ohne Antwort
+        _logev(_meId, 'invite', 'hat nachgeboten: ${neu.map(_uname).join(', ')}');
+        return {'ok': true};
       case 'incident/air/set':
         final i = _needLead(), on = b['on'] == true || b['on'] == 1 ? 1 : 0;
         if (on != i.air) {
