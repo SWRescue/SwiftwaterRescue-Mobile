@@ -189,7 +189,7 @@ extension IncAnfahrt on IncStore {
     final k = a == null ? '' : NoteVorgabe(knoepfe: zu ? const [] : ['uebernehmen', ...(a['knoepfe'] as List? ?? const []).map((x) => '$x')], zugestellt: jb(a['d'])).text;
     if (k == _anfKnoepfe) return;
     _anfKnoepfe = k;
-    unawaited(NoteVorgabe.merken(acc.id, k).catchError((_) {}));
+    unawaited(NoteVorgabe.merken(acc.id, k).then((_) => knoepfeAnmelden()).catchError((_) {}));
   }
 
   // ---------- Fahrt und Land ----------

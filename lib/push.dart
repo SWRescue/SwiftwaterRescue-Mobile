@@ -5,13 +5,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'accounts.dart';
 import 'api.dart';
+import 'i18n.dart';
 import 'monitor.dart';
 import 'neu/ids.dart';
 import 'neu/sitzung.dart';
@@ -155,14 +158,47 @@ Future<void> _show(RemoteMessage m) async {
 }
 
 /// Auftrag oder Nachricht zu einem Push des neuen Servers. Übernehmen lässt sich nur ein neuer oder erinnerter Auftrag; dieselbe Art
-/// kommt auch zu «erledigt», «abgebrochen» oder einer neuen Frist. Unterscheiden lässt sie nur der Titel (Texte des Servers in vier Sprachen);
-/// ein unbekannter Titel bleibt ohne Knöpfe.
+/// kommt auch zu «erledigt», «abgebrochen» oder einer neuen Frist. Der Server nennt sie im Feld «schluessel»; bei einem älteren Server
+/// unterscheidet sie nur der Titel (vier Sprachen), ein unbekannter Titel bleibt ohne Knöpfe.
+const _offeneAuftraege = {'auftrag_neu', 'auftrag_erinnerung'};
 final _neuerAuftrag = RegExp(r'^(Neuer Auftrag|New task|Nouvelle mission|Nuovo incarico|Erinnerung|Reminder|Rappel|Promemoria)\b');
 
 NoteBezug? pushBezug(Map<String, dynamic> d) {
   final e = d['einsatzId'], b = d['bezug'], art = d['art'];
   if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht)) return null;
-  return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
+  final s = d['schluessel'];
+  return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: s is String ? _offeneAuftraege.contains(s) : _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
+}
+
+/// iOS: Knopf einer Push-Nachricht. Das System zeigt sie selbst, deshalb nimmt AppDelegate.swift die Antwort entgegen und startet dafür
+/// diese Funktion in einer eigenen Flutter-Engine, auch bei geschlossener App. Ein Hinweis (kein Netz, abgelehnt) geht zurück und
+/// erscheint dort als Meldung: Die Engine kennt nur die Plugins für Einstellungen und sicheren Speicher.
+@pragma('vm:entry-point')
+Future<void> pushAktionStart() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  const kanal = MethodChannel('ch.swiftwaterrescue/push_aktion');
+  ({String titel, String text})? m;
+  try {
+    await I18n.load();
+    // Text für den Fall, dass die Zeit des Systems abläuft, bevor der Server geantwortet hat
+    final j = await kanal.invokeMapMethod<String, dynamic>('bereit', _hinweis(_ungewiss));
+    m = await pushAktion('${j?['aktion']}', Map<String, dynamic>.from(j?['daten'] as Map? ?? {}));
+  } catch (_) {
+    m = _ungewiss;
+  }
+  await kanal.invokeMethod<void>('fertig', m == null ? null : _hinweis(m));
+}
+
+const _ungewiss = (titel: 'Antwort nicht bestätigt', text: 'Bitte in der App nachsehen.');
+Map<String, String> _hinweis(({String titel, String text}) m) => {'titel': tr(m.titel), 'text': tr(m.text)};
+
+/// Antwort zu einem Knopf einer Push-Nachricht senden; Rückgabe: Hinweis für die Person, null = angenommen
+Future<({String titel, String text})?> pushAktion(String aktion, Map<String, dynamic> daten) async {
+  final b = pushBezug(daten), a = await accountFor(pushDaten(daten));
+  final e = b == null ? null : noteEintrag(aktion, b, DateTime.now());
+  if (a == null || e == null || !a.api.neu) return _ungewiss;
+  return noteAntworten(a, b!, e);
 }
 
 /// Push erhalten: «zugestellt» melden, sofern die Organisation das nutzt. Der Server übernimmt nur, was an die Person geht.
@@ -194,6 +230,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {
+    if (aktName.containsKey(m.actionIdentifier)) return; // iOS: Knopf statt Antippen, den erledigt pushAktionStart
     final d = pushDaten(m.data), a = await accountFor(d);
     if (a != null) {
       await markTag(a.id, '${d['tag'] ?? ''}');

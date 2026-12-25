@@ -20,6 +20,7 @@ const chCrit = 'alarm_crit', chCritDnd = 'alarm_crit_dnd', chHigh = 'alarm_high'
 const serviceNoteId = 1;
 
 bool _ready = false;
+void Function(NotificationResponse)? _onTap;
 bool _dnd = false; // Zugriff auf «Nicht stören» beim letzten Anlegen der Kanäle
 
 /// Kennung je Konto und Schlüssel (positiv, 31 Bit), stabil über Isolate und Neustarts.
@@ -37,6 +38,8 @@ int noteId(String acc, String tag) {
 Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force = false}) async {
   if (_ready && onTap == null && !force) return;
   if (!_ready || onTap != null) {
+    _onTap = onTap ?? _onTap;
+    final pushKnoepfe = !Platform.isIOS || !await NoteVorgabe.irgendwoGesperrt();
     // nicht ohne onTap neu initialisieren, sonst ginge das Öffnen beim Antippen verloren
     await notes.initialize(
         settings: InitializationSettings(
@@ -46,8 +49,8 @@ Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force =
                 requestBadgePermission: false,
                 requestSoundPermission: false,
                 requestCriticalPermission: false,
-                notificationCategories: noteKategorien())),
-        onDidReceiveNotificationResponse: onTap,
+                notificationCategories: noteKategorien(push: pushKnoepfe))),
+        onDidReceiveNotificationResponse: _onTap,
         onDidReceiveBackgroundNotificationResponse: noteAktionHintergrund);
     _ready = true;
   }
@@ -69,6 +72,13 @@ Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force =
     await an.createNotificationChannel(AndroidNotificationChannel(chLow, tr('Stille Hinweise'), description: tr('Alarmstufe «tief»: ohne Ton'), importance: Importance.low, playSound: false, enableVibration: false));
     await an.createNotificationChannel(AndroidNotificationChannel(chService, tr('Bereitschaft'), description: tr('Dauerhafte Anzeige, solange die App Alarme empfängt'), importance: Importance.min, playSound: false, enableVibration: false, showBadge: false));
   }
+}
+
+/// iOS: Knöpfe der Push-Nachrichten nach den gemerkten Vorgaben neu anmelden (am Steuer unter einer strengeren Regel keine)
+Future<void> knoepfeAnmelden() async {
+  if (!Platform.isIOS || !_ready) return;
+  _ready = false;
+  await initNotes();
 }
 
 /// Berechtigungen anfragen (Benachrichtigungen, iOS kritische Hinweise; Android Vollbild-Alarm).
