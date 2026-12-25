@@ -80,6 +80,10 @@ extension IncAbfang on IncStore {
     return r == null ? null : abfFristen(r, tasks);
   }
 
+  /// Aufträge ohne gültige Uhrzeit; kann die App nicht selbst rechnen (z. B. ohne {LS}), gilt die Warnung des Servers
+  List<J> abfWarnungen() =>
+      abfStand()?.pruefen ?? [for (final a in tasks) if (a['abf'] case final Map v when jb(v['prf']) && abfLaeuft(a)) a];
+
   /// Denselben Wechsel höchstens alle fünf Minuten: Zwei Geräte mit ungleichem Stand überschreiben sich sonst dauernd
   List<AbfFrist> _abfFaellig() => [
         for (final f in abfStand()?.neu ?? const <AbfFrist>[])

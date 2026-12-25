@@ -201,15 +201,18 @@ double abfTempo(double flow, num? pct) => flow * (1 + math.max(-90, pct ?? 0) / 
 String abfAbschnitte(List<J> reaches) =>
     reaches.any((r) => (jd(r['v']) ?? 0) > 0 && r['pts'] is List && (r['pts'] as List).length > 1) ? reaches.map((r) => (jd(r['v']) ?? 0).toStringAsFixed(3)).join(',') : '';
 
+bool abfLaeuft(J a) => a['st'] == 'open' || a['st'] == 'taken';
+
 typedef AbfFrist = ({int id, String bisher, String basis, double bis});
 
 /// Laufende Aufträge aus dem Abfangplan, deren Grundlagen sich geändert haben. pruefen: Zu diesen gibt es keine Uhrzeit mehr
-/// (Stelle entfernt, Person gefunden oder Stelle nicht mehr flussabwärts der {LS}).
+/// (Stelle entfernt, Person gefunden oder Stelle nicht mehr flussabwärts der {LS}), oder der Server warnt davor. Rechnet der Server
+/// selbst nach (abf.srv), ist nichts zu tun; die App ist nur Rückfall.
 ({List<AbfFrist> neu, List<J> pruefen}) abfFristen(AbfRechnung r, List<J> tasks) {
   final neu = <AbfFrist>[], pruefen = <J>[];
   for (final a in tasks) {
     final v = a['abf'];
-    if (v is! Map || (a['st'] != 'open' && a['st'] != 'taken') || r.tempo <= 0) continue;
+    if (v is! Map || jb(v['srv']) || !abfLaeuft(a) || r.tempo <= 0) continue;
     final t = abfPart(r.area.parts, js(v['teil'])), s = r.stellen.where((x) => x.id == ji(v['sid'])).firstOrNull;
     if (t == null || s == null) {
       pruefen.add(a);
@@ -217,7 +220,10 @@ typedef AbfFrist = ({int id, String bisher, String basis, double bis});
     }
     final basis = abfBasis(t, r.tempo, r.hoch, r.abschnitte);
     // Gewässernetz lädt noch oder fehlt: später
-    if (!t.netOk || basis == js(v['basis'])) continue;
+    if (!t.netOk || basis == js(v['basis'])) {
+      if (jb(v['prf'])) pruefen.add(a);
+      continue;
+    }
     final w = r.area.reach(t.key, s.p);
     if (w == null) {
       pruefen.add(a);
