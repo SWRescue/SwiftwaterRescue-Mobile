@@ -4448,6 +4448,79 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/abloesung": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "«Ich brauche eine Ablösung» ohne Begründung an die Einsatzleitung melden (Issue #216).",
+        "operationId": "AbloesungWuenschen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/absagen": {
       "post": {
         "tags": [
@@ -5626,6 +5699,275 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/einsatzkraefte/{konto}/abloesung": {
+      "get": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Wer eine Person ablösen kann und wer sich nachbieten lässt; nur Einsatzleitung (Issue #216).",
+        "operationId": "AbloesungsvorschlaegeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "konto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbloesungsvorschlaegeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Person jetzt ablösen oder die Ablösung planen, auf Wunsch mit den laufenden Aufträgen; nur Einsatzleitung (Issue #216).",
+        "operationId": "EinsatzkraftAbloesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "konto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbloesungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Geplante Ablösung absagen (Einsatzleitung) oder die eigene Meldung zurücknehmen (Issue #216).",
+        "operationId": "AbloesungAufheben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "konto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -18494,6 +18836,296 @@
         },
         "description": "Die Ablage aus Sicht der Person: sichtbare Ordner und Einträge (DO-01, DO-09)."
       },
+      "AbloesungAnfrage": {
+        "required": [
+          "durchKontoId",
+          "sofort",
+          "auftraegeUebergeben"
+        ],
+        "type": "object",
+        "properties": {
+          "durchKontoId": {
+            "type": "string",
+            "description": "Ablösende Person.",
+            "format": "uuid"
+          },
+          "sofort": {
+            "type": "boolean",
+            "description": "Jetzt ausführen; sonst nur planen und beide benachrichtigen."
+          },
+          "auftraegeUebergeben": {
+            "type": "boolean",
+            "description": "Laufende Aufträge gehen mit Frist und Treffpunkt an die ablösende Person."
+          }
+        },
+        "description": "Person ablösen oder die Ablösung planen; nur Einsatzleitung (Issue #216)."
+      },
+      "AbloesungstandDto": {
+        "required": [
+          "stufe"
+        ],
+        "type": "object",
+        "properties": {
+          "stufe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ok, bald (Vorlauf erreicht), faellig, pause, schicht (die Schicht endet vor dem Richtwert) oder leer: ohne Richtwert\nbei der Spezialrolle oder noch nicht angekommen."
+          },
+          "seit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende der letzten genügend langen Pause, sonst Ankunft.",
+            "format": "date-time"
+          },
+          "faellig": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt, an dem der Richtwert erreicht ist.",
+            "format": "date-time"
+          },
+          "pauseSeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn der laufenden Pause.",
+            "format": "date-time"
+          },
+          "pauseBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ab dann ist die Pause lang genug.",
+            "format": "date-time"
+          },
+          "gewuenscht": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Die Person hat selbst um eine Ablösung gebeten.",
+            "format": "date-time"
+          },
+          "durchKontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Geplante Ablösung durch diese Person.",
+            "format": "uuid"
+          },
+          "durch": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der ablösenden Person."
+          },
+          "durchDabei": {
+            "type": "boolean",
+            "description": "Die ablösende Person nimmt am Einsatz teil.",
+            "default": false
+          },
+          "durchEta": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Erwartetes Eintreffen der ablösenden Person, solange sie unterwegs ist.",
+            "format": "date-time"
+          },
+          "rechtzeitig": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Die ablösende Person ist da oder trifft vor dem Ablauf ein; leer, wenn unbekannt."
+          },
+          "auftraegeUebergeben": {
+            "type": "boolean",
+            "description": "Bei der geplanten Ablösung gehen die laufenden Aufträge mit.",
+            "default": false
+          },
+          "ueberHoechstdauer": {
+            "type": "boolean",
+            "description": "Die Höchstdauer des Einsatztyps ist mit diesem Einsatz überschritten.",
+            "default": false
+          },
+          "schichtBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende der laufenden Schicht im geplanten Einsatz.",
+            "format": "date-time"
+          }
+        },
+        "description": "Belastung und Ablösung einer Person (Issue #216); nur für die Einsatzleitung und die Person selbst, nur im laufenden\nEinsatz."
+      },
+      "AbloesungsvorgabenDto": {
+        "type": "object",
+        "properties": {
+          "wasserProzent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Gewicht der Zeit im Wasser (100 bis 500), z. B. 150: eine Stunde zählt wie anderthalb.",
+            "format": "int32"
+          },
+          "kaelteUnterGrad": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Unter dieser Wassertemperatur in °C gilt das Gewicht für kaltes Wasser.",
+            "format": "double"
+          },
+          "kaelteProzent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Gewicht der Zeit in kaltem Wasser (100 bis 500).",
+            "format": "int32"
+          }
+        },
+        "description": "Wie stark Zeit im Wasser für die Ablösung zählt (Issue #216); leere Werte = wie gewöhnliche Zeit."
+      },
+      "AbloesungsvorschlaegeDto": {
+        "required": [
+          "kontoId",
+          "leitung",
+          "faehigkeiten",
+          "personen",
+          "nachbieten",
+          "einzelpersonen",
+          "verfuegbar"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person, die abgelöst werden soll.",
+            "format": "uuid"
+          },
+          "leitung": {
+            "type": "boolean",
+            "description": "Die Führung hängt am Posten: Sie wird übergeben, nicht abgelöst; die Listen sind leer."
+          },
+          "faehigkeiten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nötige Ausbildungen: Fähigkeit der Rolle, des Postens und des Fahrzeugs, das die Person fährt."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AbloesungsvorschlagDto"
+            },
+            "description": "Vorschläge, beste zuerst."
+          },
+          "nachbieten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NachbietvorschlagDto"
+            },
+            "description": "Passende Mitglieder, die nicht teilnehmen und in dieser Zeit verfügbar sind."
+          },
+          "einzelpersonen": {
+            "type": "boolean",
+            "description": "Beim Einsatztyp lassen sich einzelne Personen aufbieten."
+          },
+          "verfuegbar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerfuegbarInDto"
+            },
+            "description": "Wie viele Mitglieder mit den Ausbildungen in den nächsten Stunden durchgehend verfügbar sind."
+          }
+        },
+        "description": "Wer eine Person ablösen kann (Issue #216)."
+      },
+      "AbloesungsvorschlagDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "grund",
+          "dabei"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "grund": {
+            "type": "string",
+            "description": "schicht (nächste Schicht, gleicher Posten), rolle (hat oder hatte die Rolle) oder faehigkeit."
+          },
+          "dabei": {
+            "type": "boolean",
+            "description": "Nimmt am Einsatz teil; sonst lässt sich die Ablösung nur planen."
+          },
+          "ab": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn der nächsten Schicht.",
+            "format": "date-time"
+          },
+          "eta": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Erwartetes Eintreffen, solange die Person unterwegs ist.",
+            "format": "date-time"
+          },
+          "rechtzeitig": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Ist da oder trifft vor dem Ablauf ein; leer, wenn unbekannt."
+          },
+          "ueberHoechstdauer": {
+            "type": "boolean",
+            "description": "Überschreitet mit dieser Ablösung die Höchstdauer des Einsatztyps.",
+            "default": false
+          },
+          "schichtBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende einer Schicht innerhalb der Ruhezeit des Einsatztyps.",
+            "format": "date-time"
+          }
+        },
+        "description": "Vorgeschlagene Person."
+      },
       "AbschnittDto": {
         "required": [
           "schluessel",
@@ -22022,6 +22654,17 @@
                 "$ref": "#/components/schemas/LagewandvorgabenDto"
               }
             ]
+          },
+          "abloesung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Gewicht der Zeit im Wasser für die Ablösung (Issue #216); beim Speichern leer = unverändert.",
+                "$ref": "#/components/schemas/AbloesungsvorgabenDto"
+              }
+            ]
           }
         },
         "description": "Einstellungen für alle Einsätze der Organisation."
@@ -22440,6 +23083,17 @@
               {
                 "description": "Kann die Person auf der Anfahrt reagieren? Nur für die Einsatzleitung und nur, solange die Person unterwegs ist (Issue #238).",
                 "$ref": "#/components/schemas/AnfahrtstandDto"
+              }
+            ]
+          },
+          "abloesung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Belastung und Ablösung, nur für die Einsatzleitung und die Person selbst (Issue #216).",
+                "$ref": "#/components/schemas/AbloesungstandDto"
               }
             ]
           }
@@ -27971,6 +28625,46 @@
             "type": "boolean",
             "description": "Der Server rechnet und zeigt die Eintreffzeit dieses Kontos (Issue #238).",
             "default": true
+          },
+          "groesseComputer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Weboberfläche am Computer und Tablet in Prozent; 100 = Normal (Issue #230).",
+            "format": "int32",
+            "default": 100
+          },
+          "groesseHandy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Weboberfläche am Handy in Prozent; 100 = Normal (Issue #230).",
+            "format": "int32",
+            "default": 100
+          },
+          "kartengroesseComputer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Kartenelemente am Computer und Tablet in Prozent; 100 = Normal (Issue #230).",
+            "format": "int32",
+            "default": 100
+          },
+          "kartengroesseHandy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Kartenelemente am Handy in Prozent; 100 = Normal (Issue #230).",
+            "format": "int32",
+            "default": 100
           }
         },
         "description": "Das angemeldete Konto mit seinen Organisationen."
@@ -30453,6 +31147,38 @@
           }
         },
         "description": "Schichten einer Planung für ein Mitglied."
+      },
+      "NachbietvorschlagDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "aufgeboten"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "aufgeboten": {
+            "type": "boolean",
+            "description": "Schon aufgeboten: Nachbieten alarmiert die Person kein zweites Mal."
+          },
+          "schichtBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende einer Schicht innerhalb der Ruhezeit des Einsatztyps.",
+            "format": "date-time"
+          }
+        },
+        "description": "Mitglied, das nachgeboten werden kann."
       },
       "NachrichtAnfrage": {
         "required": [
@@ -33146,6 +33872,46 @@
               "boolean"
             ],
             "description": "Ankunftszeit automatisch melden; leer = unverändert (Issue #238)."
+          },
+          "groesseComputer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Weboberfläche am Computer und Tablet: 75 bis 150 % in Schritten von 5 %; leer = unverändert (Issue #230).",
+            "format": "int32"
+          },
+          "groesseHandy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Dasselbe am Handy; leer = unverändert (Issue #230).",
+            "format": "int32"
+          },
+          "kartengroesseComputer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Grösse der Kartenelemente am Computer und Tablet: 75 bis 150 % in Schritten von 5 %; leer = unverändert (Issue #230).",
+            "format": "int32"
+          },
+          "kartengroesseHandy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Dasselbe am Handy; leer = unverändert (Issue #230).",
+            "format": "int32"
           }
         },
         "description": "Persönliche Angaben und Einstellungen ändern (KO-04)."
@@ -35195,6 +35961,34 @@
           "aktiv": {
             "type": "boolean",
             "description": "Aktiv."
+          },
+          "abloesungNachMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Richtwert: Ablösung nach so vielen Minuten seit der letzten Pause (30 bis 1440); leer = keine Hinweise (Issue #216).",
+            "format": "int32"
+          },
+          "pauseMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Mindestdauer einer Pause in Minuten; leer = jede Pause genügt.",
+            "format": "int32"
+          },
+          "abloesungFaehigkeitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fähigkeit der Ausbildung, mit der jemand die Rolle übernehmen kann, oder leer.",
+            "format": "uuid"
           }
         },
         "description": "Spezialrolle im Einsatz (EI-09, KO-11)."
@@ -36709,6 +37503,34 @@
           }
         },
         "description": "Eine Unwetterwarnung (UW-01, UW-04)."
+      },
+      "VerfuegbarInDto": {
+        "required": [
+          "stunden",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "stunden": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zeitraum ab jetzt.",
+            "format": "int32"
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Durchgehend verfügbar.",
+            "format": "int32"
+          }
+        },
+        "description": "Verfügbare Mitglieder in den nächsten Stunden."
       },
       "VerfuegbarkeitsanfrageDto": {
         "required": [
