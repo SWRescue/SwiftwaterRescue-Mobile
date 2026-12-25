@@ -156,14 +156,14 @@ class _AbfangPanelState extends State<AbfangPanel> {
                   onChanged: (v) {
                     if (v != null) s.abfSetTeil(v);
                   }),
+            for (final a in s.abfWarnungen())
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text('⚠ ${js(a['code'])}: ${js(a['title'])} – ${tr('Die Uhrzeit lässt sich nicht mehr rechnen. Bitte den Auftrag prüfen.')}', style: const TextStyle(fontWeight: FontWeight.bold))),
             if (plan == null)
               for (final z in s.area?.info ?? const <String>[]) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(z))
             else ...[
               if (teil != null) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Mut('{LS} ${fmtHM(teil.t)} · ${fmtSpd(jd(s.inc?['flow_ms']), s.spdU)}')),
-              for (final a in s.abfStand()?.pruefen ?? const <J>[])
-                Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('⚠ ${js(a['code'])}: ${js(a['title'])} – ${tr('Die Uhrzeit lässt sich nicht mehr rechnen. Bitte den Auftrag prüfen.')}', style: const TextStyle(fontWeight: FontWeight.bold))),
               if (plan.stellen.isEmpty)
                 const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),

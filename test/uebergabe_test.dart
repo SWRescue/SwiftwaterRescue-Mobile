@@ -195,7 +195,7 @@ void main() {
       for (final t in ueTeile) ...[t.$2, t.$3],
       'Führt', 'Führt den Einsatz', 'Stellvertretung der Einsatzleitung', 'Du führst jetzt den Einsatz.', 'Keine Stellvertretung', 'Niemand führt', 'Übergabe angeboten.', 'Leitung abgelehnt.', //
       'Übergabe zurückgezogen. Du leitest weiter.', 'Niemand führt den Einsatz. Du kannst die Leitung übernehmen.', 'Niemand führt den Einsatz. Wer übernimmt, führt sofort.', 'Einsatzleitung ansehen',
-      'Halte die Karte offen: Der Abfangplan rechnet auf deinem Gerät.', 'Als Stellvertretung kannst du ohne Bestätigung übernehmen. Alle erfahren es.', 'Leitung und Stellvertretung sind nicht erreichbar.',
+      'Als Stellvertretung kannst du ohne Bestätigung übernehmen. Alle erfahren es.', 'Leitung und Stellvertretung sind nicht erreichbar.',
       'Die Leitung ist nicht erreichbar.', 'Ablehnen', 'Leitung ablehnen', 'fährt gerade', 'offen', 'übernommen', 'gesehen', 'zugestellt', 'noch nicht zugestellt', 'unbekannt',
       'Die Einsatzleitung hat sich inzwischen geändert.', 'Das kann nur, wer den Einsatz führt.', 'Diese Person nimmt nicht teil oder hat keine Leitungsrechte.', 'Diese Übergabe ist nicht mehr offen.',
       'Am Steuer lässt sich die Einsatzleitung nicht übernehmen. Halte an oder gib das Steuer ab.', 'Es ist bereits eine Übergabe offen. Ziehe sie zuerst zurück.', 'Du führst diesen Einsatz bereits.',
