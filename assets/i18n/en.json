@@ -1102,7 +1102,7 @@
 "Bei den gewählten Einsätzen ist mit diesen Stufen nichts mehr zu tun.": "There is nothing left to do with these stages for the selected operations.",
 "Bei der Anmeldung prüfen": "Check at sign-in",
 "Bei der {LS}": "At the LKP",
-"Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten, zurzeit nur in der Web-App: Reiter «Leitung», Karte «Aufgebot».": "For this incident type only groups can be called out, currently only in the web app: “Command” tab, “Call-out” card.",
+"Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten: Reiter «Leitung», Karte «Aufgebot».": "For this incident type only groups can be called out: “Command” tab, “Call-out” card.",
 "Bei diesen Einsatztypen im Fenster «Dokumente» unter «Für diesen Einsatz»": "For these operation types in the “Documents” window under “For this operation”",
 "Bei erkannten Fahrten im Einsatz.": "For detected trips during operations.",
 "Bei geschlossener App kommen Alarme nur über Push, sofern der Server ihn eingerichtet hat.": "With the app closed, alarms only come via push, provided the server has set it up.",
