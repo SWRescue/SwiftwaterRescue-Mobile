@@ -48,6 +48,14 @@ Future<bool> _initFirebase() async {
   }
 }
 
+/// Titel der Meldungen zur eigenen Reservation eines Fahrzeugs in den vier Sprachen des Servers. Sie kommen mit derselben Art «fahrzeug» wie
+/// Schäden und Termine; ein unbekannter Titel öffnet wie bisher die Einsatz-App.
+const _reservationTitel = {
+  'Fahrzeug: Reservation freigegeben', 'Vehicle: reservation approved', 'Véhicule : réservation approuvée', 'Veicolo: prenotazione approvata', //
+  'Fahrzeug: Reservation abgelehnt', 'Vehicle: reservation declined', 'Véhicule : réservation refusée', 'Veicolo: prenotazione rifiutata', //
+  'Jemand braucht dein reserviertes Fahrzeug', 'Someone needs the vehicle you reserved', "Quelqu'un a besoin du véhicule que tu as réservé", 'Qualcuno ha bisogno del veicolo che hai prenotato', //
+};
+
 /// Push des neuen Servers ({art, mandant, stufe, titel, text, einsatzId, bezug, ton}) in die Form der PHP-Version
 /// umsetzen (Brücke, ADR 0043); Nachrichten der PHP-Version bleiben unverändert.
 Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
@@ -87,7 +95,7 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
     default:
       // Übrige Hinweise (Material, Fahrzeug, Dokument, Unwetter, Testalarm …) nennen keine Kennung und kommen nur über Push: jede Nachricht
       // zeigen, sonst gälte ab der zweiten jede als schon gemeldet
-      r['tag'] = art;
+      r['tag'] = art == 'fahrzeug' && _reservationTitel.contains(d['titel']) ? 'reservation' : art;
       r['rep'] = '1';
       // bei offener Einsatz-App ebenso, ausser sie zeigt ihn selbst (Fliessgeschwindigkeit, h:)
       if (art != 'fliess_meldung') r['hinweis'] = '1';
@@ -181,6 +189,8 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     final tag = pushDaten(m.data)['tag'] as String?; // offene Ansicht gleich nachführen
     if (istAnfrage(tag)) anfragenStand.value++;
     if (istVorwarnung(tag)) vorwarnStand.value++;
+    if (istSchicht(tag)) schichtStand.value++;
+    if (istReservation(tag)) reservationStand.value++;
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {

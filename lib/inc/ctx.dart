@@ -149,7 +149,7 @@ Future<bool> confirmDlg(BuildContext c, String text, {String title = 'Bitte best
 }
 
 /// einzelne Eingabe, null = abgebrochen
-Future<String?> inputDlg(BuildContext c, String title, {String label = '', String value = '', bool multi = false, TextInputType? type, String ok = 'OK', String? hint}) async {
+Future<String?> inputDlg(BuildContext c, String title, {String label = '', String value = '', bool multi = false, TextInputType? type, String ok = 'OK', String? hint, int? laenge}) async {
   final t = TextEditingController(text: value);
   return showDialog<String>(
       context: c,
@@ -158,6 +158,7 @@ Future<String?> inputDlg(BuildContext c, String title, {String label = '', Strin
               content: TextField(
                   controller: t,
                   autofocus: true,
+                  maxLength: laenge,
                   keyboardType: type ?? (multi ? TextInputType.multiline : null),
                   maxLines: multi ? 5 : 1,
                   minLines: 1,

@@ -108,6 +108,18 @@ bool istVorwarnung(String? tag) => tag == 'vorwarnung' || (tag?.startsWith('vorw
 /// Zählt hoch, wenn sich laufende Vorwarnungen geändert haben (Meldung bei offener App, Antwort): Offene Ansichten laden neu.
 final vorwarnStand = ValueNotifier<int>(0);
 
+/// Meldung zu eigenen Schichten (push.dart): Antippen führt zu «Meine Schichten».
+bool istSchicht(String? tag) => tag == 'schicht' || (tag?.startsWith('schicht:') ?? false);
+
+/// Zählt hoch, wenn sich Schichten geändert haben (Meldung bei offener App): Offene Ansichten laden neu.
+final schichtStand = ValueNotifier<int>(0);
+
+/// Meldung zu einer Reservation eines Fahrzeugs (push.dart): Antippen führt zu den eigenen Reservationen.
+bool istReservation(String? tag) => tag == 'reservation' || (tag?.startsWith('reservation:') ?? false);
+
+/// Zählt hoch, wenn sich Reservationen geändert haben (Meldung bei offener App): Offene Ansichten laden neu.
+final reservationStand = ValueNotifier<int>(0);
+
 /// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Hinweise, die nur über Push kommen (hinweis, push.dart).
 bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
 

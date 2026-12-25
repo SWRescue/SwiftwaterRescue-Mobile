@@ -49,6 +49,8 @@ import 'prefs.dart';
 import 'rd.dart';
 import 'material.dart';
 import 'res.dart';
+import 'reservationen.dart';
+import 'schichten.dart';
 import 'sos.dart';
 import 'swept.dart';
 import 'tasks.dart';
@@ -101,6 +103,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App die laufenden Vorwarnungen öffnen soll (Meldung angetippt)
   static final vorwarnReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App «Meine Schichten» bzw. die eigenen Reservationen öffnen soll (Meldung angetippt)
+  static final schichtReq = ValueNotifier<String?>(null), reservationReq = ValueNotifier<String?>(null);
 
   @override
   State<IncPage> createState() => _IncPageState();
@@ -177,10 +182,14 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     _onFocusReq();
     IncPage.anfragenReq.addListener(_onAnfragenReq);
     IncPage.vorwarnReq.addListener(_onVorwarnReq);
+    IncPage.schichtReq.addListener(_onSchichtReq);
+    IncPage.reservationReq.addListener(_onReservationReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAnfragenReq();
       _onVorwarnReq();
+      _onSchichtReq();
+      _onReservationReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
       if (s.demo && !Demo.i.welcomed && mounted) {
@@ -200,6 +209,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.focusReq.removeListener(_onFocusReq);
     IncPage.anfragenReq.removeListener(_onAnfragenReq);
     IncPage.vorwarnReq.removeListener(_onVorwarnReq);
+    IncPage.schichtReq.removeListener(_onSchichtReq);
+    IncPage.reservationReq.removeListener(_onReservationReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -561,6 +572,22 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     }
     closeMenu();
     _vorwarnungen();
+  }
+
+  void _onSchichtReq() => _seiteAusMeldung(IncPage.schichtReq, MeineSchichtenSeite.offen, schichtStand, () => MeineSchichtenSeite(s: s));
+  void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
+
+  /// Seite nach dem Antippen einer Meldung öffnen bzw. die offene neu laden; steht ein Alarm auf der Karte, hat er Vorrang
+  void _seiteAusMeldung(ValueNotifier<String?> req, IncStore? offen, ValueNotifier<int> stand, Widget Function() seite) {
+    if (!mounted || req.value != widget.account.id) return;
+    req.value = null;
+    if (s.alarm != null) return;
+    if (identical(offen, s)) {
+      stand.value++;
+      return;
+    }
+    closeMenu();
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => seite()));
   }
 
   void _vorwarnungen() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VorwarnungSeite(s: s)));

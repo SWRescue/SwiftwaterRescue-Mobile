@@ -67,14 +67,14 @@ class MatWunsch {
   String groesse = '';
 }
 
-/// Anfrage für material/reserve
-J matReservation(DateTime von, DateTime bis, String zweck, bool privat, List<MatWunsch> korb) => {
+/// Anfrage für material/reserve; planungId: für eine Planung (nur ihre Leitung)
+J matReservation(DateTime von, DateTime bis, String zweck, bool privat, List<MatWunsch> korb, {String? planungId}) => {
       'von': matIso(von),
       'bis': matIso(bis),
       'zweck': zweck.trim(),
       'privat': privat,
       'kontoId': null,
-      'planungId': null,
+      'planungId': planungId,
       'positionen': [
         for (final w in korb) {'artikelId': w.artikel['id'], 'anzahl': w.anzahl < 1 ? 1 : w.anzahl, 'groesse': w.groesse.isEmpty ? null : w.groesse, 'gegenstandId': null},
       ],
@@ -89,14 +89,17 @@ String? matVerlaengert(Object? bis) {
 /// Datum und Uhrzeit wählen
 Future<DateTime?> matDatumWaehlen(BuildContext c, DateTime init) async {
   final jetzt = DateTime.now();
-  final d = await showDatePicker(context: c, initialDate: init, firstDate: DateTime(jetzt.year, jetzt.month, jetzt.day), lastDate: jetzt.add(const Duration(days: 730)));
+  final heute = DateTime(jetzt.year, jetzt.month, jetzt.day);
+  // eine laufende Planung kann vor heute begonnen haben
+  final d = await showDatePicker(context: c, initialDate: init, firstDate: init.isBefore(heute) ? DateTime(init.year, init.month, init.day) : heute, lastDate: jetzt.add(const Duration(days: 730)));
   if (d == null || !c.mounted) return null;
   final t = await showTimePicker(context: c, initialTime: TimeOfDay.fromDateTime(init));
   if (t == null) return null;
   return DateTime(d.year, d.month, d.day, t.hour, t.minute);
 }
 
-Widget _zeitFeld(BuildContext c, String label, DateTime v, ValueChanged<DateTime> set) => Padding(
+/// Feld mit Datum und Uhrzeit, Antippen wählt neu
+Widget matZeitFeld(BuildContext c, String label, DateTime v, ValueChanged<DateTime> set) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: InputDecorator(
         decoration: InputDecoration(labelText: trn(label), border: const OutlineInputBorder(), isDense: true),
@@ -328,11 +331,11 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
     final k = _katalog, artikel = (k?['artikel'] as List? ?? const []).cast<Map>();
     return [
       _h('Katalog'),
-      _zeitFeld(context, 'Von', _von, (d) {
+      matZeitFeld(context, 'Von', _von, (d) {
         setState(() => _von = d);
         _katalogLaden();
       }),
-      _zeitFeld(context, 'Bis', _bis, (d) {
+      matZeitFeld(context, 'Bis', _bis, (d) {
         setState(() => _bis = d);
         _katalogLaden();
       }),
@@ -387,7 +390,12 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
                 if (aus.isEmpty) const Mut('Du hast kein Material.'),
                 for (final a in aus) _ausleihe(Map<String, dynamic>.from(a)),
                 if (res.isNotEmpty) ...[_h('Meine Reservationen'), for (final r in res) _reservation(Map<String, dynamic>.from(r))],
-                if (m['selbstbedienung'] == true) ..._katalogTeil(),
+                if (m['selbstbedienung'] == true)
+                  ..._katalogTeil()
+                else ...[
+                  _h('Katalog'),
+                  const Mut('Material für freie Zwecke zu reservieren ist in deiner Organisation ausgeschaltet. Das erlaubt die Verwaltung in den Einstellungen für Material.'),
+                ],
               ],
             ])));
   }
@@ -467,7 +475,7 @@ class _MatScanSeiteState extends State<MatScanSeite> {
                       },
                       child: const Text('Zurückgeben')))
             else if (g['ausleihbar'] == true) ...[
-              _zeitFeld(context, 'Zurück bis', _bis, (d) => setState(() => _bis = d)),
+              matZeitFeld(context, 'Zurück bis', _bis, (d) => setState(() => _bis = d)),
               if (g['maxTage'] != null) Mut(tr('Höchstens {0} Tage.').replaceAll('{0}', '${_n(g['maxTage'])}')),
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),

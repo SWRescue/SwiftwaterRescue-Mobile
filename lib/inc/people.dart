@@ -428,6 +428,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(children: [
                 Expanded(child: Text(js(p['name']))),
+                if (jb(p['in_sec'])) const Padding(padding: EdgeInsets.only(right: 6), child: Chip2('im Sekundäreinsatz')),
                 Mut(switch (kind) {
                   'later' => (jn(p['comes_at']) ?? 0) < s.now ? 'überfällig (ca. ${fmtHM(jn(p['comes_at']))})' : 'kommt ca. ${fmtHM(jn(p['comes_at']))}',
                   'no' => fmtHM(jn(p['at'])),
