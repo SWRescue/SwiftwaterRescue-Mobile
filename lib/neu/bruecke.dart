@@ -144,7 +144,7 @@ J auftraegeAlt(J lage) {
           'ready': sek(a['bereitBis']),
           'meet': treffpunktAlt(a['treffpunkt']),
           'rcv': zustellungAlt(a['zustellung']),
-          if (a['abfang'] case final Map v) 'abf': {'sid': Ids.zahl(v['stelleId'] as String?), 'teil': v['teil'], 'basis': v['basis']},
+          if (a['abfang'] case final Map v) 'abf': {'sid': Ids.zahl(v['stelleId'] as String?), 'teil': v['teil'], 'basis': v['basis'], if (wahr(v['server'])) 'srv': 1, if (wahr(v['pruefen'])) 'prf': 1},
         },
     ],
     'task_vehs': [

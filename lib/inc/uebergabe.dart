@@ -86,7 +86,6 @@ Widget? fueBanner(IncStore s, MapCtl map, String? panel) {
   return _Band(
       key: const ValueKey('fue-neu'),
       text: 'Du führst jetzt den Einsatz.',
-      zusatz: s.abf != null ? 'Halte die Karte offen: Der Abfangplan rechnet auf deinem Gerät.' : null,
       knoepfe: [
         TextButton(
             style: TextButton.styleFrom(foregroundColor: _dunkel),
@@ -99,9 +98,8 @@ Widget? fueBanner(IncStore s, MapCtl map, String? panel) {
 }
 
 class _Band extends StatelessWidget {
-  const _Band({super.key, required this.text, this.zusatz, required this.knoepfe});
+  const _Band({super.key, required this.text, required this.knoepfe});
   final String text;
-  final String? zusatz;
   final List<Widget> knoepfe;
   @override
   Widget build(BuildContext context) => Padding(
@@ -114,7 +112,6 @@ class _Band extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Semantics(liveRegion: true, child: Text(text, style: const TextStyle(color: _dunkel, fontWeight: FontWeight.w600))),
-                if (zusatz != null) Text(zusatz!, style: const TextStyle(color: _dunkel, fontSize: 12)),
                 Wrap(spacing: 8, children: knoepfe),
               ]))));
 }

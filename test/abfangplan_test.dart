@@ -130,6 +130,15 @@ void main() {
     expect(abfFristen(rechnung(a, s, tempo: 2), [t(gut, 'done')]).neu, isEmpty);
     expect(abfFristen(rechnung(a, const []), [t(gut)]).pruefen, hasLength(1)); // Stelle entfernt
     expect(abfFristen(rechnung(a, s), [t({...gut, 'teil': 'r2'})]).pruefen, hasLength(1)); // Person gefunden
+    // Der Server rechnet selbst: nichts senden, nichts warnen
+    for (final r in [rechnung(a, s, tempo: 2), rechnung(a, const [])]) {
+      final f = abfFristen(r, [t({...gut, 'srv': 1})]);
+      expect([f.neu, f.pruefen], [isEmpty, isEmpty]);
+    }
+    // Warnung des Servers bleibt, bis die App eine neue Zeit hat
+    expect(abfFristen(rechnung(a, s), [t({...gut, 'prf': 1})]).pruefen, hasLength(1));
+    final ersatz = abfFristen(rechnung(a, s, tempo: 2), [t({...gut, 'prf': 1})]);
+    expect([ersatz.neu, ersatz.pruefen], [hasLength(1), isEmpty]);
     final l = abfFristen(rechnung(gebiet(laedt: true), s, tempo: 2), [t(gut)]);
     expect([l.neu, l.pruefen], [isEmpty, isEmpty]); // Netz lädt noch
     expect(abfPart(a.parts, 'pls'), a.parts.single); // Rettling erst nach dem Auftrag erfasst
@@ -139,6 +148,9 @@ void main() {
     const g = '0193f2a0-7777-7abc-8def-0123456789ab', a = '0193f2a0-1111-7abc-8def-0123456789ab';
     final t = (auftraegeAlt({'auftraege': [{'id': a, 'abfang': {'stelleId': g, 'teil': 'pls', 'basis': 'x1'}}]})['tasks'] as List).single as Map;
     expect(t['abf'], {'sid': Ids.zahl(g), 'teil': 'pls', 'basis': 'x1'});
+    J v(J mehr) => ((auftraegeAlt({'auftraege': [{'id': a, 'abfang': {'stelleId': g, 'teil': 'pls', 'basis': 'x1', ...mehr}}]})['tasks'] as List).single as Map)['abf'] as J;
+    expect(v({'server': true, 'pruefen': false}), {'sid': Ids.zahl(g), 'teil': 'pls', 'basis': 'x1', 'srv': 1});
+    expect(v({'server': false, 'pruefen': true}), {'sid': Ids.zahl(g), 'teil': 'pls', 'basis': 'x1', 'prf': 1});
     final abf = {'sid': Ids.zahl(g), 'teil': 'pls', 'basis': 'x1'};
     expect(auftragAnfrage({'title': 'P', 'ready': 1766520000, 'abf': abf})['abfang'], {'stelleId': g, 'teil': 'pls', 'basis': 'x1'});
     expect(auftragAnfrage({'title': 'P', 'ready': 1766520000}).containsKey('abfang'), isFalse);
@@ -188,6 +200,16 @@ void main() {
       expect(find.text('Posten beziehen: Brücke Au'), findsOneWidget);
       expect(find.textContaining('Bereit bis '), findsOneWidget);
       expect(find.textContaining('Aus dem Abfangplan'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Warnung des Servers erscheint auch ohne LS', (t) async {
+      final s = laden();
+      s.area = null;
+      s.st!['tasks'] = [{'id': 9, 'st': 'open', 'code': 'A1', 'title': 'Posten', 'abf': {'sid': 7, 'teil': 'pls', 'basis': 'x', 'prf': 1}}];
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: AbfangPanel(s: s, map: _Map()))));
+      await t.pump();
+      expect(find.textContaining('A1: Posten'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
