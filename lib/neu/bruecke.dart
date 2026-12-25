@@ -210,6 +210,58 @@ J uebergabestandAlt(J s) => {
   ],
 };
 
+/// Ablösung einer Einsatzkraft (SWRescue/SwiftwaterRescue#216) in der Form der App: lp = Leitungsposten (Spezialrolle mit Leitungsrechten
+/// oder Leitung ohne Spezialrolle), rl = Spezialrolle mit Leitungsrechten. abl = Stand; er fehlt bei einem älteren Server, bei
+/// ausgeschalteter Funktion und bei anderen Personen, wenn man nicht leitet.
+J abloesungAlt(J kraft, Object? rollen) {
+  final id = kraft['spezialrolleId'], rolle = id == null ? null : (rollen is List ? rollen : const []).whereType<Map>().where((r) => r['id'] == id).firstOrNull;
+  return {
+    'lp': wahr(rolle == null ? kraft['leitung'] : rolle['leitung']) ? 1 : 0,
+    'rl': wahr(rolle?['leitung']) ? 1 : 0,
+    if (kraft['abloesung'] case final Map a)
+      'abl': {
+        'st': a['stufe'],
+        'since': sek(a['seit']),
+        'due': sek(a['faellig']),
+        'pause': sek(a['pauseSeit']),
+        'wish': sek(a['gewuenscht']),
+        'by': Ids.zahl(a['durchKontoId'] as String?),
+        'by_name': a['durch'],
+        'by_eta': sek(a['durchEta']),
+        'ok': a['rechtzeitig'],
+        'tasks': wahr(a['auftraegeUebergeben']) ? 1 : 0,
+        'over': wahr(a['ueberHoechstdauer']) ? 1 : 0,
+        'shift_to': sek(a['schichtBis']),
+      },
+  };
+}
+
+/// Vorschläge zur Ablösung einer Person in der Form der App
+J abloesungsvorschlaegeAlt(J v) => {
+  'lead': wahr(v['leitung']) ? 1 : 0,
+  'skills': v['faehigkeiten'] ?? const [],
+  'people': [
+    for (final p in (v['personen'] as List? ?? const []).cast<J>())
+      {
+        'id': Ids.zahl(p['kontoId'] as String?),
+        'name': p['name'],
+        'why': p['grund'],
+        'from': sek(p['ab']),
+        'eta': sek(p['eta']),
+        'ok': p['rechtzeitig'],
+        'over': wahr(p['ueberHoechstdauer']) ? 1 : 0,
+        'shift_to': sek(p['schichtBis']),
+      },
+  ],
+  'invite': [
+    for (final p in (v['nachbieten'] as List? ?? const []).cast<J>())
+      {'id': Ids.zahl(p['kontoId'] as String?), 'name': p['name'], 'invited': wahr(p['aufgeboten']) ? 1 : 0, 'shift_to': sek(p['schichtBis'])},
+  ],
+  'avail': [
+    for (final x in (v['verfuegbar'] as List? ?? const []).cast<J>()) {'h': zahl(x['stunden'])?.toInt() ?? 0, 'n': zahl(x['anzahl'])?.toInt() ?? 0},
+  ],
+};
+
 /// Treffpunkt eines Auftrags: dorthin führt die Navigation statt zum Ort des Auftrags
 J? treffpunktAlt(Object? t) {
   if (t is! Map || zahl(t['breite']) == null || zahl(t['laenge']) == null) return null;
@@ -1772,6 +1824,7 @@ class Bruecke {
             'st_at': sek(p['statusSeit']),
             'eta': sek(p['eta']),
             if (p['anfahrt'] case final Map a) 'anf': {'m': a['marke'], 'at': sek(a['zuletzt'])},
+            if (F['relief'] == 1) ...abloesungAlt(p, lage['spezialrollen']),
           },
       ],
       'me': !teilnehmend
@@ -3127,6 +3180,24 @@ class Bruecke {
     },
     'incident/lead/ext': (b, body, _) async {
       await b._post(b._e('fuehrung/gesamtleitung'), {'organisation': body['org'], 'name': body['name']});
+      return _ok;
+    },
+    // Ablösungsplanung (SWRescue/SwiftwaterRescue#216): sich melden, Vorschläge, jetzt ablösen oder planen, aufheben
+    'incident/relief/wish': (b, _, _) async {
+      await b._post(b._e('abloesung'));
+      return _ok;
+    },
+    'incident/relief/options': (b, body, _) async => abloesungsvorschlaegeAlt(await b._get(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/abloesung')) as J),
+    'incident/relief/set': (b, body, _) async {
+      await b._put(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/abloesung'), {
+        'durchKontoId': Ids.muss(body['by']),
+        'sofort': wahr(body['now']),
+        'auftraegeUebergeben': wahr(body['tasks']),
+      });
+      return _ok;
+    },
+    'incident/relief/clear': (b, body, _) async {
+      await b._del(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/abloesung'));
       return _ok;
     },
     'incident/kick': (b, body, _) async {

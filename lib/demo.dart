@@ -103,6 +103,7 @@ const _feat = {
   'swept': 1, // abgesuchte Strecken (Issue #243)
   'photos': 1, // Fotos (Issue #305), Bilder nur im Speicher
   'status': 1, // Statusmeldungen (Issue #306), vereinfacht (_stOut)
+  'relief': 1, // Ablösungsplanung (SWRescue/SwiftwaterRescue#216), fester Richtwert
 }; // öffentliche Ansicht und Geodaten-Ebene (#182) brauchen den Server, Direktanruf (#44) keine echten Nummern
 _J _kind(int id, String name, String color, String alarm, String an, int modeUp, int rec) => {
   'id': id,
@@ -1372,6 +1373,67 @@ class Demo {
     _logev(by, 'status', '${_uname(p['user_id'] as int)}: ${_stName(code)}${by != p['user_id'] ? ' (gesetzt von ${_uname(by)})' : ''}');
   }
 
+  // ---------- Ablösungsplanung (SWRescue/SwiftwaterRescue#216, wie demo-server.ts der Web-App) ----------
+  static const _ablMin = 120; // Richtwert der Demo für jede Spezialrolle; jede Pause gilt als Erholung
+
+  bool _da(_J? p) => p != null && p['left_at'] == null && p['mode'] != 'declined';
+  bool _rolleLeitet(_J p) => p['role_id'] != null && _role(p['role_id'] as int)['is_lead'] == 1;
+  bool _leitet(_Inc i, _J p) =>
+      _rolleLeitet(p) || i.createdBy == p['user_id'] || _mode(p['mode'] as String?)?['lead_rights'] == 1 || (p['user_id'] == _meId && lead);
+
+  /// Führung am Posten: Spezialrolle mit Leitungsrechten oder Leitung ohne Spezialrolle
+  bool _ablPosten(_Inc i, _J p) => p['role_id'] != null ? _rolleLeitet(p) : _leitet(i, p);
+
+  _J? _ablStand(_Inc i, _J p, int t) {
+    final o = _stOne(i, p, t), st = o['st'], pause = st == 'pause' || st == 'relieved', rolle = p['role_id'] != null;
+    if (pause) {
+      p['abl_seit'] = null;
+      p['abl_pause'] = 1;
+    } else if (const ['site', 'task', 'water'].contains(st)) {
+      p['abl_seit'] ??= p['abl_pause'] == 1 ? t : o['at'] ?? t; // nach einer Pause beginnt der Dienst neu
+    }
+    final seit = p['abl_seit'] as num?, due = rolle && seit != null ? seit + _ablMin * 60 : null;
+    final d = _part(p['abl_durch'] as int? ?? -1), durch = _da(d) ? d : null;
+    if (due == null && !(pause && rolle) && p['abl_wunsch'] == null && durch == null) return null;
+    final eta = durch == null ? null : _stOne(i, durch, t)['eta'] as num?;
+    return {
+      'st': pause && rolle ? 'pause' : (due == null ? null : (due <= t ? 'faellig' : (due - t <= 1800 ? 'bald' : 'ok'))),
+      'since': seit,
+      'due': due,
+      'pause': pause ? o['at'] : null,
+      'wish': p['abl_wunsch'],
+      'by': durch?['user_id'],
+      'by_name': durch == null ? null : _uname(durch['user_id'] as int),
+      'by_eta': eta,
+      'ok': durch == null || (eta != null && due == null) ? null : eta == null || eta <= due!,
+      'tasks': 0,
+      'over': 0,
+      'shift_to': null,
+    };
+  }
+
+  /// Vorschläge: freie Teilnehmende vor Ort oder unterwegs, die nicht leiten und nicht selbst bald fällig sind
+  _J _ablVorschlaege(_Inc i, _J von, int t) => {
+    'lead': _ablPosten(i, von) ? 1 : 0,
+    'skills': <String>[],
+    'people': [
+      if (!_ablPosten(i, von))
+        for (final p in i.parts.where((p) => p != von && _da(p) && !_leitet(i, p)))
+          if (const ['site', 'travel'].contains(_stOne(i, p, t)['st']) && !const ['bald', 'faellig'].contains(_ablStand(i, p, t)?['st']))
+            {
+              'id': p['user_id'],
+              'name': _uname(p['user_id'] as int),
+              'why': p['role_id'] == von['role_id'] ? 'rolle' : 'faehigkeit',
+              'eta': _stOne(i, p, t)['eta'],
+              'ok': _stOne(i, p, t)['eta'] == null ? true : null,
+            },
+    ],
+    'invite': <_J>[],
+    'avail': <_J>[],
+  };
+
+  void _ablLoeschen(_J p) => p['abl_wunsch'] = p['abl_durch'] = null;
+
   _J? _stTgtD(_Inc i, _J b) {
     final k = '${b['kind'] ?? ''}';
     if (k == 'none') return null;
@@ -1975,6 +2037,11 @@ class Demo {
           'groups': u == _meId ? [1] : (_groupsOf[u] ?? const []),
           if (_featOf(_kindOf(i))['veh'] == 1 && _featOf(_kindOf(i))['vehp'] == 1) 'veh_id': p['veh_id'],
           if (mgr) 'anf': ?_anfMarke(i, p, t),
+          if (_featOf(k)['relief'] == 1) ...{
+            'lp': _ablPosten(i, p) ? 1 : 0,
+            'rl': _rolleLeitet(p) ? 1 : 0,
+            if (_da(p) && (mgr || u == _meId)) 'abl': ?_ablStand(i, p, t),
+          },
         };
       }).toList(),
       'groups': _groups,
@@ -2198,6 +2265,7 @@ class Demo {
         if (p != null && p['left_at'] == null && p['mode'] != 'declined') {
           p['left_at'] = t;
           p['role_id'] = null;
+          _ablLoeschen(p);
           _logev(_meId, 'leave', 'hat den Einsatz verlassen');
           _sosEnd(null, _sosOf(_meId), t, ' (Einsatz verlassen)');
         }
@@ -2221,6 +2289,40 @@ class Demo {
         return {'ok': true};
       case final String x when x.startsWith('incident/lead/'):
         return _fueRoute(x, b, t);
+      // Ablösungsplanung (SWRescue/SwiftwaterRescue#216)
+      case 'incident/relief/wish' || 'incident/relief/options' || 'incident/relief/set' || 'incident/relief/clear':
+        final i = _needInc(), u = r == 'incident/relief/wish' ? _meId : _d(b['user_id']).toInt(), von = _part(u);
+        if (_featOf(_kindOf(i))['relief'] != 1) _fail('Die Funktion «Ablösungsplanung» ist ausgeschaltet', 403);
+        if (!_da(von)) _fail('Diese Person nimmt nicht teil.', 404);
+        if (r == 'incident/relief/wish') {
+          von!['abl_wunsch'] ??= t;
+          return {'ok': true};
+        }
+        if (u != _meId || r != 'incident/relief/clear') _needLead();
+        if (r == 'incident/relief/clear') {
+          _ablLoeschen(von!);
+          return {'ok': true};
+        }
+        if (r == 'incident/relief/options') return _ablVorschlaege(i, von!, t);
+        final an = _part(_d(b['by']).toInt());
+        if (_ablPosten(i, von!) || (_da(an) && _rolleLeitet(an!))) _fail('Die Einsatzleitung wird übergeben, nicht abgelöst.', 409);
+        if (!_da(an) || an == von) _fail('Ablösen kann nur eine andere Person, die am Einsatz teilnimmt.');
+        if (b['now'] != 1) {
+          von['abl_durch'] = an!['user_id'];
+          _logev(_meId, 'abloesung', 'hat die Ablösung von ${_uname(u)} durch ${_uname(an['user_id'] as int)} geplant');
+          return {'ok': true};
+        }
+        if (_stOne(i, von, t)['st'] == 'water') _fail('Die Person ist im Wasser. Zuerst die Wasserzeit beenden, dann ablösen.', 409);
+        if (von['role_id'] != null) {
+          an!['role_id'] = von['role_id'];
+          von['role_id'] = null;
+        }
+        _ablLoeschen(von);
+        _ablLoeschen(an!);
+        _logev(_meId, 'abloesung', 'hat ${_uname(u)} durch ${_uname(an['user_id'] as int)} abgelöst');
+        _stSetD(von, 'relieved', _meId);
+        if (const ['pause', 'relieved'].contains(_stOne(i, an, t)['st'])) _stSetD(an, 'site', _meId);
+        return {'ok': true};
       case 'incident/anfahrt':
         final p = _part(_meId);
         if (p != null) p['anf'] = b['on'] == 1 ? b['stufe'] : null;

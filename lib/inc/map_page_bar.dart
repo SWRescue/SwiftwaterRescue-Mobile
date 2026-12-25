@@ -255,6 +255,7 @@ extension _IncBar on _IncPageState {
       if (i != null && s.feat('res')) _fab('Rettlinge', const Text('R', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), () => _togglePanel('res'), count: _resCount, active: _panel == 'res'),
       if (s.taskOn) _fab('Aufträge', const Icon(Icons.assignment_turned_in), () => _togglePanel('task'), count: taskMineOpen(s.tasks).length, active: _panel == 'task'), // SWRescue/SwiftwaterRescue#117
       if (s.abf != null) _fab('Abfangplan', const Icon(Icons.timer_outlined), () => _togglePanel('abf'), active: _panel == 'abf'), // SWRescue/SwiftwaterRescue#212
+      if (ablLeitung(s)) _fab('Ablösungen', const Icon(Icons.swap_horiz), () => _togglePanel('abl'), count: ablOffen(s.participants), active: _panel == 'abl'), // SWRescue/SwiftwaterRescue#216
       if (matOn(s)) _fab('Material', const Icon(Icons.inventory_2), () => _togglePanel('mat'), active: _panel == 'mat'), // SWRescue/SwiftwaterRescue#200
       if (i != null && s.feat('msg')) _fab('Nachrichten', const Icon(Icons.chat), () => _togglePanel('msgs'), count: s.unread, active: _panel == 'msgs'),
       if (s.vx.on) _fab('Funk', const Icon(Icons.mic), () => _togglePanel('vx'), count: s.vx.unheard(null), active: _panel == 'vx'),
@@ -445,6 +446,7 @@ extension _IncBar on _IncPageState {
         'task' => s.taskOn ? TaskPanel(s: s, map: this) : null,
         'abf' => s.abf != null ? AbfangPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#212
         'fue' => fueFenster(s) ? FuePanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#217
+        'abl' => ablLeitung(s) ? AblPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#216
         'mat' => matOn(s) ? MatPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#200
         'pois' => PoisPanel(s: s, map: this),
         'rd' => RdPanel(s: s, map: this, rd: rd),
