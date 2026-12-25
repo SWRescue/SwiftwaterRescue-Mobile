@@ -770,6 +770,188 @@
         }
       }
     },
+    "/api/t/{mandant}/adressen/naechste": {
+      "post": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Nächste Adresse zu einem Punkt im eingestellten Umkreis mit Entfernung oder leer.",
+        "operationId": "NaechsteAdresseAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NaechsteAdresseAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NaechsteAdresseAntwort"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/adressen/suchen": {
+      "post": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Adressen ab vier Zeichen aus dem amtlichen Verzeichnis (©swisstopo), eigene Regionen zuerst; erkennt auch Koordinaten in LV95, LV03 und WGS84. Der Suchtext steht im Rumpf, damit er in keinem Protokoll erscheint.",
+        "operationId": "AdressenSuchen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdresssucheAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdresssucheDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/anfahrt": {
       "get": {
         "tags": [
@@ -6060,6 +6242,180 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/einsatzort": {
+      "put": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Einsatzort setzen oder ändern: Adresse, Punkt, Objekt und Zusatz, alles freiwillig; setzt nie einen PLS. Nur Einsatzleitung.",
+        "operationId": "EinsatzortSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Einsatzort entfernen; die Anfahrt führt wieder zum PLS. Nur Einsatzleitung.",
+        "operationId": "EinsatzortEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -20963,6 +21319,162 @@
         },
         "description": "Abwesenheit erfassen oder ändern."
       },
+      "AdresspunktDto": {
+        "required": [
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "Punkt in WGS84."
+      },
+      "AdresssucheAnfrage": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Suchtext; im Rumpf der Anfrage statt in der URL, damit er in keinem Zugriffsprotokoll steht."
+      },
+      "AdresssucheDto": {
+        "required": [
+          "punkt",
+          "vorschlaege",
+          "regionen",
+          "laedt"
+        ],
+        "type": "object",
+        "properties": {
+          "punkt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Im Text erkannte Koordinaten; dann gibt es keine Vorschläge.",
+                "$ref": "#/components/schemas/AdresspunktDto"
+              }
+            ]
+          },
+          "vorschlaege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdressvorschlagDto"
+            },
+            "description": "Zuerst die eigenen Regionen, dann weitere; darin die offiziellen Adressen zuerst."
+          },
+          "regionen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Eigene Regionen, deren Adressen geladen sind; leer = keine gewählt oder noch keine geladen."
+          },
+          "laedt": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Eigene Regionen, deren Adressen noch geladen werden."
+          }
+        },
+        "description": "Ergebnis der Adresssuche."
+      },
+      "AdressvorschlagDto": {
+        "required": [
+          "adresse",
+          "strasse",
+          "nummer",
+          "plz",
+          "ort",
+          "region",
+          "breite",
+          "laenge",
+          "offiziell",
+          "eigene"
+        ],
+        "type": "object",
+        "properties": {
+          "adresse": {
+            "type": "string",
+            "description": "Ganze Adresse, z. B. «Musterstrasse 12, 5620 Bremgarten»."
+          },
+          "strasse": {
+            "type": "string",
+            "description": "Strasse."
+          },
+          "nummer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hausnummer; leer = nur die Strasse, der Punkt liegt dann etwa in ihrer Mitte."
+          },
+          "plz": {
+            "type": "string",
+            "description": "Postleitzahl."
+          },
+          "ort": {
+            "type": "string",
+            "description": "Ortschaft."
+          },
+          "region": {
+            "type": "string",
+            "description": "Kürzel des Kantons oder LI."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite in WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge in WGS84.",
+            "format": "double"
+          },
+          "offiziell": {
+            "type": "boolean",
+            "description": "Im Verzeichnis als offiziell geführt."
+          },
+          "eigene": {
+            "type": "boolean",
+            "description": "Region der eigenen Organisation; sonst «Weitere Regionen», auf die kein Verlass ist."
+          }
+        },
+        "description": "Vorschlag der Adresssuche."
+      },
       "AktendateiAnfrage": {
         "required": [
           "name",
@@ -23238,6 +23750,17 @@
             "type": "string",
             "description": "Alarmzeit.",
             "format": "date-time"
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort zur Übernahme (Issue #246) oder leer.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
           }
         },
         "description": "Beendeter Einsatz, auf den sich ein Folgeeinsatz beziehen kann (EI-28)."
@@ -23910,6 +24433,17 @@
             ],
             "description": "Beginn der nächsten Schicht oder leer.",
             "format": "date-time"
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort (Issue #246) oder leer.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
           }
         },
         "description": "Einsatz in der Liste der laufenden bzw. letzten (EI-34, EI-35)."
@@ -24095,6 +24629,17 @@
                 "$ref": "#/components/schemas/FuehrungDto"
               }
             ]
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort (Issue #246), auch wenn er beim Einsatztyp ausgeschaltet ist; leer in der öffentlichen Ansicht und auf Bildschirmen ohne Anmeldung.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -24250,6 +24795,17 @@
             ],
             "description": "PLS beim Start (optional, zusammen mit der Breite).",
             "format": "double"
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort (Issue #246), freiwillig; setzt keinen PLS. Beim Folgeeinsatz bietet ihn der Bezug zur Übernahme an.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
           }
         },
         "description": "Einsatz starten (EI-01, EI-02, EI-14)."
@@ -24322,6 +24878,13 @@
                 "$ref": "#/components/schemas/AbloesungsvorgabenDto"
               }
             ]
+          },
+          "meldungsformat": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Format der Meldung beim Start (Issue #246); beim Speichern leerer Text = Vorgabe, fehlt = unverändert."
           }
         },
         "description": "Einstellungen für alle Einsätze der Organisation."
@@ -24958,6 +25521,53 @@
         },
         "description": "Werte einer Station zu Beginn oder am Ende des Einsatzes (PA-06); `Herkunft` wie bei MessstationDto."
       },
+      "Einsatzort": {
+        "type": "object",
+        "properties": {
+          "adresse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse, z. B. «Musterstrasse 12, 5620 Bremgarten», auch als Freitext."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Breite in WGS84, zusammen mit der Länge.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge in WGS84, zusammen mit der Breite.",
+            "format": "double"
+          },
+          "objekt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Objekt, z. B. «Kraftwerk»."
+          },
+          "zusatz": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zusatz, z. B. «Zufahrt über Feldweg»."
+          }
+        },
+        "description": "Einsatzort (Issue #246, ADR 0076): wohin die Aufgebotenen fahren, getrennt vom LS. Alle Angaben sind freiwillig, ohne\nPunkt fehlt die Navigation. Adresse, Objekt und Zusatz sind Benutzerinhalte und stehen in keinem Protokoll."
+      },
       "EinsatzplanAnfrage": {
         "required": [
           "auftrag",
@@ -25006,6 +25616,11 @@
           "absuche": {
             "type": "boolean",
             "description": "Aus dem Bezug die bisher abgesuchten Strecken übernehmen.",
+            "default": false
+          },
+          "einsatzort": {
+            "type": "boolean",
+            "description": "Aus dem Bezug den Einsatzort übernehmen (Issue #246).",
             "default": false
           }
         },
@@ -25320,6 +25935,13 @@
             "description": "Issue #224: Warnung bei kürzerer Pause zwischen zwei Diensten (Stunden); 0 = keine.",
             "format": "int32",
             "default": 11
+          },
+          "meldungsformat": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Issue #246: eigenes Format der Meldung beim Start; leer = das der Organisation."
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -33385,6 +34007,74 @@
         },
         "description": "Nachricht (NA-01)."
       },
+      "NaechsteAdresseAnfrage": {
+        "required": [
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "Punkt, zu dem die nächste Adresse gesucht wird (WGS84)."
+      },
+      "NaechsteAdresseAntwort": {
+        "required": [
+          "naechste"
+        ],
+        "type": "object",
+        "properties": {
+          "naechste": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NaechsteAdresseDto"
+              }
+            ]
+          }
+        },
+        "description": "Antwort der umgekehrten Suche; ohne Adresse bleibt es bei den Koordinaten."
+      },
+      "NaechsteAdresseDto": {
+        "required": [
+          "adresse",
+          "meter"
+        ],
+        "type": "object",
+        "properties": {
+          "adresse": {
+            "type": "string",
+            "description": "Ganze Adresse."
+          },
+          "meter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Entfernung in Metern.",
+            "format": "int32"
+          }
+        },
+        "description": "Nächste Adresse zu einem Punkt."
+      },
       "NavigationspunktDto": {
         "required": [
           "breite",
@@ -34620,7 +35310,7 @@
               "null",
               "string"
             ],
-            "description": "Aufgebotsmeldung beim Start (1–500 Zeichen)."
+            "description": "Aufgebotsmeldung beim Start (höchstens 500 Zeichen); leer = im Standardformat des Einsatztyps bzw. der Organisation, beim Start ausgefüllt (Issue #246)."
           },
           "einsatztypId": {
             "type": "string",
@@ -34790,6 +35480,17 @@
             "type": "boolean",
             "description": "Die Übungsleitung gilt trotz zu tiefem Rang, Ausnahme bestätigt (Issue #257).",
             "default": false
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort mit Adresse, der beim Start gilt; leer = keiner bzw. jener des Bezugs (Issue #246).",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
           }
         },
         "description": "Planung (vorbereitete Übung) anlegen oder ändern (UE-01, UE-07, UE-08, UE-09)."
@@ -34900,6 +35601,11 @@
             "description": "Anzahl Übungselemente.",
             "format": "int32",
             "default": 0
+          },
+          "ortMoeglich": {
+            "type": "boolean",
+            "description": "Der Einsatztyp kennt den Einsatzort (Issue #246).",
+            "default": true
           }
         },
         "description": "Planung in der Verwaltung."
@@ -35542,6 +36248,18 @@
               "string"
             ],
             "description": "Kategorie eines Einsatztyps, sonst leer."
+          },
+          "meldungsformat": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Format der Meldung eines Einsatztyps: eigenes, sonst das der Organisation (Issue #246)."
+          },
+          "ortMoeglich": {
+            "type": "boolean",
+            "description": "Der Einsatztyp kennt den Einsatzort (Issue #246).",
+            "default": true
           }
         },
         "description": "Wählbarer Eintrag im Formular einer Planung."
@@ -41490,7 +42208,7 @@
           },
           "art": {
             "type": "string",
-            "description": "pls, posten, standort, markierung, punkt oder keins."
+            "description": "pls (Einsatzort, ohne ihn der PLS), ls (immer der PLS), posten, standort, markierung, punkt oder keins."
           },
           "id": {
             "type": [
