@@ -49,13 +49,13 @@ extension _IncAlarm on _IncPageState {
 
   /// Taste einer Einrückoption mit Zähler, wie viele schon mit ihr kommen
   Widget _alarmOpt(AlarmItem a, J x, double h, double fs, {BuildContext? sheet}) {
-    final n = s.modeCount(js(x['code']));
+    final n = s.modeCount(js(x['code'])), ab = s.mindestrang('einrueckoption', x), zu = s.gesperrt('einrueckoption', x) != null;
     return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: FilledButton(
             key: Key('alarm-opt-${x['code']}'),
-            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, minimumSize: Size.fromHeight(h), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-            onPressed: _alarmBusy
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, disabledBackgroundColor: zu ? Colors.white54 : null, disabledForegroundColor: zu ? Colors.black87 : null, minimumSize: Size.fromHeight(h), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+            onPressed: _alarmBusy || zu
                 ? null
                 : () {
                     if (sheet != null) Navigator.pop(sheet);
@@ -63,8 +63,11 @@ extension _IncAlarm on _IncPageState {
                   },
             child: Row(children: [
               Expanded(
-                  child: Text('Annehmen: ${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w600))),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Annehmen: ${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}',
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w600)),
+                if (ab != null) m.Text('${zu ? '🔒 ' : ''}${rangAb(ab)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
+              ])),
               if (n > 0) ...[
                 const SizedBox(width: 8),
                 Semantics(

@@ -25,6 +25,7 @@ import '../version.dart';
 import 'ctx.dart';
 import 'docs.dart';
 import 'hydro.dart';
+import 'raenge.dart';
 import 'skills.dart';
 import 'store.dart';
 import 'totp.dart';
@@ -689,6 +690,10 @@ class _PrefsPageState extends State<PrefsPage> {
           Mut('${js(me['username'])} · ${un.isEmpty ? 'keine Benutzerrolle' : un}'),
         ])),
       ]),
+      if (s.raenge.an) ...[
+        _h5('Mein Rang'),
+        RangHinweis(switch (s.raenge.von(s.uid)) { final r? => '${r.name} (${r.kuerzel})', _ => tr('Noch kein Rang erfasst.') }),
+      ],
       if (groups.isNotEmpty) ...[
         _h5('Meine Einsatzgruppen'),
         Wrap(spacing: 6, runSpacing: 4, children: groups.map((g) => Chip2(js(g['name']), color: hexColor(g['color']))).toList()),

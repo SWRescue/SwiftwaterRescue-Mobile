@@ -15,6 +15,7 @@ import '../version.dart' show appVersion;
 import 'api.dart';
 import '../i18n.dart';
 import 'ids.dart';
+import 'rangfrage.dart';
 import 'sitzung.dart';
 
 typedef J = Map<String, dynamic>;
@@ -573,9 +574,23 @@ class Bruecke {
   String _t(String pfad) => 'api/t/${Uri.encodeComponent(mandant)}/$pfad';
 
   Future<dynamic> _get(String pfad) => api.senden('GET', pfad, null);
-  Future<dynamic> _post(String pfad, [Object? body]) => api.senden('POST', pfad, body ?? const <String, dynamic>{});
-  Future<dynamic> _put(String pfad, Object? body) => api.senden('PUT', pfad, body);
-  Future<dynamic> _del(String pfad) => api.senden('DELETE', pfad, null);
+  Future<dynamic> _post(String pfad, [Object? body]) => _schreiben('POST', pfad, body);
+  Future<dynamic> _put(String pfad, Object? body) => _schreiben('PUT', pfad, body);
+  Future<dynamic> _del(String pfad) => _schreiben('DELETE', pfad, null);
+
+  /// Schreibende Anfrage. Verlangt der Server eine Rangausnahme, geht nach dem Ja der Person genau diese Anfrage nochmals hinaus,
+  /// mit rangBestaetigt im Inhalt, ohne Inhalt als Query-Parameter; sonst bleibt es beim Fehler, und nichts ändert sich.
+  Future<dynamic> _schreiben(String methode, String pfad, Object? body) async {
+    final leer = methode == 'POST' ? const <String, dynamic>{} : null;
+    try {
+      return await api.senden(methode, pfad, body ?? leer);
+    } on ApiFehler catch (f) {
+      if (f.code != codeRangBestaetigen || !await rangausnahme(f.rang)) rethrow;
+    }
+    return body is Map
+        ? api.senden(methode, pfad, {...body, 'rangBestaetigt': true})
+        : api.senden(methode, '$pfad${pfad.contains('?') ? '&' : '?'}rangBestaetigt=true', body ?? leer);
+  }
 
   String _e([String pfad = '']) {
     final id = einsatz;
@@ -1219,6 +1234,7 @@ class Bruecke {
   static String _text(ApiFehler f) {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
+    if (rangFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -1334,6 +1350,8 @@ class Bruecke {
         'totp': {'on': wahr(ich['zweiFaktorAktiv']) ? 1 : 0},
         'perms': _rechte,
         'module': r['module'],
+        // Rangsystem eingeschaltet: Nur dann lädt die App die Ränge; ein älterer Server liefert das Feld nicht
+        if (r['rangsystem'] == true) 'ranks': 1,
         'is_admin': wahr(r['istSystemadministrator']) ? 1 : 0,
         'exercise_mode': wahr(ich['uebungsmodus']) ? 1 : 0,
         'speed_unit': ich['geschwindigkeit'],
@@ -3233,6 +3251,7 @@ class Bruecke {
         'data': [for (final o in (k['einrueckoptionen'] as List? ?? [])) b._option(o as J)],
       };
     },
+    'ranks': (b, _, _) async => {'data': await b._get(b._t('raenge'))},
     'version': (b, _, _) async => {'version': null, 'app_min': await b._appMin(), 'neu': 1},
     'org': (b, _, _) async => {'name': b._orgName},
     'changes': (b, _, _) async => {'data': <J>[]},

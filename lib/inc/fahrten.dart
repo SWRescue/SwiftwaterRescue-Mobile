@@ -17,6 +17,7 @@ import '../i18n.dart';
 import '../sys.dart';
 import 'ctx.dart';
 import 'mein_material.dart' show MatQrScannen, matIso, matZeit;
+import 'raenge.dart';
 import 'schaden.dart';
 import 'store.dart';
 import 'util.dart';
@@ -388,7 +389,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
                       await puffer.bestaetigen(e);
                       await _laden();
                     }),
-            child: Text(fahrtRueckfragen.containsKey(e.code) ? 'Trotzdem speichern' : 'Nochmals senden')),
+            child: Text(wartendeFrage(e.code) != null ? 'Trotzdem speichern' : 'Nochmals senden')),
         if (e.art == 'fahrt') OutlinedButton(onPressed: _busy ? null : () => _formular(eintrag: e), child: const Text('Ändern')),
       ],
       OutlinedButton(
@@ -405,7 +406,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
       if (e.fehler == null)
         const Mut('Wartet auf Netz und geht dann von selbst hinaus.')
       else
-        Text(fahrtRueckfragen[e.code] ?? e.fehler!, style: const TextStyle(color: accRed)),
+        Text(wartendeFrage(e.code) ?? e.fehler!, style: const TextStyle(color: accRed)),
     ]);
   }
 
@@ -417,6 +418,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
       m.Text('${js(w?['name'])}${g.isEmpty ? '' : ' · $g'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       if (istKorrektur(f)) const Align(alignment: Alignment.centerLeft, child: Chip2('Korrektur')),
       m.Text('${matZeit(f['beginn'])} · ${tr(fahrtZwecke[f['zweck']] ?? js(f['zweck']))}${was.isEmpty ? '' : ' · $was'}', style: const TextStyle(fontSize: 13)),
+      if (rangLuecke(f['rang']) case final t?) RangHinweis(t),
     ]);
   }
 

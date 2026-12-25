@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import 'ctx.dart';
+import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import '../api.dart' show ApiError;
@@ -207,7 +208,7 @@ class _AblPanelState extends State<AblPanel> {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     value: pid,
-                    title: Text(js(p['name'])),
+                    title: Text(s.mitRang(pid, js(p['name']))),
                     subtitle: _grund(p).isEmpty ? null : Text(_grund(p))),
           ])),
       if (andere.isNotEmpty)
@@ -221,9 +222,11 @@ class _AblPanelState extends State<AblPanel> {
                     value: andere.any((p) => ji(p['user_id']) == _durch) ? _durch : null,
                     items: [
                       const DropdownMenuItem(value: null, child: Text('–')),
-                      for (final p in andere) DropdownMenuItem(value: ji(p['user_id']), child: Text(js(p['name']), overflow: TextOverflow.ellipsis)),
+                      for (final p in andere) DropdownMenuItem(value: ji(p['user_id']), child: Text(s.mitRang(p['user_id'], js(p['name'])), overflow: TextOverflow.ellipsis)),
                     ],
                     onChanged: (x) => setState(() => _durch = x)))),
+      if (_durch != null)
+        if (s.raenge.fehltFuer('spezialrolle', k['role_id'], _durch, s.inc?['kind_id']) case final r?) RangHinweis(rangNoetig(r)),
       if (s.taskOn)
         CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -281,6 +284,7 @@ class _AblPanelState extends State<AblPanel> {
                 Expanded(
                     child: Text.rich(TextSpan(children: [
                   TextSpan(text: '${js(k['name'])}${id == s.uid ? ' ${tr('(du)')}' : ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  if (s.raenge.von(id) case final r?) TextSpan(text: ' (${r.name})'),
                   if (rolle.isNotEmpty) TextSpan(text: ' · $rolle'),
                 ]))),
                 if (!leitung) smallBtn('Ablösen …', _busy ? null : () => _waehlen(k)),
