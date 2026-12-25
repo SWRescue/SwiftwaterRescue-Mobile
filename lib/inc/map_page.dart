@@ -26,6 +26,7 @@ import '../sperre.dart';
 import '../sys.dart';
 import 'abfang.dart';
 import 'abfang_calc.dart' show AbfZeile;
+import 'abloesung.dart';
 import 'area.dart' show bankM;
 import 'cc.dart';
 import 'anfahrt.dart';

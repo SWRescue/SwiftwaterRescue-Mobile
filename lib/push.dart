@@ -87,6 +87,12 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = e == null ? 'sw' : 'i:$e';
       r['rt'] = '1';
       if (e != null) r['end'] = '$e';
+    case 'abloesung':
+      // ruhiger Hinweis der Ablösungsplanung, kommt nur über Push. Der Server nennt als Titel den Einsatztyp; die Überschrift sagt, worum es geht
+      r['tag'] = art;
+      r['t'] = 'Ablösung';
+      r['rep'] = '1';
+      r['hinweis'] = '1';
     case 'sos' || 'totmann':
       // Auch die Überwachung meldet sie im Einsatz (x:, d:). Trotzdem jede Nachricht zeigen: Hält das System die Überwachung an, bleibt nur
       // Push, und hier ist doppelt besser als gar nicht. Bei offener Einsatz-App zeigt sie den Alarm selbst.

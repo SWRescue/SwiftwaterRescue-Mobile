@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../org.dart';
 import '../version.dart';
+import 'abloesung.dart';
 import 'cc.dart';
 import 'checks.dart';
 import 'ctx.dart';
@@ -690,7 +691,11 @@ class _IncMenuState extends State<IncMenu> {
             child: const Text('Einsatz verlassen')),
       ]));
     }
-    if (stOn(s)) out.add(StCard(s, map)); // Statusmeldungen (Issue #306)
+    if (stOn(s)) {
+      out.add(StCard(s, map)); // Statusmeldungen (Issue #306)
+    } else if (ablAn(s) && joined) {
+      out.add(MCard(title: 'Ablösung', children: [MeineAbloesung(s)])); // ohne Statusmeldungen trotzdem erreichbar
+    }
     final wc = wtCard(c, s); // Wasserzeit (Issue #241)
     if (wc != null) out.add(wc);
     final ck = chkCard(c, s); // Checklisten (Issue #248)

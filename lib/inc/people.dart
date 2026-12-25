@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'abloesung.dart';
 import 'anfahrt_leitung.dart';
 import 'ctx.dart';
 import 'store.dart';
@@ -306,7 +307,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
       lead: _mk(p),
       title: '${js(p['name'])}${me ? ' (du)' : ''}',
       lines: ['${js(s.modeOf(js(p['mode']))['name'])} · ${has ? 'Standort ${agoS(s.now, jn(p['loc_at']) ?? s.now)}' : 'kein Standort'}', ?vehOfPerson(s, p), ?taskOfPerson(s, p), ?telTxt(s, p), if (cs.isNotEmpty) cs, if (has) s.etaTxt([llOf(p)])].where((x) => x.isNotEmpty).toList(),
-      extra: _extra([stLine(s, p), if (s.canManage) anfMarkeZeile(p), wtLine(s, p)]), // Statusmeldungen (Issue #306), Wasserzeit (Issue #241)
+      extra: _extra([stLine(s, p), if (s.canManage) anfMarkeZeile(p), wtLine(s, p), ablZeile(s, p)]), // Statusmeldungen (Issue #306), Wasserzeit (Issue #241)
       buttons: [
         if (has) smallBtn('Zentrieren', () => _center(p)),
         if (has && uid != null) smallBtn(f ? 'Folgt' : 'Folgen', () => _follow(uid), primary: f),
