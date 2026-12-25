@@ -15,6 +15,7 @@ import '../monitor.dart' show schichtStand;
 import 'ctx.dart';
 import 'fahrten.dart' show fehlerText;
 import 'pois.dart' show symPic;
+import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import 'verfuegbarkeit.dart' show anfrageZeit;
@@ -28,7 +29,7 @@ const _ichStand = {
   'fest': 'Du bist fest eingeteilt',
   'warteliste': 'Du stehst auf der Warteliste',
 };
-const _sperren = {'ausbildung': 'Ausbildung fehlt', 'gleichzeitig': 'Schon eingeteilt', 'nur_leitung': 'Besetzt die Leitung'};
+const _sperren = {'ausbildung': 'Ausbildung fehlt', 'gleichzeitig': 'Schon eingeteilt', 'nur_leitung': 'Besetzt die Leitung', 'rang': 'Rang zu tief'};
 const _warnungen = {
   'verfuegbarkeit': 'Du bist dann nicht verfügbar gemeldet.',
   'dienst_lang': 'Das ergibt einen langen Dienst.',
@@ -521,6 +522,7 @@ class _SchichtenSeiteState extends State<SchichtenSeite> with AlarmSchliesst {
     final stand = js(x['stand']), frei = ji(p['frei']) ?? 0, dabei = schichtBelegt(stand), meiner = dabei && x['postenId'] == p['id'];
     final offen = jb(x['offen']), sperre = js(p['sperre']);
     final andere = jl(d['schichten']).any((y) => y['id'] != x['id'] && schichtBelegt(y['stand']));
+    final ab = store.raenge.rang(p['mindestrangId']);
     final text = meiner
         ? (stand == 'warteliste' ? tr('Warteliste, Platz {0}').replaceAll('{0}', js(x['wartelistenplatz'])) : '${stand == 'angefragt' ? '' : '✓ '}${tr(_ichStand[stand] ?? stand)}')
         : frei > 0
@@ -548,7 +550,7 @@ class _SchichtenSeiteState extends State<SchichtenSeite> with AlarmSchliesst {
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             m.Text(js(p['name']), style: const TextStyle(fontWeight: FontWeight.w600)),
-            m.Text('$text${js(p['ausbildung']).isEmpty ? '' : ' · ${js(p['ausbildung'])}'}', style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            m.Text('$text${js(p['ausbildung']).isEmpty ? '' : ' · ${js(p['ausbildung'])}'}${ab == null ? '' : ' · ${rangAb(ab)}'}', style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ])),
           const SizedBox(width: 8),
           ?knopf,

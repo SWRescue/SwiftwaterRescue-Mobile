@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'api.dart';
 import 'ausgang.dart';
 import 'inc/util.dart' show J;
+import 'neu/rangfrage.dart';
 import 'tresor.dart';
 
 const fahrtZwecke = {'einsatz': 'Einsatz', 'uebung': 'Übung', 'werkstatt': 'Werkstatt', 'verschiebung': 'Verschiebung', 'anderes': 'Anderes'};
@@ -162,9 +163,15 @@ String fahrzeugKennung(Object? text) {
 /// Rückfragen, die die Person bestätigt hat, in die Anfrage eintragen
 J mitBestaetigung(J body, Set<String> codes) => {
       ...body,
-      'trotzdemSpeichern': body['trotzdemSpeichern'] == true || codes.any((c) => c != codeAusbildung),
+      'trotzdemSpeichern': body['trotzdemSpeichern'] == true || codes.any((c) => c != codeAusbildung && c != codeRangBestaetigen),
       'ohneAusbildung': body['ohneAusbildung'] == true || codes.contains(codeAusbildung),
+      if (codes.contains(codeRangBestaetigen)) 'rangBestaetigt': true,
     };
+
+/// Frage zu einem wartenden Eintrag, den der Server erst nach einer Bestätigung annimmt; null = keine Frage. Zum Rang fragt sonst die
+/// Brücke gleich beim Senden, beim Nachsenden wartet der Eintrag auf die Person.
+String? wartendeFrage(String? code) =>
+    code == codeRangBestaetigen ? 'Der Rang genügt nicht. Als Ausnahme trotzdem? Die Ausnahme wird festgehalten.' : fahrtRueckfragen[code];
 
 /// Eine Meldung, die hinaus soll. art: fahrt (neu oder zu [fahrtId]), antwort (zu [fahrtId]), schaden (mit [fotos]).
 class PufferEintrag {
@@ -395,7 +402,7 @@ class Fahrtenpuffer {
       for (final e in [..._liste]) {
         if (e.fehler != null || !_liste.contains(e)) continue;
         try {
-          await _senden(api, e);
+          await ohneRangfrage(() => _senden(api, e));
           _liste.remove(e);
           n++;
         } on ApiError catch (f) {
@@ -415,7 +422,7 @@ class Fahrtenpuffer {
 
   /// Eintrag nach der Rückfrage oder einer Ablehnung nochmals freigeben
   Future<void> bestaetigen(PufferEintrag e) async {
-    if (fahrtRueckfragen.containsKey(e.code)) e.body = mitBestaetigung(e.body, {e.code!});
+    if (wartendeFrage(e.code) != null) e.body = mitBestaetigung(e.body, {e.code!});
     e.fehler = null;
     e.code = null;
     await _speichern();

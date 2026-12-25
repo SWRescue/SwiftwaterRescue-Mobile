@@ -7,12 +7,15 @@ import 'package:http/http.dart' as http;
 
 /// Fehler der API: HTTP-Status und Fehlercode («bereich.fall»), Übersetzungsschlüssel `fehler.<code>`.
 class ApiFehler implements Exception {
-  ApiFehler(this.status, this.code, [this.titel]);
+  ApiFehler(this.status, this.code, [this.titel, this.rang]);
 
   /// 0 = keine Verbindung.
   final int status;
   final String code;
   final String? titel;
+
+  /// Nötiger Rang bei rang.bestaetigen
+  final String? rang;
 
   String get schluessel => 'fehler.$code';
 
@@ -468,7 +471,7 @@ class NeueApi {
       if (j is Map<String, dynamic>) {
         final code = j['code'];
         if (code is String && _code.hasMatch(code)) {
-          return ApiFehler(r.statusCode, code, j['title'] as String?);
+          return ApiFehler(r.statusCode, code, j['title'] as String?, j['rang'] is String ? j['rang'] as String : null);
         }
       }
     } on FormatException {

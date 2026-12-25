@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'neu/rangfrage.dart';
 import 'tresor.dart';
 
 /// Wie lange ein Eintrag höchstens wartet: Danach ist er für den Einsatz wertlos (ein Status von gestern hilft niemandem).
@@ -34,6 +35,9 @@ class AusgangEintrag {
   final int erfasst;
   final String? schluessel;
 
+  /// Wartet auf die Antwort der Person zu einer Rangausnahme. Nicht gespeichert: Nach einem Neustart fragt der Server erneut.
+  bool frage = false;
+
   bool get notruf => art == 'sos';
 
   /// Der Notruf geht immer zuerst, dann die Antwort auf einen Rückzugsalarm
@@ -42,10 +46,12 @@ class AusgangEintrag {
   Map<String, dynamic> toJson() => {'art': art, 'route': route, 'body': body, 'erfasst': erfasst, 'k': ?schluessel};
 }
 
-/// Ergebnis eines Durchgangs: gesendete und abgelehnte Einträge (mit dem Text des Servers).
+/// Ergebnis eines Durchgangs: gesendete und abgelehnte Einträge (mit dem Text des Servers) und solche, zu denen der Server eine
+/// Rangausnahme bestätigt haben will. Diese bleiben vorgemerkt, bis der Aufrufer die Person gefragt und sie gestrichen hat.
 class AusgangErgebnis {
   final gesendet = <AusgangEintrag>[];
   final abgelehnt = <(AusgangEintrag, String)>[];
+  final rueckfragen = <AusgangEintrag>[];
 }
 
 /// Speicher der Warteschlange; im Test ersetzbar.
@@ -139,13 +145,19 @@ class Ausgang {
     _laeuft = true;
     try {
       _abgelaufeneEntfernen();
-      while (_liste.isNotEmpty) {
-        final e = _liste.first;
+      while (true) {
+        final e = _liste.where((x) => !x.frage).firstOrNull;
+        if (e == null) break;
         try {
-          await senden(e);
+          await ohneRangfrage(() => senden(e));
           r.gesendet.add(e);
         } catch (f) {
           if (voruebergehend(f)) break;
+          if (f is ApiError && f.code == codeRangBestaetigen) {
+            e.frage = true;
+            r.rueckfragen.add(e);
+            continue;
+          }
           r.abgelehnt.add((e, f is ApiError ? f.message : 'Unerwarteter Fehler'));
         }
         _liste.remove(e);

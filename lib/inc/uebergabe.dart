@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'ctx.dart';
 import 'store.dart';
+import 'raenge.dart';
 import 'uebergabe_regeln.dart';
 import 'util.dart';
 import '../api.dart' show ApiError;
@@ -126,8 +127,12 @@ Widget? fueZeile(IncStore s, J p) {
 
 String _gesamt(J f) => f['ext'] is Map ? [js(jm(f['ext'])['org']), js(jm(f['ext'])['name'])].where((x) => x.isNotEmpty).join(', ') : '';
 
-List<(String, String)> _wer(J f) => [
-      (tr('Führt'), f['id'] == null ? tr('Niemand führt') : js(f['name'])),
+/// Nötiger Rang zum Führen dieses Einsatztyps, wenn die Person ihn nicht erreicht
+Rang? _zuTief(IncStore s, Object? person) => person == null ? null : s.raenge.fehltFuer('fuehrung', s.inc?['kind_id'], person);
+
+/// [kurz]: Kürzel statt Name des Rangs
+List<(String, String)> _wer(IncStore s, J f, {bool kurz = false}) => [
+      (tr('Führt'), f['id'] == null ? tr('Niemand führt') : '${js(f['name'])}${switch (s.raenge.von(f['id'])) { final r? => ' (${kurz ? r.kuerzel : r.name})', _ => '' }}'),
       (tr('Stellvertretung'), js(f['dep_name'])),
       (tr('Gesamtleitung'), _gesamt(f)),
     ];
@@ -145,7 +150,7 @@ Widget? fueKarte(IncStore s, MapCtl map) {
           },
           child: Text(fueIch(s) && f['offer'] == null ? 'Leitung übergeben' : 'Einsatzleitung ansehen')),
   ], children: [
-    Mkv(_wer(f)),
+    Mkv(_wer(s, f, kurz: true)),
   ]);
 }
 
@@ -401,7 +406,7 @@ class _FuePanelState extends State<FuePanel> {
                     for (final k in l)
                       DropdownMenuItem(
                           value: ji(k['id']),
-                          child: Text(leer ? js(k['name']) : '${js(k['name'])} · ${tr(jb(k['drives']) ? 'fährt gerade' : (jb(k['site']) ? 'vor Ort' : 'unterwegs'))}', overflow: TextOverflow.ellipsis)),
+                          child: Text(leer ? s.mitRang(k['id'], js(k['name'])) : '${s.mitRang(k['id'], js(k['name']))} · ${tr(jb(k['drives']) ? 'fährt gerade' : (jb(k['site']) ? 'vor Ort' : 'unterwegs'))}', overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: f))));
 
@@ -414,6 +419,7 @@ class _FuePanelState extends State<FuePanel> {
         _warten()
       else ...[
         if (l.isEmpty) const Mut('Ausser dir nimmt niemand mit Leitungsrechten teil.') else _auswahl(const Key('fue-an'), 'An', ji(g?['id']), l, (x) => setState(() => _an = x)),
+        if (_zuTief(s, g?['id']) case final r?) RangHinweis(rangNoetig(r)),
         if (jb(g?['drives'])) Mut('${js(g!['name'])} fährt gerade und kann erst nach der Fahrt übernehmen.'),
         const SizedBox(height: 8),
         Row(children: [
@@ -441,7 +447,10 @@ class _FuePanelState extends State<FuePanel> {
   List<Widget> _andere(J f) {
     final niemand = f['id'] == null, stv = ji(f['dep']) == s.uid;
     return [
-      Mkv(_wer(f).take(2).toList()),
+      Mkv(_wer(s, f).take(2).toList()),
+      if (jb(f['may']))
+        if (_zuTief(s, s.uid) case final r?)
+          if (niemand || stv) RangHinweis(rangNoetig(r)),
       if (jb(f['may']) && (niemand || stv)) ...[
         Mut(niemand ? 'Niemand führt den Einsatz. Wer übernimmt, führt sofort.' : 'Als Stellvertretung kannst du ohne Bestätigung übernehmen. Alle erfahren es.'),
         _gross('Leitung übernehmen', () => _uebernehmen(false), key: const Key('fue-uebernehmen')),
