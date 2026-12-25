@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'note_aktion.dart';
 import 'sounds.dart';
 import 'sys.dart';
 import 'i18n.dart';
@@ -38,10 +39,16 @@ Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force =
   if (!_ready || onTap != null) {
     // nicht ohne onTap neu initialisieren, sonst ginge das Öffnen beim Antippen verloren
     await notes.initialize(
-        settings: const InitializationSettings(
-            android: AndroidInitializationSettings('ic_stat_sw'),
-            iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false, requestCriticalPermission: false)),
-        onDidReceiveNotificationResponse: onTap);
+        settings: InitializationSettings(
+            android: const AndroidInitializationSettings('ic_stat_sw'),
+            iOS: DarwinInitializationSettings(
+                requestAlertPermission: false,
+                requestBadgePermission: false,
+                requestSoundPermission: false,
+                requestCriticalPermission: false,
+                notificationCategories: noteKategorien())),
+        onDidReceiveNotificationResponse: onTap,
+        onDidReceiveBackgroundNotificationResponse: noteAktionHintergrund);
     _ready = true;
   }
   final an = notes.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -132,8 +139,9 @@ NotificationVisibility sperreSichtbarkeit(String sperre, {required bool alarm}) 
     };
 
 /// Meldung zeigen. lvl: crit|high|normal|low; payload = «Konto-ID|Schlüssel» (Antippen öffnet das Konto, bei `i:<Einsatz>` diesen Einsatz, Issue #167).
+/// bezug: Auftrag oder Nachricht dazu, für die Knöpfe der Meldung (note_aktion.dart).
 /// kind/ksnd: Einsatztyp und dessen Vorgabe für den Ton (kritisch, Issue #171); snd: Ton fest vorgeben (Probe im Profil).
-Future<void> showNote(String acc, String tag, String title, String body, String lvl, {String? sub, int? kind, String? ksnd, String? snd}) async {
+Future<void> showNote(String acc, String tag, String title, String body, String lvl, {String? sub, int? kind, String? ksnd, String? snd, NoteBezug? bezug}) async {
   await initNotes();
   if (await _pushShows(acc, tag)) return;
   title = trUp(title); // Mehrsprachigkeit (Issue #66)
@@ -145,6 +153,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   // ihren Ton nur, wenn der Weckton nicht startet
   final ring = crit && Platform.isAndroid && await alarmStart(path: await sndPath(tone));
   final sperre = await sperreVon(acc);
+  final knoepfe = bezug == null ? const <String>[] : noteKnoepfe(bezug, (await NoteVorgabe.laden(acc)).knoepfe);
   final android = AndroidNotificationDetails(ch, ch,
       importance: low ? Importance.low : Importance.max,
       priority: low ? Priority.low : Priority.max,
@@ -159,6 +168,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       // Sperrbildschirm nach der Einstellung der Organisation (Standard: nur Alarme mit Inhalt, Nachrichten nach dem Gerät)
       visibility: sperreSichtbarkeit(sperre, alarm: crit || high),
       styleInformation: BigTextStyleInformation(body),
+      actions: [for (final k in knoepfe) AndroidNotificationAction(k, tr(aktName[k]!))],
       tag: tag);
   final ios = DarwinNotificationDetails(
       presentAlert: true,
@@ -166,11 +176,12 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       presentBanner: true,
       presentList: true,
       threadIdentifier: tag,
+      categoryIdentifier: knoepfe.isEmpty ? null : noteKategorie(knoepfe),
       subtitle: sub,
       interruptionLevel: crit ? InterruptionLevel.critical : (high ? InterruptionLevel.timeSensitive : (low ? InterruptionLevel.passive : InterruptionLevel.active)),
       sound: crit && sndKnown(tone) ? sndFile(tone) : null, // aus Library/Sounds (sounds.dart)
       criticalSoundVolume: crit ? 1.0 : null);
-  await notes.show(id: noteId(acc, tag), title: title, body: body, notificationDetails: NotificationDetails(android: android, iOS: ios), payload: '$acc|$tag');
+  await notes.show(id: noteId(acc, tag), title: title, body: body, notificationDetails: NotificationDetails(android: android, iOS: ios), payload: notePayload(acc, tag, bezug));
 }
 
 /// Einsatzende (Issue #174): alle Meldungen des Kontos zum Einsatz schliessen (Alarm i:, Nachrichten m:, Durchsagen v:, Fliessgeschwindigkeit h: (Issue #254), Entfernen k:;

@@ -16,9 +16,12 @@ import 'api.dart';
 import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'fahrten.dart';
+import 'neu/ids.dart';
+import 'note_aktion.dart';
 import 'notify.dart';
 import 'ortung.dart';
 import 'track.dart';
+import 'zustellung.dart';
 
 final prefs = SharedPreferencesAsync();
 
@@ -112,11 +115,11 @@ bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis 
 /// zeigt die App immer: Nur ihre Meldung umgeht «Nicht stören» und klingelt sicher (sicherer als ein Ton in der Seite).
 /// Quittiert man den Alarm in der App (inc/store.dart), schliesst sie die Meldung.
 /// kind/ksnd: Einsatztyp und Vorgabe des Tons für kritische Alarme (sounds.dart).
-Future<void> report(Account a, String tag, String title, String body, String lvl, {int? kind, String? ksnd, bool hinweis = false}) async {
+Future<void> report(Account a, String tag, String title, String body, String lvl, {int? kind, String? ksnd, bool hinweis = false, NoteBezug? bezug}) async {
   if (lvl == 'none') return;
   if (!await markTag(a.id, tag)) return;
   if (!trotzOffenerApp(tag, lvl, hinweis: hinweis) && await isForeground(a.id)) return;
-  await showNote(a.id, tag, title, body, lvl, sub: a.label, kind: kind, ksnd: ksnd);
+  await showNote(a.id, tag, title, body, lvl, sub: a.label, kind: kind, ksnd: ksnd, bezug: bezug);
 }
 
 bool _forMe(Map m, int uid) {
@@ -137,6 +140,9 @@ Future<AccState> pollOne(Account a) async {
   final st = await accState(a.id);
   final j = Map<String, dynamic>.from(st.j);
   try {
+    for (final t in await noteAusgangSenden(a).catchError((_) => <String>[])) { // vorgemerkte Antworten aus Meldungen
+      await showNote(a.id, 'antwort:${t.hashCode}', 'Antwort nicht angenommen', t, 'normal', sub: a.label);
+    }
     final r = await a.api.call('incident/state', query: {'since': '${st.since}'});
     j.remove('err');
     j['at'] = DateTime.now().millisecondsSinceEpoch;
@@ -177,13 +183,29 @@ Future<AccState> pollOne(Account a) async {
       final dl = lvl == 'none' || lvl == 'low' ? 'low' : 'normal';
       final ml = (r['msg_level'] as String?) ?? dl, el = (r['end_level'] as String?) ?? dl;
       var since = st.since;
+      final eg = Ids.guid(id), zu = <ZuEintrag>[], jetzt = serverzeit(DateTime.now());
       for (final m in (r['messages'] as List? ?? [])) {
         final mid = (m['id'] as num).toInt();
         if (mid > since) since = mid;
         if (st.init && joined && ml != 'none' && (m['from_user'] as num?)?.toInt() != a.uid && _forMe(m as Map, a.uid)) {
-          await report(a, 'm:$mid', 'Nachricht von ${m['from_name'] ?? '?'}', '${m['text'] ?? ''}', ml);
+          await report(a, 'm:$mid', 'Nachricht von ${m['from_name'] ?? '?'}', '${m['text'] ?? ''}', ml,
+              bezug: eg != null && Ids.guid(mid) != null ? NoteBezug(eg, zuNachricht, Ids.guid(mid)!, text: '${m['text'] ?? ''}') : null);
+        }
+        if (joined && (m['from_user'] as num?)?.toInt() != a.uid && _forMe(m as Map, a.uid)) zu.add(ZuEintrag(zuNachricht, mid, zugestellt: jetzt));
+      }
+      // «Zugestellt» für die Einsatzleitung (Ansicht «Anfahrt»); Aufträge nur einmal, Nachrichten sind hier immer neu
+      final zut = {if (st.inc == id) ...(st.j['zut'] as List? ?? const []).map((x) => '$x')};
+      if (joined) {
+        for (final t in (r['tasks'] as List? ?? const []).whereType<Map>()) {
+          if (t['mine'] == 1 && (t['st'] == 'open' || t['st'] == 'taken') && !zut.contains('${t['id']}')) zu.add(ZuEintrag(zuAuftrag, t['id'] as int, zugestellt: jetzt));
         }
       }
+      final an = r['anf'];
+      if (an is Map && an['d'] == 1 && zu.isNotEmpty) {
+        final ok = await zustellungMelden(a.api, zu.length > 50 ? zu.sublist(zu.length - 50) : zu, einsatz: eg);
+        if (ok) zut.addAll([for (final z in zu) if (z.art == zuAuftrag) '${z.id}']);
+      }
+      j['zut'] = zut.toList();
       // Durchsagen im Funk (Issue #113): ohne Liste (die lädt erst die Einsatz-App), nur die neuste melden, nicht die eigene
       final vx = r['voice'] is Map ? r['voice'] as Map : null, v = (vx?['v'] as num?)?.toInt() ?? 0, vSeen = (st.j['vsee'] as num?)?.toInt() ?? 0;
       if (st.init && st.inc == id && st.j['vsee'] is num && joined && v > vSeen && ml != 'none' && (vx?['vu'] as num?)?.toInt() != a.uid) {

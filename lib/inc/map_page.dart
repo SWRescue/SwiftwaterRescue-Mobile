@@ -28,6 +28,7 @@ import 'abfang.dart';
 import 'abfang_calc.dart' show AbfZeile;
 import 'area.dart' show bankM;
 import 'cc.dart';
+import 'anfahrt.dart';
 import 'ctx.dart';
 import 'spaeter.dart';
 import 'dman.dart';
@@ -690,11 +691,13 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     final il = s.inc?['lat'], io = s.inc?['lon'], dp = s.devPos;
     Disp.i.sync(inc: s.inc != null, lat: il is num ? il.toDouble() : dp?.latitude, lon: io is num ? io.toDouble() : dp?.longitude);
     return PopScope(
-        canPop: _panel == null && !_picking,
+        canPop: _panel == null && !_picking && !s.anfZeigen,
         onPopInvokedWithResult: (did, _) {
           if (did) return;
           if (_picking) {
             _cancelPick();
+          } else if (s.anfZeigen) {
+            s.anfZurKarte(true); // die Ansicht bleibt in Gebrauch, zurück über den Kartenknopf
           } else {
             setState(() => _panel = null);
           }
@@ -808,6 +811,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                     child: Material(elevation: 8, child: SafeArea(left: false, child: pw))),
               if (voiceBar(context, s.vx) != null && !(narrow && pw != null))
                 Positioned(left: 10, right: (pw != null && !narrow) ? 412 : 10, top: 0, child: SafeArea(child: Padding(padding: const EdgeInsets.only(top: 64), child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: voiceBar(context, s.vx)))))),
+              // Ansicht «Anfahrt» über der Karte, nur der Alarm liegt darüber
+              if (s.anfZeigen && !_picking) Positioned.fill(child: AnfahrtAnsicht(key: ValueKey('anf${s.inc?['id']}'), s: s, map: this)),
               if (s.alarm != null) ...[const AlarmMarke(), _alarm(s.alarm!)],
             ])));
   }

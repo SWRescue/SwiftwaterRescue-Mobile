@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'home.dart';
 import 'monitor.dart';
+import 'note_aktion.dart';
 import 'notify.dart';
 import 'push.dart';
 import 'service.dart';
@@ -77,8 +78,8 @@ String? _pendingOpen;
 /// Meldung angetippt: payload «Konto-ID|Schlüssel» (ältere Meldungen nur die Konto-ID)
 Future<void> _openNote(String? p) async {
   if (p == null || p.isEmpty) return;
-  final i = p.indexOf('|');
-  await openAccount(i < 0 ? p : p.substring(0, i), focus: true, tag: i < 0 ? null : p.substring(i + 1));
+  final n = noteAus(p);
+  await openAccount(n.acc, focus: true, tag: n.tag);
 }
 
 Future<void> main() async {
@@ -96,6 +97,10 @@ Future<void> main() async {
   };
   await initNotes(onTap: (r) {
     alarmStop(); // Meldung angetippt: Weckton aus
+    if ((r.actionId ?? '').isNotEmpty) {
+      noteAktion(r); // Knopf der Meldung, die App läuft schon
+      return;
+    }
     _openNote(r.payload);
   });
   final start = await notes.getNotificationAppLaunchDetails();

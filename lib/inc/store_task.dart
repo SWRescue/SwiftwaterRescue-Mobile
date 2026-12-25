@@ -23,15 +23,20 @@ extension IncTask on IncStore {
       final rem = jn(a['reminded_at']) ?? 0, was = _taskSeen[id], run = a['st'] == 'open' || a['st'] == 'taken';
       if (_taskInit && inNow && run) {
         if (was == null && a['st'] == 'open' && ji(jm(a['by'])['id']) != uid) {
-          notify('Neuer Auftrag ${js(a['code'])}', js(a['title']), 'a:$id', lvl);
+          notify('Neuer Auftrag ${js(a['code'])}', js(a['title']), 'a:$id', lvl, vor: anfAuftragText(a, neu: true), bezug: (zuAuftrag, id));
         } else if (was != null && rem > was) {
-          notify('Erinnerung: Auftrag ${js(a['code'])}', js(a['title']), 'a:$id:r$rem', lvl);
+          notify('Erinnerung: Auftrag ${js(a['code'])}', js(a['title']), 'a:$id:r$rem', lvl, bezug: (zuAuftrag, id));
         }
         final ready = jn(a['ready']);
         if (was != null && ready != null && ready != _taskReady[id] && !(_taskReadyOwn.containsKey(id) && _taskReadyOwn[id] == ready)) {
           notify('Auftrag ${js(a['code'])}: neu bereit bis ${fmtHM(ready)}', js(a['title']), 'a:$id:b$ready', lvl);
         }
       }
+      // abgebrochen, solange er für mich lief: melden, ausser man hat ihn selbst abgebrochen
+      if (_taskInit && inNow && a['st'] == 'cancelled' && _taskRun.contains(id) && ji(jm(a['closed_by'])['id']) != uid) {
+        notify('Auftrag ${js(a['code'])} abgebrochen', js(a['title']), 'a:$id:x', lvl);
+      }
+      run ? _taskRun.add(id) : _taskRun.remove(id);
       _taskReady[id] = jn(a['ready']);
       _taskSeen[id] = rem;
     }

@@ -141,11 +141,66 @@ J auftraegeAlt(J lage) {
           'mine': wahr(a['meiner']) ? 1 : 0,
           'swept': wahr(a['abgesucht']) ? 1 : 0,
           'ready': sek(a['bereitBis']),
+          'meet': treffpunktAlt(a['treffpunkt']),
+          'rcv': zustellungAlt(a['zustellung']),
           if (a['abfang'] case final Map v) 'abf': {'sid': Ids.zahl(v['stelleId'] as String?), 'teil': v['teil'], 'basis': v['basis']},
         },
     ],
     'task_vehs': [
       for (final f in (lage['auftragsfahrzeuge'] as List? ?? const []).cast<J>()) {'id': Ids.zahl(f['id'] as String?), 'name': f['name'], 'code': f['kuerzel']},
+    ],
+  };
+}
+
+/// Treffpunkt eines Auftrags: dorthin führt die Navigation statt zum Ort des Auftrags
+J? treffpunktAlt(Object? t) {
+  if (t is! Map || zahl(t['breite']) == null || zahl(t['laenge']) == null) return null;
+  return {'lat': zahl(t['breite']), 'lon': zahl(t['laenge']), 'name': t['name'] ?? ''};
+}
+
+/// Stand je Empfänger (nur für die Einsatzleitung): st gesehen|zugestellt|offen|unbekannt, d/s = zugestellt und gesehen um,
+/// a = Antwort (uebernommen|zurueck|erledigt|text) um aa
+List<J> zustellungAlt(Object? l) => [
+  for (final z in (l is List ? l : const []))
+    if (z is Map)
+      {
+        'id': Ids.zahl(z['kontoId'] as String?),
+        'name': z['name'],
+        'st': z['stand'],
+        'd': sek(z['zugestellt']),
+        's': sek(z['gesehen']),
+        'a': z['antwort'],
+        'aa': sek(z['beantwortet']),
+      },
+];
+
+/// Vorgaben der Organisation zur Ansicht «Anfahrt» und Regeln je Land (GET anfahrt) in der Form der App
+J anfahrtAlt(J a) {
+  final v = a['vorgaben'] is Map ? Map<String, dynamic>.from(a['vorgaben'] as Map) : const <String, dynamic>{};
+  List<String> texte(Object? l) => [for (final x in (l is List ? l : const [])) '$x'];
+  return {
+    'land': '${v['land'] ?? 'CH'}',
+    'auto': v['automatisch'] == false ? 0 : 1,
+    'regel': '${v['bedienung'] ?? 'halterung'}',
+    'hinweis': '${v['hinweis'] ?? ''}',
+    'sprache': '${v['spracheingabe'] ?? 'geraet'}',
+    'bloecke': texte(v['bloecke']),
+    'knoepfe': texte(v['knoepfe']),
+    'minuten': [for (final m in (v['verspaetung'] is List ? v['verspaetung'] as List : const [5, 10, 20])) ?zahl(m)?.toInt()],
+    'd': v['zugestellt'] == false ? 0 : 1,
+    's': v['gesehen'] == false ? 0 : 1,
+    'laender': [
+      for (final l in (a['laender'] is List ? a['laender'] as List : const []))
+        if (l is Map)
+          {
+            'land': '${l['land']}',
+            'regel': '${l['bedienung'] ?? 'stand'}',
+            'nurnav': wahr(l['nurNavigation']) ? 1 : 0,
+            'links': [
+              for (final w in (l['verweise'] is List ? l['verweise'] as List : const []))
+                if (w is Map) {'t': '${w['titel']}', 'url': '${w['url']}'},
+            ],
+          },
     ],
   };
 }
@@ -171,6 +226,9 @@ J auftragAnfrage(J body) {
     'fahrzeuge': ids(body['vehs']),
     if (frist != null) 'bereitBis': DateTime.fromMillisecondsSinceEpoch((frist * 1000).round(), isUtc: true).toIso8601String(),
     if (frist == null && body.containsKey('ready')) 'ohneBereitBis': true,
+    // Treffpunkt nur, wenn er geändert wurde: Ohne Angabe behält der Server ihn
+    if (body['meet'] case final Map m) 'treffpunkt': {'breite': zahl(m['lat']), 'laenge': zahl(m['lon']), 'name': '${m['name'] ?? ''}'.trim().isEmpty ? null : '${m['name']}'.trim()},
+    if (body.containsKey('meet') && body['meet'] == null) 'ohneTreffpunkt': true,
     if (frist != null && stelle != null) 'abfang': {'stelleId': stelle, 'teil': '${(abf as Map)['teil']}', 'basis': '${abf['basis']}'},
   };
 }
@@ -306,6 +364,20 @@ class Bruecke {
     final id = einsatz;
     if (id == null) throw ApiError('Kein aktiver Einsatz', 404);
     return _t('einsaetze/$id${pfad.isEmpty ? '' : '/$pfad'}');
+  }
+
+  /// Einsatz des Aufrufs: «inc» im Inhalt (vorgemerkte Aktion, Knopf einer Meldung), sonst der angezeigte
+  String _fuer(J body) => Ids.guid(body['inc']) ?? einsatz ?? (throw ApiError('Kein aktiver Einsatz', 404));
+
+  /// Vorgaben zur Ansicht «Anfahrt»; null auf einem Server, der sie nicht kennt. Bei einer Störung gilt der letzte Stand.
+  Future<J?> _anfahrt() async {
+    try {
+      final a = await _fliessHolen('anfahrt', _t('anfahrt'), 300);
+      return a is Map ? anfahrtAlt(Map<String, dynamic>.from(a)) : null;
+    } on ApiFehler catch (_) {
+      final a = _fliess['anfahrt']?.$2;
+      return a is Map ? anfahrtAlt(Map<String, dynamic>.from(a)) : null;
+    }
   }
 
   static const _ok = <String, dynamic>{'ok': true};
@@ -1042,6 +1114,9 @@ class Bruecke {
         'is_admin': wahr(r['istSystemadministrator']) ? 1 : 0,
         'exercise_mode': wahr(ich['uebungsmodus']) ? 1 : 0,
         'speed_unit': ich['geschwindigkeit'],
+        // Ansicht «Anfahrt» (vorgabe|ein|aus) und Eintreffzeit; ein älterer Server liefert beides nicht
+        if (ich['anfahrt'] != null) 'anfahrt': ich['anfahrt'],
+        if (ich['eintreffzeitAutomatisch'] != null) 'eta_auto': wahr(ich['eintreffzeitAutomatisch']) ? 1 : 0,
         'lang': ich['sprache'],
         'org': _orgName,
         'org_info': {'name': _orgName},
@@ -1547,6 +1622,7 @@ class Bruecke {
 
     final msgs = <J>[];
     final marks = <J>[];
+    final msgRcv = <String, List<J>>{}; // Zustellung je Nachricht: ändert sich später, darum nicht in messages (nur neue)
     for (final m in (lage['nachrichten'] as List? ?? [])) {
       final n = m as J;
       final id = Ids.zahl(n['id'] as String)!;
@@ -1561,7 +1637,11 @@ class Bruecke {
         'lon': zahl(n['laenge']),
         'mark_lat': zahl(n['markeBreite']),
         'mark_lon': zahl(n['markeLaenge']),
+        'task_id': Ids.zahl(n['auftragId'] as String?),
+        'spoken': wahr(n['gesprochen']) ? 1 : 0,
+        'erf': sek(n['erfasstUm']),
       };
+      if ((n['zustellung'] as List? ?? const []).isNotEmpty) msgRcv['$id'] = zustellungAlt(n['zustellung']);
       if (id > since) msgs.add(x);
       if (x['mark_lat'] != null) {
         marks.add({'id': id, 'from_user': x['from_user'], 'from_name': x['from_name'], 'text': x['text'], 'created': x['created'], 'lat': x['mark_lat'], 'lon': x['mark_lon']});
@@ -1620,6 +1700,7 @@ class Bruecke {
             'st': p['status'],
             'st_at': sek(p['statusSeit']),
             'eta': sek(p['eta']),
+            if (p['anfahrt'] case final Map a) 'anf': {'m': a['marke'], 'at': sek(a['zuletzt'])},
           },
       ],
       'me': !teilnehmend
@@ -1635,6 +1716,8 @@ class Bruecke {
             },
       'messages': msgs,
       'msg_marks': marks,
+      'msg_rcv': msgRcv,
+      'anf': await _anfahrt(),
       'rescuees': [
         for (final r in (lage['rettlinge'] as List? ?? []))
           {
@@ -2871,6 +2954,7 @@ class Bruecke {
                       'name': (k['ziel'] as J)['name'],
                       'lat': zahl((k['ziel'] as J)['breite']),
                       'lon': zahl((k['ziel'] as J)['laenge']),
+                      'task': Ids.zahl((k['ziel'] as J)['auftragId'] as String?),
                     }
                   : null,
               'next': (k['ziel'] as J?)?['folgeziel'],
@@ -2947,7 +3031,23 @@ class Bruecke {
     },
     'incident/status': (b, body, _) async {
       // erfasst_um: vorgemerkter Status aus dem Funkloch, überschreibt keinen neueren
-      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min'], 'erfasstUm': ?body['erfasst_um']});
+      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min'], 'verspaetungMinuten': ?body['delay_min'], 'erfasstUm': ?body['erfasst_um']});
+      return _ok;
+    },
+    // Ansicht «Anfahrt»: Gebrauch und Stufe, regelmässig bestätigt
+    'incident/anfahrt': (b, body, _) async {
+      await b._post(b._e('anfahrt'), {'inGebrauch': wahr(body['on']), 'stufe': body['stufe'], 'bestaetigtZustellung': wahr(body['ack'])});
+      return _ok;
+    },
+    // Zugestellt (d) und gesehen (s) je Auftrag oder Nachricht: items = [{art, id, d, s}], Zeiten in ISO
+    'incident/zustellungen': (b, body, _) async {
+      final l = [
+        for (final x in (body['items'] as List? ?? const []).cast<Map>())
+          if (Ids.guid(x['id']) case final String id) {'art': x['art'], 'id': id, 'zugestellt': ?x['d'], 'gesehen': ?x['s']},
+      ];
+      for (var i = 0; i < l.length; i += 100) {
+        await b._post(b._t('einsaetze/${b._fuer(body)}/zustellungen'), {'eintraege': l.sublist(i, i + 100 > l.length ? l.length : i + 100)});
+      }
       return _ok;
     },
     'incident/status/target': (b, body, _) async {
@@ -2984,11 +3084,15 @@ class Bruecke {
     },
     'incident/message': (b, body, _) async {
       final mark = wahr(body['mark']);
-      await b._post(b._e('nachrichten'), {
+      await b._post(b._t('einsaetze/${b._fuer(body)}/nachrichten'), {
         'text': body['text'],
         'empfaenger': [for (final t in (body['to'] as List? ?? [])) Ids.muss(t)],
         if (mark) 'markeBreite': zahl(body['mark_lat']),
         if (mark) 'markeLaenge': zahl(body['mark_lon']),
+        if (wahr(body['lead'])) 'anLeitung': true,
+        'auftragId': ?Ids.guid(body['task_id']),
+        if (wahr(body['spoken'])) 'gesprochen': true,
+        'erfasstUm': ?body['erfasst_um'],
       });
       return _ok;
     },
@@ -3119,11 +3223,12 @@ class Bruecke {
       return _ok;
     },
     'incident/task/status': (b, body, _) async {
-      await b._post(b._e('auftraege/${Ids.muss(body['id'])}/status'), {
+      await b._post(b._t('einsaetze/${b._fuer(body)}/auftraege/${Ids.muss(body['id'])}/status'), {
         'aktion': body['action'],
         'ergebnis': body['result'],
         'rueckmeldung': body['reply'],
         'absucheMarkieren': body['sweep'] == null ? null : wahr(body['sweep']),
+        'erfasstUm': ?body['erfasst_um'],
       });
       return _ok;
     },
@@ -3577,6 +3682,8 @@ class Bruecke {
         'sprache': body['lang'] ?? ich['sprache'],
         'geschwindigkeit': body['speed_unit'] ?? ich['geschwindigkeit'],
         'uebungsmodus': body.containsKey('exercise_mode') ? wahr(body['exercise_mode']) : wahr(ich['uebungsmodus']),
+        'anfahrt': ?body['anfahrt'],
+        if (body['eta_auto'] != null) 'eintreffzeitAutomatisch': wahr(body['eta_auto']),
       });
       b._ich = null;
       return _ok;

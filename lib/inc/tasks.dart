@@ -5,12 +5,15 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:latlong2/latlong.dart';
 
+import 'anfahrt_leitung.dart';
+import 'anfahrt_regeln.dart';
 import 'ctx.dart';
 import 'pois.dart';
 import 'rd.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../zustellung.dart';
 
 /// Vorgabe der Farbe eines Auftrags (wie der Server)
 const taskColor = '#1f6fd1';
@@ -122,7 +125,16 @@ List<LatLng> taskPts(IncStore s, J a) {
   return p == null ? const [] : _poiLl(p);
 }
 
-String _placeTxt(IncStore s, J a) {
+/// Wohin die Navigation führt: zum Treffpunkt, sonst zum ersten Punkt des Orts
+({LatLng p, String name})? taskZiel(IncStore s, J a) {
+  final code = 'Auftrag ${js(a['code'])}', m = a['meet'] is Map ? jm(a['meet']) : null, p = llOf(m);
+  if (p != null) return (p: p, name: js(m!['name']).isEmpty ? code : js(m['name']));
+  final pts = taskPts(s, a);
+  return pts.isEmpty ? null : (p: pts.first, name: code);
+}
+
+/// Ort des Auftrags als Text
+String taskPlaceTxt(IncStore s, J a) {
   if (a['place'] == 'abschnitt') {
     final len = jd(a['len']);
     return ['Abschnitt am Gewässer', if (len != null) kmT(len), tr(taskSideName[a['side']] ?? 'beide Ufer')].join(' · ');
@@ -150,6 +162,9 @@ class _Draft {
         ready = jn(a?['ready']),
         ready0 = a?['id'] == null ? null : jn(a?['ready']),
         abf = a?['abf'] is Map ? jm(a!['abf']) : null,
+        meet = a?['meet'] is Map ? llOf(jm(a!['meet'])) : null,
+        meetName = TextEditingController(text: a?['meet'] is Map ? js(jm(a!['meet'])['name']) : ''),
+        meet0 = a?['meet'] is Map ? (llOf(jm(a!['meet'])), js(jm(a['meet'])['name'])) : (null, ''),
         users = {...jl(a?['users']).map((p) => ji(p['id'])).whereType<int>()},
         roles = {...(a?['roles'] as List? ?? const []).map(ji).whereType<int>()},
         vehs = {...(a?['vehs'] as List? ?? const []).map(ji).whereType<int>()};
@@ -162,6 +177,9 @@ class _Draft {
   int? poi;
   num? ready; // Bereit bis (Sekunden), null = ohne Frist
   J? abf; // Verknüpfung mit dem Abfangplan; von Hand geändert gilt sie nicht mehr
+  LatLng? meet; // Treffpunkt: dorthin führt die Navigation, null = zum Ort des Auftrags
+  final TextEditingController meetName;
+  final (LatLng?, String) meet0; // beim Öffnen: Nur eine Änderung geht an den Server
   final num? ready0; // Frist beim Öffnen: Nur eine geänderte geht an den Server
   final Set<int> users, roles, vehs;
 
@@ -191,6 +209,8 @@ class _Draft {
         'vehs': vehs.toList(),
         if (ready != ready0) 'ready': ready,
         if (ready != ready0 && ready != null && abf != null) 'abf': abf,
+        if ((meet, meet == null ? '' : meetName.text.trim()) != meet0)
+          'meet': meet == null ? null : {'lat': double.parse(meet!.latitude.toStringAsFixed(7)), 'lon': double.parse(meet!.longitude.toStringAsFixed(7)), 'name': meetName.text.trim()},
       };
 }
 
@@ -209,7 +229,12 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
   Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Mut(t));
   for (;;) {
     if (!c.mounted) return;
-    var pick = false;
+    var pick = false, pickTreff = false;
+    final marken = {for (final p in ppl) if (anfMarke(p) case final m?) ji(p['user_id']): m.zeichen};
+    final treff = treffVorschlaege([
+      for (final f in s.places)
+        for (final n in placeNav(f)) (name: [js(f['name']), n.note].where((x) => x.isNotEmpty).join(', '), p: LatLng(n.lat, n.lon)),
+    ], d.place == 'abschnitt' ? d.line : taskPts(s, {'place': d.place, 'poi_id': d.poi}));
     final ok = await formDlg(
         c,
         a == null ? 'Neuer Auftrag' : 'Auftrag ${js(a['code'])} ändern',
@@ -241,7 +266,8 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
                     'Aus dem Abfangplan: Ändern sich {LS} oder Fliessgeschwindigkeit, wird die Uhrzeit neu gerechnet und das Team informiert. Eine von Hand geänderte Uhrzeit bleibt stehen.',
                     size: 12),
               head('An'),
-              chips([for (final p in ppl) (ji(p['user_id'])!, js(p['name']))], d.users, ss),
+              chips([for (final p in ppl) (ji(p['user_id'])!, '${js(p['name'])}${marken[ji(p['user_id'])] == null ? '' : ' ${marken[ji(p['user_id'])]}'}')], d.users, ss),
+              if (marken.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 4), child: Mut(anfLegende, size: 12)),
               if (s.iRoles.isNotEmpty) ...[
                 head('Spezialrollen'),
                 chips([for (final r in s.iRoles) if (ji(r['id']) != null) (ji(r['id'])!, js(r['name']))], d.roles, ss),
@@ -295,6 +321,30 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
                               DropdownMenuItem(value: ji(p['id']), child: Text('${tr(poiKindName(p))}: ${js(p['name'])}', overflow: TextOverflow.ellipsis)),
                         ],
                         onChanged: (v) => ss(() => d.poi = v))),
+              if (s.anf != null) ...[
+                head('Treffpunkt'),
+                const Mut('Freiwillig. Die Navigation führt dorthin statt zum Ort des Auftrags.', size: 12),
+                if (d.meet != null)
+                  TextField(controller: d.meetName, maxLength: 120, decoration: InputDecoration(labelText: trn('Bezeichnung des Treffpunkts'), counterText: '')),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 2, children: [
+                  for (final v in treff)
+                    ChoiceChip(
+                        label: Text('${v.name} (${kmT(v.d)})'),
+                        selected: d.meet == v.p,
+                        onSelected: (_) => ss(() {
+                              d.meet = v.p;
+                              d.meetName.text = v.name;
+                            })),
+                ]),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  smallBtn('Auf der Karte wählen', () {
+                    pickTreff = true;
+                    Navigator.pop(dc, false);
+                  }),
+                  if (d.meet != null) smallBtn('Ohne Treffpunkt', () => ss(() => d.meet = null)),
+                ]),
+              ],
               head('Farbe auf der Karte'),
               ColorPick(value: taskColors.any((x) => x.$1 == d.color) ? d.color : taskColor, onChanged: (v) => ss(() => d.color = v), colors: taskColors),
             ]),
@@ -304,6 +354,13 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
           if (m != null) s.toast(m, 'err');
           return m == null;
         });
+    if (pickTreff) {
+      map.closeMenu();
+      final p = await map.pickPoint('Treffpunkt auf der Karte antippen');
+      c = map.ctx;
+      if (p != null) d.meet = p;
+      continue;
+    }
     if (pick) {
       map.closeMenu();
       final pa = await map.pickPoint('Auftrag: Anfang am Gewässer antippen');
@@ -398,15 +455,21 @@ class _TaskPanelState extends State<TaskPanel> {
     if (MediaQuery.sizeOf(context).width < 760) map.openPanel(null); // am Handy deckt das Fenster die Karte ab
   }
 
+  /// Erneut senden: Der Server erinnert die Empfänger des Auftrags
+  Future<void> _erneut(J a) => _status(a, 'erinnern', 'Erinnerung gesendet.');
+
   Widget _row(J a) {
+    if (jb(a['mine']) && taskRuns(a)) s.gesehen(zuAuftrag, ji(a['id']));
     final t = Theme.of(context), id = ji(a['id']) ?? 0, run = taskRuns(a), mine = jb(a['mine']), lead = s.canManage, st = js(a['st']);
     final more = lead && run && _more.contains(id), col = hexColor(a['color'], hexColor(taskColor));
-    final pts = taskPts(s, a), place = _placeTxt(s, a), to = taskTo(s, a);
+    final pts = taskPts(s, a), place = taskPlaceTxt(s, a), to = taskTo(s, a);
     final taken = jm(a['taken_by']), closed = jm(a['closed_by']);
+    final ziel = taskZiel(s, a), treff = a['meet'] is Map ? js(jm(a['meet'])['name']) : '';
     final res = js(a['result']), ready = jn(a['ready']);
     final lines = <String>[
       if (to.isNotEmpty) '${tr('An')}: $to',
       if (place.isNotEmpty) place,
+      if (a['meet'] is Map) '${tr('Treffpunkt')}: ${treff.isEmpty ? tr('auf der Karte gewählt') : treff}',
       if (st == 'taken') '${tr('übernommen von')} ${js(taken['name'])} · ${fmtT(jn(a['taken_at']))}',
       if (st == 'open') '${tr('Erteilt')} ${fmtT(jn(a['at']))}${js(jm(a['by'])['name']).isNotEmpty ? ' · ${js(jm(a['by'])['name'])}' : ''}',
       if (!run) '${tr(taskStName[st] ?? st)} ${fmtT(jn(a['closed_at']))}${js(closed['name']).isNotEmpty ? ' · ${js(closed['name'])}' : ''}',
@@ -418,7 +481,7 @@ class _TaskPanelState extends State<TaskPanel> {
       if (run && (mine || lead)) smallBtn('Erledigt', () => taskDone(context, s, a), primary: st == 'taken' && mine),
       if (run && mine) smallBtn('Kann nicht', () => taskBack(context, s, a)),
       if (pts.isNotEmpty) smallBtn('Zeigen', () => _show(pts)),
-      if (run && pts.isNotEmpty) ?navBtn(s, pts.first.latitude, pts.first.longitude, 'Auftrag ${js(a['code'])}'),
+      if (run && ziel != null) ?navBtn(s, ziel.p.latitude, ziel.p.longitude, ziel.name),
       if (lead && run) Tooltip(message: trn('Weitere Aktionen'), child: smallBtn('⋯', () => setState(() => more ? _more.remove(id) : _more.add(id)))),
     ];
     return Opacity(
@@ -442,6 +505,7 @@ class _TaskPanelState extends State<TaskPanel> {
                         child: Text('Bereit bis ${taskReadyTxt(ready, DateTime.now())}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
                   for (final l in lines) Padding(padding: const EdgeInsets.only(top: 3), child: Text(l, style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 12))),
                   if (js(a['reply']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('«${js(a['reply'])}»', style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
+                  if (lead && run && jl(a['rcv']).isNotEmpty) ZustellListe(s: s, rcv: jl(a['rcv']), erneut: (_) => _erneut(a)),
                   if (btns.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: btns)),
                   if (more)
                     Padding(

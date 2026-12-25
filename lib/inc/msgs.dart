@@ -4,11 +4,13 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:latlong2/latlong.dart';
 
+import 'anfahrt_leitung.dart';
 import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
 import '../disp.dart';
+import '../zustellung.dart';
 
 class MsgsPanel extends StatefulWidget {
   const MsgsPanel({super.key, required this.s, required this.map});
@@ -89,7 +91,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (r != null) {
+      if (r != null || s.vorgemerkt) { // im Funkloch wartet sie
         _txt.clear();
         _mark = false;
         _to.clear();
@@ -161,6 +163,10 @@ class _MsgsPanelState extends State<MsgsPanel> {
   }
 
   Widget _msgTile(BuildContext context, J m, bool marked) {
+    if (ji(m['from_user']) != s.uid && s.msgForMe(m)) s.gesehen(zuNachricht, ji(m['id']));
+    final erf = jn(m['erf']), spaet = erf != null && (jn(m['created']) ?? 0) - erf >= 60; // im Funkloch geschrieben
+    final auftrag = m['task_id'] == null ? null : s.tasks.where((a) => ji(a['id']) == ji(m['task_id'])).firstOrNull;
+    final rcv = jl(jm(s.st?['msg_rcv'])['${m['id']}']);
     final t = Theme.of(context);
     final me = ji(m['from_user']) == s.uid, toMe = m['recipients'] != null && m['recipients'] != '' && s.msgForMe(m);
     final from = js(m['from_name']);
@@ -179,6 +185,11 @@ class _MsgsPanelState extends State<MsgsPanel> {
           TextSpan(text: ' ${js(m['text'])}'),
         ])),
         Padding(padding: const EdgeInsets.only(top: 2), child: Mut('${fmtT(jn(m['created']))} · an ${_msgTo(m)}', size: 12)),
+        if (auftrag != null) Mut('${tr('Zu Auftrag')} ${js(auftrag['code'])}', size: 12),
+        if (jb(m['spoken'])) const Mut('🎤 Gesprochen, Namen können falsch erkannt sein', size: 12),
+        if (spaet) Mut('geschrieben um ${fmtHM(erf)}', size: 12),
+        if (s.canManage && rcv.isNotEmpty)
+          ZustellListe(s: s, rcv: rcv, erneut: (an) async => await s.act('incident/message', {'text': js(m['text']), 'to': an}, 'Nachricht erneut gesendet.')),
         if (m['lat'] != null || marked)
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (llOf(m) != null)

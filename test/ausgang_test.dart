@@ -109,7 +109,7 @@ void main() {
     expect(ausgangArt('incident/status', {'code': 'x'}), ('status', 'status:'));
     expect(ausgangArt('incident/status', {'code': 'x', 'user_id': 5}), ('status', 'status:5'));
     expect(ausgangArt('incident/sos/ack', {'id': 9}), ('ack', 'ack:9'));
-    expect(ausgangArt('incident/message', {'text': 'x'}), isNull);
+    expect(ausgangArt('incident/task/save', {'title': 'x'}), isNull);
   });
 
   test('vorgemerkter Status trägt die Erfassungszeit in Serverzeit', () {

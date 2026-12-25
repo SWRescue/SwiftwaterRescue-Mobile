@@ -9,10 +9,11 @@ import 'accounts.dart';
 import 'ausgang.dart';
 import 'fahrten.dart';
 import 'fahrtwache.dart';
+import 'note_aktion.dart';
 import 'standort_puffer.dart';
 
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
-List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id'];
+List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id', 'anf_$id'];
 
 /// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart) und wartende Fotos (inc/photos.dart)
 List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id)]];
@@ -30,6 +31,8 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
   try {
     final p = AusgangPrefs();
     await p.schreiben(ausgangSchluessel(id), null);
+    await p.schreiben(ausgangSchluessel(noteAusgangKonto(id)), null);
+    await p.schreiben(NoteVorgabe.schluessel(id), null);
     await p.schreiben(pufferSchluessel(id), null);
     // Fahrten: der Zwischenstand geht immer, noch nicht gesendete Fahrten und Schäden wie die Fotos nur beim eigenen Abmelden
     await p.schreiben(fahrtenStandSchluessel(id), null);

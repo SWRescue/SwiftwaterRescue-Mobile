@@ -61,6 +61,8 @@ dependencies:
   sensors_plus: ^7.1.1 # Totmann (Issue #242): Bewegungssensor als zusätzlicher Hinweis
   battery_plus: ^7.1.2
   mobile_scanner: ^7.5.1 # Einladung der Organisation (Issue #179): QR-Code mit Server und Organisation scannen
+  speech_to_text: ^7.5.0 # Ansicht «Anfahrt»: Spracheingabe, gesendet wird nur der Text
+  flutter_tts: ^4.2.5 # Ansicht «Anfahrt»: Vorlesen mit Stimmen auf dem Gerät
 
 dev_dependencies:
   flutter_test:
@@ -92,6 +94,7 @@ flutter:
     - assets/sym/
     - assets/i18n/ # Mehrsprachigkeit (Issue #66), Kopie von web/i18n
     - assets/demo/ # Demo-Szenarien (Issue #135), gemeinsam mit der Web-App
+    - assets/laender.json # Landesgrenzen (vereinfacht) für die Regeln am Steuer, Quelle: Natural Earth (gemeinfrei)
 
   # To add assets to your application, add an assets section, like this:
   # assets:

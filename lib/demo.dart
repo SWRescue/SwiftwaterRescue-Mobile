@@ -18,6 +18,34 @@ import 'monitor.dart' show prefs;
 typedef _J = Map<String, dynamic>;
 typedef _P = List<double>; // [lat, lon]
 
+/// Vorgaben zur Ansicht «Anfahrt» im Demo-Modus (wie die Vorgaben eines neuen Servers)
+const _anfDemo = {
+  'land': 'CH',
+  'auto': 1,
+  'regel': 'halterung',
+  'hinweis': '',
+  'sprache': 'geraet',
+  'bloecke': ['gefahr', 'auftrag', 'ziel', 'lage', 'nachrichten', 'kraefte', 'vorbereiten'],
+  'knoepfe': ['kann_nicht', 'erledigt', 'verstanden', 'verspaetet'],
+  'minuten': [5, 10, 20],
+  'd': 1,
+  's': 1,
+  'laender': [
+    {
+      'land': 'CH',
+      'regel': 'halterung',
+      'nurnav': 0,
+      'links': [
+        {'t': 'VRV Art. 3', 'url': 'https://www.fedlex.admin.ch/eli/cc/1962/1364_1409_1420/de#art_3'},
+      ],
+    },
+    {'land': 'DE', 'regel': 'halterung', 'nurnav': 0, 'links': <Map<String, dynamic>>[]},
+    {'land': 'AT', 'regel': 'stand', 'nurnav': 0, 'links': <Map<String, dynamic>>[]},
+    {'land': 'IT', 'regel': 'stand', 'nurnav': 0, 'links': <Map<String, dynamic>>[]},
+    {'land': 'FR', 'regel': 'stand', 'nurnav': 1, 'links': <Map<String, dynamic>>[]},
+  ],
+};
+
 /// Adresse des Demo-Kontos: kein Server, Api.call fragt Demo.i
 const demoBase = 'demo://swiftwater/';
 const demoId = 'demo';
@@ -534,6 +562,8 @@ class Demo {
     'place_view': <String, dynamic>{},
     'hydro': ['D2152'],
     'ai_modes': <String, dynamic>{},
+    'anfahrt': 'vorgabe',
+    'eta_auto': 1,
   };
 
   // ---------- Hilfen ----------
@@ -645,7 +675,7 @@ class Demo {
     var p = _part(uid);
     final prev = p == null ? null : Map<String, dynamic>.from(p);
     if (p == null) {
-      p = {'id': i.parts.length + 1, 'incident_id': i.id, 'user_id': uid, 'mode': m, 'role_id': null, 'lat': null, 'lon': null, 'loc_at': null, 'left_at': null, 'label': null};
+      p = {'id': i.parts.length + 1, 'incident_id': i.id, 'user_id': uid, 'mode': m, 'role_id': null, 'lat': null, 'lon': null, 'loc_at': null, 'left_at': null, 'label': null, 'joined_at': _now()};
       i.parts.add(p);
     }
     p['mode'] = m;
@@ -1111,8 +1141,30 @@ class Demo {
       }
       return o('site', p['loc_at'] as num?);
     }
-    return o('travel', (p['st_at'] ?? i.t0) as num, eta: (t + d * 1.4 / (50 / 3.6)).round(), src: 'line', tgt: g);
+    // eine gemeldete Verspätung geht der gerechneten Zeit vor
+    return o('travel', (p['st_at'] ?? i.t0) as num, eta: eta ?? (t + d * 1.4 / (50 / 3.6)).round(), src: eta != null ? 'manual' : 'line', tgt: g);
   }
+
+  /// Marke der Ansicht «Anfahrt»: die eigene nach dem Gebrauch, die übrigen je Person fest
+  _J? _anfMarke(_Inc i, _J p, int t) {
+    if (p['left_at'] != null || p['mode'] == 'declined' || _stOne(i, p, t)['st'] != 'travel') return null;
+    final u = p['user_id'] as int;
+    final m = u == _meId ? (p['anf'] ?? 'ohne') : const ['selbst', 'mitfahrt', 'ohne', 'mitfahrt'][u % 4];
+    return {'m': m, 'at': t};
+  }
+
+  /// Zustellung der eigenen Nachrichten: nach 3 s zugestellt, nach 10 s gesehen
+  _J _anfRcv(_Inc i, int t) => {
+        for (final m in i.msgs.where((m) => m['from_user'] == _meId))
+          '${m['id']}': [
+            for (final p in i.parts.where((p) => p['user_id'] != _meId && p['left_at'] == null && p['mode'] != 'declined'))
+              if (m['recipients'] == null || (m['recipients'] as List).contains(p['user_id']))
+                () {
+                  final c = (m['created'] as num).toInt(), s = t - c >= 10, d = t - c >= 3;
+                  return {'id': p['user_id'], 'name': _uname(p['user_id'] as int), 'st': s ? 'gesehen' : (d ? 'zugestellt' : 'offen'), 'd': d ? c + 3 : null, 's': s ? c + 10 : null, 'a': null, 'aa': null};
+                }(),
+          ],
+      };
 
   _J _stOut(_Inc i, int t) => {
         'list': _stL,
@@ -1730,6 +1782,7 @@ class Demo {
           'photo': u == _meId ? _me['photo'] : null,
           'groups': u == _meId ? [1] : (_groupsOf[u] ?? const []),
           if (_featOf(_kindOf(i))['veh'] == 1 && _featOf(_kindOf(i))['vehp'] == 1) 'veh_id': p['veh_id'],
+          if (mgr) 'anf': ?_anfMarke(i, p, t),
         };
       }).toList(),
       'groups': _groups,
@@ -1752,6 +1805,8 @@ class Demo {
                 .toList()
           : [],
       'me': _part() != null ? (Map<String, dynamic>.from(_part()!)..remove('kicked')) : null,
+      'anf': _anfDemo,
+      'msg_rcv': mgr ? _anfRcv(i, t) : <String, dynamic>{},
       'is_lead': _isLead(),
       'can_manage': mgr,
       'ai': null,
@@ -1860,7 +1915,7 @@ class Demo {
       case 'me':
         return {'me': _meOut()};
       case 'me/settings':
-        for (final k in ['exercise_mode', 'coord_sys', 'speed_unit', 'nav_app', 'place_view', 'hydro', 'ai_modes']) {
+        for (final k in ['exercise_mode', 'coord_sys', 'speed_unit', 'nav_app', 'place_view', 'hydro', 'ai_modes', 'anfahrt', 'eta_auto']) {
           if (b.containsKey(k)) _me[k] = (k == 'coord_sys' || k == 'speed_unit' || k == 'nav_app') && '${b[k] ?? ''}'.isEmpty ? null : b[k];
         }
         return {'ok': true};
@@ -1961,9 +2016,21 @@ class Demo {
         if (u != _meId && !_canManage()) _fail('Nur die Einsatzleitung', 403);
         final p = _part(u);
         if (p == null || p['left_at'] != null || p['mode'] == 'declined') _fail('Nicht im Einsatz');
+        if (_fin(b['delay_min'])) { // Ansicht «Anfahrt»: «Ich verspäte mich»
+          final eta = _stOne(_needInc(), p, t)['eta'] as num?;
+          if (eta != null) p['eta'] = eta + _d(b['delay_min']) * 60;
+          _logev(u, 'status', '${_uname(u)}: +${_d(b['delay_min']).toInt()} min');
+          return {'ok': true};
+        }
         if (!_stL.any((x) => x['code'] == b['code'])) _fail('Unbekannter Status');
         _stSetD(p, '${b['code']}', _meId);
         if (_fin(b['eta_min'])) p['eta'] = t + (_d(b['eta_min']) * 60).round();
+        return {'ok': true};
+      case 'incident/anfahrt':
+        final p = _part(_meId);
+        if (p != null) p['anf'] = b['on'] == 1 ? b['stufe'] : null;
+        return {'ok': true};
+      case 'incident/zustellungen':
         return {'ok': true};
       case 'incident/status/target':
         final i = _needInc();

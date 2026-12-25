@@ -223,6 +223,27 @@ void main() {
     expect(st['last_ended'], isNotNull);
   });
 
+  test('Ansicht «Anfahrt»: Vorgaben, Wahl im Profil, Verspätung, Marken und Zustellung', () async {
+    Demo.restart('bsp', vorlauf: 150);
+    await c('incident/join', {'mode': 'direct'});
+    var st = await c('incident/state');
+    expect(st['anf']['auto'], 1);
+    expect(st['msg_rcv'], isEmpty);
+    await c('me/settings', {'anfahrt': 'aus', 'eta_auto': 0});
+    final me = (await c('me'))['me'] as Map;
+    expect((me['anfahrt'], me['eta_auto']), ('aus', 0));
+    expect((await c('incident/anfahrt', {'on': 1, 'stufe': 'selbst', 'ack': 1}))['ok'], true);
+    expect((await c('incident/zustellungen', {'items': []}))['ok'], true);
+    expect((await c('incident/status', {'delay_min': 5}))['ok'], true);
+
+    await c('incident/role', {'role_id': 2});
+    await c('incident/message', {'text': 'Treffpunkt Parkplatz', 'to': []});
+    st = await c('incident/state');
+    final l = (st['msg_rcv'] as Map).values.single as List;
+    expect(l, isNotEmpty);
+    expect((l.first as Map)['st'], 'offen');
+  });
+
   test('Ohne Daten: eigener Einsatz, ohne Leitungsrechte', () async {
     final d = Demo.restart('leer');
     d.lead = false;

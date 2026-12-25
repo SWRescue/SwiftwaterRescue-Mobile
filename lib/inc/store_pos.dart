@@ -104,6 +104,7 @@ extension IncPos on IncStore {
             locationSettings: locSettings(android: const Duration(seconds: 3)))
         .listen((p) {
       devPos = p;
+      _anfOrt(p);
       locErr = '';
       if (manualPos == null) {
         final q = LatLng(p.latitude, p.longitude);

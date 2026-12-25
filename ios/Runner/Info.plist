@@ -26,7 +26,9 @@
 		<string>Die Beacons der Fahrzeuge findet iOS nur mit dem genauen Standort.</string>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Für Durchsagen und die Live-Konferenz im Funk des Einsatzes.</string>
+	<string>Für Durchsagen und die Live-Konferenz im Funk des Einsatzes und für die Spracheingabe auf der Anfahrt.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Wandelt auf der Anfahrt gesprochene Antworten in Text um. Gesendet wird nur der Text, die Aufnahme wird nicht gespeichert.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Damit die Einsatzleitung deinen Standort im Einsatz auch bei gesperrtem Bildschirm sieht. Geteilt wird nur, solange du an einem Einsatz teilnimmst. Stimmst du der Erkennung von Fahrten zu, misst die App ausserdem die Strecke, wenn du in einem Fahrzeug deiner Organisation fährst; dein Weg wird nicht gespeichert.</string>
 	<key>NSCameraUsageDescription</key>
