@@ -3,6 +3,7 @@
 // Die Automatik (Ziel erreicht, Eintreffzeit) läuft auf dem Server mit den Standortmeldungen; hier wird nur angezeigt und gemeldet.
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
+import 'abloesung.dart';
 import 'ctx.dart';
 import 'store.dart';
 import 'util.dart';
@@ -282,6 +283,7 @@ class _StCardState extends State<StCard> {
                 OutlinedButton(onPressed: () => s.act('incident/status/target', {'kind': 'none'}), child: const Text('Ziel entfernen')),
               ])),
       ],
+      if (joined && ablAn(s)) Padding(padding: const EdgeInsets.only(top: 8), child: MeineAbloesung(s)), // SWRescue/SwiftwaterRescue#216
       if (s.canManage) Padding(padding: const EdgeInsets.only(top: 6), child: Mut('${stSum(s)}. ${tr('Status und Ziel anderer änderst du im Fenster «Einsatzkräfte» (Knopf «Status»).')}', size: 12)),
       if (joined)
         const Padding(
