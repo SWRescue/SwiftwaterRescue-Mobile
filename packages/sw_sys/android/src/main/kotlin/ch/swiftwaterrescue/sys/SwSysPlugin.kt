@@ -3,6 +3,7 @@ package ch.swiftwaterrescue.sys
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -20,6 +21,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.speech.SpeechRecognizer
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -184,6 +186,13 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
         b.forEach { it.success(Beacons.state(ctx)) }
     }
 
+    private fun splitPossible(): Boolean {
+        val a = activity ?: return false
+        // Geräte mit wenig Speicher bieten den geteilten Bildschirm nicht an
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return a.isInMultiWindowMode || (Build.VERSION.SDK_INT >= 32 && !am.isLowRamDevice)
+    }
+
     private fun start(i: Intent) {
         val a = activity
         if (a != null) a.startActivity(i) else ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -210,6 +219,31 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
                 }
                 result.success(a != null)
             }
+            // Ansicht «Anfahrt»: Navigations-App im Fenster daneben. Ab Android 12L teilt das System den Bildschirm dafür selbst, vorher
+            // nur, wenn er schon geteilt ist. Garantiert ist es nicht, die App öffnet sie sonst wie gewohnt.
+            "splitPossible" -> result.success(splitPossible())
+            "openAdjacent" -> {
+                val a = activity
+                val url = call.argument<String>("url")
+                if (a == null || url == null || !splitPossible()) {
+                    result.success(false)
+                    return
+                }
+                try {
+                    a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT))
+                    result.success(true)
+                } catch (_: Exception) {
+                    result.success(false)
+                }
+            }
+            // Spracherkennung: 0 = keine, 1 = nur über einen Dienst, 2 = auch auf dem Gerät (ab Android 12, nicht auf jedem Gerät)
+            "speech" -> result.success(
+                when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx) -> 2
+                    SpeechRecognizer.isRecognitionAvailable(ctx) -> 1
+                    else -> 0
+                },
+            )
             "batteryExempt" -> result.success((ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName))
             "requestBatteryExempt" -> {
                 try {

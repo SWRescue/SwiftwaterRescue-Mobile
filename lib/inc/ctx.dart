@@ -12,6 +12,7 @@ import 'web.dart';
 import 'util.dart';
 import '../i18n.dart';
 import '../disp.dart';
+import '../sys.dart' show geteiltOeffnen;
 
 /// Was die Fenster von der Karte brauchen (umgesetzt in map_page.dart).
 abstract class MapCtl {
@@ -220,10 +221,11 @@ String navApp(IncStore s) {
   return c.firstWhere((k) => k.isNotEmpty && navOk(s, k), orElse: () => 'google');
 }
 
-/// Ziel direkt an die Navigations-App übergeben (navGo)
-Future<void> navGo(IncStore s, double lat, double lon, String name) async {
+/// Ziel direkt an die Navigations-App übergeben (navGo). melden: false, wenn der Ort schon das eigene Ziel ist;
+/// daneben: im geteilten Bildschirm öffnen, wenn das Gerät es kann (Ansicht «Anfahrt»), sonst wie gewohnt.
+Future<void> navGo(IncStore s, double lat, double lon, String name, {bool melden = true, bool daneben = false}) async {
   name = I18n.ls(name); // Platzhalter {LS} geht so nicht an Server und Navigations-App (Issue #129)
-  stNav(s, lat, lon, name); // Ziel für die Statusmeldungen (Issue #306)
+  if (melden) stNav(s, lat, lon, name); // Ziel für die Statusmeldungen (Issue #306)
   final ll = '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}', q = Uri.encodeComponent(name.isEmpty ? 'Ziel' : name);
   final u = switch (navApp(s)) {
     'apple' => 'https://maps.apple.com/?daddr=$ll&q=$q',
@@ -231,6 +233,7 @@ Future<void> navGo(IncStore s, double lat, double lon, String name) async {
     'geo' => 'geo:$ll?q=$ll($q)',
     _ => 'https://www.google.com/maps/dir/?api=1&destination=$ll',
   };
+  if (daneben && await geteiltOeffnen(u)) return;
   try {
     await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
   } catch (_) {

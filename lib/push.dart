@@ -15,9 +15,11 @@ import 'api.dart';
 import 'monitor.dart';
 import 'neu/ids.dart';
 import 'neu/sitzung.dart';
+import 'note_aktion.dart';
 import 'notify.dart';
 import 'reach.dart';
 import 'sounds.dart';
+import 'zustellung.dart';
 
 const _apiKey = String.fromEnvironment('FCM_API_KEY');
 const _project = String.fromEnvironment('FCM_PROJECT_ID');
@@ -140,7 +142,26 @@ Future<void> _show(RemoteMessage m) async {
     }
   }
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
-      kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1');
+      kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
+  await _zugestellt(a, m.data);
+}
+
+/// Auftrag oder Nachricht zu einem Push des neuen Servers. Übernehmen lässt sich nur ein neuer oder erinnerter Auftrag; dieselbe Art
+/// kommt auch zu «erledigt», «abgebrochen» oder einer neuen Frist. Unterscheiden lässt sie nur der Titel (Texte des Servers in vier Sprachen);
+/// ein unbekannter Titel bleibt ohne Knöpfe.
+final _neuerAuftrag = RegExp(r'^(Neuer Auftrag|New task|Nouvelle mission|Nuovo incarico|Erinnerung|Reminder|Rappel|Promemoria)\b');
+
+NoteBezug? pushBezug(Map<String, dynamic> d) {
+  final e = d['einsatzId'], b = d['bezug'], art = d['art'];
+  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht)) return null;
+  return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
+}
+
+/// Push erhalten: «zugestellt» melden, sofern die Organisation das nutzt. Der Server übernimmt nur, was an die Person geht.
+Future<void> _zugestellt(Account a, Map<String, dynamic> d) async {
+  final b = pushBezug(d);
+  if (b == null || !a.api.neu || !(await NoteVorgabe.laden(a.id)).zugestellt) return;
+  await zustellungMelden(a.api, [ZuEintrag(b.art, b.id, zugestellt: serverzeit(DateTime.now()))], einsatz: b.einsatz);
 }
 
 @pragma('vm:entry-point')

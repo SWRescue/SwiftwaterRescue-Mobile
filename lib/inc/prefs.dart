@@ -801,6 +801,40 @@ class _PrefsPageState extends State<PrefsPage> {
     ]);
   }
 
+  /// Ansicht «Anfahrt»: Wahl der Person (gilt für das Konto), dazu Vorlesen und geteilter Bildschirm je Gerät. Fehlt bei älteren Servern.
+  Widget? _anfahrt(J me) {
+    final a = js(me['anfahrt']);
+    if (a.isEmpty) return null;
+    return MCard(title: 'Anfahrt', children: [
+      DropdownButtonFormField<String>(
+          key: ValueKey('anf$a'),
+          isExpanded: true,
+          initialValue: const ['vorgabe', 'ein', 'aus'].contains(a) ? a : 'vorgabe',
+          decoration: InputDecoration(labelText: trn('Ansicht «Anfahrt» nach dem Annehmen')),
+          items: const [
+            DropdownMenuItem(value: 'vorgabe', child: Text('Wie die Organisation', overflow: TextOverflow.ellipsis)),
+            DropdownMenuItem(value: 'ein', child: Text('Von selbst öffnen', overflow: TextOverflow.ellipsis)),
+            DropdownMenuItem(value: 'aus', child: Text('Nicht von selbst öffnen', overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (v) => _set({'anfahrt': v ?? 'vorgabe'})),
+      const Mut('Gilt für die App auf allen deinen Geräten.', size: 12),
+      if (me['eta_auto'] != null)
+        SwitchListTile(
+            contentPadding: EdgeInsets.zero, value: jb(me['eta_auto']), title: const Text('Ankunftszeit automatisch melden'), onChanged: (v) => _set({'eta_auto': v ? 1 : 0}, poll: true)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: s.anfTon, title: const Text('Neues auf der Anfahrt vorlesen'), subtitle: const Text('Nur auf diesem Gerät.'), onChanged: s.setAnfTon),
+      if (s.geteiltDa)
+        SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: s.anfGeteilt,
+            title: const Text('Navigation im geteilten Bildschirm öffnen'),
+            subtitle: const Text('Nur auf diesem Gerät.'),
+            onChanged: s.setAnfGeteilt),
+      const Mut(
+          'Die Einsatzleitung sieht nur im laufenden Einsatz, ob du unterwegs mit der App reagieren kannst, seit wann die Verbindung fehlt und ob ihre Aufträge und Nachrichten bei dir angekommen sind und gesehen wurden.',
+          size: 12),
+    ]);
+  }
+
   Widget _anzeige(J me) {
     final cd = js(me['coord_default']).isEmpty ? 'lv95' : js(me['coord_default']);
     final cs = js(me['coord_sys']);
@@ -1105,6 +1139,7 @@ class _PrefsPageState extends State<PrefsPage> {
                   if (s.api.neu && !s.demo) VorwarnSchalter(api: s.api),
                   if (!s.demo && (ji(jm(me['skills'])['n']) ?? 0) > 0) SkillPrefs(s: s), // Ausbildung (Issue #117)
                   _anzeige(me),
+                  ?_anfahrt(me),
                   ?_wt(me),
                   ?_veh(me),
                   if (s.feat('hydro')) HydroPrefs(s: s), // persönliche Messstationen (Issue #165)

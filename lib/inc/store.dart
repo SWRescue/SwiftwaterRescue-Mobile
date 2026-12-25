@@ -19,7 +19,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../accounts.dart';
-import '../i18n.dart' show lsAusMe;
+import '../i18n.dart' show lsAusMe, tr;
 import '../akku.dart';
 import '../api.dart';
 import '../ausgang.dart';
@@ -28,21 +28,29 @@ import '../fahrten.dart' show Fahrtenpuffer;
 import '../demo.dart';
 import '../monitor.dart';
 import '../motion.dart';
+import '../note_aktion.dart';
 import '../notify.dart';
 import '../service.dart';
 import '../standort_puffer.dart';
 import '../sys.dart';
 import '../track.dart';
+import '../neu/ids.dart';
+import '../sprache.dart';
+import '../zustellung.dart';
 import '../tresor.dart';
 import 'abfang_calc.dart';
+import 'anfahrt_regeln.dart';
 import 'area.dart';
 import 'docs.dart';
 import 'heading.dart' show headingWatch;
+import 'hydro.dart' show hyRise;
+import 'meteo.dart' show mtName, mtWhen;
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
-import 'status.dart' show stNoPos;
+import 'sos.dart' show sosList, sosDist;
+import 'status.dart' show stNoPos, stOn, stSysU;
 import 'swept.dart';
-import 'tasks.dart' show taskByUser;
+import 'tasks.dart' show taskByUser, taskPlaceTxt, taskRuns;
 import 'photos.dart' show IncPhotos;
 import 'fach.dart';
 import 'util.dart';
@@ -50,6 +58,7 @@ import 'voice.dart';
 
 part 'store_abfang.dart';
 part 'store_alarm.dart';
+part 'store_anfahrt.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
@@ -174,6 +183,28 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
   final _taskReady = <int, num?>{}; // eigener Auftrag → zuletzt gesehene Frist «Bereit bis»
   final _taskReadyOwn = <int, num?>{}; // selbst gesetzte Frist: dazu keine Meldung
+  final _taskRun = <int>{}; // eigene laufende Aufträge: ein Abbruch wird gemeldet
+  // Ansicht «Anfahrt» (store_anfahrt.dart): Stand je Einsatz, gemerkt unter anf_<Konto>
+  int? _anfInc;
+  bool? anfOffen; // null = noch nicht entschieden, dann öffnet sie sich nach der Einstellung
+  bool anfKarte = false; // kurz die Karte zeigen, die Ansicht bleibt in Gebrauch
+  String? anfStufe; // selbst | mitfahrt, null = noch nicht beantwortet (gilt als selbst)
+  bool anfTon = true; // Neues vorlesen (Gerät)
+  bool anfGeteilt = true; // Navigation im geteilten Bildschirm öffnen (Gerät)
+  bool geteiltDa = false; // das Gerät kann es
+  final gefahrOk = <String>{}; // quittierte Gefahren
+  Set<String>? _gefahrBekannt;
+  final fahrt = Fahrtwaechter();
+  Laender? _laender;
+  String? anfLand; // Land, in dem man gerade ist
+  LatLng? _anfLandBei;
+  int _anfGemeldet = 0; // letzte Meldung von Gebrauch und Stufe (ms)
+  String _anfMeldung = '';
+  String _anfKnoepfe = '';
+  final _zuOffen = <String, ZuEintrag>{}; // noch zu melden
+  final _zuD = <String>{}, _zuS = <String>{}; // schon als zugestellt bzw. gesehen erfasst
+  Timer? _zuUhr;
+  bool _zuLaeuft = false;
   // Abfangplan (store_abfang.dart): Wahl der Person und der Teams von Hand, Fahrzeiten (s), Versand neuer Fristen
   String? abfWahl;
   final abfHand = <int, int>{}; // Stelle → Person
@@ -523,6 +554,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     othHide = (_sp!.getStringList('oth_hide_${acc.id}') ?? []).toSet();
     selReq.addListener(_onSelReq);
     _onSelReq();
+    unawaited(anfStart());
     try {
       final a = await accState(acc.id);
       _acked.addAll((_sp!.getStringList('ack_${acc.id}') ?? []));
@@ -761,6 +793,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           _taskSeen.clear();
           _taskReady.clear();
           _taskReadyOwn.clear();
+          _taskRun.clear();
+          _anfWechsel();
           _abfReset();
           msgs.clear();
           if (nx['alarm'] != false && nx['reply'] is Map && jm(nx['reply'])['kind'] != null) {
@@ -777,7 +811,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           if (mid > _lastMsg) _lastMsg = mid;
           if (msgs.any((x) => x['id'] == m['id'])) continue;
           msgs.add(m);
-          if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr);
+          if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr, bezug: (zuNachricht, mid));
         }
         _msgInit = true;
         _taskNote(nx, inNow, cr);
@@ -786,6 +820,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           notify('AUS EINSATZ ENTFERNT', 'Die Einsatzleitung hat dich aus dem Einsatz entfernt.', 'k:$id:${nm['left_at']}', kr);
         }
         st = nx;
+        _anfPruefen();
         _flowNote();
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
@@ -800,6 +835,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           if (el != 'none' && (st?['alarm'] != false || st?['me'] != null)) notify('${k.toUpperCase()} BEENDET', '$k beendet.', 'e:${o['id']}', el);
         }
         st = nx;
+        _anfPruefen();
         unawaited(vx.onState(nx));
         _joinedSeen = null;
         _lastIncId = null;
@@ -934,6 +970,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _poll?.cancel();
     _fg?.cancel();
     _abfUhr?.cancel();
+    _zuUhr?.cancel();
+    if (anfOffen == true) unawaited(Vorleser.i.stopp());
     _stopPos();
     if (!demo) setForeground(null);
     vx.dispose();

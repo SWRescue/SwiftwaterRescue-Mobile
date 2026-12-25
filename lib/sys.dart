@@ -78,3 +78,12 @@ Future<void> openAppSettings() async {
   if (Platform.isAndroid) return _call<void>('appSettings');
   await Geolocator.openAppSettings();
 }
+
+/// Kann die App die Navigations-App im Fenster daneben öffnen? (Android ab 12L, sonst nur im schon geteilten Bildschirm)
+Future<bool> geteiltMoeglich() async => (await _call<bool>('splitPossible')) ?? false;
+
+/// Adresse im Fenster daneben öffnen; false = nicht möglich, dann wie gewohnt öffnen
+Future<bool> geteiltOeffnen(String url) async => (await _call<bool>('openAdjacent', {'url': url})) ?? false;
+
+/// Spracherkennung (Android): 0 = keine, 1 = nur über einen Dienst, 2 = auch auf dem Gerät
+Future<int> spracherkennung() async => (await _call<int>('speech')) ?? 0;

@@ -6,7 +6,8 @@ extension IncAlarm on IncStore {
   /// Alarmstufe (Issue #90): crit Vollbild mit Dauerton, high Vollbild mit einmaligem Ton, normal Hinweis mit Ton, low still, none nichts.
   /// Issue #226: Alarm eines Einsatzes (i:) und Testalarm (t:) immer als Vollbild mit den Einrückoptionen, auch bei normal, low und none;
   /// Ton und Meldung des Geräts folgen weiter der Stufe (_showAlarm).
-  void notify(String t, String b, String key, String lvl, {int? kind, String? ksnd}) {
+  /// Ansicht «Anfahrt»: Neues wird dort vorgelesen ([vor], sonst Titel und Text), [bezug] ist der Auftrag oder die Nachricht dazu.
+  void notify(String t, String b, String key, String lvl, {int? kind, String? ksnd, String? vor, (String, int)? bezug}) {
     final ia = RegExp(r'^[it]:').hasMatch(key);
     if (lvl == 'none' && !ia) return;
     if (_acked.contains(key)) return;
@@ -14,6 +15,7 @@ extension IncAlarm on IncStore {
       if (alarm?.key == key || alarmQ.any((q) => q.key == key)) return;
       alarmQ.add(AlarmItem(t, b, key, lvl, kind, ksnd));
       _showAlarm();
+      if (!ia) anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug);
       return;
     }
     _ack(key);
@@ -22,7 +24,8 @@ extension IncAlarm on IncStore {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.mediumImpact();
     }
-    if (!_visible) showNote(acc.id, key, demo ? 'DEMO – $t' : t, b, lvl, sub: acc.label);
+    if (!_visible) showNote(acc.id, key, demo ? 'DEMO – $t' : t, b, lvl, sub: acc.label, bezug: _noteBezug(key, bezug, b));
+    anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug);
   }
 
   void _showAlarm() {
@@ -220,7 +223,7 @@ extension IncAlarm on IncStore {
         await poll();
         return null;
       }
-      await ausgang.vormerken(AusgangEintrag(art.$1, route, ausgangBody(route, body ?? {}, t, wtSkew), t.millisecondsSinceEpoch, art.$2));
+      await ausgang.vormerken(AusgangEintrag(art.$1, route, ausgangBody(route, _pinnen(art.$1, body ?? {}), t, wtSkew), t.millisecondsSinceEpoch, art.$2));
       vorgemerkt = true;
       await _ausgangStand();
       if (art.$1 == 'sos') {
@@ -235,6 +238,7 @@ extension IncAlarm on IncStore {
   /// Vorgemerkte Aktionen senden (bei jedem Polling, auch ohne Stand). Ein noch nicht gesendeter Notruf meldet sich mit Ton und Vibration.
   Future<void> ausgangSenden() async {
     if (demo) return;
+    if (api.neu) unawaited(noteAusgangSenden(acc).then((l) => [for (final m in l) toast(m, 'err')], onError: (_) => const <void>[])); // Antworten über Knöpfe in Meldungen
     await ausgang.laden();
     if (ausgang.anzahl == 0) {
       if (sosWartet || ausgangN != 0) await _ausgangStand();
@@ -253,6 +257,10 @@ extension IncAlarm on IncStore {
     for (final (e, m) in r.abgelehnt) {
       if (e.art == 'join' && alarm != null) {
         alarmFehler = m; // im Alarm-Vollbild zeigen statt als vergänglicher Hinweis
+      } else if (e.art == 'auftrag') {
+        // meist inzwischen abgebrochen oder abgeschlossen
+        toast('Deine Antwort zum Auftrag gilt nicht mehr: $m', 'err');
+        anfVorlesen('${tr('Deine Antwort zum Auftrag gilt nicht mehr.')} ${tr(m)}');
       } else {
         toast('${e.notruf ? 'Notruf' : 'Vorgemerkte Meldung'} abgelehnt: $m', 'err');
       }
@@ -279,20 +287,24 @@ extension IncAlarm on IncStore {
 }
 
 /// Welche Aktionen im Funkloch warten dürfen, mit Schlüssel: ein neuerer Eintrag ersetzt den älteren.
-/// Alles andere (Nachrichten, Ziele, Wasserzeit …) zeigt wie bisher den Fehler.
+/// Antworten auf Aufträge: je Auftrag gilt die letzte. Nachrichten gehen alle hinaus.
+/// Alles andere (Ziele, Wasserzeit, Erteilen und Abbrechen von Aufträgen …) zeigt den Fehler.
 (String, String?)? ausgangArt(String route, J? body) => switch (route) {
       'incident/sos' => ('sos', 'sos'),
       'incident/join' => ('join', 'join'),
       // Rückmeldung auf das Aufgebot (Issue #180): die letzte gilt
       'incident/decline' || 'incident/later' => ('reply', 'reply'),
-      'incident/status' => ('status', 'status:${body?['user_id'] ?? ''}'),
+      // «Ich verspäte mich» ersetzt keinen gewählten Status und umgekehrt
+      'incident/status' => ('status', 'status:${body?['user_id'] ?? ''}${body?['delay_min'] != null ? ':spaet' : ''}'),
+      'incident/task/status' when const {'uebernehmen', 'erledigen', 'zurueck'}.contains(body?['action']) => ('auftrag', 'auftrag:${body?['id']}'),
+      'incident/message' => ('nachricht', null),
       'incident/sos/ack' => ('ack', 'ack:${body?['id']}'),
       _ => null,
     };
 
-/// Inhalt eines vorgemerkten Aufrufs: Ein Status trägt den Zeitpunkt der Erfassung (in Serverzeit, skew = Server minus Gerät in s),
+/// Inhalt eines vorgemerkten Aufrufs: Status, Antwort und Nachricht tragen den Zeitpunkt der Erfassung (in Serverzeit, skew = Server minus Gerät in s),
 /// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
-      if (route == 'incident/status') 'erfasst_um': t.add(Duration(milliseconds: (skew * 1000).round())).toUtc().toIso8601String(),
+      if (const {'incident/status', 'incident/task/status', 'incident/message'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

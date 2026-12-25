@@ -64,6 +64,8 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Alarmierung von Rettungskräften: fragt die Einsatzserver der Organisation regelmässig ab, damit Alarme sofort ankommen."/>
         </service>
+        <!-- Knöpfe in Meldungen (flutter_local_notifications): antworten, ohne die App zu öffnen -->
+        <receiver android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" android:exported="false"/>
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="info"/>
@@ -86,5 +88,8 @@
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="google.navigation"/></intent>
         <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>
         <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="mailto"/></intent>
+        <!-- Ansicht «Anfahrt»: Spracherkennung und Vorlesen auf dem Gerät -->
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     </queries>
 </manifest>

@@ -265,6 +265,8 @@ extension _IncBar on _IncPageState {
       if (s.hyBtn) _fab('Messstationen', const Text('💧', style: TextStyle(fontSize: 16)), () => _togglePanel('hyd'), active: _panel == 'hyd'),
       if (i != null && s.feat('rd')) _fab('Flussdistanz', const Icon(Icons.straighten), () => _togglePanel('rd'), active: _panel == 'rd'),
     ];
+    // Ansicht «Anfahrt»: immer sichtbar, auch bei eingeklappten Knöpfen
+    final anf = s.anfDa && !s.anfZeigen ? _fab('Ansicht «Anfahrt» öffnen', const Icon(Icons.directions_car_filled), s.anfInGebrauch ? () => s.anfZurKarte(false) : s.anfOeffnen, active: s.anfInGebrauch) : null;
     final foldN = _fold ? _resCount + s.unread : 0;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
       if (_rot.abs() > .5)
@@ -272,6 +274,7 @@ extension _IncBar on _IncPageState {
           mc.rotate(0);
           _upd(() => _rot = 0);
         }),
+      ?anf,
       if (btns.length > 1) _fab(_fold ? 'Kartenknöpfe einblenden' : 'Kartenknöpfe ausblenden', Text(_fold ? '«' : '»', style: const TextStyle(fontSize: 18)), () => _upd(() {
             _fold = !_fold;
             _camOpen = false;
