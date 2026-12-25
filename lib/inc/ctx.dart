@@ -36,7 +36,7 @@ abstract class MapCtl {
   /// Bereich zeichnen (Eckpunkte antippen, Rückgängig/Fertig/Abbrechen), null = abgebrochen
   Future<List<LatLng>?> drawArea(String hint, {Color color, bool line});
 
-  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | mat | pois | rd | null
+  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | fue | mat | pois | rd | null
   void openPanel(String? p);
 
   /// Seitenmenü (☰) schliessen
@@ -284,13 +284,16 @@ String? telTxt(IncStore s, J p) {
 Widget? telBtn(IncStore s, J p) {
   final n = telOf(s, p);
   if (n.isEmpty || ji(_phCfg(s, p)?['call']) != 1) return null;
-  return smallBtn('📞 Anrufen', () async {
-    try {
-      if (!await launchUrl(Uri(scheme: 'tel', path: n.replaceAll(RegExp(r'[^0-9+]'), '')))) s.toast('Telefon-App nicht verfügbar', 'err');
-    } catch (_) {
-      s.toast('Telefon-App nicht verfügbar', 'err');
-    }
-  });
+  return smallBtn('📞 Anrufen', () => telAnruf(s, n));
+}
+
+/// Nummer in der Telefon-App öffnen
+Future<void> telAnruf(IncStore s, String n) async {
+  try {
+    if (!await launchUrl(Uri(scheme: 'tel', path: n.replaceAll(RegExp(r'[^0-9+]'), '')))) s.toast('Telefon-App nicht verfügbar', 'err');
+  } catch (_) {
+    s.toast('Telefon-App nicht verfügbar', 'err');
+  }
 }
 
 /// Seite der Web-App (Verwaltung, Meine Einsätze, Rechtliches) in der App öffnen, angemeldet mit dem Konto (web.dart)

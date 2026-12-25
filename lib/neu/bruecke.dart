@@ -153,6 +153,63 @@ J auftraegeAlt(J lage) {
   };
 }
 
+/// Führung des Einsatzes (SWRescue/SwiftwaterRescue#217) in der Form der App (inc/uebergabe_regeln.dart); null bei einem älteren Server.
+/// Das offene Angebot sehen nur Personen mit Leitungsrechten und die angefragte Person.
+J? fuehrungAlt(Object? f) {
+  if (f is! Map) return null;
+  final g = f['gesamtleitung'], a = f['angebot'], v = f['vorschlag'];
+  return {
+    'id': Ids.zahl(f['kontoId'] as String?),
+    'name': f['name'],
+    'since': sek(f['seit']),
+    'dep': Ids.zahl(f['stellvertretungId'] as String?),
+    'dep_name': f['stellvertretungName'],
+    'ext': g is Map ? {'org': g['organisation'], 'name': g['name']} : null,
+    'ver': zahl(f['fassung'])?.toInt() ?? 0,
+    'may': wahr(f['darfUebernehmen']) ? 1 : 0,
+    'offer': a is Map
+        ? {'id': Ids.zahl(a['id'] as String?), 'from': Ids.zahl(a['vonId'] as String?), 'from_name': a['vonName'], 'to': Ids.zahl(a['anId'] as String?), 'to_name': a['anName'], 'at': sek(a['angeboten'])}
+        : null,
+    'shift': v is Map ? {'id': Ids.zahl(v['kontoId'] as String?), 'name': v['name'], 'shift': v['schicht']} : null,
+  };
+}
+
+/// Zusammenfassung einer Übergabe: je Punkt Teil, Schlüssel und Platzhalter; den Text setzt die App in ihrer Sprache
+List<J> uebergabepunkteAlt(Object? l) => [
+  for (final p in (l is List ? l : const []).whereType<Map>())
+    {
+      'part': p['teil'],
+      'kind': p['art'],
+      'v': {
+        for (final e in (p['werte'] as Map? ?? const {}).entries) '${e.key}': e.key == 'typ' ? Bruecke._unwetterNamen['${e.value}'] ?? '${e.value}' : '${e.value}',
+      },
+      'warn': wahr(p['warnung']) ? 1 : 0,
+    },
+];
+
+/// Übergabe mit Zusammenfassung, Hinweis und der Nummer für die Rückfrage
+J uebergabeAlt(J u) => {
+  'id': Ids.zahl(u['id'] as String?),
+  'from': Ids.zahl(u['vonId'] as String?),
+  'from_name': u['vonName'],
+  'phone': u['vonTelefon'],
+  'to': Ids.zahl(u['anId'] as String?),
+  'to_name': u['anName'],
+  'at': sek(u['angeboten']),
+  'note': u['hinweis'],
+  'points': uebergabepunkteAlt(u['punkte']),
+};
+
+/// Vorbereitung der Übergabe: aktuelle Zusammenfassung und wer übernehmen kann
+J uebergabestandAlt(J s) => {
+  'at': sek(s['stand']),
+  'points': uebergabepunkteAlt(s['punkte']),
+  'people': [
+    for (final k in (s['kandidaten'] as List? ?? const []).cast<J>())
+      {'id': Ids.zahl(k['kontoId'] as String?), 'name': k['name'], 'site': wahr(k['vorOrt']) ? 1 : 0, 'drives': wahr(k['faehrt']) ? 1 : 0, 'dep': wahr(k['stellvertretung']) ? 1 : 0},
+  ],
+};
+
 /// Treffpunkt eines Auftrags: dorthin führt die Navigation statt zum Ort des Auftrags
 J? treffpunktAlt(Object? t) {
   if (t is! Map || zahl(t['breite']) == null || zahl(t['laenge']) == null) return null;
@@ -1801,6 +1858,7 @@ class Bruecke {
       'voice': funk,
       ...(F['hydro'] == 1 ? await _pegelEinsatz() : const {'hydro': <J>[]}),
       ...await _fliessEinsatz(bild, F['hydro'] == 1),
+      'fue': fuehrungAlt(lage['fuehrung']),
       'abf': await _abfangEinsatz(lage, F['hydro'] == 1),
       'meteo': F['meteo'] == 1 ? await _unwetterEinsatz() : null,
       'meteo_types': F['meteo'] == 1 ? await _unwetterTypen() : const [],
@@ -3037,6 +3095,38 @@ class Bruecke {
     },
     'incident/role/set': (b, body, _) async {
       await b._put(b._e('einsatzkraefte/${Ids.muss(body['user_id'])}/rolle'), {'spezialrolleId': Ids.guid(body['role_id'])});
+      return _ok;
+    },
+    // Führung und Übergabe der Einsatzleitung (SWRescue/SwiftwaterRescue#217)
+    'incident/lead/state': (b, _, _) async => uebergabestandAlt(await b._get(b._e('uebergabe')) as J),
+    'incident/lead/get': (b, body, _) async => uebergabeAlt(await b._get(b._e('uebergabe/${Ids.muss(body['id'])}')) as J),
+    'incident/lead/offer': (b, body, _) async {
+      final g = body['dev'] as Map? ?? const {};
+      await b._post(b._e('uebergabe'), {
+        'anKontoId': Ids.muss(body['to']),
+        'hinweis': body['note'],
+        'fassung': body['ver'],
+        'geraet': {'suchgebietMeter': g['m'], 'absucheLinks': g['l'], 'absucheRechts': g['r'], 'abfangUnbesetzt': g['free'], 'abfangZuSpaet': g['late']},
+      });
+      return _ok;
+    },
+    'incident/lead/answer': (b, body, _) async {
+      await b._post(b._e('uebergabe/${Ids.muss(body['id'])}/antwort'), {
+        'aktion': const {'accept': 'bestaetigen', 'decline': 'ablehnen', 'withdraw': 'zurueckziehen'}[body['action']],
+        'grund': body['reason'],
+      });
+      return _ok;
+    },
+    'incident/lead/take': (b, body, _) async {
+      await b._post(b._e('fuehrung/uebernehmen'), {'fassung': body['ver'], 'notfall': wahr(body['emergency'])});
+      return _ok;
+    },
+    'incident/lead/deputy': (b, body, _) async {
+      await b._post(b._e('fuehrung/stellvertretung'), {'kontoId': body['user_id'] == null ? null : Ids.muss(body['user_id'])});
+      return _ok;
+    },
+    'incident/lead/ext': (b, body, _) async {
+      await b._post(b._e('fuehrung/gesamtleitung'), {'organisation': body['org'], 'name': body['name']});
       return _ok;
     },
     'incident/kick': (b, body, _) async {
