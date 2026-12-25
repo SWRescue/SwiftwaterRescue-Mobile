@@ -1100,7 +1100,7 @@
 "Bei den gewählten Einsätzen ist mit diesen Stufen nichts mehr zu tun.": "Il n'y a plus rien à faire avec ces étapes pour les interventions choisies.",
 "Bei der Anmeldung prüfen": "Vérifier à la connexion",
 "Bei der {LS}": "Au DPC",
-"Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten, zurzeit nur in der Web-App: Reiter «Leitung», Karte «Aufgebot».": "Pour ce type d’intervention, seuls des groupes peuvent être mobilisés en renfort, actuellement uniquement dans l’app web : onglet « Direction », carte « Mobilisation ».",
+"Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten: Reiter «Leitung», Karte «Aufgebot».": "Pour ce type d’intervention, seuls des groupes peuvent être mobilisés en renfort : onglet « Direction », carte « Mobilisation ».",
 "Bei diesen Einsatztypen im Fenster «Dokumente» unter «Für diesen Einsatz»": "Pour ces types d'intervention dans la fenêtre « Documents » sous « Pour cette intervention »",
 "Bei erkannten Fahrten im Einsatz.": "Pour les trajets détectés en intervention.",
 "Bei geschlossener App kommen Alarme nur über Push, sofern der Server ihn eingerichtet hat.": "Avec l'app fermée, les alarmes n'arrivent que par push, si le serveur l'a configuré.",
