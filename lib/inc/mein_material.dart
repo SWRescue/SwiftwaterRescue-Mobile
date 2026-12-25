@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../api.dart';
 import 'ctx.dart';
 import 'material.dart';
+import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -28,13 +29,14 @@ const matGruende = {
   'max_tage': 'Länger als für diesen Artikel erlaubt.',
   'freigabe': 'Dieses Material braucht eine Freigabe; reserviere es.',
   'reserviert': 'In dieser Zeit ist das Material reserviert oder in einer Reserve.',
+  'rang': 'Dein Rang genügt nicht. Reserviere es, damit die Zuständigen die Ausnahme freigeben.',
 };
 
 /// Karte im Menü (ohne Einsatz): nur neuer Server mit dem Modul «Material», nicht im Demo
 Widget? matCard(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('material')
     ? null
     : MCard(title: 'Mein Material', buttons: [
-        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeinMaterialSeite(api: s.api))), child: const Text('📦 Mein Material öffnen')),
+        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeinMaterialSeite(api: s.api, raenge: s.raenge, ich: s.uid))), child: const Text('📦 Mein Material öffnen')),
       ], children: const [
         Mut('Ausgeliehenes Material, Reservationen, Katalog und QR-Code eines Gegenstands.'),
       ]);
@@ -163,7 +165,11 @@ Future<bool> matZurueckgeben(BuildContext c, Api api, String ausleiheId, String 
 }
 
 class MeinMaterialSeite extends StatefulWidget {
-  const MeinMaterialSeite({super.key, required this.api});
+  const MeinMaterialSeite({super.key, required this.api, this.raenge, this.ich});
+
+  /// Rangsystem und eigene Kennung, für den nötigen Rang im Katalog
+  final Raenge? raenge;
+  final int? ich;
   final Api api;
   @override
   State<MeinMaterialSeite> createState() => _MeinMaterialSeiteState();
@@ -286,6 +292,7 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('${matZeit(r['von'])} – ${matZeit(r['bis'])} · ${tr(matStatus[st] ?? st)}'),
                 Text('$pos${_s(r['antwort']).isEmpty ? '' : ' · ${_s(r['antwort'])}'}', style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 13)),
+                if (rangLuecke(r['rang']) case final l?) RangHinweis(l),
               ])),
               if (st == 'angefragt' || st == 'bestaetigt') smallBtn('Stornieren', () => _stornieren(r), color: accRed),
             ])));
@@ -303,7 +310,11 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
     return ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text('${_s(a['name'])}${_s(a['kategorie']).isEmpty ? '' : ' · ${_s(a['kategorie'])}'}'),
-        subtitle: Text(info, style: TextStyle(color: fehlt ? accRed : t.colorScheme.onSurfaceVariant, fontSize: 13)),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(info, style: TextStyle(color: fehlt ? accRed : t.colorScheme.onSurfaceVariant, fontSize: 13)),
+          if (widget.raenge case final x?)
+            if (x.fehlt(widget.ich, x.rang(a['mindestrangId'])) case final r?) RangHinweis(rangFreigabe(r)),
+        ]),
         trailing: !fehlt && frei > 0 ? smallBtn('Hinzufügen', () => setState(() => _korb.add(MatWunsch(a)))) : null);
   }
 
@@ -474,7 +485,8 @@ class _MatScanSeiteState extends State<MatScanSeite> {
                         if (await matZurueckgeben(context, api, _s(g['ausleiheId']), '${_s(g['artikel'])} ${_s(g['nummer'])}', einzel: true)) await _laden();
                       },
                       child: const Text('Zurückgeben')))
-            else if (g['ausleihbar'] == true) ...[
+            else if (g['ausleihbar'] == true || g['rangAusnahme'] == true) ...[
+              if (g['rangAusnahme'] == true) const Mut('⚠ Dein Rang genügt nicht. Als zuständige Person kannst du die Ausnahme selbst bestätigen.'),
               matZeitFeld(context, 'Zurück bis', _bis, (d) => setState(() => _bis = d)),
               if (g['maxTage'] != null) Mut(tr('Höchstens {0} Tage.').replaceAll('{0}', '${_n(g['maxTage'])}')),
               Padding(

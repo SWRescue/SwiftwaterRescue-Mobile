@@ -77,7 +77,7 @@ void main() {
     expect(felder('SchichtanmeldungAnfrage'), ['postenId']);
     expect(felder('SchichtrueckmeldungAnfrage'), unorderedEquals(['wert', 'bemerkung']));
     expect(felder('SchichtantwortAnfrage'), unorderedEquals(['ja', 'bemerkung']));
-    expect(felder('FahrzeugreservationAnfrage'), unorderedEquals(['fahrzeugIds', 'von', 'bis', 'zweck', 'privat', 'planungId', 'schichtId', 'kontoId', 'fahrerId', 'verbund']));
+    expect(felder('FahrzeugreservationAnfrage'), unorderedEquals(['fahrzeugIds', 'von', 'bis', 'zweck', 'privat', 'planungId', 'schichtId', 'kontoId', 'fahrerId', 'verbund', 'rangBestaetigt']));
     expect(felder('FahrzeugkatalogDto'), containsAll(['selbstbedienung', 'privatErlaubt', 'fuerAndere', 'fahrzeuge']));
     expect(felder('KatalogfahrzeugDto'), containsAll(['id', 'name', 'art', 'stand', 'hinweise', 'maxTage', 'ausbildung', 'ausbildungFehlt', 'verbund']));
     expect(felder('BelegungDto'), containsAll(['id', 'mittel', 'zweckart', 'status', 'von', 'bis', 'was', 'fuer', 'zweck', 'eigene', 'darfStornieren']));

@@ -46,6 +46,7 @@ import 'docs.dart';
 import 'heading.dart' show headingWatch;
 import 'hydro.dart' show hyRise;
 import 'meteo.dart' show mtName, mtWhen;
+import 'raenge.dart';
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
 import 'rueckzug_regeln.dart';
@@ -181,6 +182,11 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     if (jMsgs.length > 300) jMsgs.removeRange(0, jMsgs.length - 300);
   }
   int? _lastIncId;
+
+  /// Rangsystem; aus, solange der Server es nicht als eingeschaltet meldet (me.ranks)
+  Raenge raenge = Raenge.aus;
+  Object? _raengeRoh;
+  DateTime? _raengeAt;
   bool _msgInit = false;
   bool _taskInit = false; // Aufträge (store_task.dart): erster Stand gilt als gesehen
   final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
@@ -499,6 +505,47 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   J modeOf(String? k) => modes.firstWhere((x) => x['code'] == k, orElse: () => {'code': k, 'name': k ?? '', 'share_location': 1, 'active': 0, 'lead_rights': 0, 'counts': 1});
   bool shares(String? k) => jb(modeOf(k)['share_location']);
   bool leadMode(String? k) => jb(modeOf(k)['lead_rights']);
+  /// Nötiger Rang einer Einrückoption oder Spezialrolle ([art]) im Einsatztyp des angezeigten Einsatzes
+  Rang? mindestrang(String art, J x) => raenge.mindestrang(art, x['id'], inc?['kind_id']);
+
+  /// Nötiger Rang, wenn ich diese Einrückoption oder Spezialrolle nicht selbst wählen kann, sonst null
+  Rang? gesperrt(String art, J x) => raenge.gesperrt(art, x['id'], inc?['kind_id'],
+      person: uid, leitung: canManage, leitungsfunktion: jb(x[art == 'einrueckoption' ? 'lead_rights' : 'is_lead']), niemandFuehrt: st?['fue'] is! Map || jm(st!['fue'])['id'] == null);
+
+  /// Zusatz zum Namen einer Einrückoption oder Spezialrolle, z. B. « (ab Rang Offizier)»; leer ohne Mindestrang
+  String abRang(String art, J x) {
+    final r = mindestrang(art, x);
+    return r == null ? '' : ' (${rangAb(r)})';
+  }
+
+  /// Name einer Person mit ihrem Rang für Auswahllisten
+  String mitRang(Object? person, String name) {
+    final r = raenge.von(person);
+    return r == null ? name : '$name (${r.name})';
+  }
+
+  /// Ränge laden, nur bei eingeschaltetem Rangsystem. Bei einem Fehler gilt der letzte Stand.
+  Future<void> raengeLaden() async {
+    if (!jb(me?['ranks'])) {
+      _raengeRoh = null;
+      raenge = Raenge.aus;
+      return;
+    }
+    _raengeAt = DateTime.now();
+    try {
+      final r = (await api.call('ranks'))['data'];
+      _raengeRoh = r;
+      raenge = Raenge.ausJson(r);
+      _changed();
+    } catch (_) {}
+  }
+
+  /// Ränge und Mindestränge ändern sich selten: alle fünf Minuten und bei einem neuen Einsatz
+  void _raengeFrisch() {
+    final t = _raengeAt;
+    if (jb(me?['ranks']) && (t == null || DateTime.now().difference(t).inMinutes >= 5)) unawaited(raengeLaden());
+  }
+
   J? roleOf(dynamic id) => id == null ? null : roles.where((r) => '${r['id']}' == '$id').firstOrNull;
   bool can(String p) => (me?['perms'] is List) && (me!['perms'] as List).contains(p);
 
@@ -601,7 +648,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       }
       roles = jl((await api.call('roles'))['data']);
       modes = jl((await api.call('modes'))['data']);
-      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes})));
+      await raengeLaden();
+      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes, 'ranks': ?_raengeRoh})));
       offline = false;
     } on ApiError catch (e) {
       if (e.unauth) {
@@ -623,6 +671,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(lsAusMe(acc.id, null)); // offline: zuletzt bekanntes Kürzel der Organisation
       roles = jl(j['roles']);
       modes = jl(j['modes']);
+      raenge = Raenge.ausJson(_raengeRoh = j['ranks']);
       final l = await Tresor.textLesen(_sp?.getString('last_${acc.id}'));
       if (l != null) {
         st = jm(jsonDecode(l));
@@ -648,6 +697,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       me = jm((await api.call('me'))['me']);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
+      unawaited(raengeLaden());
       notifyListeners();
     } catch (_) {}
   }
@@ -806,6 +856,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         final cr = js(nx['msg_level']).isNotEmpty ? js(nx['msg_level']) : (lv == 'none' ? 'low' : lv), kr = cr == 'none' ? 'low' : cr;
         if (_lastIncId != id) {
           _lastIncId = id;
+          _raengeAt = _raengeAt?.subtract(const Duration(minutes: 4, seconds: 30)); // neu laden, ausser gerade eben beim Start
           _lastMsg = 0;
           _msgInit = false;
           _taskInit = false;
@@ -864,6 +915,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _lastMsg = 0;
       }
       selfLeft = false;
+      _raengeFrisch();
       _baseSync();
       hyPoll();
       unawaited(meteoPoll());

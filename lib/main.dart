@@ -24,6 +24,9 @@ import 'demo_ui.dart' show demoSource;
 import 'disp.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'inc/ctx.dart' show confirmDlg;
+import 'inc/raenge.dart' show rangFrageText;
+import 'neu/rangfrage.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
@@ -135,9 +138,16 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    rangFrage = _rangFrage;
     I18n.changed.addListener(() { if (mounted) setState(() {}); });
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _boot());
+  }
+
+  /// Der Rang genügt nicht: Ausnahme bestätigen lassen; ohne sichtbare Oberfläche nein
+  Future<bool> _rangFrage(String rang) async {
+    final c = navKey.currentContext;
+    return c != null && await confirmDlg(c, rangFrageText(rang), ok: 'Ausnahme bestätigen');
   }
 
   Future<void> _boot() async {

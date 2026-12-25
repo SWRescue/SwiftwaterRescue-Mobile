@@ -14,6 +14,7 @@ import 'ctx.dart';
 import 'fahrten.dart' show fehlerText, hinweis;
 import 'mein_material.dart' show MatWunsch, matIso, matReservation, matStatus, matZeitFeld;
 import 'schichten.dart' show AlarmSchliesst, schichtZeit;
+import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import 'verfuegbarkeit.dart' show anfrageZeit;
@@ -140,6 +141,7 @@ class _ReservationenSeiteState extends State<ReservationenSeite> with AlarmSchli
       ]),
       m.Text(schichtZeit(r['von'], r['bis'])),
       if (mehr.isNotEmpty) m.Text(mehr, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      if (rangLuecke(r['rang']) case final t?) RangHinweis(t),
       if (r['unterschreitung'] == true && st == 'angefragt') const Mut('⚠ Damit bleiben für Alarme zu wenige übrig.'),
       if (resOffen(st) && (!fahrzeug || jb(r['darfStornieren'])))
         Align(
@@ -206,8 +208,12 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
   List<J> get _gewaehlteWagen => !_fahrzeugeErlaubt ? const [] : jl(_katalog?['fahrzeuge']).where((f) => _wagen.contains(f['id']) && fahrzeugWaehlbar(f)).toList();
   List<MatWunsch> get _gewaehltesMaterial => _materialErlaubt ? _korb : const [];
   bool get _bereit => _zeitOk && (_planung != null || _zweck.text.trim().isNotEmpty) && (_gewaehlteWagen.isNotEmpty || _gewaehltesMaterial.isNotEmpty);
+
+  /// Nötiger Rang eines Fahrzeugs oder Artikels, wenn ihn die Person ([wer], ohne Planung sonst ich) nicht erreicht
+  Rang? _rangFehlt(J x, [String? wer]) => wer == null && _planung != null ? null : store.raenge.fehlt(wer ?? store.uid, store.raenge.rang(x['mindestrangId']));
   bool get _brauchtFreigabe =>
-      _gewaehlteWagen.any((f) => f['stand'] == 'freigabe') || _gewaehltesMaterial.any((w) => w.artikel['ausleihe'] == 'freigabe' || w.anzahl > (ji(w.artikel['verfuegbar']) ?? 0));
+      _gewaehlteWagen.any((f) => f['stand'] == 'freigabe' || _rangFehlt(f, _fahrer) != null) ||
+      _gewaehltesMaterial.any((w) => w.artikel['ausleihe'] == 'freigabe' || _rangFehlt(w.artikel) != null || w.anzahl > (ji(w.artikel['verfuegbar']) ?? 0));
 
   @override
   void initState() {
@@ -355,6 +361,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
             m.Text(js(f['art'])),
             if (namen.isNotEmpty) Mut(tr('kommt mit: {0}').replaceAll('{0}', namen.join(', '))),
             if (_planung == null && f['maxTage'] != null) Mut(tr('höchstens {0} Tage').replaceAll('{0}', '${ji(f['maxTage'])}')),
+            if (_rangFehlt(f, _fahrer) case final r?) RangHinweis(rangFreigabe(r)),
             if (f['ausbildungFehlt'] == true) m.Text('${tr('Dir fehlt die Ausbildung zum Fahren:')} ${js(f['ausbildung'])}', style: const TextStyle(color: accRed, fontSize: 13)),
           ]),
           secondary: Chip2(_staende[stand] ?? stand, color: stand == 'frei' ? okGreen : (stand == 'freigabe' ? accOrange : (stand == 'belegt' ? accRed : null)))),
@@ -391,6 +398,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
               if (a['ausleihe'] == 'freigabe') tr('braucht eine Freigabe'),
               if (fehlt) tr('dir fehlt die nötige Ausbildung'),
             ].join(' · ')),
+            if (_rangFehlt(a) case final r?) RangHinweis(rangFreigabe(r)),
             if (w != null && groessen.isNotEmpty)
               DropdownButton<String>(
                   value: w.groesse,
@@ -551,6 +559,7 @@ class _BelegungsplanSeiteState extends State<BelegungsplanSeite> with AlarmSchli
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           m.Text(b['bis'] == null ? '${schichtZeit(b['von'], null)} – ${tr('offen')}' : schichtZeit(b['von'], b['bis']), style: const TextStyle(fontWeight: FontWeight.w600)),
           m.Text('${tr(_zwecke[art] ?? art)}${!fahrzeug && js(b['was']).isNotEmpty ? ' · ${js(b['was'])}' : ''}${wer.isEmpty ? '' : ' · $wer'}${st == 'angefragt' ? ' · ${tr('angefragt')}' : ''}'),
+          if (rangLuecke(b['rang']) case final t?) RangHinweis(t),
           if (id.isNotEmpty)
             Wrap(spacing: 8, children: [
               if (jb(b['darfStornieren']))

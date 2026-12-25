@@ -219,6 +219,7 @@ extension IncAlarm on IncStore {
       final art = demo || !voruebergehend(e) ? null : ausgangArt(route, body);
       if (art == null) {
         letzterFehler = e is ApiError ? e.message : 'Unerwarteter Fehler';
+        if (e is ApiError && (e.code ?? '').startsWith('rang.')) unawaited(raengeLaden()); // die gezeigten Sperren sind veraltet
         if (!still) fail(e);
         await poll();
         return null;
@@ -268,8 +269,44 @@ extension IncAlarm on IncStore {
         toast('${e.notruf ? 'Notruf' : 'Vorgemerkte Meldung'} abgelehnt: $m', 'err');
       }
     }
+    for (final e in r.rueckfragen) {
+      unawaited(_rangNachfragen(e));
+    }
     await _ausgangStand();
     if (r.gesendet.isNotEmpty) unawaited(poll());
+  }
+
+  /// Vorgemerkte Aktion, für die der Rang nicht genügt: jetzt mit Rückfrage senden. Bis zur Antwort bleibt sie vorgemerkt und hält
+  /// die übrigen nicht auf; bestätigt wird nie von selbst.
+  Future<void> _rangNachfragen(AusgangEintrag e) async {
+    Object? fehler;
+    try {
+      await api.call(e.route, body: e.body);
+    } catch (f) {
+      fehler = f;
+    }
+    if (fehler != null && voruebergehend(fehler)) {
+      e.frage = false; // wieder kein Netz: beim nächsten Durchgang erneut
+      return;
+    }
+    await ausgang.streichen((x) => identical(x, e));
+    await _ausgangStand();
+    final a = alarm, imAlarm = e.art == 'join' && a != null && a.key.startsWith('i:');
+    if (fehler == null) {
+      if (imAlarm) {
+        alarmFehler = null;
+        unawaited(ackAlarm());
+      }
+    } else {
+      final m = fehler is ApiError ? fehler.message : 'Unerwarteter Fehler';
+      if (imAlarm) {
+        alarmFehler = m;
+        _changed();
+      } else {
+        toast('Vorgemerkte Meldung abgelehnt: $m', 'err');
+      }
+    }
+    unawaited(poll());
   }
 
   Future<void> _ausgangStand() async {
