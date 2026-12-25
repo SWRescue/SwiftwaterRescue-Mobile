@@ -10,7 +10,7 @@ import 'package:swiftwater_rescue/inc/store.dart' show ausgangArt, ausgangBody;
 import 'package:swiftwater_rescue/neu/bruecke.dart';
 import 'package:swiftwater_rescue/neu/ids.dart';
 import 'package:swiftwater_rescue/note_aktion.dart';
-import 'package:swiftwater_rescue/push.dart' show pushBezug;
+import 'package:swiftwater_rescue/push.dart' show pushAktion, pushBezug;
 import 'package:swiftwater_rescue/sprache.dart';
 
 void main() {
@@ -180,14 +180,33 @@ void main() {
       expect(NoteVorgabe.aus(null).knoepfe, isEmpty);
     });
 
+    test('iOS: Kategorien der Push-Nachrichten wie vom Server genannt, am Steuer gesperrt', () {
+      final alle = [for (final k in noteKategorien()) k.identifier];
+      expect(alle, containsAll(['uebernehmen_kann_nicht', 'push_uebernehmen_kann_nicht', 'push_uebernehmen', 'push_verstanden']));
+      expect([for (final k in noteKategorien(push: false)) k.identifier].where((k) => k.startsWith(pushVorsatz)), isEmpty);
+      expect(NoteVorgabe.gesperrt(null), isFalse); // noch nichts gemerkt
+      expect(NoteVorgabe.gesperrt(const NoteVorgabe(knoepfe: ['uebernehmen']).text), isFalse);
+      expect(NoteVorgabe.gesperrt(const NoteVorgabe().text), isTrue);
+    });
+
     test('Push: Bezug nur zu Aufträgen und Nachrichten, übernehmen nur bei neuen', () {
       Map<String, dynamic> d(String art, String titel) => {'art': art, 'mandant': 'x', 'einsatzId': einsatz, 'bezug': auftrag, 'titel': titel, 'text': 'T'};
       expect(pushBezug(d('auftrag', 'Neuer Auftrag A4'))!.offen, isTrue);
       expect(pushBezug(d('auftrag', 'Nouvelle mission A4'))!.offen, isTrue);
       expect(pushBezug(d('auftrag', 'Auftrag A4 abgebrochen'))!.offen, isFalse);
+      // der Schlüssel des Servers geht vor, unabhängig von der Sprache
+      expect(pushBezug({...d('auftrag', 'Tarea nueva'), 'schluessel': 'auftrag_neu'})!.offen, isTrue);
+      expect(pushBezug({...d('auftrag', '?'), 'schluessel': 'auftrag_erinnerung'})!.offen, isTrue);
+      expect(pushBezug({...d('auftrag', 'Neuer Auftrag A4'), 'schluessel': 'auftrag_erledigt'})!.offen, isFalse);
       expect(pushBezug(d('nachricht', 'Nachricht'))!.text, 'T');
       expect(pushBezug(d('alarm', 'EINSATZ')), isNull);
       expect(pushBezug({...d('nachricht', ''), 'bezug': ''}), isNull);
+    });
+
+    test('iOS: Knopf einer Push-Nachricht ohne passendes Konto endet mit einem Hinweis statt still', () async {
+      final m = await pushAktion('uebernehmen', {'art': 'auftrag', 'mandant': 'x', 'einsatzId': einsatz, 'bezug': auftrag, 'schluessel': 'auftrag_neu'});
+      expect(m!.titel, 'Antwort nicht bestätigt');
+      expect(await pushAktion('uebernehmen', const {}), isNotNull);
     });
 
     test('Aufruf zum Knopf nennt Einsatz und Auftrag mit der Kennung des Servers', () {

@@ -51,16 +51,19 @@ List<String> noteKnoepfe(NoteBezug? b, List<String> erlaubt) => switch (b?.art) 
       _ => const [],
     };
 
-/// Kategorien für iOS: Dort stehen die Knöpfe vor der Meldung fest
+/// Kategorien für iOS: Dort stehen die Knöpfe vor der Meldung fest. Push-Nachrichten zeigt das System selbst; der Server nennt dafür die
+/// Kategorie mit [pushVorsatz]. push: false = am Steuer unter einer strengeren Regel, dann bleiben auch sie ohne Knöpfe.
+const pushVorsatz = 'push_';
 String noteKategorie(List<String> k) => k.join('_');
 
-List<DarwinNotificationCategory> noteKategorien() => [
-      for (final k in const [
-        [aktUebernehmen, aktKannNicht],
-        [aktUebernehmen],
-        [aktVerstanden]
-      ])
-        DarwinNotificationCategory(noteKategorie(k), actions: [for (final x in k) DarwinNotificationAction.plain(x, tr(aktName[x]!))]),
+List<DarwinNotificationCategory> noteKategorien({bool push = true}) => [
+      for (final v in ['', if (push) pushVorsatz])
+        for (final k in const [
+          [aktUebernehmen, aktKannNicht],
+          [aktUebernehmen],
+          [aktVerstanden]
+        ])
+          DarwinNotificationCategory('$v${noteKategorie(k)}', actions: [for (final x in k) DarwinNotificationAction.plain(x, tr(aktName[x]!))]),
     ];
 
 /// Vorgaben der Organisation für den Hintergrund, je Konto gemerkt
@@ -78,6 +81,20 @@ class NoteVorgabe {
 
   final List<String> knoepfe;
   final bool zugestellt;
+
+  /// Gemerkt, aber ohne Knöpfe: am Steuer unter einer strengeren Regel (inc/store_anfahrt.dart). Noch nichts gemerkt heisst nicht gesperrt.
+  static bool gesperrt(String? text) => (text ?? '').isNotEmpty && NoteVorgabe.aus(text).knoepfe.isEmpty;
+
+  /// Sperrt eines der Konten? Die Kategorien von iOS gelten für das ganze Gerät.
+  static Future<bool> irgendwoGesperrt() async {
+    try {
+      for (final a in await Accounts.load()) {
+        if (gesperrt(await SharedPreferencesAsync().getString(schluessel(a.id)))) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   String get text => jsonEncode({'k': knoepfe, 'd': zugestellt});
 
   static String schluessel(String acc) => 'anf_vorgabe_$acc';
@@ -119,22 +136,30 @@ Future<bool> noteAktion(NotificationResponse r) async {
   final p = noteAus(r.payload ?? ''), b = p.bezug;
   final a = (await Accounts.load()).where((x) => x.id == p.acc).firstOrNull, e = b == null ? null : noteEintrag(akt, b, DateTime.now());
   if (a == null || e == null || !a.api.neu) return true;
-  // Wer antwortet, hat es gesehen
-  final jetzt = serverzeit(DateTime.now());
-  Future<void> melde(String text, [String titel = 'Antwort']) => showNote(a.id, 'antwort:${b!.id}', titel, text, 'low', sub: a.label);
-  try {
-    await a.api.call(e.route, body: e.body);
-    await zustellungMelden(a.api, [ZuEintrag(b!.art, b.id, zugestellt: jetzt, gesehen: jetzt)], einsatz: b.einsatz);
+  final m = await noteAntworten(a, b!, e);
+  if (m == null) {
     await cancelNote(a.id, p.tag ?? '');
-  } catch (f) {
-    if (voruebergehend(f)) {
-      await Ausgang(noteAusgangKonto(a.id)).vormerken(e);
-      await melde('Kein Netz: wird gesendet, sobald die Verbindung zurück ist.');
-    } else {
-      await melde(f is ApiError ? f.message : 'Unerwarteter Fehler', 'Antwort nicht angenommen');
-    }
+  } else {
+    await showNote(a.id, 'antwort:${b.id}', m.titel, m.text, 'low', sub: a.label);
   }
   return true;
+}
+
+/// Antwort senden, ohne Netz vormerken. Rückgabe: Hinweis für die Person, null = angenommen
+Future<({String titel, String text})?> noteAntworten(Account a, NoteBezug b, AusgangEintrag e) async {
+  final jetzt = serverzeit(DateTime.now());
+  try {
+    await a.api.call(e.route, body: e.body);
+  } catch (f) {
+    if (!voruebergehend(f)) return (titel: 'Antwort nicht angenommen', text: f is ApiError ? f.message : 'Unerwarteter Fehler');
+    await Ausgang(noteAusgangKonto(a.id)).vormerken(e);
+    return (titel: 'Antwort', text: 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.');
+  }
+  try {
+    // Wer antwortet, hat es gesehen
+    await zustellungMelden(a.api, [ZuEintrag(b.art, b.id, zugestellt: jetzt, gesehen: jetzt)], einsatz: b.einsatz).timeout(const Duration(seconds: 5));
+  } catch (_) {} // die Antwort selbst ist angekommen
+  return null;
 }
 
 final _laeuft = <String>{};
