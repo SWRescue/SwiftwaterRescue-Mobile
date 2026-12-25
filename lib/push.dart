@@ -21,6 +21,7 @@ import 'neu/sitzung.dart';
 import 'note_aktion.dart';
 import 'notify.dart';
 import 'reach.dart';
+import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'zustellung.dart';
 
@@ -98,6 +99,12 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       // Push, und hier ist doppelt besser als gar nicht. Bei offener Einsatz-App zeigt sie den Alarm selbst.
       r['tag'] = art;
       r['rep'] = '1';
+    case rzArt:
+      // Rückzugsalarm: derselbe Schlüssel wie in der App und der Überwachung; rz = 1 Alarm, 0 aufgehoben
+      final b = Ids.zahl(d['bezug'] as String?) ?? e ?? 0, alarm = _rzAlarm(d);
+      r['tag'] = alarm ? rzTag(b) : rzEndeTag(b);
+      r['rz'] = alarm ? '1' : '0';
+      r['rzid'] = '$b';
     case 'wasserzeit' || 'durchsage':
       // meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln: nicht jedes Mal doppelt
       r['tag'] = art;
@@ -158,6 +165,12 @@ Future<void> _show(RemoteMessage m) async {
       return;
     }
   }
+  final rz = pushBezug(m.data);
+  if (rz != null && rz.art == rzArt) {
+    await rueckzugZeigen(a, rz, '${d['t'] ?? ''}', '${d['b'] ?? ''}', push: true);
+    return _zugestellt(a, m.data);
+  }
+  if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
       kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
   await _zugestellt(a, m.data);
@@ -169,9 +182,13 @@ Future<void> _show(RemoteMessage m) async {
 const _offeneAuftraege = {'auftrag_neu', 'auftrag_erinnerung'};
 final _neuerAuftrag = RegExp(r'^(Neuer Auftrag|New task|Nouvelle mission|Nuovo incarico|Erinnerung|Reminder|Rappel|Promemoria)\b');
 
+/// Alarm oder dessen Ende? Beide tragen die Art «rueckzug»; aufgehoben kommt nie als kritisch
+bool _rzAlarm(Map<String, dynamic> d) => d['schluessel'] != 'rueckzug_aufgehoben' && d['stufe'] == 'Kritisch';
+
 NoteBezug? pushBezug(Map<String, dynamic> d) {
   final e = d['einsatzId'], b = d['bezug'], art = d['art'];
-  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht)) return null;
+  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht && art != rzArt)) return null;
+  if (art == rzArt) return _rzAlarm(d) ? NoteBezug(e, rzArt, b) : null;
   final s = d['schluessel'];
   return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: s is String ? _offeneAuftraege.contains(s) : _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
 }
@@ -210,7 +227,9 @@ Future<({String titel, String text})?> pushAktion(String aktion, Map<String, dyn
 /// Push erhalten: «zugestellt» melden, sofern die Organisation das nutzt. Der Server übernimmt nur, was an die Person geht.
 Future<void> _zugestellt(Account a, Map<String, dynamic> d) async {
   final b = pushBezug(d);
-  if (b == null || !a.api.neu || !(await NoteVorgabe.laden(a.id)).zugestellt) return;
+  if (b == null || !a.api.neu) return;
+  if (b.art == rzArt) return rueckzugEmpfang(a, b); // immer, die Einsatzleitung muss wissen, wer keinen Empfang hat
+  if (!(await NoteVorgabe.laden(a.id)).zugestellt) return;
   await zustellungMelden(a.api, [ZuEintrag(b.art, b.id, zugestellt: serverzeit(DateTime.now()))], einsatz: b.einsatz);
 }
 
@@ -239,7 +258,11 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (aktName.containsKey(m.actionIdentifier)) return; // iOS: Knopf statt Antippen, den erledigt pushAktionStart
     final d = pushDaten(m.data), a = await accountFor(d);
     if (a != null) {
-      await markTag(a.id, '${d['tag'] ?? ''}');
+      if (d['rz'] == '1') {
+        rueckzugStand.value = (a.id, '${m.data['bezug']}', DateTime.now().millisecondsSinceEpoch);
+      } else {
+        await markTag(a.id, '${d['tag'] ?? ''}');
+      }
       onOpen(a.id, '${d['tag'] ?? ''}');
     }
   }

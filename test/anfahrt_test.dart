@@ -183,7 +183,7 @@ void main() {
     test('iOS: Kategorien der Push-Nachrichten wie vom Server genannt, am Steuer gesperrt', () {
       final alle = [for (final k in noteKategorien()) k.identifier];
       expect(alle, containsAll(['uebernehmen_kann_nicht', 'push_uebernehmen_kann_nicht', 'push_uebernehmen', 'push_verstanden']));
-      expect([for (final k in noteKategorien(push: false)) k.identifier].where((k) => k.startsWith(pushVorsatz)), isEmpty);
+      expect([for (final k in noteKategorien(push: false)) k.identifier].where((k) => k.startsWith(pushVorsatz)), ['push_sicher_gesehen']); // der Rückzugsalarm ist nie gesperrt
       expect(NoteVorgabe.gesperrt(null), isFalse); // noch nichts gemerkt
       expect(NoteVorgabe.gesperrt(const NoteVorgabe(knoepfe: ['uebernehmen']).text), isFalse);
       expect(NoteVorgabe.gesperrt(const NoteVorgabe().text), isTrue);

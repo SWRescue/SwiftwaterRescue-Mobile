@@ -57,7 +57,7 @@ extension IncAlarm on IncStore {
     alarm = null;
     alarmFehler = null;
     await cancelNote(acc.id, a.key);
-    await alarmStop();
+    await _tonAus();
     _showAlarm();
     _changed();
   }
@@ -133,7 +133,7 @@ extension IncAlarm on IncStore {
       if (alarm?.key == k) {
         _ack(k);
         alarm = null;
-        unawaited(cancelNote(acc.id, k).then((_) => alarmStop()));
+        unawaited(cancelNote(acc.id, k).then((_) => _tonAus()));
         _showAlarm();
         toast('Notruf beendet', 'info');
       }
@@ -189,7 +189,7 @@ extension IncAlarm on IncStore {
     if (a != null && gone(a.key)) {
       _ack(a.key);
       alarm = null;
-      unawaited(cancelNote(acc.id, a.key).then((_) => alarmStop()));
+      unawaited(cancelNote(acc.id, a.key).then((_) => _tonAus()));
       _showAlarm();
     }
     dmMotion = d != null && jb(d['watch']) && jb(d['motion']);
@@ -248,6 +248,7 @@ extension IncAlarm on IncStore {
     final r = await ausgang.abarbeiten((e) => api.call(e.route, body: e.body).then((_) {}));
     for (final e in r.gesendet) {
       if (e.notruf && e.body['on'] == 1) toast('Notruf gesendet', 'ok');
+      if (e.art == rzArt) unawaited(RzMerker.erledigt(acc.id, '${e.body['id']}', '${e.body['answer']}'));
       if (e.art == 'join') {
         alarmFehler = null;
         final a = alarm;
@@ -257,6 +258,8 @@ extension IncAlarm on IncStore {
     for (final (e, m) in r.abgelehnt) {
       if (e.art == 'join' && alarm != null) {
         alarmFehler = m; // im Alarm-Vollbild zeigen statt als vergänglicher Hinweis
+      } else if (e.art == rzArt) {
+        await _rzAbgelehnt(m);
       } else if (e.art == 'auftrag') {
         // meist inzwischen abgebrochen oder abgeschlossen
         toast('Deine Antwort zum Auftrag gilt nicht mehr: $m', 'err');
@@ -291,6 +294,8 @@ extension IncAlarm on IncStore {
 /// Alles andere (Ziele, Wasserzeit, Erteilen und Abbrechen von Aufträgen …) zeigt den Fehler.
 (String, String?)? ausgangArt(String route, J? body) => switch (route) {
       'incident/sos' => ('sos', 'sos'),
+      // Antwort auf den Rückzugsalarm: die letzte gilt. «Zugestellt» wartet nicht, der nächste Stand meldet es nochmals
+      'incident/rz/answer' when body?['answer'] != rzZugestellt => (rzArt, '$rzArt:${body?['id']}'),
       'incident/join' => ('join', 'join'),
       // Rückmeldung auf das Aufgebot (Issue #180): die letzte gilt
       'incident/decline' || 'incident/later' => ('reply', 'reply'),
@@ -306,5 +311,5 @@ extension IncAlarm on IncStore {
 /// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
-      if (const {'incident/status', 'incident/task/status', 'incident/message'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
+      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

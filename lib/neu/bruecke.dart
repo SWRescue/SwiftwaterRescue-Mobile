@@ -153,6 +153,48 @@ J auftraegeAlt(J lage) {
   };
 }
 
+/// Laufender Rückzugsalarm in der Form der App (inc/rueckzug_regeln.dart); null, wenn keiner läuft.
+J? rueckzugAlt(Object? r) {
+  if (r is! J) return null;
+  final ich = r['ich'];
+  int an(Object? v) => wahr(v) ? 1 : 0;
+  return {
+    'id': Ids.zahl(r['id'] as String?),
+    'art': r['art'],
+    'grund': r['grund'],
+    'text': r['text'],
+    'signal': r['signal'],
+    'at': sek(r['ausgeloest']),
+    'by': r['von'],
+    'me': ich is J ? {'st': ich['stand'], 'dl': an(ich['zugestellt']), 'water': an(ich['imWasser']), 'way': an(ich['anfahrt']), 'ok': an(ich['fertig'])} : null,
+    'safe': zahl(r['sicher']) ?? 0,
+    'all': zahl(r['alle']) ?? 0,
+    'people': [
+      for (final p in (r['personen'] as List? ?? const []).cast<J>())
+        {
+          'id': Ids.zahl(p['id'] as String?),
+          'art': p['art'],
+          'name': p['name'],
+          'st': p['stand'],
+          'dl_at': sek(p['zugestellt']),
+          'water': an(p['imWasser']),
+          'way': an(p['anfahrt']),
+          'ok': an(p['fertig']),
+          'at': sek(p['zeit']),
+          'by': p['bestaetigtVon'],
+          'lat': zahl(p['breite']),
+          'lon': zahl(p['laenge']),
+          'loc_at': sek(p['standortZeit']),
+          'task': p['auftrag'],
+          'left': an(p['ausgetreten']),
+        },
+    ],
+    'tasks': zahl(r['auftraege']) ?? 0,
+    'joint': an(r['mitPartnern']),
+    'may': an(r['darfAufheben']),
+  };
+}
+
 /// Führung des Einsatzes (SWRescue/SwiftwaterRescue#217) in der Form der App (inc/uebergabe_regeln.dart); null bei einem älteren Server.
 /// Das offene Angebot sehen nur Personen mit Leitungsrechten und die angefragte Person.
 J? fuehrungAlt(Object? f) {
@@ -1716,9 +1758,22 @@ class Bruecke {
       if (f.status != 403 && f.status != 404) rethrow;
     }
     J sicher = {};
-    if (teilnehmendVorab(lage) && (F['sos'] == 1 || F['wtime'] == 1 || F['dman'] == 1)) {
+    // Rückzugsalarm: bei jedem Einsatztyp, für die Einsatzleitung auch ohne Teilnahme. Fehlt der Schlüssel «rz», kennt ihn der Server nicht.
+    final rueckzug = <String, dynamic>{};
+    if (teilnehmendVorab(lage) || wahr(ich['leitung'])) {
       try {
-        sicher = await _get(_e('sicherheit')) as J;
+        final s = await _get(_e('sicherheit')) as J;
+        if (s.containsKey('rueckzug')) rueckzug['rz'] = rueckzugAlt(s['rueckzug']);
+        if (teilnehmendVorab(lage) && (F['sos'] == 1 || F['wtime'] == 1 || F['dman'] == 1)) sicher = s;
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
+    // Ein anderer Einsatz wird angezeigt: Ein Rückzugsalarm im eigenen darf nicht untergehen
+    if (eigener != null && eigener['id'] != einsatz) {
+      try {
+        final r = rueckzugAlt((await _get(_t('einsaetze/${eigener['id']}/sicherheit')) as J)['rueckzug']);
+        if (r?['me'] is Map && (r!['me'] as Map)['st'] == 'keine') rueckzug['rz_inc'] = Ids.zahl(eigener['id'] as String);
       } on ApiFehler catch (f) {
         if (f.status != 403 && f.status != 404) rethrow;
       }
@@ -1948,6 +2003,7 @@ class Bruecke {
       'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
+      ...rueckzug,
       ...ortsteil,
       'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
@@ -3889,6 +3945,33 @@ class Bruecke {
     'incident/sos/ack': (b, body, _) async {
       await b._post(b._e('notrufe/${Ids.muss(body['id'])}/quittieren'));
       return _ok;
+    },
+    // Rückzugsalarm: Antwort der Person; auslösen, bestätigen, nochmals alarmieren und aufheben nur durch die Einsatzleitung
+    'incident/rz/answer': (b, body, _) async {
+      await b._post(b._t('einsaetze/${b._fuer(body)}/rueckzug/${Ids.muss(body['id'])}/antwort'), {'antwort': body['answer'], 'erfasstUm': ?body['erfasst_um']});
+      return _ok;
+    },
+    'incident/rz/start': (b, body, _) async {
+      await b._post(b._e('rueckzug'), {'art': body['art'], 'grund': body['grund'], 'text': body['text']});
+      return _ok;
+    },
+    'incident/rz/confirm': (b, body, _) async {
+      await b._post(b._e('rueckzug/${Ids.muss(body['id'])}/bestaetigen'), {'personId': Ids.muss(body['person'])});
+      return _ok;
+    },
+    'incident/rz/again': (b, body, _) async {
+      await b._post(b._e('rueckzug/${Ids.muss(body['id'])}/erneut'));
+      return _ok;
+    },
+    'incident/rz/lift': (b, body, _) async {
+      await b._post(b._e('rueckzug/${Ids.muss(body['id'])}/aufheben'), {'auftraegeAbbrechen': wahr(body['tasks'])});
+      return _ok;
+    },
+    'incident/rz/partners': (b, _, _) async => {
+      'list': [
+        for (final p in (await b._get(b._e('rueckzug/partner')) as List).cast<J>())
+          {'org': p['organisation'], 'on': wahr(p['alarmiert']) ? 1 : 0, 'safe': zahl(p['sicher']) ?? 0, 'all': zahl(p['alle']) ?? 0, 'missing': p['fehlende'] ?? const [], 'err': p['fehler']},
+      ],
     },
     'incident/wtime/start': (b, body, _) async {
       await b._post(b._e('wasserzeit/start'), {'kontoId': Ids.guid(body['user_id']), 'kaelteschutz': body['suit']});

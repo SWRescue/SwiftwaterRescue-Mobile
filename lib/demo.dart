@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'accounts.dart';
 import 'api.dart';
 import 'demo_szenario.dart';
+import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
 import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
 import 'monitor.dart' show prefs;
 
@@ -343,6 +344,8 @@ class _Inc {
   int fueSeit = 0, fueVer = 0;
   _J? fueExt;
   final fueUeb = <_J>[];
+  // Rückzugsalarm: {id, art, grund, text, at, by, done, a: Person → {seen, safe, water, by}}
+  _J? rz;
   // Fotos (Issue #305, wie web/demo.js): Angaben je Foto, Bilddaten in Demo._phM (Base64)
   final photos = <_J>[];
 }
@@ -385,7 +388,7 @@ class Demo {
   bool welcomed = false; // Erklärung beim ersten Öffnen gezeigt
   int _seqPh = 1;
   final _phM = <int, String>{};
-  int _seqInc = 900000, _seqLog = 1, _seqMsg = 1, _seqPoi = 1, _seqRes = 1, _seqExt = 1, _seqAbs = 1, _seqSos = 1;
+  int _seqInc = 900000, _seqLog = 1, _seqMsg = 1, _seqPoi = 1, _seqRes = 1, _seqExt = 1, _seqAbs = 1, _seqSos = 1, _seqRz = 0;
   _Inc? _inc;
   _J? _last;
   final abs = <_J>[];
@@ -930,6 +933,118 @@ class Demo {
     _logev(why.isNotEmpty ? null : uid, 'sos', why.isNotEmpty ? 'Notruf von $n beendet$why' : (uid == x['user_id'] ? 'beendet den eigenen Notruf' : 'beendet den Notruf von $n'), ts);
   }
 
+  // ---------- Rückzugsalarm (wie im Server; die simulierten Personen sehen ihn nach Sekunden und melden sich der Reihe nach) ----------
+  static int rzGesehenNach = 6, rzSicherNach = 25, rzAbstand = 6; // Sekunden, je Person um den Abstand später (Tests verkürzen sie)
+
+  List<_J> _rzLeute(_Inc i) => i.parts.where((p) => p['left_at'] == null && p['mode'] != 'declined').toList();
+
+  _J _rzA(_Inc i, int uid) => (i.rz!['a'] as Map<int, _J>).putIfAbsent(uid, () => <String, dynamic>{});
+
+  void _rzAntwort(_Inc i, int uid, String antwort, int t) {
+    final a = _rzA(i, uid);
+    a['seen'] ??= t;
+    if (antwort == 'im_wasser' && a['safe'] == null) a['water'] = 1;
+    if (antwort == 'sicher') a['safe'] ??= t;
+    _logev(
+        uid,
+        'rueckzug',
+        switch (antwort) {
+          'sicher' => 'meldet sich beim Rückzugsalarm in Sicherheit',
+          'im_wasser' => 'meldet beim Rückzugsalarm: noch im Wasser',
+          _ => 'hat den Rückzugsalarm gesehen',
+        },
+        t);
+    _rzNachfuehren(i, t);
+  }
+
+  void _rzNachfuehren(_Inc i, int t) {
+    final r = _rzOut(i, t);
+    if (r == null || i.rz!['done'] == 1 || r['safe'] != r['all']) return;
+    i.rz!['done'] = 1;
+    _logev(null, 'rueckzug', 'Rückzugsalarm: alle ${r['all']} Personen in Sicherheit nach ${math.max(1, ((t - (r['at'] as int)) / 60).ceil())} min', t);
+  }
+
+  void _rzSim(_Inc i, int t) {
+    final r = i.rz;
+    if (r == null) return;
+    for (final (n, p) in _rzLeute(i).where((p) => p['user_id'] != _meId).indexed) {
+      final u = p['user_id'] as int, a = _rzA(i, u), seit = t - (r['at'] as int) - n * rzAbstand;
+      if (a['seen'] == null && seit >= rzGesehenNach) _rzAntwort(i, u, 'gesehen', t);
+      if (a['safe'] == null && seit >= rzSicherNach) _rzAntwort(i, u, 'sicher', t);
+    }
+  }
+
+  _J? _rzOut(_Inc i, int t) {
+    final r = i.rz;
+    if (r == null) return null;
+    final leute = <_J>[
+      for (final p in _rzLeute(i))
+        () {
+          final u = p['user_id'] as int, a = _rzA(i, u), st = _stOne(i, p, t)['st'], sos = _sosOf(u) != null;
+          final wasser = a['water'] == 1 || (a['safe'] == null && st == 'water'), weg = st == 'travel' && !wasser;
+          final ok = !sos && (a['safe'] != null || (a['seen'] != null && !wasser && (weg || r['art'] == 'wasser')));
+          return <String, dynamic>{
+            'id': u, 'art': 'kraft', 'name': _uname(u), 'st': sos ? 'sos' : (a['safe'] != null ? 'sicher' : (a['seen'] != null ? 'gesehen' : 'keine')), 'dl_at': r['at'], //
+            'water': wasser ? 1 : 0, 'way': weg ? 1 : 0, 'ok': ok ? 1 : 0, 'at': a['safe'] ?? a['seen'], 'by': a['by'] == null ? null : _uname(a['by'] as int), //
+            'lat': p['lat'], 'lon': p['lon'], 'loc_at': p['loc_at'], 'task': null, 'left': 0,
+          };
+        }(),
+      for (final x in i.ext.where((x) => x['removed'] == null))
+        () {
+          final a = _rzA(i, -(x['id'] as int)), ok = a['safe'] != null;
+          return <String, dynamic>{
+            'id': -(x['id'] as int), 'art': 'extern', 'name': x['name'], 'st': ok ? 'sicher' : 'keine', 'dl_at': null, 'water': 0, 'way': 0, 'ok': ok ? 1 : 0, //
+            'at': a['safe'], 'by': a['by'] == null ? null : _uname(a['by'] as int), 'lat': x['lat'], 'lon': x['lon'], 'loc_at': null, 'task': null, 'left': 0,
+          };
+        }(),
+    ];
+    int rang(_J p) => (p['st'] == 'sos' ? 0 : p['ok'] == 1 ? 8 : p['way'] == 1 ? 6 : p['st'] == 'keine' ? 2 : 4) + (p['water'] == 1 ? 0 : 1);
+    leute.sort((a, b) => rang(a) != rang(b) ? rang(a) - rang(b) : '${a['name']}'.compareTo('${b['name']}'));
+    final da = leute.where((p) => p['way'] != 1), ich = leute.where((p) => p['id'] == _meId).firstOrNull, mgr = _canManage();
+    return {
+      'id': r['id'], 'art': r['art'], 'grund': r['grund'], 'text': r['text'], 'signal': null, 'at': r['at'], 'by': _uname(r['by'] as int), //
+      'me': ich == null ? null : {'st': ich['st'], 'dl': 1, 'water': ich['water'], 'way': ich['way'], 'ok': ich['ok']},
+      'safe': da.where((p) => p['ok'] == 1).length, 'all': da.length, 'people': mgr ? leute : <_J>[], 'tasks': 0, 'joint': 0, 'may': mgr ? 1 : 0,
+    };
+  }
+
+  _J _rzRoute(String route, _J b, int t) {
+    if (route == 'incident/rz/answer') {
+      final i = _needPart();
+      if (i.rz?['id'] == b['id'] && b['answer'] != 'zugestellt') _rzAntwort(i, _meId, '${b['answer']}', t);
+      return {'ok': true};
+    }
+    final i = _needLead(), r = i.rz;
+    if (route == 'incident/rz/start') {
+      final art = '${b['art']}', text = _s(b['text']).trim();
+      if (!rzArten.contains(art) || !rzGrundName.containsKey(b['grund'])) _fail('Ungültige Angaben zum Rückzugsalarm');
+      if (r?['art'] == art) return {'ok': true};
+      i.rz = {'id': ++_seqRz, 'art': art, 'grund': b['grund'], 'text': text.isEmpty ? null : text, 'at': t, 'by': _meId, 'done': 0, 'a': <int, _J>{_meId: {'seen': t}}};
+      _logev(_meId, 'rueckzug', 'hat Rückzugsalarm «${rzArtName[art]}» ausgelöst: ${rzGrundName[b['grund']]}${text.isEmpty ? '' : ' ($text)'}', t);
+      return {'ok': true};
+    }
+    if (r == null || r['id'] != b['id']) _fail('Der Rückzugsalarm läuft nicht mehr.', 404);
+    switch (route) {
+      case 'incident/rz/confirm':
+        final u = b['person'] as int, a = _rzA(i, u);
+        if (a['safe'] == null) {
+          a['safe'] = t;
+          a['by'] = _meId;
+          final extern = i.ext.where((x) => x['id'] == -u).firstOrNull, name = extern == null ? _uname(u) : '${extern['name']}';
+          _logev(_meId, 'rueckzug', 'hat $name per Funk als sicher bestätigt', t);
+          _rzNachfuehren(i, t);
+        }
+      case 'incident/rz/again':
+        _logev(_meId, 'rueckzug', 'hat alle, die noch fehlen, nochmals alarmiert', t);
+      case 'incident/rz/lift':
+        i.rz = null;
+        _logev(_meId, 'rueckzug', 'hat den Rückzugsalarm aufgehoben', t);
+      default: // incident/rz/partners
+        return {'list': <_J>[]};
+    }
+    return {'ok': true};
+  }
+
   void _endInc(int uid, [int? t]) {
     final i = _inc;
     if (i == null) return;
@@ -939,6 +1054,7 @@ class Demo {
     for (final v in _vs) {
       v['inc'] = 0;
     }
+    i.rz = null;
     i.record = 0;
     i.endedAt = t ?? _now();
     _logev(uid, 'end', 'hat den Einsatz beendet', t);
@@ -1521,6 +1637,7 @@ class Demo {
         _addMsg(101, 'Notruf von ${_uname(x['user_id'] as int)} gesehen, wir kommen.', ts: t);
       }
     }
+    _rzSim(i, t);
     final steps = i.script == 'bsp' ? _bsp : _gen, rel = t - i.t0;
     for (var k = 0; k < steps.length; k++) {
       final s = steps[k];
@@ -2108,6 +2225,7 @@ class Demo {
           ? i.sos.where((x) => x['ended_at'] == null).map((x) => {...x, 'name': _uname(x['user_id'] as int), 'ack_name': x['ack_by'] == null ? null : _uname(x['ack_by'] as int), 'mine': x['user_id'] == _meId ? 1 : 0, 'to_me': x['user_id'] != _meId && act ? 1 : 0}).toList()
           : [],
       'sos_cfg': _featOf(_kindOf(i))['sos'] == 1 ? {'hold': 2, 'countdown': 5, 'conf': 1, 'radius_km': 2, 'to': 'near'} : null,
+      'rz': _rzOut(i, t), // Rückzugsalarm
       'swept': _swOut(i),
       'photos': _phOut(i),
       'status': _featOf(_kindOf(i))['status'] == 1 ? _stOut(i, t) : null,
@@ -2298,6 +2416,8 @@ class Demo {
         _stSetD(p, '${b['code']}', _meId);
         if (_fin(b['eta_min'])) p['eta'] = t + (_d(b['eta_min']) * 60).round();
         return {'ok': true};
+      case final String x when x.startsWith('incident/rz/'):
+        return _rzRoute(x, b, t);
       case final String x when x.startsWith('incident/lead/'):
         return _fueRoute(x, b, t);
       // Ablösungsplanung (SWRescue/SwiftwaterRescue#216)

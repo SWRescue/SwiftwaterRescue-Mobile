@@ -30,6 +30,7 @@ import '../monitor.dart';
 import '../motion.dart';
 import '../note_aktion.dart';
 import '../notify.dart';
+import '../rueckzug_merker.dart';
 import '../service.dart';
 import '../standort_puffer.dart';
 import '../sys.dart';
@@ -47,6 +48,7 @@ import 'hydro.dart' show hyRise;
 import 'meteo.dart' show mtName, mtWhen;
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
+import 'rueckzug_regeln.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'status.dart' show stNoPos, stOn, stSysU;
 import 'swept.dart';
@@ -62,6 +64,7 @@ part 'store_anfahrt.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
+part 'store_rueckzug.dart';
 part 'store_swept.dart';
 part 'store_task.dart';
 
@@ -444,6 +447,17 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   String? _flMapV;
   bool _flMapBusy = false;
   Set<int>? _sosKnown;
+  // Rückzugsalarm (store_rueckzug.dart): laufender Alarm und sein Einsatz, Antwort dieses Geräts, bis der Server sie kennt
+  int? _rzId, _rzInc, _rzZugestellt;
+  (int, String)? _rzLokal;
+  bool _rzNoteWartet = false; // die Antwort aus dem Knopf einer Meldung wartet auf das Netz
+  int _rzGen = 0, _rzSendet = 0;
+  bool _rzErneut = false; // die Einsatzleitung alarmiert nochmals
+  int _rzErneutN = 0;
+  String _rzTonFuer = '', _rzStillFuer = '';
+  Timer? _rzUhr;
+  String? rzFehler; // Antwort abgelehnt: Text im Vollbild
+  String rzGrund = 'pegel'; // vorgewählter Grund, z. B. aus der Unwetterwarnung geöffnet
   bool dmMotion = false; // Totmann (Issue #242): ich werde überwacht und der Bewegungssensor ist eingeschaltet
 
   /// notifyListeners für die Extensions in den Teil-Dateien (dort als @protected nicht erlaubt)
@@ -556,6 +570,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     api.inc = demo ? 0 : (_sp!.getInt('incsel_${acc.id}') ?? 0);
     othHide = (_sp!.getStringList('oth_hide_${acc.id}') ?? []).toSet();
     selReq.addListener(_onSelReq);
+    rueckzugStand.addListener(_onRueckzug);
     _onSelReq();
     unawaited(anfStart());
     try {
@@ -762,6 +777,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     final g = _selGen;
     unawaited(ausgangSenden()); // Funkloch: vorgemerkte Aktionen, unabhängig vom Stand
     if (api.neu && !demo) unawaited(Fahrtenpuffer.fuer(acc.id).nachsenden(api).then((_) {}, onError: (_) {})); // Fahrten und Schäden
+    final rzStand = await _rzVorher() ? _rzGen : -1; // seither beantwortet: Dieser Stand kennt die Antwort noch nicht
     try {
       var nx = await api.call('incident/state', query: {'since': '$_lastMsg', ...vx.query(), 'oth': '1', ..._jmQ()});
       if (g != _selGen) {
@@ -824,6 +840,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         }
         st = nx;
         _anfPruefen();
+        _rzPruefen(bekannt: rzStand == _rzGen);
         _flowNote();
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
@@ -839,6 +856,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         }
         st = nx;
         _anfPruefen();
+        _rzPruefen(bekannt: rzStand == _rzGen);
         unawaited(vx.onState(nx));
         _joinedSeen = null;
         _lastIncId = null;
@@ -970,6 +988,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     closed = true;
     selReq.removeListener(_onSelReq);
+    rueckzugStand.removeListener(_onRueckzug);
+    _rzUhr?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     _fg?.cancel();

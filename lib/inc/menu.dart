@@ -744,7 +744,7 @@ class _IncMenuState extends State<IncMenu> {
         const Mut('Neue Markierungen über den Kartenknopf «Rettlinge».'),
       ]));
     }
-    final mt = meteoCard(c, s); // Unwetterwarnungen (Issue #247)
+    final mt = meteoCard(c, s, map); // Unwetterwarnungen (Issue #247)
     if (mt != null) out.add(mt);
     final dk = docCard(c, s, map); // Dokumente (Issue #229)
     if (dk != null) out.add(dk);

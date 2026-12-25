@@ -9,7 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'neu/ids.dart';
 import 'note_aktion.dart';
+import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'sys.dart';
 import 'i18n.dart';
@@ -110,7 +112,7 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// Nachrichten und Einsatzende deshalb doppelt. Ist das Konto für Push angemeldet, meldet im Hintergrund nur noch Push, was der Server
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
-  if (!Platform.isIOS || !RegExp(r'^[imevtwxy]:').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
+  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|rueckzug|rueckzug_ende):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
   if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return false;
   try {
     final t = await SharedPreferencesAsync().getString('push_$acc'); // gesetzt von syncPush (push.dart): Token = angemeldet
@@ -157,7 +159,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   title = trUp(title); // Mehrsprachigkeit (Issue #66)
   body = tr(body);
   final crit = lvl == 'crit', high = lvl == 'high', low = lvl == 'low' || lvl == 'none';
-  final tone = crit ? (snd ?? await alarmSnd(acc, kind, ksnd)) : sndSystem;
+  final tone = crit ? (snd ?? (tag.startsWith('$rzArt:') ? sndRueckzug : await alarmSnd(acc, kind, ksnd))) : sndSystem;
   final ch = crit ? (_dnd ? chCritDnd : chCrit) : (high ? chHigh : (low ? chLow : chNormal));
   // kritisch: Weckton über den Wecker (sys.dart), klingelt auch lautlos und bei «Nicht stören»; die Meldung selbst wiederholt
   // ihren Ton nur, wenn der Weckton nicht startet
@@ -201,14 +203,15 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
-  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann';
+  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende';
   final re = inc == null ? RegExp('^([imkvxha]|$push):') : RegExp('^(i:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
     for (final n in await notes.getActiveNotifications()) {
-      final t = n.tag ?? '';
-      if (re.hasMatch(t) && n.id == noteId(acc, t)) {
-        if (t == 'i:$inc') stop = true;
+      final t = n.tag ?? '', rz = t.startsWith('$rzArt:');
+      // Rückzugsalarm: nur mit seinem eigenen Einsatz schliessen, das Ende eines anderen darf ihn nicht zum Schweigen bringen
+      if ((rz ? inc == null || Ids.zahl(noteAus(n.payload ?? '').bezug?.einsatz) == inc : re.hasMatch(t)) && n.id == noteId(acc, t)) {
+        if (t == 'i:$inc' || rz) stop = true;
         await notes.cancel(id: n.id!, tag: t);
       }
     }
@@ -222,7 +225,7 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
 String? pushDoppel(String tag) => tag.startsWith('x:') ? 'sos:' : (tag.startsWith('d:') ? 'totmann:' : null);
 
 Future<void> cancelNote(String acc, String tag) async {
-  if (tag.startsWith('i:') || tag.startsWith('t:') || tag.startsWith('x:')) await alarmStop(); // Alarm (bzw. Testalarm, Notruf) quittiert: Weckton aus
+  if (tag.startsWith('i:') || tag.startsWith('t:') || tag.startsWith('x:') || tag.startsWith('$rzArt:')) await alarmStop(); // Alarm (bzw. Testalarm, Notruf, Rückzugsalarm) quittiert: Weckton aus
   await notes.cancel(id: noteId(acc, tag), tag: tag);
   // quittiert: die zweite Meldung über Push ebenfalls schliessen
   final doppel = pushDoppel(tag);

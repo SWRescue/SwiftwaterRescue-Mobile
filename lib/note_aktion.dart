@@ -13,12 +13,15 @@ import 'api.dart';
 import 'ausgang.dart';
 import 'i18n.dart';
 import 'notify.dart';
+import 'rueckzug_merker.dart';
 import 'zustellung.dart';
 
-const aktUebernehmen = 'uebernehmen', aktKannNicht = 'kann_nicht', aktVerstanden = 'verstanden';
-const aktName = {aktUebernehmen: 'Auftrag übernehmen', aktKannNicht: 'Kann nicht', aktVerstanden: 'Verstanden'};
+export 'rueckzug_merker.dart' show noteAusgangKonto;
 
-/// Auftrag oder Nachricht zu einer Meldung (Kennungen des Servers); offen = der Auftrag lässt sich noch übernehmen
+const aktUebernehmen = 'uebernehmen', aktKannNicht = 'kann_nicht', aktVerstanden = 'verstanden';
+const aktName = {aktUebernehmen: 'Auftrag übernehmen', aktKannNicht: 'Kann nicht', aktVerstanden: 'Verstanden', rzSicher: 'Ich bin sicher', rzGesehen: 'Gesehen'};
+
+/// Auftrag, Nachricht oder Rückzugsalarm zu einer Meldung (Kennungen des Servers); offen = der Auftrag lässt sich noch übernehmen
 class NoteBezug {
   const NoteBezug(this.einsatz, this.art, this.id, {this.offen = true, this.text = ''});
 
@@ -48,11 +51,13 @@ String notePayload(String acc, String tag, NoteBezug? b) =>
 List<String> noteKnoepfe(NoteBezug? b, List<String> erlaubt) => switch (b?.art) {
       zuAuftrag when b!.offen => [aktUebernehmen, aktKannNicht].where(erlaubt.contains).toList(),
       zuNachricht => [aktVerstanden].where(erlaubt.contains).toList(),
+      rzArt => const [rzSicher, rzGesehen], // nie gesperrt, weder durch die Organisation noch am Steuer
       _ => const [],
     };
 
 /// Kategorien für iOS: Dort stehen die Knöpfe vor der Meldung fest. Push-Nachrichten zeigt das System selbst; der Server nennt dafür die
-/// Kategorie mit [pushVorsatz]. push: false = am Steuer unter einer strengeren Regel, dann bleiben auch sie ohne Knöpfe.
+/// Kategorie mit [pushVorsatz]. push: false = am Steuer unter einer strengeren Regel, dann bleiben auch sie ohne Knöpfe,
+/// ausser beim Rückzugsalarm.
 const pushVorsatz = 'push_';
 String noteKategorie(List<String> k) => k.join('_');
 
@@ -63,8 +68,12 @@ List<DarwinNotificationCategory> noteKategorien({bool push = true}) => [
           [aktUebernehmen],
           [aktVerstanden]
         ])
-          DarwinNotificationCategory('$v${noteKategorie(k)}', actions: [for (final x in k) DarwinNotificationAction.plain(x, tr(aktName[x]!))]),
+          _kategorie('$v${noteKategorie(k)}', k),
+      for (final v in const ['', pushVorsatz]) _kategorie('$v${noteKategorie(const [rzSicher, rzGesehen])}', const [rzSicher, rzGesehen]),
     ];
+
+DarwinNotificationCategory _kategorie(String k, List<String> knoepfe) =>
+    DarwinNotificationCategory(k, actions: [for (final x in knoepfe) DarwinNotificationAction.plain(x, tr(aktName[x]!))]);
 
 /// Vorgaben der Organisation für den Hintergrund, je Konto gemerkt
 class NoteVorgabe {
@@ -113,14 +122,13 @@ class NoteVorgabe {
 AusgangEintrag? noteEintrag(String aktion, NoteBezug b, DateTime t) {
   final um = serverzeit(t), ms = t.millisecondsSinceEpoch;
   return switch (aktion) {
+    rzSicher || rzGesehen when b.art == rzArt => rzEintrag(b.einsatz, b.id, aktion, um, ms),
     aktUebernehmen || aktKannNicht => AusgangEintrag('auftrag', 'incident/task/status',
         {'id': b.id, 'inc': b.einsatz, 'action': aktion == aktUebernehmen ? 'uebernehmen' : 'zurueck', 'erfasst_um': um}, ms, 'auftrag:${b.id}'),
     aktVerstanden => AusgangEintrag('nachricht', 'incident/message', {'text': verstandenText(b.text), 'to': const <int>[], 'lead': 1, 'inc': b.einsatz, 'erfasst_um': um}, ms),
     _ => null,
   };
 }
-
-String noteAusgangKonto(String acc) => '${acc}_note';
 
 @pragma('vm:entry-point')
 Future<void> noteAktionHintergrund(NotificationResponse r) async {
@@ -136,24 +144,32 @@ Future<bool> noteAktion(NotificationResponse r) async {
   final p = noteAus(r.payload ?? ''), b = p.bezug;
   final a = (await Accounts.load()).where((x) => x.id == p.acc).firstOrNull, e = b == null ? null : noteEintrag(akt, b, DateTime.now());
   if (a == null || e == null || !a.api.neu) return true;
-  final m = await noteAntworten(a, b!, e);
+  final rueckzug = b!.art == rzArt;
+  if (rueckzug) await cancelNote(a.id, p.tag ?? ''); // der Ton hört sofort auf, das Senden darf dauern
+  final m = await noteAntworten(a, b, e);
   if (m == null) {
     await cancelNote(a.id, p.tag ?? '');
   } else {
-    await showNote(a.id, 'antwort:${b.id}', m.titel, m.text, 'low', sub: a.label);
+    await showNote(a.id, 'antwort:${b.id}', m.titel, m.text, rueckzug ? 'high' : 'low', sub: a.label);
   }
   return true;
 }
 
 /// Antwort senden, ohne Netz vormerken. Rückgabe: Hinweis für die Person, null = angenommen
 Future<({String titel, String text})?> noteAntworten(Account a, NoteBezug b, AusgangEintrag e) async {
-  final jetzt = serverzeit(DateTime.now());
+  final jetzt = serverzeit(DateTime.now()), rueckzug = b.art == rzArt;
+  if (rueckzug) await RzMerker.merken(a.id, b.id, '${e.body['answer']}');
   try {
     await a.api.call(e.route, body: e.body);
   } catch (f) {
+    if (rueckzug && !voruebergehend(f)) await RzMerker.vergessen(a.id);
     if (!voruebergehend(f)) return (titel: 'Antwort nicht angenommen', text: f is ApiError ? f.message : 'Unerwarteter Fehler');
     await Ausgang(noteAusgangKonto(a.id)).vormerken(e);
     return (titel: 'Antwort', text: 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.');
+  }
+  if (rueckzug) {
+    await RzMerker.erledigt(a.id, b.id, '${e.body['answer']}');
+    return null;
   }
   try {
     // Wer antwortet, hat es gesehen
@@ -170,7 +186,18 @@ Future<List<String>> noteAusgangSenden(Account a) async {
   try {
     // jedes Mal frisch lesen: Der Knopf schreibt aus einem anderen Isolate
     final r = await Ausgang(noteAusgangKonto(a.id)).abarbeiten((e) => a.api.call(e.route, body: e.body).then((_) {}));
-    return [for (final (e, m) in r.abgelehnt) e.art == 'auftrag' ? 'Deine Antwort zum Auftrag gilt nicht mehr: $m' : 'Vorgemerkte Meldung abgelehnt: $m'];
+    for (final e in r.gesendet.where((e) => e.art == rzArt)) {
+      await RzMerker.erledigt(a.id, '${e.body['id']}', '${e.body['answer']}');
+    }
+    if (r.abgelehnt.any((x) => x.$1.art == rzArt)) await RzMerker.vergessen(a.id);
+    return [
+      for (final (e, m) in r.abgelehnt)
+        switch (e.art) {
+          'auftrag' => 'Deine Antwort zum Auftrag gilt nicht mehr: $m',
+          rzArt => 'Antwort nicht angenommen: $m',
+          _ => 'Vorgemerkte Meldung abgelehnt: $m',
+        },
+    ];
   } finally {
     _laeuft.remove(a.id);
   }
