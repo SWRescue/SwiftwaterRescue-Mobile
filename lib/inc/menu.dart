@@ -18,6 +18,8 @@ import 'checks.dart';
 import 'ctx.dart';
 import 'spaeter.dart';
 import 'docs.dart';
+import 'einsatzort.dart';
+import 'einsatzort_regeln.dart';
 import 'flow.dart';
 import 'hydro.dart';
 import 'meteo.dart';
@@ -240,12 +242,14 @@ class _IncMenuState extends State<IncMenu> {
 
   // ---------- Werkzeuge und Fusszeile ----------
   Widget? _tools() {
-    if (!s.feat('rd')) return null;
+    final rd = s.feat('rd');
+    if (!rd && !s.ortOn) return null;
     final sp = (s.me?['rd_speeds'] is List ? s.me!['rd_speeds'] as List : const [10, 20, 30]).map(s.kmh).join(', ');
     return MCard(title: 'Werkzeuge', children: [
-      Mut('Distanz zwischen zwei Punkten entlang des Gewässers mit Treibzeit (Fliessgeschwindigkeit) und Fahrzeiten bei $sp.')
+      if (rd) Mut('Distanz zwischen zwei Punkten entlang des Gewässers mit Treibzeit (Fliessgeschwindigkeit) und Fahrzeiten bei $sp.')
     ], buttons: [
-      OutlinedButton(
+      if (s.ortOn) OutlinedButton(onPressed: () => adresseSuchen(context, s, map), child: const Text('Adresse suchen')),
+      if (rd) OutlinedButton(
           onPressed: () {
             map.closeMenu();
             map.openRd();
@@ -499,19 +503,21 @@ class _IncMenuState extends State<IncMenu> {
     if (r != null && ji(r['id']) != null) await s.setSel(ji(r['id'])!); // gestartete Planung anzeigen (Issue #167)
   }
 
-  /// Startformular als eigene Seite; für den PLS auf der Karte schliesst sie sich kurz und öffnet sich danach wieder
+  /// Startformular als eigene Seite; für Einsatzort oder LS auf der Karte schliesst sie sich kurz und öffnet sich danach wieder
   Future<void> _startKind(BuildContext c, J k) async {
     final nav = Navigator.of(c, rootNavigator: true);
     final d = _StartDraft(k);
     map.closeMenu();
     while (true) {
       final seite = MaterialPageRoute<String>(builder: (_) => _StartPage(s: s, d: d));
-      if (await nav.push(seite) != 'pick') {
+      final wahl = await nav.push(seite);
+      if (wahl != 'pick' && wahl != 'ort') {
         unawaited(seite.completed.whenComplete(d.dispose)); // erst nach dem Ausblenden, die Textfelder sind so lange noch da
         return;
       }
-      final p = await map.pickPoint('Tippe auf die Karte, um die {LS} zu setzen.');
-      if (p != null) d.pls.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
+      final p = await map.pickPoint(wahl == 'ort' ? 'Tippe auf die Karte, um den Einsatzort zu setzen.' : 'Tippe auf die Karte, um die {LS} zu setzen.');
+      if (p != null && wahl == 'ort') d.ort = d.ort.mitPunkt(p);
+      if (p != null && wahl == 'pick') d.pls.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
     }
   }
 
@@ -540,7 +546,7 @@ class _IncMenuState extends State<IncMenu> {
       _ => _main(c, i),
     };
     return CustomScrollView(slivers: [
-      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 12), sliver: SliverList.list(children: [...top, ?_incSwitch(c), _head(c, i)])),
+      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 12), sliver: SliverList.list(children: [...top, ?_incSwitch(c), _head(c, i), ?ortKarte(c, s, map)])),
       SliverPersistentHeader(pinned: true, delegate: _TabsDelegate(_tabBar(c, tabs))),
       SliverPadding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12), sliver: SliverList.list(children: [...content, _foot(c)])),
     ]);
@@ -803,6 +809,7 @@ class _IncMenuState extends State<IncMenu> {
                   child: Text.rich(TextSpan(children: [
                 WidgetSpan(alignment: PlaceholderAlignment.middle, child: Chip2(js(x['kind_name']), color: hexColor(x['kind_color']))),
                 TextSpan(text: ' ${js(x['message']).isEmpty ? '–' : js(x['message'])}', style: TextStyle(fontWeight: ji(x['id']) == cur ? FontWeight.w600 : null)),
+                if (x['ort'] is Map) TextSpan(text: ' · ${ortText(jm(x['ort']), s.csys)}'),
                 TextSpan(
                     text:
                         ' · ${fmtDT(jn(x['alarm_at']))}${pauseText(x) == null ? '' : ' · ${tr(pauseText(x)!)}'}${jb(x['mine']) ? ' · du nimmst teil' : jb(x['ex_lead']) ? ' · Übungsleitung' : x['reply'] == 'no' ? ' · ✕ abgesagt ${fmtHM(jn(x['reply_at']))}' : x['reply'] == 'later' ? ' · ⏱ kommst ca. ${fmtHM(jn(x['comes_at']))}' : jb(x['alarm']) && !jb(x['joined']) ? ' · alarmiert' : ''}',
@@ -964,6 +971,7 @@ class _IncMenuState extends State<IncMenu> {
       ], buttons: [
         if (i['aufgebot'] != null) OutlinedButton(onPressed: () => _invAdd(c, i), child: const Text('Nachbieten')),
       ]),
+      ?ortLeitungKarte(c, s, map),
       MCard(title: '{LS} des Einsatzes', children: [
         Mut('${hasPls ? '${s.fc(i['lat'], i['lon']).isEmpty ? 'gesetzt' : s.fc(i['lat'], i['lon'])} · Drift ab ${fmtDT(jn(i['pls_at']))}' : 'Nicht gesetzt. Ohne {LS} des Einsatzes braucht jeder Rettling eine eigene {LS}.'} Gilt für alle Rettlinge ohne eigene {LS}.'),
       ], buttons: [
@@ -1532,12 +1540,15 @@ class _InvPick extends StatelessWidget {
   }
 }
 
-/// Eingaben des Startformulars, bleiben erhalten, während der PLS auf der Karte gewählt wird
+/// Eingaben des Startformulars, bleiben erhalten, während Einsatzort oder LS auf der Karte gewählt wird
 class _StartDraft {
   _StartDraft(this.k) : rec = jb(k['rec']), air = jb(k['air']);
   final J k;
   final msg = TextEditingController(), pls = TextEditingController();
   bool rec, air;
+  Ort ort = const Ort(); // Einsatzort (SWRescue/SwiftwaterRescue#246)
+  LsWahl? ls; // eigene Wahl der LS, null = Vorgabe
+  bool eigen = false; // Meldung selbst geschrieben, sonst folgt sie dem Standardformat
   DateTime? at; // Alarmeingang, null = jetzt
   int? parent; // Sekundäreinsatz (Issue #164): Folgeeinsatz zu, null = kein Bezug
   final take = <String>{'pls', 'flow', 'res'};
@@ -1570,7 +1581,28 @@ class _StartPageState extends State<_StartPage> {
   @override
   void initState() {
     super.initState();
+    _vorschlag();
     if (!d.optsLoaded) _load();
+  }
+
+  /// Jede Änderung im Formular führt auch die vorgeschlagene Meldung nach
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _vorschlag();
+  }
+
+  bool get _ortMoeglich => jm(d.k['features'])['ort'] == 1;
+  LsWahl get _ls => lsWahl(d.ls, ort: _ortMoeglich, bezug: d.parent != null);
+
+  /// Meldung im Standardformat des Einsatztyps bzw. der Organisation, bis man sie selbst ändert; ältere Server haben kein Format
+  void _vorschlag() {
+    final fmt = d.k['fmt'];
+    if (d.eigen || fmt == null) return;
+    final gruppen = jl(d.opts?['groups']).where((g) => d.inv.groups.contains(ji(g['id']))).map((g) => js(g['name']));
+    final t = standardmeldung(js(fmt),
+        zeit: d.at ?? DateTime.now(), typ: js(d.k['name']), gruppen: d.inv.all ? tr('Alle') : gruppen.join(', '), adresse: _ortMoeglich ? d.ort.adr : '');
+    if (d.msg.text != t) d.msg.text = t;
   }
 
   @override
@@ -1608,12 +1640,13 @@ class _StartPageState extends State<_StartPage> {
 
   Future<void> _go() async {
     final k = d.k, kid = ji(k['id']);
+    _vorschlag(); // Datum und Zeit von jetzt
     if (d.msg.text.trim().isEmpty) {
       s.toast('Die Meldung ist Pflicht', 'err');
       return;
     }
-    final pt = d.pls.text.trim(), p = pt.isEmpty ? null : parseC(pt);
-    if (pt.isNotEmpty && p == null) {
+    final pt = d.pls.text.trim(), p = switch (_ls) { LsWahl.ort => d.ort.p, LsWahl.ohne => null, LsWahl.eigen => pt.isEmpty ? null : parseC(pt) };
+    if (_ls == LsWahl.eigen && pt.isNotEmpty && p == null) {
       s.toast('{LS} nicht erkannt: LV95, LV03 oder WGS84 dezimal', 'err');
       return;
     }
@@ -1623,6 +1656,7 @@ class _StartPageState extends State<_StartPage> {
       if (k['air'] != null) 'air': d.air ? 1 : 0,
       'message': d.msg.text,
       if (p != null) ...{'lat': p.latitude, 'lon': p.longitude},
+      if (_ortMoeglich) 'ort': ?d.ort.inhalt,
       if (d.at != null) 'alarm_at': d.at!.millisecondsSinceEpoch ~/ 1000,
       if (d.parent != null) ...{'parent_id': d.parent, for (final t in _takes) 'take_$t': 1},
     };
@@ -1721,53 +1755,34 @@ class _StartPageState extends State<_StartPage> {
     return Scaffold(
       appBar: AppBar(title: Text('${js(k['name'])} starten')),
       body: StatefulBuilder(
-        builder: (c, ss) => ListView(padding: const EdgeInsets.all(16), children: [
+        // Alle Felder bleiben aufgebaut, damit beim Scrollen keine Eingabe und keine laufende Adresssuche verloren geht
+        builder: (c, ss) => SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Mut(sec
               ? 'Sekundäreinsatz ohne Alarm: Die Aufgebotenen werden nicht alarmiert, sehen den Einsatz aber in der App und treten selbst bei.'
               : 'Alarmstufe ${js(k['alarm_name'])}${jb(k['mode_up']) && alarm != 'crit' ? ' (kritisch bei Personen mit Übungsmodus)' : ''}.'),
           ..._parPick(),
-          const SizedBox(height: 10),
-          TextField(controller: d.msg, minLines: 2, maxLines: 5, autofocus: true, decoration: InputDecoration(labelText: trn('Meldung'), border: OutlineInputBorder())),
-          const SizedBox(height: 10),
-          if (_recOn) ...[
-            CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: d.rec,
-                onChanged: (v) => setState(() => d.rec = v == true),
-                title: const Text('Aufzeichnen (Replay in der Verwaltung)'),
-                subtitle: const Text('Speichert die Standortverläufe aller Teilnehmenden für die spätere Auswertung.')),
+          if (_ortMoeglich) ...[
+            _titel('Einsatzort (freiwillig)'),
+            OrtEingabe(s: s, wert: d.ort, onChanged: (o) => setState(() => d.ort = o), onKarte: () => Navigator.pop(context, 'ort')),
           ],
-          if (k['air'] != null)
-            CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: d.air,
-                onChanged: (v) => setState(() => d.air = v == true),
-                title: const Text('Helikopter auf der Karte (Luftlage aus ADS-B-Daten)')),
-          if (o != null) _InvPick(o: o, k: _kf, allowed: allowed, v: d.inv, ss: (f) => setState(f)),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-                child: TextField(
-                    controller: d.pls,
-                    decoration: InputDecoration(labelText: trn('{LS} (optional)'), hintText: trn('LV95, LV03 oder WGS84'), isDense: true))),
-            const SizedBox(width: 8),
-            OutlinedButton(onPressed: () => Navigator.pop(context, 'pick'), child: const Text('Karte')),
-          ]),
-          const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Mut('{LS} (optional): auf der Karte wählen oder Koordinaten eingeben. Ohne {LS} entsteht das Suchgebiet erst mit der {LS} eines Rettlings.')),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-                child: Text.rich(TextSpan(children: [
-              TextSpan(text: sec ? 'Beginn: ' : 'Alarmeingang: ', style: const TextStyle(fontWeight: FontWeight.w600)),
-              TextSpan(text: d.at == null ? 'jetzt (Standard)' : fmtDT(d.at!.millisecondsSinceEpoch / 1000)),
-            ]))),
-            TextButton(onPressed: _pickAt, child: const Text('Ändern')),
-            if (d.at != null) TextButton(onPressed: () => setState(() => d.at = null), child: const Text('Jetzt')),
-          ]),
+          ..._lsFelder(),
+          if (o != null) ...[const SizedBox(height: 8), _InvPick(o: o, k: _kf, allowed: allowed, v: d.inv, ss: (f) => setState(f))],
+          const SizedBox(height: 8),
+          _weitere(sec),
+          const SizedBox(height: 8),
+          TextField(
+              controller: d.msg,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: meldungMax,
+              decoration: InputDecoration(labelText: trn('Meldung'), counterText: '', border: const OutlineInputBorder()),
+              onChanged: (_) {
+                if (!d.eigen) setState(() => d.eigen = true);
+              }),
+          if (d.eigen && k['fmt'] != null)
+            Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: () => setState(() => d.eigen = false), child: const Text('Standardmeldung wiederherstellen'))),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -1782,9 +1797,79 @@ class _StartPageState extends State<_StartPage> {
             const SizedBox(width: 8),
             OutlinedButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Abbrechen')),
           ]),
-        ]),
+        ])),
       ),
     );
+  }
+
+  Widget _titel(String t) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 8), child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)));
+
+  /// LS: am Einsatzort (Vorgabe), an anderer Stelle oder keine; ohne die Funktion «Einsatzort» wie bisher ein eigener Punkt
+  List<Widget> _lsFelder() => [
+        if (_ortMoeglich) ...[
+          const SizedBox(height: 4),
+          DropdownButtonFormField<LsWahl>(
+              key: ValueKey(_ls),
+              initialValue: _ls,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: trn('{LS}'), border: const OutlineInputBorder(), isDense: true),
+              items: [
+                const DropdownMenuItem(value: LsWahl.ort, child: Text('Wie Einsatzort')),
+                const DropdownMenuItem(value: LsWahl.eigen, child: Text('An anderer Stelle')),
+                DropdownMenuItem(value: LsWahl.ohne, child: Text(d.parent == null ? 'Keine' : 'Vom Bezug')),
+              ],
+              onChanged: (v) => setState(() => d.ls = v)),
+        ],
+        if (_ls == LsWahl.eigen) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+                child: TextField(
+                    controller: d.pls,
+                    decoration: InputDecoration(labelText: trn('{LS} (optional)'), hintText: trn('LV95, LV03 oder WGS84'), isDense: true))),
+            const SizedBox(width: 8),
+            OutlinedButton(onPressed: () => Navigator.pop(context, 'pick'), child: const Text('Karte')),
+          ]),
+          const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Mut('{LS} (optional): auf der Karte wählen oder Koordinaten eingeben. Ohne {LS} entsteht das Suchgebiet erst mit der {LS} eines Rettlings.')),
+        ],
+      ];
+
+  /// Selten Geändertes eingeklappt: Alarmeingang, Aufzeichnung, Helikopter. Der Stand steht auch zugeklappt da.
+  Widget _weitere(bool sec) {
+    final air = d.k['air'] != null, zeit = d.at == null ? tr('jetzt (Standard)') : fmtDT(d.at!.millisecondsSinceEpoch / 1000);
+    return ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        shape: const Border(),
+        title: const Text('Weitere Angaben'),
+        subtitle: Mut(['${tr(sec ? 'Beginn' : 'Alarmeingang')}: $zeit', if (_recOn && d.rec) tr('mit Aufzeichnung'), if (air && d.air) tr('mit Helikoptern')].join(' · ')),
+        children: [
+          Row(children: [
+            Expanded(
+                child: Text.rich(TextSpan(children: [
+              TextSpan(text: sec ? 'Beginn: ' : 'Alarmeingang: ', style: const TextStyle(fontWeight: FontWeight.w600)),
+              TextSpan(text: zeit),
+            ]))),
+            TextButton(onPressed: _pickAt, child: const Text('Ändern')),
+            if (d.at != null) TextButton(onPressed: () => setState(() => d.at = null), child: const Text('Jetzt')),
+          ]),
+          if (_recOn)
+            CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: d.rec,
+                onChanged: (v) => setState(() => d.rec = v == true),
+                title: const Text('Aufzeichnen (Replay in der Verwaltung)'),
+                subtitle: const Text('Speichert die Standortverläufe aller Teilnehmenden für die spätere Auswertung.')),
+          if (air)
+            CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: d.air,
+                onChanged: (v) => setState(() => d.air = v == true),
+                title: const Text('Helikopter auf der Karte (Luftlage aus ADS-B-Daten)')),
+        ]);
   }
 }
 

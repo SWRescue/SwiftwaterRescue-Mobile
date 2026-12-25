@@ -162,7 +162,7 @@ void main() {
       expect(f('AbloesungsvorschlagDto'), containsAll(['kontoId', 'name', 'grund', 'ab', 'eta', 'rechtzeitig', 'ueberHoechstdauer', 'schichtBis']));
       expect(f('NachbietvorschlagDto'), containsAll(['kontoId', 'name', 'aufgeboten', 'schichtBis']));
       expect(f('VerfuegbarInDto'), containsAll(['stunden', 'anzahl']));
-      expect(f('AbloesungAnfrage'), unorderedEquals(['durchKontoId', 'sofort', 'auftraegeUebergeben']));
+      expect(f('AbloesungAnfrage'), unorderedEquals(['durchKontoId', 'sofort', 'auftraegeUebergeben', 'rangBestaetigt']));
       expect(f('NachbietenAnfrage'), containsAll(['alle', 'gruppen', 'personen']));
       expect(f('RolleImEinsatzDto'), containsAll(['id', 'leitung']));
     });

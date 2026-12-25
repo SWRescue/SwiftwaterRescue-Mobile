@@ -15,6 +15,7 @@ import 'api.dart';
 import 'demo_szenario.dart';
 import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
 import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
+import 'inc/util.dart' show parseC;
 import 'monitor.dart' show prefs;
 
 typedef _J = Map<String, dynamic>;
@@ -105,6 +106,7 @@ const _feat = {
   'photos': 1, // Fotos (Issue #305), Bilder nur im Speicher
   'status': 1, // Statusmeldungen (Issue #306), vereinfacht (_stOut)
   'relief': 1, // Ablösungsplanung (SWRescue/SwiftwaterRescue#216), fester Richtwert
+  'ort': 1, // Einsatzort (SWRescue/SwiftwaterRescue#246)
 }; // öffentliche Ansicht und Geodaten-Ebene (#182) brauchen den Server, Direktanruf (#44) keine echten Nummern
 _J _kind(int id, String name, String color, String alarm, String an, int modeUp, int rec) => {
   'id': id,
@@ -125,6 +127,7 @@ _J _kind(int id, String name, String color, String alarm, String an, int modeUp,
   'snd': 'horn2',
   'can': 1,
   'no_grp': 0,
+  'fmt': '', // Standardformat der Meldung
   'features': _feat,
 };
 final _kinds = [_kind(1, 'Einsatz', '#ff4d2e', 'high', 'Hoch', 0, 0), _kind(2, 'Übung', '#1d7fd1', 'normal', 'Normal', 1, 1)];
@@ -315,6 +318,7 @@ class _Inc {
   final int id;
   final String message;
   double? lat, lon;
+  Map<String, dynamic>? ort; // Einsatzort
   int? plsAt;
   final int alarmAt;
   int? endedAt;
@@ -1218,6 +1222,16 @@ class Demo {
     }),
   ];
 
+  static const _demoAdr = 'Demoweg 1, 0000 Musterdorf';
+
+  /// Einsatzort aus einer Anfrage, ohne jede Angabe null
+  _J? _ortVon(Object? o) {
+    if (o is! Map) return null;
+    final p = _fin(o['lat']) && _fin(o['lon']);
+    final x = {'adr': '${o['adr'] ?? ''}'.trim(), 'lat': p ? _d(o['lat']) : null, 'lon': p ? _d(o['lon']) : null, 'obj': '${o['obj'] ?? ''}'.trim(), 'zus': '${o['zus'] ?? ''}'.trim()};
+    return x.values.every((v) => v == null || v == '') ? null : x;
+  }
+
   /// Bezugspunkt eines eigenen Einsatzes: PLS, sonst PLS eines Rettlings, sonst eigener Standort
   _P? _anchor(_Inc i) {
     if (i.lat != null) return [i.lat!, i.lon!];
@@ -1242,7 +1256,8 @@ class Demo {
     ['lost', 'Unterwegs / Ziel unbekannt', '#ea580c', 'lost', 0],
   ].map((x) => <String, dynamic>{'code': x[0], 'name': x[1], 'color': x[2], 'sys': x[3], 'avail': x[4], 'pick': x[3] == 'lost' || x[3] == 'nopos' ? 0 : 1}).toList();
   String _stName(String c) => '${_stL.where((x) => x['code'] == c).firstOrNull?['name'] ?? c}';
-  _J? _stPls(_Inc i) {
+  _J? _stPls(_Inc i, {bool ls = false}) {
+    if (!ls && i.ort?['lat'] != null) return {'k': 'pls', 'name': 'Einsatzort', 'lat': i.ort!['lat'], 'lon': i.ort!['lon']};
     final a = _anchor(i);
     return a == null ? null : {'k': 'pls', 'name': '{LS}', 'lat': a[0], 'lon': a[1]};
   }
@@ -1564,6 +1579,7 @@ class Demo {
   _J? _stTgtD(_Inc i, _J b) {
     final k = '${b['kind'] ?? ''}';
     if (k == 'none') return null;
+    if (k == 'ls') return _stPls(i, ls: true) ?? _fail('Der Einsatz hat keine {LS}');
     if (k == 'pls' || k == 'cc') return _stPls(i) ?? _fail('Der Einsatz hat keine {LS}');
     if (k == 'poi') {
       final q = i.pois.where((x) => '${x['id']}' == '${b['id']}' && x['removed'] == null).firstOrNull ?? _fail('Markierung nicht gefunden');
@@ -2087,6 +2103,7 @@ class Demo {
         'message': i.message,
         'lat': i.lat,
         'lon': i.lon,
+        'ort': i.ort,
         'alarm_at': i.alarmAt,
         'ended_at': null,
         'flow_ms': i.flow,
@@ -2347,7 +2364,9 @@ class Demo {
         final k = _ks.firstWhere((x) => '${x['id']}' == '${b['kind_id']}', orElse: () => _ks.first);
         final at = _fin(b['alarm_at']) ? math.min(_d(b['alarm_at']).toInt(), t) : t, pls = _fin(b['lat']) && _fin(b['lon']);
         final rec = (b['record'] == true || b['record'] == 1) ? 1 : 0, air = b['air'] == null ? ((k['air'] as num?)?.toInt() ?? 0) : (b['air'] == true || b['air'] == 1 ? 1 : 0);
-        _inc = _newInc(msg, pls ? _d(b['lat']) : null, pls ? _d(b['lon']) : null, at, _meId, k['id'] as int, rec, air, 'gen')..t0 = t;
+        _inc = _newInc(msg, pls ? _d(b['lat']) : null, pls ? _d(b['lon']) : null, at, _meId, k['id'] as int, rec, air, 'gen')
+          ..t0 = t
+          ..ort = _ortVon(b['ort']);
         _logev(_meId, 'start', 'hat den Einsatz gestartet (${k['name']}${rec == 1 ? ', mit Aufzeichnung' : ''}${air == 1 ? ', mit Helikoptern' : ''}${pls ? '' : ', ohne {LS}'}): $msg');
         return {'id': _inc!.id};
       case 'incident/join':
@@ -2831,6 +2850,33 @@ class Demo {
         i.plsAt = at == i.alarmAt ? null : at;
         _logev(_meId, 'pls', '${had ? 'ändert' : 'setzt'} die {LS} des Einsatzes (${_f5(i.lat!)}, ${_f5(i.lon!)}, ${_hm(at)})');
         return {'ok': true};
+      case 'incident/ort':
+        final i = _needLead('Nur die Einsatzleitung kann den Einsatzort ändern');
+        final o = _ortVon(b);
+        if (b['clear'] == 1 || o == null) {
+          i.ort = null;
+          _logev(_meId, 'ort', 'entfernt den Einsatzort');
+        } else {
+          _logev(_meId, 'ort', i.ort == null ? 'setzt den Einsatzort' : 'ändert den Einsatzort');
+          i.ort = o;
+        }
+        for (final p in i.parts) {
+          if (p['tgt'] is Map && (p['tgt'] as Map)['k'] == 'pls') p['tgt'] = _stPls(i); // Ziele am Einsatzort wandern mit
+        }
+        return {'ok': true};
+      // Ohne Server gibt es kein Adressverzeichnis: Koordinaten erkennt das Demo, dazu eine erfundene Adresse
+      case 'adresse/suchen':
+        final p = parseC('${b['text'] ?? ''}');
+        return {
+          'p': p == null ? null : {'lat': p.latitude, 'lon': p.longitude},
+          'list': [
+            if (p == null) {'adr': _demoAdr, 'str': 'Demoweg 1', 'ort': '0000 Musterdorf', 'nr': 1, 'lat': _pls[0], 'lon': _pls[1], 'off': 0, 'own': 1},
+          ],
+          'reg': ['Demo'],
+          'load': <String>[],
+        };
+      case 'adresse/naechste':
+        return {'adr': _demoAdr, 'm': _hav(_pls[0], _pls[1], _d(b['lat']), _d(b['lon'])).round()};
       case 'incident/record':
         final i = _needLead('Nur die Einsatzleitung kann die Aufzeichnung steuern');
         final tr = {

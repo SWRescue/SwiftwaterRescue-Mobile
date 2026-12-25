@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'anfahrt_regeln.dart';
 import 'ctx.dart';
+import 'einsatzort_regeln.dart' show ortZeile;
 import 'hydro.dart';
 import 'material.dart' show matOn, matText;
 import 'rd.dart' show kmT;
@@ -228,6 +229,7 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
     if (t != null) return (p: llOf(t), name: js(t['name']), eta: jn(x!['eta']));
     final a = _auftraege.where((a) => a['st'] == 'taken').firstOrNull, z = a == null ? null : taskZiel(s, a);
     if (z != null) return (p: z.p, name: z.name, eta: jn(x?['eta']));
+    if (llOf(s.ort) case final o?) return (p: o, name: 'Einsatzort', eta: jn(x?['eta']));
     final i = llOf(s.inc);
     return i == null ? null : (p: i, name: '{LS}', eta: jn(x?['eta']));
   }
@@ -382,6 +384,7 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
           Mkv([
             (tr('Einsatztyp'), tr(s.kindOf(i).name)),
             (tr('Meldung'), js(i['message'])),
+            (tr('Einsatzort'), ortZeile(s.ort, s.csys)),
             (tr('Gewässer'), wasser),
             (tr('Vermisst'), vermisst.isEmpty ? '' : vermisst.map((r) => js(r['name'])).join(', ')),
             if (pls.isNotEmpty) (tr('Letzte Sichtung'), '${fmtHM(pls.first.at)} (${tr(agoS(s.now, pls.first.at!))})'),

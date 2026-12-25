@@ -43,6 +43,7 @@ import 'abfang_calc.dart';
 import 'anfahrt_regeln.dart';
 import 'area.dart';
 import 'docs.dart';
+import 'einsatzort_regeln.dart' show Ort;
 import 'heading.dart' show headingWatch;
 import 'hydro.dart' show hyRise;
 import 'meteo.dart' show mtName, mtWhen;
@@ -75,6 +76,7 @@ const viewCatsAll = [
   ('ext', 'Externe Einsatzkräfte', 'ext'),
   ('res', 'Rettlinge', 'res'),
   ('pls', '{LS}', ''),
+  ('ort', 'Einsatzort', 'ort'), // SWRescue/SwiftwaterRescue#246
   ('place', 'Feste Standorte', 'place'),
   ('area', 'Suchgebiet', 'area'),
   ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
@@ -488,6 +490,23 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   J? get replies => st?['replies'] is Map ? jm(st!['replies']) : null;
 
   bool get canManage => jb(st?['can_manage']);
+
+  /// Einsatzort (SWRescue/SwiftwaterRescue#246): ältere Server kennen die Funktion nicht, darum anders als [feat] nur, wenn sie genannt ist.
+  /// Ohne Einsatz an, wenn sie für einen der Einsatztypen an ist.
+  bool get ortOn {
+    final f = jm(st?['features'] ?? (inc != null ? null : (me ?? const {})['features']));
+    return inc != null ? f['ort'] == 1 : f.values.any((x) => x is Map && x['ort'] == 1);
+  }
+
+  J? get ort => ortOn && inc?['ort'] is Map ? jm(inc!['ort']) : null;
+
+  /// Mit «Adresse suchen» gefundener Punkt, nur auf diesem Gerät
+  Ort? gesucht;
+  void setGesucht(Ort? o) {
+    gesucht = o;
+    ping();
+  }
+
   bool get exLead => jb(st?['ex_lead']);
   List<J> get participants => jl(st?['participants']);
   List<J> get externals => feat('ext') ? jl(st?['externals']) : [];
@@ -527,7 +546,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<(String, String, String)> viewCats() =>
-      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
 
   /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
   List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();
