@@ -23,8 +23,8 @@ import 'util.dart';
 
 const _stufen = {'einsatzbereit': ('✓', 'einsatzbereit'), 'eingeschraenkt': ('⚠', 'eingeschränkt'), 'nicht_einsatzbereit': ('⛔', 'nicht einsatzbereit')};
 
-/// Karte im Menü (ohne Einsatz)
-Widget? fahrtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo
+/// Karte im Menü (ohne Einsatz): nur mit dem Modul «Fahrzeugakte»
+Widget? fahrtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('fahrzeugakte')
     ? null
     : MCard(title: 'Fahrten', buttons: [
         OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => FahrtenSeite(konto: s.acc))), child: const Text('🚐 Fahrten öffnen')),
