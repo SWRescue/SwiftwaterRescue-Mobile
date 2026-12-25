@@ -28,6 +28,7 @@ import 'mein_material.dart';
 import 'reservationen.dart';
 import 'schichten.dart';
 import 'store.dart';
+import 'uebergabe.dart';
 import 'util.dart';
 import 'voice.dart';
 import 'status.dart';
@@ -655,6 +656,7 @@ class _IncMenuState extends State<IncMenu> {
       ]));
     }
     if (st['plan'] is Map) out.add(_planCard(jm(st['plan'])));
+    if (fueKarte(s, map) case final k?) out.add(k); // wer führt (SWRescue/SwiftwaterRescue#217)
     if (joined && m != null) {
       final sh = s.shares(js(m['mode'])), lm = s.leadMode(js(m['mode']));
       out.add(MCard(title: 'Mein Einsatz', children: [
@@ -683,6 +685,7 @@ class _IncMenuState extends State<IncMenu> {
             onPressed: _busy.contains('leave')
                 ? null
                 : () async {
+                    if (!await fueVerlassen(c, s, map)) return;
                     s.selfLeft = true;
                     final r = await _run('leave', 'incident/leave');
                     if (r == null) s.selfLeft = false;

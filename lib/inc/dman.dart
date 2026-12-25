@@ -54,25 +54,27 @@ Widget? dmBar(BuildContext c, IncStore s, MapCtl map) {
               borderRadius: BorderRadius.circular(10),
               child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text('${dmTxt(x)} – ${js(x['name'])} – ${dmSub(s, x)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-                    if (dmPos(x) != null) ...[
-                      IconButton(tooltip: trn('Zeigen'), color: Colors.white, visualDensity: Disp.i.kompakt, onPressed: () => map.centerOn(dmPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
-                      if (s.feat('nav'))
-                        IconButton(
-                            tooltip: trn('Navigieren'),
-                            color: Colors.white,
-                            visualDensity: Disp.i.kompakt,
-                            onPressed: () => navGo(s, jd(x['lat'])!, jd(x['lon'])!, 'Totmann ${js(x['name'])}'),
-                            icon: const Icon(Icons.navigation)),
-                    ],
-                    TextButton(
-                        style: TextButton.styleFrom(foregroundColor: Colors.white),
-                        onPressed: () async {
-                          if (await confirmDlg(c, 'Kontakt mit ${js(x['name'])} hergestellt?', ok: 'Beenden')) await s.dmEnd(ji(x['id']));
-                        },
-                        child: const Text('Kontakt hergestellt')),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('${dmTxt(x)} – ${js(x['name'])} – ${dmSub(s, x)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                    // Knöpfe unter dem Text: Daneben bliebe ihm auf dem Handy kein Platz
+                    Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      if (dmPos(x) != null) ...[
+                        IconButton(tooltip: trn('Zeigen'), color: Colors.white, visualDensity: Disp.i.kompakt, onPressed: () => map.centerOn(dmPos(x)!, zoom: 16), icon: const Icon(Icons.my_location)),
+                        if (s.feat('nav'))
+                          IconButton(
+                              tooltip: trn('Navigieren'),
+                              color: Colors.white,
+                              visualDensity: Disp.i.kompakt,
+                              onPressed: () => navGo(s, jd(x['lat'])!, jd(x['lon'])!, 'Totmann ${js(x['name'])}'),
+                              icon: const Icon(Icons.navigation)),
+                      ],
+                      TextButton(
+                          style: TextButton.styleFrom(foregroundColor: Colors.white),
+                          onPressed: () async {
+                            if (await confirmDlg(c, 'Kontakt mit ${js(x['name'])} hergestellt?', ok: 'Beenden')) await s.dmEnd(ji(x['id']));
+                          },
+                          child: const Text('Kontakt hergestellt')),
+                    ]),
                   ])))),
   ]);
 }

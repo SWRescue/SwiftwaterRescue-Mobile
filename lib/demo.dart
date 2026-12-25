@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'accounts.dart';
 import 'api.dart';
 import 'demo_szenario.dart';
+import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
 import 'monitor.dart' show prefs;
 
 typedef _J = Map<String, dynamic>;
@@ -337,6 +338,11 @@ class _Inc {
   List<int> ccFit = [];
   // abgesuchte Strecken (Issue #243, wie swRec in web/demo.js): Standortraster «lat,lon» → [lat, lon, at, uid], Markierungen Schlüssel → [at, v, uid]
   final swP = <String, List<num>>{}, swS = <String, List<num>>{};
+  // Führung (SWRescue/SwiftwaterRescue#217): wer führt, Stellvertretung, externe Gesamtleitung, Fassung und Übergaben (die letzte kann offen sein)
+  int? fueId, fueStv;
+  int fueSeit = 0, fueVer = 0;
+  _J? fueExt;
+  final fueUeb = <_J>[];
   // Fotos (Issue #305, wie web/demo.js): Angaben je Foto, Bilddaten in Demo._phM (Base64)
   final photos = <_J>[];
 }
@@ -1150,6 +1156,191 @@ class Demo {
     return o('travel', (p['st_at'] ?? i.t0) as num, eta: eta ?? (t + d * 1.4 / (50 / 3.6)).round(), src: eta != null ? 'manual' : 'line', tgt: g);
   }
 
+  // ---------- Führung und Übergabe der Einsatzleitung (SWRescue/SwiftwaterRescue#217, wie demo-server.ts der Web-App) ----------
+  static int fueAngebotNach = 20, fueAntwortNach = 8; // Sekunden bis zum Angebot bzw. zur Antwort der simulierten Person (Tests verkürzen sie)
+
+  /// Teilnehmende mit Leitungsrechten; für die eigene Person zählt die Wahl im Demo
+  bool _fueKann(_Inc i, int? u) {
+    final p = u == null ? null : i.parts.where((p) => p['user_id'] == u).firstOrNull;
+    if (p == null || p['left_at'] != null || p['mode'] == 'declined') return false;
+    if (u == _meId) return _canManage();
+    return i.createdBy == u || (p['role_id'] != null && _role(p['role_id'] as int)['is_lead'] == 1) || _mode(p['mode'] as String?)?['lead_rights'] == 1;
+  }
+
+  _J? _fueOffen(_Inc i) => i.fueUeb.where((u) => u['st'] == 'offen').firstOrNull;
+
+  void _fueEnde(_Inc i, _J u, String stand) {
+    u['st'] = stand;
+    i.fueVer++;
+  }
+
+  void _fueSetzen(_Inc i, int u, int t) {
+    i.fueId = u;
+    i.fueSeit = t;
+    i.fueVer++;
+    if (i.fueStv == u) i.fueStv = null;
+  }
+
+  /// Wie der Server: Die erste Leitung führt von selbst, danach wechselt die Führung nur ausdrücklich
+  void _fueNachfuehren(_Inc i, int t) {
+    final erste = i.fueVer == 0 ? i.parts.map((p) => p['user_id'] as int).where((u) => _fueKann(i, u)).firstOrNull : null;
+    if (erste != null) {
+      _fueSetzen(i, erste, t);
+      _logev(erste, 'fuehrung', 'Einsatzleitung: ${_uname(erste)}', t);
+    }
+    if (i.fueStv != null && !_fueKann(i, i.fueStv)) {
+      i.fueStv = null;
+      i.fueVer++;
+    }
+    final u = _fueOffen(i);
+    if (u != null && !(_fueKann(i, u['from'] as int) && _fueKann(i, u['to'] as int))) _fueEnde(i, u, 'zurueck');
+    if (i.fueId != null && !_fueKann(i, i.fueId)) {
+      _logev(null, 'fuehrung', 'Niemand führt den Einsatz: ${_uname(i.fueId)} führt nicht mehr', t);
+      i.fueId = null;
+      i.fueVer++;
+    }
+  }
+
+  /// Simulation: Die angefragte Person bestätigt nach wenigen Sekunden; einmal bietet die simulierte Leitung mir die Führung an
+  void _fueSim(_Inc i, int t) {
+    _fueNachfuehren(i, t);
+    final u = _fueOffen(i), ich = _part();
+    if (u != null) {
+      if (u['to'] != _meId && t - (u['at'] as int) >= fueAntwortNach) _fueBestaetigen(i, u, t);
+    } else if (i.fueUeb.isEmpty && i.fueId != null && i.fueId != _meId && _fueKann(i, _meId) && t - (ich!['joined_at'] as int) >= fueAngebotNach) {
+      _fueAnbieten(i, i.fueId!, _meId, null, const {}, t);
+    }
+  }
+
+  void _fueAnbieten(_Inc i, int von, int an, String? hinweis, _J geraet, int t) {
+    i.fueUeb.add({'id': i.fueUeb.length + 1, 'from': von, 'to': an, 'at': t, 'st': 'offen', 'note': hinweis, 'points': [..._fuePunkte(i, t), ...ueGeraetPunkte(geraet)]});
+    i.fueVer++;
+    _logev(von, 'fuehrung', 'hat ${_uname(an)} die Einsatzleitung angeboten', t);
+  }
+
+  void _fueBestaetigen(_Inc i, _J u, int t) {
+    final an = u['to'] as int;
+    _fueEnde(i, u, 'bestaetigt');
+    _fueSetzen(i, an, t);
+    _logev(an, 'fuehrung', 'hat die Leitung von ${_uname(u['from'] as int)} übernommen. Einsatzleitung: ${_uname(an)}', t);
+  }
+
+  /// Zusammenfassung nach festen Regeln, soweit das Demo die Angaben kennt
+  List<_J> _fuePunkte(_Inc i, int t) {
+    String iso(num x) => DateTime.fromMillisecondsSinceEpoch((x * 1000).round()).toUtc().toIso8601String();
+    final res = i.res.where((r) => r['removed'] == null).toList(), da = i.parts.where((p) => p['left_at'] == null && p['mode'] != 'declined').toList();
+    final weg = da.where((p) => _stOne(i, p, t)['st'] == 'travel').length, gerettet = res.where((r) => r['rescued_at'] != null).length;
+    return [
+      for (final (k, r) in res.indexed)
+        if (r['rescued_at'] == null) uePunkt('lage', 'vermisst', {'nummer': '${k + 1}', 'name': '${r['name'] ?? ''}'}),
+      if (gerettet > 0) uePunkt('lage', 'gerettet', {'n': '$gerettet'}),
+      if (i.lat != null) uePunkt('lage', 'sichtung', {'zeit': iso(i.plsAt ?? i.alarmAt)}),
+      if (i.flow != null) uePunkt('lage', 'fliess', {'ms': '${i.flow}'}),
+      for (final x in i.sos.where((x) => x['ended_at'] == null))
+        x['ack_by'] == null
+            ? uePunkt('risiken', 'notruf', {'name': _uname(x['user_id'] as int), 'zeit': iso(x['at'] as num? ?? t)}, true)
+            : uePunkt('risiken', 'notruf_quittiert', {'name': _uname(x['user_id'] as int), 'zeit': iso(x['at'] as num? ?? t), 'von': _uname(x['ack_by'] as int)}, true),
+      uePunkt('kraefte', 'vor_ort', {'n': '${da.length - weg}'}),
+      if (weg > 0) uePunkt('kraefte', 'unterwegs', {'n': '$weg', 'reagieren': '$weg'}),
+    ];
+  }
+
+  _J _fueOut(_Inc i) {
+    final kann = _canManage(), u = kann ? _fueOffen(i) : null;
+    return {
+      'id': i.fueId,
+      'name': i.fueId == null ? null : _uname(i.fueId),
+      'since': i.fueId == null ? null : i.fueSeit,
+      'dep': i.fueStv,
+      'dep_name': i.fueStv == null ? null : _uname(i.fueStv),
+      'ext': i.fueExt,
+      'ver': i.fueVer,
+      'may': kann && i.fueId != _meId ? 1 : 0,
+      'offer': u == null ? null : _fueUeb(u),
+      'shift': null,
+    };
+  }
+
+  _J _fueUeb(_J u) => {'id': u['id'], 'from': u['from'], 'from_name': _uname(u['from'] as int), 'to': u['to'], 'to_name': _uname(u['to'] as int), 'at': u['at']};
+
+  _J _fueRoute(String r, _J b, int t) {
+    final i = _needLead('Dazu braucht es Leitungsrechte.');
+    _fueNachfuehren(i, t);
+    String? text(String k) => '${b[k] ?? ''}'.trim().isEmpty ? null : '${b[k]}'.trim();
+    int person(String k) {
+      final u = _fin(b[k]) ? _d(b[k]).toInt() : null;
+      if (u == _meId || !_fueKann(i, u)) _fail('Diese Person nimmt nicht teil oder hat keine Leitungsrechte.');
+      return u!;
+    }
+
+    _J uebergabe() => i.fueUeb.where((u) => u['id'] == b['id']).firstOrNull ?? _fail('Diese Übergabe gibt es nicht.', 404);
+    void fuehrend() {
+      if (i.fueId != _meId) _fail('Das kann nur, wer den Einsatz führt.', 403);
+    }
+
+    void fassung() {
+      if (b['ver'] != i.fueVer) _fail('Die Einsatzleitung hat sich inzwischen geändert.', 409);
+    }
+
+    switch (r) {
+      case 'incident/lead/state':
+        fuehrend();
+        return {
+          'at': t,
+          'points': _fuePunkte(i, t),
+          'people': [
+            for (final p in i.parts)
+              if (p['user_id'] != _meId && _fueKann(i, p['user_id'] as int))
+                {'id': p['user_id'], 'name': _uname(p['user_id'] as int), 'site': _stOne(i, p, t)['st'] == 'travel' ? 0 : 1, 'drives': 0, 'dep': p['user_id'] == i.fueStv ? 1 : 0},
+          ],
+        };
+      case 'incident/lead/get':
+        final u = uebergabe();
+        return {..._fueUeb(u), 'phone': null, 'note': u['note'], 'points': u['points']};
+      case 'incident/lead/offer':
+        fuehrend();
+        final an = person('to');
+        if (_fueOffen(i) != null) _fail('Es ist bereits eine Übergabe offen. Ziehe sie zuerst zurück.', 409);
+        fassung();
+        _fueAnbieten(i, _meId, an, text('note'), Map<String, dynamic>.from(b['dev'] as Map? ?? const {}), t);
+      case 'incident/lead/answer':
+        final u = uebergabe();
+        if (u['st'] != 'offen') _fail('Diese Übergabe ist nicht mehr offen.', 409);
+        if (u[b['action'] == 'withdraw' ? 'from' : 'to'] != _meId) _fail('Diese Übergabe betrifft dich nicht.', 403);
+        if (b['action'] == 'accept') {
+          _fueBestaetigen(i, u, t);
+        } else if (b['action'] == 'decline') {
+          _fueEnde(i, u, 'abgelehnt');
+          _logev(_meId, 'fuehrung', 'hat die Einsatzleitung abgelehnt${text('reason') == null ? '' : ': ${text('reason')}'}', t);
+        } else {
+          _fueEnde(i, u, 'zurueck');
+          _logev(_meId, 'fuehrung', 'hat die Übergabe der Leitung zurückgezogen', t);
+        }
+      case 'incident/lead/take':
+        final von = i.fueId, stv = i.fueStv == _meId, u = _fueOffen(i);
+        if (von == _meId) _fail('Du führst diesen Einsatz bereits.');
+        fassung();
+        if (von != null && !stv && b['emergency'] != 1) _fail('Der Einsatz wird geführt. Bestätige, dass Leitung und Stellvertretung nicht erreichbar sind.', 409);
+        if (u != null) _fueEnde(i, u, 'zurueck');
+        if (von != null && !stv) i.fueStv = null;
+        _fueSetzen(i, _meId, t);
+        final wie = von == null ? 'hat die Leitung übernommen' : (stv ? 'hat als Stellvertretung von ${_uname(von)} übernommen' : 'hat im Notfall von ${_uname(von)} übernommen (Leitung nicht erreichbar)');
+        _logev(_meId, 'fuehrung', '$wie. Einsatzleitung: ${_uname(_meId)}', t);
+      case 'incident/lead/deputy':
+        fuehrend();
+        i.fueStv = b['user_id'] == null ? null : person('user_id');
+        i.fueVer++;
+        _logev(_meId, 'fuehrung', i.fueStv == null ? 'hat die Stellvertretung aufgehoben' : 'hat ${_uname(i.fueStv)} als Stellvertretung benannt', t);
+      default: // incident/lead/ext
+        final o = text('org'), n = text('name');
+        if (o == null && n != null) _fail('Die Organisation der Gesamtleitung fehlt.');
+        i.fueExt = o == null ? null : {'org': o, 'name': n};
+        i.fueVer++;
+        _logev(_meId, 'fuehrung', o == null ? 'hat die externe Gesamtleitung entfernt' : 'hat die externe Gesamtleitung vermerkt: ${[o, ?n].join(', ')}', t);
+    }
+    return {'ok': true};
+  }
+
   /// Marke der Ansicht «Anfahrt»: die eigene nach dem Gebrauch, die übrigen je Person fest
   _J? _anfMarke(_Inc i, _J p, int t) {
     if (p['left_at'] != null || p['mode'] == 'declined' || _stOne(i, p, t)['st'] != 'travel') return null;
@@ -1745,6 +1936,7 @@ class Demo {
         'now': t,
       };
     }
+    sim ? _fueSim(i, t) : _fueNachfuehren(i, t);
     final k = _kindOf(i), since = int.tryParse(q['since'] ?? '') ?? 0, mgr = _canManage(), act = _active();
     _swRec(i, t);
     final res = i.res.where((r) => r['removed'] == null).map((r) {
@@ -1885,6 +2077,7 @@ class Demo {
       'me': _part() != null ? (Map<String, dynamic>.from(_part()!)..remove('kicked')) : null,
       'anf': _anfDemo,
       'msg_rcv': mgr ? _anfRcv(i, t) : <String, dynamic>{},
+      'fue': _fueOut(i), // Führung (SWRescue/SwiftwaterRescue#217)
       'is_lead': _isLead(),
       'can_manage': mgr,
       'ai': null,
@@ -2105,6 +2298,8 @@ class Demo {
         _stSetD(p, '${b['code']}', _meId);
         if (_fin(b['eta_min'])) p['eta'] = t + (_d(b['eta_min']) * 60).round();
         return {'ok': true};
+      case final String x when x.startsWith('incident/lead/'):
+        return _fueRoute(x, b, t);
       // Ablösungsplanung (SWRescue/SwiftwaterRescue#216)
       case 'incident/relief/wish' || 'incident/relief/options' || 'incident/relief/set' || 'incident/relief/clear':
         final i = _needInc(), u = r == 'incident/relief/wish' ? _meId : _d(b['user_id']).toInt(), von = _part(u);

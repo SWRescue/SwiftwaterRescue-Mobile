@@ -17,6 +17,7 @@ import 'sos.dart';
 import 'status.dart';
 import 'store.dart';
 import 'tasks.dart';
+import 'uebergabe.dart' show fueVon;
 import 'util.dart';
 import 'voice.dart' show vxDur;
 import '../i18n.dart';
@@ -433,7 +434,8 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
   }
 
   Widget _kraefte(bool kompakt) {
-    final l = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined').toList(), leitung = l.where((p) => s.leadMode(js(p['mode']))).toList();
+    final l = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined').toList(), fue = ji(fueVon(s)?['id']);
+    final leitung = l.where((p) => fue != null ? ji(p['user_id']) == fue : s.leadMode(js(p['mode']))).toList(); // wer führt (SWRescue/SwiftwaterRescue#217), sonst nach der Einrückoption
     final anruf = leitung.map((p) => telBtn(s, p)).whereType<Widget>().firstOrNull;
     final weg = l.where((p) => anfUnterwegs.contains(stSysU(s, p['user_id']))).toList()
       ..sort((a, b) => (jn(stOf(s, a['user_id'])?['eta']) ?? double.infinity).compareTo(jn(stOf(s, b['user_id'])?['eta']) ?? double.infinity));

@@ -356,7 +356,7 @@ extension _IncBar on _IncPageState {
                 if (s.ready && s.inc == null && s.api.neu && !s.demo) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
                 ?sosBar(context, s, this),
                 ?dmBar(context, s, this), // Totmann (Issue #242)
-                ?ccBanner(context, s, this, _panel), // Einsatzkonzepte (Issue #260)
+                ?(fueBanner(s, this, _panel) ?? ccBanner(context, s, this, _panel)), // Führung (SWRescue/SwiftwaterRescue#217) vor Einsatzkonzepten (Issue #260)
                 if (_follow != null || _jfollow != null || s.autoView)
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -445,6 +445,7 @@ extension _IncBar on _IncPageState {
         'res' => ResPanel(s: s, map: this),
         'task' => s.taskOn ? TaskPanel(s: s, map: this) : null,
         'abf' => s.abf != null ? AbfangPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#212
+        'fue' => fueFenster(s) ? FuePanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#217
         'abl' => ablLeitung(s) ? AblPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#216
         'mat' => matOn(s) ? MatPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#200
         'pois' => PoisPanel(s: s, map: this),
