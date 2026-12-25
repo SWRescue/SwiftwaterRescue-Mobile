@@ -24,6 +24,8 @@ import 'pois.dart';
 import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
+import 'reservationen.dart';
+import 'schichten.dart';
 import 'store.dart';
 import 'util.dart';
 import 'voice.dart';
@@ -308,7 +310,7 @@ class _IncMenuState extends State<IncMenu> {
     // Kategorie: 0 Primäreinsatz, 1 Sekundäreinsatz (ohne Alarm), 2 Freies Ereignis (Alarmstufe je Typ)
     int cat(J k) => ji(k['sec']) ?? 0;
     final nk = ka.where((k) => cat(k) == 0).toList(), sk = ka.where((k) => cat(k) == 1).toList(), fk = ka.where((k) => cat(k) == 2).toList();
-    final xps = jl(s.st?['ex_plans']);
+    final planen = s.modul('planungen'), xps = planen ? jl(s.st?['ex_plans']) : const <J>[], led = planen ? jl(s.st?['ex_led']) : const <J>[];
     const xpk = ['Übung', 'Sekundäreinsatz, ohne Alarm', 'Freies Ereignis'];
     return [
       MCard(title: 'Kein aktiver Einsatz', children: [
@@ -348,10 +350,21 @@ class _IncMenuState extends State<IncMenu> {
               padding: EdgeInsets.only(top: 4),
               child: Mut('Startet mit der vorbereiteten Meldung (Sekundäreinsätze ohne Alarm). Du leitest: du wirst nicht alarmiert und gibst die vorbereiteten Elemente frei. Teilnehmen kannst du zusätzlich.')),
         ]),
+      // Selbst geleitete Planungen, die noch nicht fällig sind: ohne Startknopf
+      if (led.isNotEmpty)
+        MCard(title: 'Geplant, von dir geleitet (${led.length})', children: [
+          for (final p in led)
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text('${js(p['title'])} · ${tr(xpk[(ji(p['sec']) ?? 0).clamp(0, 2)])} · ${p['at'] != null ? fmtDT(jn(p['at'])) : tr('Datum noch offen')}')),
+          const Mut('Starten kannst du sie hier kurz vor dem Beginn, in der Web-App jederzeit auf der Seite der Planung.'),
+        ]),
       ?docCard(c, s, map), // Dokumente (Issue #229)
       ?_calCard(c),
       ?matCard(c, s), // Mein Material (SWRescue/SwiftwaterRescue#200)
       ?fahrtenKarte(c, s),
+      ?reservationenKarte(c, s),
+      ?schichtenKarte(c, s),
       ?_sched(c),
       ?hydroCard(c, s, map, widget.openPrefs),
       ?_tools(),
@@ -395,22 +408,24 @@ class _IncMenuState extends State<IncMenu> {
 
   Widget? _sched(BuildContext c) {
     final xs = jl(s.st?['ex_sched']);
-    if (xs.isEmpty) return null;
+    if (xs.isEmpty || !s.modul('planungen')) return null;
     final ws = <Widget>[];
     for (final x in xs) {
       final id = x['id'] as int, u = x['su'] is Map ? jm(x['su']) : null, m = u?['mine'] is Map ? jm(u!['mine']) : null, k = x['kind'] is Map ? jm(x['kind']) : null;
-      final list = u?['list'] is List ? jl(u!['list']) : null;
+      final schichten = ji(x['shifts']) ?? 0;
+      final list = schichten == 0 && u?['list'] is List ? jl(u!['list']) : null;
       if (ws.isNotEmpty) ws.add(const Divider(height: 16));
       ws.add(Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         if (k != null) Chip2(js(k['name']), color: hexColor(k['color'])),
         Text(js(x['title']), style: const TextStyle(fontWeight: FontWeight.w600)),
         if (jb(x['running'])) const Chip2('läuft', color: accRed),
+        if (jb(x['cancelled'])) const Chip2('Abgesagt', color: accOrange),
       ]));
       ws.add(Mkv([
         ('Wann', _schedWhen(x)),
         ('Ort', js(x['loc'])),
         ('Leitung', (x['leads'] is List ? x['leads'] as List : const []).join(', ')),
-        if (u != null) ('Anmeldungen', '${u['yes']} nehmen teil${(u['no'] as int? ?? 0) > 0 ? ', ${u['no']} nicht' : ''}'),
+        if (schichten > 0) ('Schichten', '$schichten') else if (u != null) ('Anmeldungen', '${u['yes']} nehmen teil${(u['no'] as int? ?? 0) > 0 ? ', ${u['no']} nicht' : ''}'),
       ]));
       if (js(x['info']).isNotEmpty) ws.add(Mut(js(x['info'])));
       if (list != null) {
@@ -424,6 +439,18 @@ class _IncMenuState extends State<IncMenu> {
                   for (final r in list) Mut('${r['status'] == 'yes' ? '✓' : '✗'} ${js(r['name'])}${js(r['note']).isNotEmpty ? ' – ${js(r['note'])}' : ''}'),
                 ]));
         }
+      }
+      if (jb(x['cancelled'])) continue;
+      if (schichten > 0) {
+        // Anmeldung je Schicht: eigene Seite, die einfache Antwort lehnt der Server ab
+        ws.add(Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Align(
+                alignment: Alignment.centerLeft,
+                child: smallBtn('Schichten ansehen',
+                    () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => SchichtenSeite(s: s, planungId: js(x['guid']), titel: js(x['title'])))),
+                    primary: true))));
+        continue;
       }
       if (u == null) continue;
       if (!jb(u['may'])) {
@@ -544,12 +571,14 @@ class _IncMenuState extends State<IncMenu> {
     final st = s.st!, k = s.kindOf(i), kind = jm(i['kind']);
     final secs = s.now - (jn(i['alarm_at']) ?? s.now), rec = ji(i['record']) ?? 0;
     final lvl = st['level'] == 'crit' && kind['alarm'] != 'crit' ? 'Kritisch (Übungsmodus)' : js(kind['alarm_name']);
+    final pause = pauseText(i);
     final sec = ji(kind['sec']) == 1, free = ji(kind['sec']) == 2, par = i['parent'] is Map ? jm(i['parent']) : null; // Sekundäreinsatz, freies Ereignis, Folgeeinsatz (Issue #164)
     return MCard(children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
         Chip2(k.name, color: hexColor(k.color)),
         Text(js(i['message']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
       ]),
+      if (pause != null) Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: Alignment.centerLeft, child: Chip2(pause, color: accOrange))),
       const SizedBox(height: 6),
       Mkv([
         (sec ? 'Beginn' : 'Alarm', '${fmtDT(jn(i['alarm_at']))} · vor ${(secs / 60).round()} min'),
@@ -711,6 +740,9 @@ class _IncMenuState extends State<IncMenu> {
     if (dk != null) out.add(dk);
     final hy = hydroCard(c, s, map, widget.openPrefs); // Pegel & Abfluss (Issue #165)
     if (hy != null) out.add(hy);
+    // Schichten eines Sekundäreinsatzes: ablösen und eintreffen, während er läuft
+    final sch = ji(jm(i['kind'])['sec']) == 1 ? schichtenKarte(c, s) : null;
+    if (sch != null) out.insert(0, sch);
     final sm = _startMore(c);
     if (sm != null) out.add(sm);
     final t = _tools();
@@ -763,7 +795,7 @@ class _IncMenuState extends State<IncMenu> {
                 TextSpan(text: ' ${js(x['message']).isEmpty ? '–' : js(x['message'])}', style: TextStyle(fontWeight: ji(x['id']) == cur ? FontWeight.w600 : null)),
                 TextSpan(
                     text:
-                        ' · ${fmtDT(jn(x['alarm_at']))}${jb(x['mine']) ? ' · du nimmst teil' : jb(x['ex_lead']) ? ' · Übungsleitung' : x['reply'] == 'no' ? ' · ✕ abgesagt ${fmtHM(jn(x['reply_at']))}' : x['reply'] == 'later' ? ' · ⏱ kommst ca. ${fmtHM(jn(x['comes_at']))}' : jb(x['alarm']) && !jb(x['joined']) ? ' · alarmiert' : ''}',
+                        ' · ${fmtDT(jn(x['alarm_at']))}${pauseText(x) == null ? '' : ' · ${tr(pauseText(x)!)}'}${jb(x['mine']) ? ' · du nimmst teil' : jb(x['ex_lead']) ? ' · Übungsleitung' : x['reply'] == 'no' ? ' · ✕ abgesagt ${fmtHM(jn(x['reply_at']))}' : x['reply'] == 'later' ? ' · ⏱ kommst ca. ${fmtHM(jn(x['comes_at']))}' : jb(x['alarm']) && !jb(x['joined']) ? ' · alarmiert' : ''}',
                     style: TextStyle(fontSize: 12, color: Theme.of(c).colorScheme.onSurfaceVariant, fontWeight: jb(x['alarm']) && !jb(x['joined']) && !jb(x['mine']) ? FontWeight.bold : null)),
               ]))),
               const SizedBox(width: 6),

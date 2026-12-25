@@ -190,3 +190,6 @@ String absWord(J a) => js(a['kind']) == 'rule'
     : js(a['kind']) == 'sus'
         ? 'ausgesetzt'
         : 'abwesend';
+
+/// Hinweis zu einem zwischen zwei Schichten unterbrochenen Einsatz, sonst null
+String? pauseText(J i) => i['paused'] == null ? null : (i['paused_until'] == null ? 'Unterbrochen' : 'Unterbrochen bis ${fmtDT(jn(i['paused_until']))}');

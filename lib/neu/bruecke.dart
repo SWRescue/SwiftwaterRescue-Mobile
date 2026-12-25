@@ -90,6 +90,7 @@ J rueckmeldungAlt(J lage, String? Function(String?) code) {
                   'kind': rueckArt[p['art']] ?? p['art'],
                   'at': sek(p['zeit']),
                   'comes_at': sek(p['kommtUm']),
+                  'in_sec': wahr(p['imSekundaereinsatz']) ? 1 : 0,
                 },
             ],
           },
@@ -239,6 +240,9 @@ String materialGuid(Object? v) {
   if (!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(g)) throw StateError('Unbekannte Kennung');
   return g;
 }
+
+/// Text ohne Ränder, leer = null
+String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
 /// Kennung aus dem QR-Code eines Gegenstands (wie kennungAus der Web-App): ganzer Link `…/material/q/<kennung>` oder nur die
 /// Kennung bzw. Inventar-Nr.; leer wirft.
@@ -1243,6 +1247,9 @@ class Bruecke {
     final a = p['anmeldung'] as J?;
     return {
       'id': Ids.zahl(p['id'] as String),
+      'guid': p['id'], // für die Routen shift/*
+      'shifts': zahl(p['schichten'])?.round() ?? 0, // mit Schichten gilt die Anmeldung je Schicht
+      'cancelled': wahr(p['abgesagt']) ? 1 : 0,
       'title': p['titel'],
       'kind': {'name': p['typname'], 'color': p['typfarbe']},
       'running': wahr(p['laeuft']) ? 1 : 0,
@@ -1274,6 +1281,7 @@ class Bruecke {
     return {
       'ex_plans': [for (final x in (p?['startbar'] as List? ?? []).cast<J>()) _startbar(x)],
       'ex_sched': [for (final x in (p?['plan'] as List? ?? []).cast<J>()) _planeintrag(x)],
+      'ex_led': [for (final x in (p?['geleitet'] as List? ?? []).cast<J>()) _startbar(x)], // selbst geleitet, später oder ohne Termin: noch nicht startbar
     };
   }
 
@@ -1514,6 +1522,8 @@ class Bruecke {
         'comes_at': sek(e['kommtUm']),
         'later_realarm': t?['spaeterErneutAlarmieren'] == false ? 0 : 1,
         'ex_lead': 0,
+        'paused': sek(e['unterbrochen']),
+        'paused_until': sek(e['unterbrochenBis']),
         'level': _stufen[t?['alarmstufe']] ?? 'crit',
         'end_level': _stufen[t?['wirksameStufeEnde']] ?? 'normal',
       };
@@ -1663,6 +1673,9 @@ class Bruecke {
       'created_by': Ids.zahl(ein['gestartetVon'] as String?),
       'created_name': ein['gestartetVonName'],
       'ended_at': sek(ein['beendet']),
+      // zwischen zwei Schichten eines Sekundäreinsatzes
+      'paused': sek(ein['unterbrochen']),
+      'paused_until': sek(ein['unterbrochenBis']),
       'flow_ms': zahl(bild['fliessgeschwindigkeit']),
       'flow_src': bild['fliessQuelle'],
       'record': ein['aufzeichnung'] == 'Laeuft' ? 1 : 0,
@@ -3515,6 +3528,37 @@ class Bruecke {
       b._fliess.remove('planungen');
       return _ok;
     },
+    // Schichten einer Planung: wie material/* in der Form der neuen API (Kennungen als GUID, Zeiten ISO 8601)
+    'shift/mine': (b, _, _) async => {'data': await b._get(b._t('planungen/schichten/meine')) as List},
+    'shift/plan': (b, _, q) async => await b._get(b._t('planungen/${materialGuid(q['id'])}/schichten')) as J,
+    'shift/signup': (b, body, _) async => await b._put(b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/anmeldung'),
+        {'postenId': body['postenId'] == null ? null : materialGuid(body['postenId'])}) as J,
+    'shift/reply': (b, body, _) async => await b._put(
+        b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/rueckmeldung'), {'wert': body['wert'], 'bemerkung': _leer(body['bemerkung'])}) as J,
+    'shift/confirm': (b, body, _) async {
+      await b._put(b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/antwort'), {'ja': wahr(body['ja']), 'bemerkung': _leer(body['bemerkung'])});
+      return _ok;
+    },
+    'shift/arrived': (b, body, _) async {
+      await b._put(b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/eingetroffen'), {'da': wahr(body['da'])});
+      return _ok;
+    },
+    // Reservationen von Fahrzeugen und Belegungsplan, ebenso
+    'res/plans': (b, _, _) async => {'data': await b._get(b._t('reservationen/planungen')) as List},
+    'res/list': (b, _, _) async => {'data': await b._get(b._t('fahrzeugreservationen')) as List},
+    'res/vehicles': (b, _, q) async => await b._get(b._t(
+        'fahrzeugreservationen/katalog?von=${Uri.encodeQueryComponent(q['von'] ?? '')}&bis=${Uri.encodeQueryComponent(q['bis'] ?? '')}${q['planung'] == null ? '' : '&planung=${materialGuid(q['planung'])}'}')) as J,
+    'res/reserve': (b, body, _) async => {'data': await b._post(b._t('fahrzeugreservationen'), body) as List},
+    'res/cancel': (b, body, _) async {
+      await b._del(b._t('fahrzeugreservationen/${materialGuid(body['id'])}'));
+      return _ok;
+    },
+    'res/ask': (b, body, _) async {
+      await b._post(b._t('fahrzeugreservationen/${materialGuid(body['id'])}/absprache'), {'text': _leer(body['text'])});
+      return _ok;
+    },
+    'res/calendar': (b, _, q) async =>
+        await b._get(b._t('belegungsplan?von=${Uri.encodeQueryComponent(q['von'] ?? '')}&bis=${Uri.encodeQueryComponent(q['bis'] ?? '')}')) as J,
     'ex/start': (b, body, _) async {
       final r = await b._post(b._t('planungen/${Ids.muss(body['id'])}/start')) as J;
       b._fliess.remove('planungen');

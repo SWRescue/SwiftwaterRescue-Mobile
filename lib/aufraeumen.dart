@@ -10,6 +10,7 @@ import 'ausgang.dart';
 import 'fahrten.dart';
 import 'fahrtwache.dart';
 import 'note_aktion.dart';
+import 'inc/schichten.dart' show schichtenSchluessel;
 import 'standort_puffer.dart';
 
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
@@ -37,6 +38,7 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     // Fahrten: der Zwischenstand geht immer, noch nicht gesendete Fahrten und Schäden wie die Fotos nur beim eigenen Abmelden
     await p.schreiben(fahrtenStandSchluessel(id), null);
     if (fotos) await p.schreiben(fahrtenSchluessel(id), null);
+    await p.schreiben(schichtenSchluessel(id), null);
     Fahrtenpuffer.vergessen(id);
     await Fahrtwache.vergessen(id);
   } catch (_) {}
