@@ -126,6 +126,7 @@ class _AblPanelState extends State<AblPanel> {
   IncStore get s => widget.s;
   int? _person, _durch; // wer abgelöst werden soll, und durch wen
   bool _auftraege = true, _busy = false;
+  final _nach = <int>{}; // zum Nachbieten ausgewählt
   J? _v; // Vorschläge des Servers zu _person
   String? _fehler;
 
@@ -142,6 +143,7 @@ class _AblPanelState extends State<AblPanel> {
       _durch = ji(a?['by']);
       _auftraege = a?['by'] == null || jb(a!['tasks']);
       _v = _fehler = null;
+      _nach.clear();
     });
     try {
       final v = await s.api.call('incident/relief/options', body: {'user_id': id});
@@ -164,6 +166,8 @@ class _AblPanelState extends State<AblPanel> {
   Future<void> _abloesen(int id, bool jetzt) => _tun('incident/relief/set', {'user_id': id, 'by': _durch, 'now': jetzt ? 1 : 0, 'tasks': _auftraege && s.taskOn ? 1 : 0},
       jetzt ? 'Abgelöst.' : 'Ablösung geplant.');
 
+  Future<void> _nachbieten() => _tun('incident/invite/add', {'groups': const <int>[], 'persons': _nach.toList()}, 'Nachgeboten.');
+
   Widget _warn(String t) => Padding(padding: const EdgeInsets.only(top: 3), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)));
 
   String _grund(J p) => [
@@ -179,7 +183,7 @@ class _AblPanelState extends State<AblPanel> {
         if (p['shift_to'] != null) tr('Schicht bis ${_hm(p['shift_to'])}'),
       ].join(' · ');
 
-  /// Auswahl: wer ablöst, jetzt oder geplant, und wer nachgeboten werden könnte
+  /// Auswahl: wer ablöst, jetzt oder geplant, und wen man nachbietet
   Widget _wahl(J k) {
     final v = _v, id = ji(k['user_id'])!, a = ablVon(k);
     if (_fehler != null) return _warn(_fehler!);
@@ -187,7 +191,7 @@ class _AblPanelState extends State<AblPanel> {
     if (jb(v['lead'])) return const Mut('Einsatzleitung bitte übergeben.');
     final personen = jl(v['people']), andere = ablAndere(s.participants, id, personen.map((p) => ji(p['id'])));
     final dabei = _durch != null && ablListe(s.participants).any((p) => ji(p['user_id']) == _durch);
-    final ausbildung = (v['skills'] as List? ?? const []).join(', '), frei = jl(v['avail']), nach = jl(v['invite']);
+    final ausbildung = (v['skills'] as List? ?? const []).join(', '), frei = jl(v['avail']), nach = jl(v['invite']), einzeln = jb(v['single']);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Divider(),
       if (ausbildung.isNotEmpty) Mut('${tr('Nötige Ausbildung')}: $ausbildung'),
@@ -241,15 +245,25 @@ class _AblPanelState extends State<AblPanel> {
         for (final f in frei) Mut('nächste ${ji(f['h'])} h: ${ji(f['n'])} verfügbar'),
         if (nach.isEmpty) const Mut('Niemand Passendes verfügbar.'),
         for (final p in nach)
-          Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text([
-                js(p['name']),
-                if (jb(p['invited'])) tr('schon aufgeboten'),
-                if (p['shift_to'] != null) tr('Schicht bis ${_hm(p['shift_to'])}'),
-              ].join(' · '))),
-        // Der Endpunkt zum Nachbieten steht noch nicht im API-Vertrag der App
-        if (nach.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 3), child: Mut('Nachbieten geht zurzeit nur in der Web-App.')),
+          if (ji(p['id']) case final int pid)
+            CheckboxListTile(
+                key: ValueKey('nachbieten-$pid'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _nach.contains(pid),
+                title: Text(js(p['name'])),
+                subtitle: !jb(p['invited']) && p['shift_to'] == null
+                    ? null
+                    : Text([
+                        if (jb(p['invited'])) tr('schon aufgeboten'),
+                        if (p['shift_to'] != null) tr('Schicht bis ${_hm(p['shift_to'])}'),
+                      ].join(' · ')),
+                onChanged: _busy || !einzeln || jb(p['invited']) ? null : (x) => setState(() => x == true ? _nach.add(pid) : _nach.remove(pid))),
+        if (nach.isNotEmpty && einzeln)
+          Align(alignment: Alignment.centerLeft, child: smallBtn('Ausgewählte nachbieten', _busy || _nach.isEmpty ? null : _nachbieten)),
+        // Gruppen bietet am neuen Server nur die Web-App nach (start/options der Brücke liefert keine)
+        if (nach.isNotEmpty && !einzeln) const Mut('Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten, zurzeit nur in der Web-App: Reiter «Leitung», Karte «Aufgebot».'),
       ],
     ]);
   }
