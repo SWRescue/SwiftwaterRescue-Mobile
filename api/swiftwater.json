@@ -18254,6 +18254,67 @@
         }
       }
     },
+    "/api/t/{mandant}/raenge": {
+      "get": {
+        "tags": [
+          "Raenge"
+        ],
+        "summary": "Rangliste, heutiger Rang je Person und Mindestränge; leer, solange das Rangsystem ausgeschaltet ist.",
+        "operationId": "RaengeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaengeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/reservationen/planungen": {
       "get": {
         "tags": [
@@ -20234,6 +20295,11 @@
           "auftraegeUebergeben": {
             "type": "boolean",
             "description": "Laufende Aufträge gehen mit Frist und Treffpunkt an die ablösende Person."
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Person ablösen oder die Ablösung planen; nur Einsatzleitung (Issue #216)."
@@ -21331,6 +21397,11 @@
           "wechseln": {
             "type": "boolean",
             "description": "Den anderen Einsatz verlassen."
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Annehmen mit einer Einrückoption (EI-04); bei Teilnahme an einem anderen Einsatz nur mit Wechseln (EI-36)."
@@ -22922,6 +22993,17 @@
           "darfStornieren": {
             "type": "boolean",
             "description": "Ich darf stornieren."
+          },
+          "rang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Zu tiefer Rang der Person (Issue #257).",
+                "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
           }
         },
         "description": "Eine Belegung. Namen und Zweck fehlen, wenn die anfragende Person sie nicht sehen darf."
@@ -25400,7 +25482,18 @@
             "items": {
               "type": "string"
             },
-            "description": "verfuegbarkeit, dienst_lang, pause_kurz; ausbildung oder gleichzeitig, wenn es seither nicht mehr passt."
+            "description": "verfuegbarkeit, dienst_lang, pause_kurz; ausbildung, gleichzeitig oder rang, wenn es seither nicht mehr passt."
+          },
+          "ausnahme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bestätigte Ausnahme vom Mindestrang (Issue #257).",
+                "$ref": "#/components/schemas/RangausnahmeDto"
+              }
+            ]
           }
         },
         "description": "Person auf einem Posten."
@@ -26337,6 +26430,11 @@
             "type": "boolean",
             "description": "Die fehlende Ausbildung wurde bestätigt.",
             "default": false
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Der zu tiefe Rang wurde bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Fahrt abschliessen, bestätigen, nachtragen oder korrigieren."
@@ -26526,6 +26624,17 @@
           "gefragt": {
             "type": "boolean",
             "description": "Die Person wird gefragt, ob sie gefahren ist."
+          },
+          "rang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fahrt unter dem Mindestrang (Issue #257).",
+                "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
           }
         },
         "description": "Eine Fahrt."
@@ -26647,6 +26756,11 @@
           "ohneAusbildung": {
             "type": "boolean",
             "description": "Die fehlende Ausbildung wurde bestätigt.",
+            "default": false
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Der zu tiefe Rang wurde bestätigt (Issue #257).",
             "default": false
           }
         },
@@ -27819,6 +27933,11 @@
             "type": "boolean",
             "description": "Angehängte und verladene Fahrzeuge mitreservieren.",
             "default": true
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Verantwortliche bestätigen die Ausnahme vom Mindestrang (Issue #257).",
+            "default": false
           }
         },
         "description": "Fahrzeuge reservieren bzw. beantragen (Issue #224)."
@@ -27955,6 +28074,17 @@
           "darfStornieren": {
             "type": "boolean",
             "description": "Ich darf stornieren."
+          },
+          "rang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Zu tiefer Rang der Person, die fährt (Issue #257).",
+                "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
           }
         },
         "description": "Reservation eines Fahrzeugs. Personen und Zweck fehlen, wenn die anfragende Person sie nicht sehen darf."
@@ -29469,7 +29599,15 @@
               "null",
               "string"
             ],
-            "description": "Nicht wählbar: ausbildung, gleichzeitig oder nur_leitung; leer = wählbar."
+            "description": "Nicht wählbar: ausbildung, gleichzeitig, rang oder nur_leitung; leer = wählbar."
+          },
+          "mindestrangId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mindestrang (Issue #257) oder leer.",
+            "format": "uuid"
           }
         },
         "description": "Posten aus der Sicht eines Mitglieds, ohne Namen."
@@ -29606,6 +29744,11 @@
           "notfall": {
             "type": "boolean",
             "description": "Leitung und Stellvertretung sind nicht erreichbar; für die Stellvertretung nicht nötig.",
+            "default": false
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257); im Notfall nicht nötig.",
             "default": false
           }
         },
@@ -30744,6 +30887,14 @@
               "format": "int32"
             },
             "description": "Verfügbar je Grösse."
+          },
+          "mindestrangId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mindestrang für die Ausleihe (Issue #257).",
+            "format": "uuid"
           }
         },
         "description": "Artikel im Katalog für Mitglieder."
@@ -30833,6 +30984,14 @@
               "format": "uuid"
             },
             "description": "Angehängte und verladene Fahrzeuge, die mitkommen."
+          },
+          "mindestrangId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mindestrang der Person, die fährt (Issue #257).",
+            "format": "uuid"
           }
         },
         "description": "Ein Fahrzeug zum Reservieren."
@@ -32408,6 +32567,13 @@
               "type": "string"
             },
             "description": "Eingeschaltete Module der Lizenz (Issue #210), z. B. «funk»; was fehlt, blendet die Oberfläche aus."
+          },
+          "rangsystem": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Wahr, wenn das Rangsystem eingeschaltet ist (Issue #257), sonst leer."
           }
         },
         "description": "Rechte des angemeldeten Kontos in einer Organisation; die Oberfläche blendet danach aus (BE-08)."
@@ -32725,6 +32891,39 @@
           }
         },
         "description": "Alle Messstationen (Karte, Auswahl der persönlichen Stationen)."
+      },
+      "MindestrangDto": {
+        "required": [
+          "art",
+          "id",
+          "rangId"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "«fuehrung» (Id = Einsatztyp), «spezialrolle», «einrueckoption», «fahrzeug» oder «material»."
+          },
+          "id": {
+            "type": "string",
+            "description": "Kennung der Funktion.",
+            "format": "uuid"
+          },
+          "rangId": {
+            "type": "string",
+            "description": "Mindestrang.",
+            "format": "uuid"
+          },
+          "einsatztypId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei «spezialrolle» und «einrueckoption»: Die Vorgabe gilt nur für diesen Einsatztyp.",
+            "format": "uuid"
+          }
+        },
+        "description": "Mindestrang einer Funktion."
       },
       "MitgliedschichtDto": {
         "required": [
@@ -34586,6 +34785,11 @@
             "description": "So viele Stunden vor dem Beginn steht die Planung hervorgehoben zum Starten in der Übersicht (1–720).",
             "format": "int32",
             "default": 24
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Die Übungsleitung gilt trotz zu tiefem Rang, Ausnahme bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Planung (vorbereitete Übung) anlegen oder ändern (UE-01, UE-07, UE-08, UE-09)."
@@ -35482,6 +35686,14 @@
               "$ref": "#/components/schemas/PostenauftragDto"
             },
             "description": "Aufträge, die mit der Schicht beginnen."
+          },
+          "mindestrangId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mindestrang am Tag der Schicht (Issue #257); leer = offen für alle. Ohne eingeschaltetes Rangsystem ohne Wirkung.",
+            "format": "uuid"
           }
         },
         "description": "Posten mit seinem Bedarf."
@@ -35905,6 +36117,160 @@
         },
         "description": "Quittung eines stillen Tests (ER-03)."
       },
+      "RaengeDto": {
+        "required": [
+          "an",
+          "raenge",
+          "personen",
+          "mindestraenge"
+        ],
+        "type": "object",
+        "properties": {
+          "an": {
+            "type": "boolean",
+            "description": "Ob das Rangsystem eingeschaltet ist."
+          },
+          "raenge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RangKurz"
+            },
+            "description": "Rangliste, höchste Stufe zuerst."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RangPersonDto"
+            },
+            "description": "Heutiger Rang je Person; wer fehlt, hat keinen."
+          },
+          "mindestraenge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MindestrangDto"
+            },
+            "description": "Funktionen mit Mindestrang."
+          }
+        },
+        "description": "Ränge für die Oberfläche; ausgeschaltet sind alle Listen leer."
+      },
+      "RangKurz": {
+        "required": [
+          "id",
+          "name",
+          "kuerzel",
+          "stufe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kuerzel": {
+            "type": "string",
+            "description": "Kürzel."
+          },
+          "stufe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Stufe; 1 = tiefste. Gleiche Stufe = gleichwertig.",
+            "format": "int32"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "description": "Ob er sich noch neu verwenden lässt.",
+            "default": true
+          }
+        },
+        "description": "Rang in Kurzform."
+      },
+      "RangPersonDto": {
+        "required": [
+          "kontoId",
+          "rangId"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rangId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "Heutiger Rang einer Person."
+      },
+      "RangausnahmeDto": {
+        "required": [
+          "rang",
+          "noetig",
+          "von"
+        ],
+        "type": "object",
+        "properties": {
+          "rang": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Rang der Person am Tag der Schicht; leer = keiner."
+          },
+          "noetig": {
+            "type": "string",
+            "description": "Nötiger Rang."
+          },
+          "von": {
+            "type": "string",
+            "description": "Name der Person, die sie bestätigt hat."
+          }
+        },
+        "description": "Bestätigte Ausnahme vom Mindestrang (Issue #257)."
+      },
+      "RanglueckeDto": {
+        "required": [
+          "person",
+          "rang",
+          "noetig",
+          "bestaetigtVon"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "Person, deren Rang zählt."
+          },
+          "rang": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ihr Rang an diesem Tag; leer = keiner."
+          },
+          "noetig": {
+            "type": "string",
+            "description": "Nötiger Rang."
+          },
+          "bestaetigtVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer die Ausnahme bestätigt hat; leer = noch offen."
+          }
+        },
+        "description": "Zu tiefer Rang (Issue #257)."
+      },
       "RechtsverweisDto": {
         "required": [
           "titel",
@@ -36119,6 +36485,11 @@
               "format": "uuid"
             },
             "description": "Für mehrere Personen, je eine Reservation (nur Verwaltung); geht vor `KontoId`."
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Zuständige bestätigen die Ausnahme vom Mindestrang (Issue #257).",
+            "default": false
           }
         },
         "description": "Material reservieren bzw. beantragen."
@@ -36235,6 +36606,17 @@
           "darfEntscheiden": {
             "type": "boolean",
             "description": "Die anfragende Person darf freigeben oder ablehnen."
+          },
+          "rang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Zu tiefer Rang der Person (Issue #257).",
+                "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
           }
         },
         "description": "Reservation bzw. Antrag."
@@ -37257,6 +37639,11 @@
             ],
             "description": "Nächste Prüfung.",
             "format": "date"
+          },
+          "rangAusnahme": {
+            "type": "boolean",
+            "description": "Bei Grund «rang»: Die Person ist zuständig und kann die Ausnahme selbst bestätigen (Issue #257).",
+            "default": false
           }
         },
         "description": "Ergebnis eines Scans (QR-Code eines Gegenstands)."
@@ -37895,6 +38282,11 @@
           "privat": {
             "type": "boolean",
             "description": "Private Nutzung."
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Zuständige bestätigen für sich die Ausnahme vom Mindestrang (Issue #257).",
+            "default": false
           }
         },
         "description": "Selbst ausleihen nach einem Scan."
@@ -38112,6 +38504,11 @@
             ],
             "description": "Rolle.",
             "format": "uuid"
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Spezialrolle setzen (leer = keine)."
@@ -38876,6 +39273,11 @@
             ],
             "description": "Person mit Leitungsrechten; leer = keine Stellvertretung.",
             "format": "uuid"
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Stellvertretung benennen."
@@ -39328,6 +39730,11 @@
                 "$ref": "#/components/schemas/UebergabeGeraetDto"
               }
             ]
+          },
+          "rangBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
           }
         },
         "description": "Einsatzleitung anbieten."
@@ -41150,6 +41557,14 @@
               "format": "uuid"
             },
             "description": "Benutzerrollen."
+          },
+          "abRang": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Personen, die heute mindestens diesen Rang haben (Issue #257).",
+            "format": "uuid"
           }
         },
         "description": "Wer liest, redigiert oder vorschlägt (DO-03)."
@@ -41355,6 +41770,9 @@
     },
     {
       "name": "Verwaltung"
+    },
+    {
+      "name": "Raenge"
     },
     {
       "name": "Einsatzkonfiguration"
