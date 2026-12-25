@@ -6983,6 +6983,282 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/gesamtleitung": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Externe Gesamtleitung vermerken, ohne Rechte; nur Einsatzleitung (Issue #217).",
+        "operationId": "GesamtleitungSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GesamtleitungAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/stellvertretung": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Stellvertretung der Einsatzleitung benennen oder entfernen; nur, wer führt (Issue #217).",
+        "operationId": "StellvertretungSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StellvertretungAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/uebernehmen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Einsatzleitung ohne Bestätigung übernehmen: als Stellvertretung, wenn niemand führt oder als Notfall. Von zwei gleichzeitigen Übernahmen gelingt nur eine (Issue #217).",
+        "operationId": "FuehrungUebernehmen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuehrungUebernehmenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/funk": {
       "get": {
         "tags": [
@@ -10770,6 +11046,354 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/uebergabe": {
+      "get": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Zusammenfassung, mögliche Personen und offene Übergabe der Einsatzleitung; nur Einsatzleitung (Issue #217).",
+        "operationId": "Uebergabestand",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UebergabestandDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Einsatzleitung einer Person mit Leitungsrechten anbieten; nur, wer führt. Bis zur Bestätigung leitet die bisherige Person weiter (Issue #217).",
+        "operationId": "UebergabeAnbieten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UebergabeAnbietenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UebergabeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/uebergabe/{uebergabeId}": {
+      "get": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Eine Übergabe mit ihrer Zusammenfassung, wie sie beim Anbieten war (Issue #217).",
+        "operationId": "UebergabeLesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "uebergabeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UebergabeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/uebergabe/{uebergabeId}/antwort": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Übergabe bestätigen oder ablehnen (angefragte Person) oder zurückziehen (bisherige Leitung) (Issue #217).",
+        "operationId": "UebergabeAntwort",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "uebergabeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UebergabeAntwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -22438,6 +23062,17 @@
                 "$ref": "#/components/schemas/AbfangvorgabenDto"
               }
             ]
+          },
+          "fuehrung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wer den Einsatz führt, Stellvertretung und externe Gesamtleitung (Issue #217).",
+                "$ref": "#/components/schemas/FuehrungDto"
+              }
+            ]
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -27913,6 +28548,129 @@
         },
         "description": "Frist einer Ausleihe ändern."
       },
+      "FuehrungDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "seit",
+          "stellvertretungId",
+          "stellvertretungName",
+          "gesamtleitung",
+          "fassung"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Führende Person; leer = gerade führt niemand.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der führenden Person."
+          },
+          "seit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Führt seit.",
+            "format": "date-time"
+          },
+          "stellvertretungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Stellvertretung oder leer.",
+            "format": "uuid"
+          },
+          "stellvertretungName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Stellvertretung."
+          },
+          "gesamtleitung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Externe Gesamtleitung, nur ein Vermerk ohne Rechte.",
+                "$ref": "#/components/schemas/GesamtleitungDto"
+              }
+            ]
+          },
+          "fassung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zähler der Änderungen; beim Übernehmen und Anbieten mitschicken, damit von zwei gleichzeitigen nur eine gelingt.",
+            "format": "int32"
+          },
+          "darfUebernehmen": {
+            "type": "boolean",
+            "description": "Die lesende Person hat Leitungsrechte, nimmt teil und führt nicht selbst.",
+            "default": false
+          },
+          "angebot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Offene Übergabe; nur für Personen mit Leitungsrechten und die angefragte Person.",
+                "$ref": "#/components/schemas/UebergabeangebotDto"
+              }
+            ]
+          },
+          "vorschlag": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Schichtwechsel: Wem die führende Person die Leitung übergeben kann; nur für sie.",
+                "$ref": "#/components/schemas/UebergabevorschlagDto"
+              }
+            ]
+          }
+        },
+        "description": "Wer den Einsatz führt (Issue #217)."
+      },
+      "FuehrungUebernehmenAnfrage": {
+        "required": [
+          "fassung"
+        ],
+        "type": "object",
+        "properties": {
+          "fassung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Fassung der Führung, die die Person gesehen hat.",
+            "format": "int32"
+          },
+          "notfall": {
+            "type": "boolean",
+            "description": "Leitung und Stellvertretung sind nicht erreichbar; für die Stellvertretung nicht nötig.",
+            "default": false
+          }
+        },
+        "description": "Einsatzleitung ohne Bestätigung übernehmen."
+      },
       "FunkDto": {
         "required": [
           "an",
@@ -28387,6 +29145,51 @@
           }
         },
         "description": "«Gerettet» melden oder zurücknehmen (RE-02)."
+      },
+      "GesamtleitungAnfrage": {
+        "required": [
+          "organisation",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Organisation; leer = keine externe Gesamtleitung."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name."
+          }
+        },
+        "description": "Externe Gesamtleitung vermerken."
+      },
+      "GesamtleitungDto": {
+        "required": [
+          "organisation",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "type": "string",
+            "description": "Organisation."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name oder leer."
+          }
+        },
+        "description": "Externe Gesamtleitung, z. B. «Polizei, Name»."
       },
       "GesperrteFunktionDto": {
         "required": [
@@ -32140,6 +32943,24 @@
             "type": "boolean",
             "description": "Der Partner zeigt «Anrufen» bei seinen Nummern (PO-07, EK-10).",
             "default": false
+          },
+          "einsatzleitung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der führenden Einsatzleitung (Issue #217)."
+          },
+          "gesamtleitung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Externe Gesamtleitung, die der Partner vermerkt hat.",
+                "$ref": "#/components/schemas/GesamtleitungDto"
+              }
+            ]
           }
         },
         "description": "Lage einer Partnerorganisation im gemeinsamen Einsatz (PO-06, PO-07); nur lesend."
@@ -36658,6 +37479,23 @@
         },
         "description": "Status setzen oder Eintreffen angeben (ST-05, ST-06)."
       },
+      "StellvertretungAnfrage": {
+        "required": [
+          "kontoId"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person mit Leitungsrechten; leer = keine Stellvertretung.",
+            "format": "uuid"
+          }
+        },
+        "description": "Stellvertretung benennen."
+      },
       "StummAnfrage": {
         "required": [
           "kanalId",
@@ -37066,6 +37904,398 @@
           }
         },
         "description": "Abschnitte des Fensters «Dokumente» für einen Einsatztyp (DO-09)."
+      },
+      "UebergabeAnbietenAnfrage": {
+        "required": [
+          "anKontoId",
+          "hinweis",
+          "fassung"
+        ],
+        "type": "object",
+        "properties": {
+          "anKontoId": {
+            "type": "string",
+            "description": "Person mit Leitungsrechten.",
+            "format": "uuid"
+          },
+          "hinweis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was die neue Leitung wissen muss."
+          },
+          "fassung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Fassung der Führung, die die Person gesehen hat.",
+            "format": "int32"
+          },
+          "geraet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Was nur das Gerät rechnet (Suchgebiet, Absuche, Abfangplan).",
+                "$ref": "#/components/schemas/UebergabeGeraetDto"
+              }
+            ]
+          }
+        },
+        "description": "Einsatzleitung anbieten."
+      },
+      "UebergabeAntwortAnfrage": {
+        "required": [
+          "aktion"
+        ],
+        "type": "object",
+        "properties": {
+          "aktion": {
+            "type": "string",
+            "description": "bestaetigen oder ablehnen (angefragte Person), zurueckziehen (bisherige Leitung)."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Begründung der Ablehnung, freiwillig."
+          }
+        },
+        "description": "Auf eine Übergabe antworten."
+      },
+      "UebergabeDto": {
+        "required": [
+          "id",
+          "vonId",
+          "vonName",
+          "vonTelefon",
+          "anId",
+          "anName",
+          "zustand",
+          "angeboten",
+          "beantwortet",
+          "hinweis",
+          "grund",
+          "punkte"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "vonId": {
+            "type": "string",
+            "description": "Bisherige Leitung.",
+            "format": "uuid"
+          },
+          "vonName": {
+            "type": "string",
+            "description": "Name."
+          },
+          "vonTelefon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nummer für die Rückfrage, wenn der Direktanruf es erlaubt."
+          },
+          "anId": {
+            "type": "string",
+            "description": "Angefragte Person.",
+            "format": "uuid"
+          },
+          "anName": {
+            "type": "string",
+            "description": "Name."
+          },
+          "zustand": {
+            "type": "string",
+            "description": "Angeboten, Bestaetigt, Abgelehnt oder Zurueckgezogen."
+          },
+          "angeboten": {
+            "type": "string",
+            "description": "Zeitpunkt des Angebots und Stand der Zusammenfassung.",
+            "format": "date-time"
+          },
+          "beantwortet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Antwort.",
+            "format": "date-time"
+          },
+          "hinweis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "«Was die neue Leitung wissen muss»."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Begründung der Ablehnung."
+          },
+          "punkte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UebergabepunktDto"
+            },
+            "description": "Zusammenfassung."
+          }
+        },
+        "description": "Eine Übergabe mit ihrer Zusammenfassung, wie sie beim Anbieten war."
+      },
+      "UebergabeGeraetDto": {
+        "type": "object",
+        "properties": {
+          "suchgebietMeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge des Suchgebiets entlang der Gewässer.",
+            "format": "double"
+          },
+          "absucheLinks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Linkes Ufer abgesucht, in Prozent.",
+            "format": "double"
+          },
+          "absucheRechts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Rechtes Ufer abgesucht, in Prozent.",
+            "format": "double"
+          },
+          "abfangUnbesetzt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Stellen des Abfangplans ohne Besetzung.",
+            "format": "int32"
+          },
+          "abfangZuSpaet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Stellen, deren Besetzung zu spät kommt.",
+            "format": "int32"
+          }
+        },
+        "description": "Kennzahlen, die das Gerät der bisherigen Leitung rechnet; leer = nicht bekannt."
+      },
+      "UebergabeangebotDto": {
+        "required": [
+          "id",
+          "vonId",
+          "vonName",
+          "anId",
+          "anName",
+          "angeboten"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "vonId": {
+            "type": "string",
+            "description": "Bisherige Leitung.",
+            "format": "uuid"
+          },
+          "vonName": {
+            "type": "string",
+            "description": "Name."
+          },
+          "anId": {
+            "type": "string",
+            "description": "Angefragte Person.",
+            "format": "uuid"
+          },
+          "anName": {
+            "type": "string",
+            "description": "Name."
+          },
+          "angeboten": {
+            "type": "string",
+            "description": "Seit.",
+            "format": "date-time"
+          }
+        },
+        "description": "Offene Übergabe in Kurzform."
+      },
+      "UebergabekandidatDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "vorOrt",
+          "faehrt",
+          "stellvertretung"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "vorOrt": {
+            "type": "boolean",
+            "description": "Nicht mehr auf der Anfahrt."
+          },
+          "faehrt": {
+            "type": "boolean",
+            "description": "Fährt gerade selbst und kann erst nach der Fahrt übernehmen."
+          },
+          "stellvertretung": {
+            "type": "boolean",
+            "description": "Ist Stellvertretung."
+          }
+        },
+        "description": "Person, die übernehmen kann."
+      },
+      "UebergabepunktDto": {
+        "required": [
+          "teil",
+          "art",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "teil": {
+            "type": "string",
+            "description": "lage, offenes, risiken oder kraefte."
+          },
+          "art": {
+            "type": "string",
+            "description": "Schlüssel des Texts."
+          },
+          "werte": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Platzhalter."
+          },
+          "warnung": {
+            "type": "boolean",
+            "description": "Braucht Aufmerksamkeit.",
+            "default": false
+          }
+        },
+        "description": "Punkt der Zusammenfassung; der Text steht im Web unter `uebergabe.punkt.*`. Zeiten sind ISO 8601, Zahlen ohne Einheit\nund mit Dezimalpunkt."
+      },
+      "UebergabestandDto": {
+        "required": [
+          "stand",
+          "punkte",
+          "kandidaten",
+          "vorschlag",
+          "angebot"
+        ],
+        "type": "object",
+        "properties": {
+          "stand": {
+            "type": "string",
+            "description": "Zeitpunkt der Zusammenfassung.",
+            "format": "date-time"
+          },
+          "punkte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UebergabepunktDto"
+            },
+            "description": "Zusammenfassung nach festen Regeln, jetzt gerechnet."
+          },
+          "kandidaten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UebergabekandidatDto"
+            },
+            "description": "Personen mit Leitungsrechten ohne die führende."
+          },
+          "vorschlag": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Vorschlag beim Schichtwechsel oder leer.",
+                "$ref": "#/components/schemas/UebergabevorschlagDto"
+              }
+            ]
+          },
+          "angebot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Offene Übergabe mit ihrer Zusammenfassung oder leer.",
+                "$ref": "#/components/schemas/UebergabeDto"
+              }
+            ]
+          }
+        },
+        "description": "Alles für das Fenster «Leitung übergeben»."
+      },
+      "UebergabevorschlagDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "schicht"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "schicht": {
+            "type": "string",
+            "description": "Name der Schicht."
+          }
+        },
+        "description": "Vorschlag beim Schichtwechsel: eine Person der nächsten Schicht mit Leitungsrechten."
       },
       "UebersteuerungDto": {
         "required": [
