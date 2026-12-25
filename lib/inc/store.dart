@@ -882,6 +882,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     if (!closed) notifyListeners();
   }
 
+  int? msgAn; // Person, die das Fenster «Nachrichten» beim Öffnen vorwählt (Rückfrage zur Übergabe)
   bool selfLeft = false; // selbst ausgetreten: keine Meldung «entfernt»
   int? _joinedSeen; // Einsatz, an dem man zuletzt teilnahm
 

@@ -30,6 +30,16 @@ class _MsgsPanelState extends State<MsgsPanel> {
   IncStore get s => widget.s;
 
   @override
+  void initState() {
+    super.initState();
+    if (s.msgAn case final int u) {
+      _to.add(u);
+      _rcpOpen = true;
+      s.msgAn = null;
+    }
+  }
+
+  @override
   void dispose() {
     _txt.dispose();
     _sc.dispose();

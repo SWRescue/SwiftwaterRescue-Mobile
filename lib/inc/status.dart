@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'abloesung.dart';
 import 'ctx.dart';
 import 'store.dart';
+import 'uebergabe.dart' show fueVerlassen;
 import 'util.dart';
 import '../i18n.dart';
 import '../disp.dart';
@@ -108,12 +109,13 @@ String stSum(IncStore s, {bool short = false}) {
 }
 
 /// Status setzen (eigener oder, mit uid, durch die Einsatzleitung); «Abgelöst» fragt nach dem Verlassen
-Future<void> stSet(BuildContext c, IncStore s, String code, [int? uid]) async {
+Future<void> stSet(BuildContext c, IncStore s, MapCtl map, String code, [int? uid]) async {
   final d = stDef(s, code);
   final r = await s.act('incident/status', {'code': code, 'user_id': ?uid});
   if (r == null || d?['sys'] != 'relieved' || uid != null || !c.mounted) return;
   if (await confirmDlg(c, 'Du bist abgelöst. Mit «Verlassen» erhältst du keine Meldungen dieses Einsatzes mehr und dein Standort wird nicht mehr geteilt.',
       title: 'Einsatz auch verlassen?', ok: 'Verlassen')) {
+    if (!c.mounted || !await fueVerlassen(c, s, map)) return;
     s.selfLeft = true;
     if (await s.act('incident/leave') == null) s.selfLeft = false;
     if (s.manualPos != null) s.setManual(null);
@@ -248,7 +250,7 @@ class _StCardState extends State<StCard> {
                           foregroundColor: on ? fgOn(col) : null,
                           side: BorderSide(color: col, width: on ? 2 : 1.5),
                           visualDensity: Disp.i.kompakt),
-                      onPressed: () => stSet(c, s, js(q['code'])),
+                      onPressed: () => stSet(c, s, widget.map, js(q['code'])),
                       child: Text(js(q['name'])));
                 }(),
             ])),
