@@ -116,36 +116,35 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
         button: true,
         label: trn(wartet ? 'Notruf noch nicht gesendet' : (mine != null ? 'Eigenen Notruf beenden' : 'Notruf (SOS): gedrückt halten')),
         excludeSemantics: true,
-        child: Tooltip(
-            message: trn(wartet ? 'Notruf noch nicht gesendet' : (mine != null ? 'Eigenen Notruf beenden' : 'Notruf (SOS): gedrückt halten')),
-            child: GestureDetector(
-                onTapDown: (_) => _down(),
-                onTapUp: (_) => _up(),
-                onTapCancel: _up,
-                onTap: wartet ? _wartend : (mine != null ? () => _end(mine) : null),
-                child: SizedBox(
-                    width: sosGroesse,
-                    height: sosGroesse,
-                    child: Stack(alignment: Alignment.center, children: [
-                      Material(
-                          shape: CircleBorder(side: wartet ? const BorderSide(color: Colors.white, width: 3) : BorderSide.none),
-                          elevation: 4,
-                          color: mine != null ? Colors.white : (wartet ? const Color(0xFFB45309) : sosRed),
-                          child: SizedBox(
-                              width: sosGroesse - 4,
-                              height: sosGroesse - 4,
-                              child: Center(
-                                  child: Text(text,
-                                      style: TextStyle(color: mine != null ? sosRed : Colors.white, fontWeight: FontWeight.w900, fontSize: text == 'SOS' ? 19 : 13))))),
-                      AnimatedBuilder(
-                          animation: _ac,
-                          builder: (_, _) => _ac.value == 0
-                              ? const SizedBox.shrink()
-                              : SizedBox(
-                                  width: sosGroesse,
-                                  height: sosGroesse,
-                                  child: CircularProgressIndicator(value: _ac.value, strokeWidth: 5, color: Colors.white, backgroundColor: Colors.black26))),
-                    ])))));
+        // Kein Tooltip um den Knopf: er hört selbst auf langes Drücken, gewinnt nach 0,5 s die Geste und bricht das Halten ab.
+        child: GestureDetector(
+            onTapDown: (_) => _down(),
+            onTapUp: (_) => _up(),
+            onTapCancel: _up,
+            onTap: wartet ? _wartend : (mine != null ? () => _end(mine) : null),
+            child: SizedBox(
+                width: sosGroesse,
+                height: sosGroesse,
+                child: Stack(alignment: Alignment.center, children: [
+                  Material(
+                      shape: CircleBorder(side: wartet ? const BorderSide(color: Colors.white, width: 3) : BorderSide.none),
+                      elevation: 4,
+                      color: mine != null ? Colors.white : (wartet ? const Color(0xFFB45309) : sosRed),
+                      child: SizedBox(
+                          width: sosGroesse - 4,
+                          height: sosGroesse - 4,
+                          child: Center(
+                              child: Text(text,
+                                  style: TextStyle(color: mine != null ? sosRed : Colors.white, fontWeight: FontWeight.w900, fontSize: text == 'SOS' ? 19 : 13))))),
+                  AnimatedBuilder(
+                      animation: _ac,
+                      builder: (_, _) => _ac.value == 0
+                          ? const SizedBox.shrink()
+                          : SizedBox(
+                              width: sosGroesse,
+                              height: sosGroesse,
+                              child: CircularProgressIndicator(value: _ac.value, strokeWidth: 5, color: Colors.white, backgroundColor: Colors.black26))),
+                ]))));
   }
 }
 
