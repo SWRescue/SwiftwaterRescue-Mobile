@@ -12095,6 +12095,84 @@
         }
       }
     },
+    "/api/t/{mandant}/einsatztypen/{id}/aufgebot": {
+      "get": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Aufbietbare Gruppen und Personen mit Einsatzfähigkeit sowie mögliche Bezüge für den Start (EI-14, EI-15, EI-23); mit «einsatz» zum Nachbieten in diesem Einsatz, nur Einsatzleitung (EI-18).",
+        "operationId": "AufgebotOptionenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AufgebotOptionenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einstellungen": {
       "get": {
         "tags": [
@@ -21073,6 +21151,152 @@
         },
         "description": "Frühere Frage im Fenster mit Antwort (AI-08)."
       },
+      "AufgebotGruppeDto": {
+        "required": [
+          "id",
+          "name",
+          "farbe",
+          "vorausgewaehlt",
+          "mitglieder",
+          "einsatzfaehig"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "Farbe."
+          },
+          "vorausgewaehlt": {
+            "type": "boolean",
+            "description": "Beim Typ vorausgewählt."
+          },
+          "mitglieder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Aktive Mitglieder.",
+            "format": "int32"
+          },
+          "einsatzfaehig": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Davon jetzt einsatzfähig (EI-21).",
+            "format": "int32"
+          }
+        },
+        "description": "Einsatzgruppe im Startformular."
+      },
+      "AufgebotOptionenDto": {
+        "required": [
+          "gruppen",
+          "personen",
+          "alleErlaubt",
+          "bezuege",
+          "bezug"
+        ],
+        "type": "object",
+        "properties": {
+          "gruppen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AufgebotGruppeDto"
+            },
+            "description": "Aufbietbare Gruppen."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AufgebotPersonDto"
+            },
+            "description": "Aufbietbare Einzelpersonen (nur bei Typen mit Einzelpersonen)."
+          },
+          "alleErlaubt": {
+            "type": "boolean",
+            "description": "Darf «Alle aufbietbaren Personen» wählen."
+          },
+          "bezuege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BezugDto"
+            },
+            "description": "Mögliche Bezüge für Folgeeinsätze."
+          },
+          "bezug": {
+            "type": "string",
+            "description": "Kein, Optional oder Pflicht."
+          },
+          "alarmstufe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Alarmstufe des Typs (Sekundäreinsatz: leer, ohne Alarm)."
+          },
+          "helikopter": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Vorgabe «Helikopter auf der Karte» für den Typ; leer = in der Verwaltung ausgeschaltet."
+          }
+        },
+        "description": "Was die Person beim Start eines Typs aufbieten kann."
+      },
+      "AufgebotPersonDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "einsatzfaehig",
+          "grund",
+          "bis"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "einsatzfaehig": {
+            "type": "boolean",
+            "description": "Jetzt einsatzfähig."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund, falls nicht (Abwesend, Ausgesetzt, Einsatzzeit)."
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bis wann nicht einsatzfähig.",
+            "format": "date-time"
+          }
+        },
+        "description": "Person im Startformular oder beim Nachbieten (EI-23)."
+      },
       "AufnahmeDto": {
         "required": [
           "artId",
@@ -22321,6 +22545,36 @@
           }
         },
         "description": "Lesebestätigung eines Eintrags (DO-06)."
+      },
+      "BezugDto": {
+        "required": [
+          "id",
+          "typname",
+          "meldung",
+          "alarmzeit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "typname": {
+            "type": "string",
+            "description": "Typ."
+          },
+          "meldung": {
+            "type": "string",
+            "description": "Meldung."
+          },
+          "alarmzeit": {
+            "type": "string",
+            "description": "Alarmzeit.",
+            "format": "date-time"
+          }
+        },
+        "description": "Beendeter Einsatz, auf den sich ein Folgeeinsatz beziehen kann (EI-28)."
       },
       "ChecklisteErledigtAnfrage": {
         "required": [
