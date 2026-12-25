@@ -262,8 +262,7 @@ class _AblPanelState extends State<AblPanel> {
                 onChanged: _busy || !einzeln || jb(p['invited']) ? null : (x) => setState(() => x == true ? _nach.add(pid) : _nach.remove(pid))),
         if (nach.isNotEmpty && einzeln)
           Align(alignment: Alignment.centerLeft, child: smallBtn('Ausgewählte nachbieten', _busy || _nach.isEmpty ? null : _nachbieten)),
-        // Gruppen bietet am neuen Server nur die Web-App nach (start/options der Brücke liefert keine)
-        if (nach.isNotEmpty && !einzeln) const Mut('Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten, zurzeit nur in der Web-App: Reiter «Leitung», Karte «Aufgebot».'),
+        if (nach.isNotEmpty && !einzeln) const Mut('Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten: Reiter «Leitung», Karte «Aufgebot».'),
       ],
     ]);
   }

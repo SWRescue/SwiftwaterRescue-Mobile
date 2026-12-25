@@ -505,12 +505,14 @@ class _IncMenuState extends State<IncMenu> {
     final d = _StartDraft(k);
     map.closeMenu();
     while (true) {
-      final r = await nav.push<String>(MaterialPageRoute(builder: (_) => _StartPage(s: s, d: d)));
-      if (r != 'pick') break;
+      final seite = MaterialPageRoute<String>(builder: (_) => _StartPage(s: s, d: d));
+      if (await nav.push(seite) != 'pick') {
+        unawaited(seite.completed.whenComplete(d.dispose)); // erst nach dem Ausblenden, die Textfelder sind so lange noch da
+        return;
+      }
       final p = await map.pickPoint('Tippe auf die Karte, um die {LS} zu setzen.');
       if (p != null) d.pls.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
     }
-    d.dispose();
   }
 
   // ---------- im Einsatz ----------
@@ -1126,19 +1128,19 @@ class _IncMenuState extends State<IncMenu> {
 
   /// Nachbieten (invAdd): weitere Gruppen, bei Typen mit Einzelpersonen auch diese, oder alle; alarmiert nur die neu Aufgebotenen
   Future<void> _invAdd(BuildContext c, J i) async {
+    final k = jm(i['kind']), kid = '${ji(i['kind_id']) ?? ji(k['id'])}';
     J o;
     try {
-      o = await s.api.call('start/options');
+      o = await s.api.call('start/options', query: {'kind': kid, 'add': '1'});
     } catch (e) {
       s.fail(e);
       return;
     }
-    if (jl(o['groups']).isEmpty && jl(o['ext']).isEmpty) {
-      s.toast('Es gibt keine Einsatzgruppen.', 'info');
+    final add = jm(o['add']), allowed = add[kid] == null ? null : _ints(add[kid]);
+    if (jl(o['groups']).isEmpty && jl(o['ext']).isEmpty && !_nurPersonen(o, k, allowed)) {
+      s.toast(allowed == null ? 'Es gibt keine Einsatzgruppen.' : 'Du darfst bei «${js(k['name'])}» keine Einsatzgruppe aufbieten.', 'info');
       return;
     }
-    final k = jm(i['kind']), kid = '${ji(i['kind_id']) ?? ji(k['id'])}';
-    final add = jm(o['add']), allowed = add[kid] == null ? null : _ints(add[kid]);
     final v = _Inv();
     if (!c.mounted) return;
     final ok = await formDlg(
@@ -1402,6 +1404,9 @@ class _Inv {
   void dispose() => q.dispose();
 }
 
+/// Keine Gruppe erlaubt, wohl aber Einzelpersonen (das Recht gilt am neuen Server nur für Gruppen)
+bool _nurPersonen(J o, J k, List<int>? allowed) => allowed != null && jl(o['groups']).isEmpty && jb(k['persons']) && jl(o['people']).isNotEmpty;
+
 class _InvPick extends StatelessWidget {
   const _InvPick({required this.o, required this.k, required this.allowed, required this.v, required this.ss});
   final J o, k;
@@ -1415,7 +1420,8 @@ class _InvPick extends StatelessWidget {
     final gs = jl(o['groups']).where((g) => !off.contains(ji(g['id'])) && (allowed == null || allowed!.contains(ji(g['id'])))).toList();
     // Partnerorganisationen mit Vereinbarung für diesen Einsatztyp (Issue #60), nur wer alle Gruppen aufbieten darf
     final xo = allowed == null ? jl(o['ext']).where((x) => jm(x['kinds'])['${ji(k['id'])}'] != null).toList() : <J>[];
-    if (jl(o['groups']).isEmpty && xo.isEmpty) return const SizedBox.shrink();
+    final nurPersonen = _nurPersonen(o, k, allowed);
+    if (jl(o['groups']).isEmpty && xo.isEmpty && !nurPersonen) return const SizedBox.shrink();
     final kid = '${ji(k['id'])}';
     final kpRaw = jm(o['kind_people'])[kid], kp = kpRaw == null ? null : _ints(kpRaw), na = ji(jm(o['kind_absent'])[kid]) ?? 0;
     final pp = jb(k['persons']) ? jl(o['people']).where((u) => kp == null || kp.contains(ji(u['id']))).toList() : <J>[];
@@ -1435,7 +1441,7 @@ class _InvPick extends StatelessWidget {
       Opacity(
         opacity: v.all ? .4 : 1,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          if (gs.isEmpty && jl(o['groups']).isNotEmpty) Mut('Du darfst bei «${js(k['name'])}» keine Einsatzgruppe aufbieten.'),
+          if (gs.isEmpty && (jl(o['groups']).isNotEmpty || nurPersonen)) Mut('Du darfst bei «${js(k['name'])}» keine Einsatzgruppe aufbieten.'),
           for (final g in gs)
             row(
                 Checkbox(
@@ -1470,7 +1476,9 @@ class _InvPick extends StatelessWidget {
               constraints: const BoxConstraints(maxHeight: 180),
               child: match.isEmpty
                   ? Padding(padding: const EdgeInsets.only(top: 6), child: Mut(q.isNotEmpty ? 'Keine passende Person' : 'Alle ausgewählt'))
-                  : ListView(shrinkWrap: true, children: [
+                  // kein ListView: Im Dialog «Nachbieten» fragt AlertDialog nach der Breite des Inhalts
+                  : SingleChildScrollView(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
                       for (final u in match)
                         ListTile(
                             dense: true,
@@ -1479,12 +1487,12 @@ class _InvPick extends StatelessWidget {
                             title: Text('+ ${js(u['name'])}${jb(u['absent']) ? ' (abwesend)' : ''}'),
                             enabled: !v.all,
                             onTap: () => ss(() => v.persons.add(ji(u['id'])!))),
-                    ]),
+                    ])),
             ),
           ],
         ]),
       ),
-      if (jl(o['groups']).isEmpty)
+      if (jl(o['groups']).isEmpty && !nurPersonen)
         Mut(xo.isEmpty
             ? 'Ohne Auswahl werden alle Personen dieser Organisation alarmiert.'
             : 'Ohne Auswahl werden alle Personen dieser Organisation alarmiert, ausser es ist eine Partnerorganisation gewählt: dann nur diese.'),
@@ -1573,12 +1581,13 @@ class _StartPageState extends State<_StartPage> {
 
   Future<void> _load() async {
     try {
-      final o = await s.api.call('start/options');
+      final o = await s.api.call('start/options', query: {'kind': '${ji(d.k['id'])}'});
       d.optsLoaded = true;
       d.opts = o;
       final kid = ji(d.k['id']);
       final f = jl(o['kinds']).where((x) => ji(x['id']) == kid).firstOrNull ?? d.k;
       d.inv.groups.addAll(_ints(f['grp_def']));
+      if (jb(o['start_all'])) d.inv.all = true;
       if (mounted) setState(() {});
     } catch (_) {}
   }
@@ -1617,8 +1626,15 @@ class _StartPageState extends State<_StartPage> {
       if (d.at != null) 'alarm_at': d.at!.millisecondsSinceEpoch ~/ 1000,
       if (d.parent != null) ...{'parent_id': d.parent, for (final t in _takes) 'take_$t': 1},
     };
-    if (d.opts != null && (jl(d.opts!['groups']).isNotEmpty || jl(d.opts!['ext']).isNotEmpty)) {
-      final v = d.inv.get();
+    final st = jm(d.opts?['start'])['$kid'], allowed = st == null ? null : _ints(st), nurPersonen = d.opts != null && _nurPersonen(d.opts!, _kf, allowed);
+    if (d.opts != null && (jl(d.opts!['groups']).isNotEmpty || jl(d.opts!['ext']).isNotEmpty || nurPersonen)) {
+      final v = d.inv.get(), off = _ints(_kf['grp_off']);
+      final waehlbar = nurPersonen || jl(d.opts!['groups']).any((g) => !off.contains(ji(g['id'])) && (allowed == null || allowed.contains(ji(g['id']))));
+      // Ohne Auswahl alarmiert der neue Server alle: nie stillschweigend
+      if (waehlbar && v['all'] == null && v['ext'] == null && d.inv.groups.isEmpty && d.inv.persons.isEmpty) {
+        s.toast('Bitte mindestens eine Einsatzgruppe wählen', 'err');
+        return;
+      }
       if (v['all'] != null) {
         body['invite_all'] = 1;
         if (v['ext'] != null) body['ext'] = v['ext'];

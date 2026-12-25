@@ -241,7 +241,7 @@ void main() {
         'trifft um 14:05 ein', 'trifft erst nach dem Ablauf ein', 'Nötige Ausbildung', 'Ablösen durch', 'nächste Schicht', 'nächste Schicht ab 14:05', 'kennt die Rolle', 'hat die Ausbildung',
         'Schicht bis 14:05', 'Keine passende Person frei.', 'Andere Person', 'Laufende Aufträge mitgeben', 'Jetzt ablösen', 'Planen', 'Planung absagen', 'Meldung entfernen', 'Abgelöst.',
         'Ablösung geplant.', 'Passende nachbieten', 'nächste 4 h: 2 verfügbar', 'schon aufgeboten', 'Niemand Passendes verfügbar.', 'Ausgewählte nachbieten', 'Nachgeboten.',
-        'Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten, zurzeit nur in der Web-App: Reiter «Leitung», Karte «Aufgebot».', 'Dieser Server kennt das Nachbieten noch nicht.',
+        'Bei diesem Einsatztyp lassen sich nur Gruppen nachbieten: Reiter «Leitung», Karte «Aufgebot».', 'Dieser Server kennt das Nachbieten noch nicht.',
         'Ich brauche eine Ablösung', 'Der Einsatzleitung gemeldet um 14:05', 'Zurücknehmen', 'Die Einsatzleitung wird übergeben, nicht abgelöst.',
         'Die Person ist im Wasser. Zuerst die Wasserzeit beenden, dann ablösen.', 'Ablösen kann nur eine andere Person, die am Einsatz teilnimmt.',
         'Richtwerte deiner Organisation, gezählt ab der Ankunft oder seit der letzten Pause. Die Entscheidung bleibt bei dir.', //

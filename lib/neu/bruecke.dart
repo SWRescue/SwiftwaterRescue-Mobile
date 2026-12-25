@@ -278,6 +278,34 @@ J abloesungAlt(J kraft, Object? rollen) {
   };
 }
 
+/// Auswahl des Aufgebots (AufgebotOptionenDto) für den Einsatztyp [kind] in der Form von start/options; null = keine Auswahl
+J startauswahlAlt(J? o, int? kind, List<J> typen) {
+  final gruppen = (o?['gruppen'] as List? ?? const []).cast<J>(), personen = (o?['personen'] as List? ?? const []).cast<J>();
+  int n(Object? x) => zahl(x)?.toInt() ?? 0;
+  final alle = wahr(o?['alleErlaubt']);
+  final vorgabe = [for (final g in gruppen) if (wahr(g['vorausgewaehlt'])) Ids.zahl('${g['id']}')];
+  // null = alle Gruppen und «Alle aufbietbaren Personen»
+  final erlaubt = o == null || kind == null ? <String, dynamic>{} : {'$kind': alle ? null : [for (final g in gruppen) Ids.zahl('${g['id']}')]};
+  return {
+    // Vorauswahl nur mit Gruppen, die die Person aufbieten darf: Andere sähe sie nicht, und der Server lehnte den Start ab
+    'kinds': [for (final t in typen) o != null && t['id'] == kind ? {...t, 'grp_def': vorgabe} : t],
+    'groups': [
+      for (final g in gruppen)
+        {'id': Ids.zahl('${g['id']}'), 'name': g['name'], 'color': g['farbe'], 'n': n(g['mitglieder']), 'na': n(g['mitglieder']) - n(g['einsatzfaehig'])},
+    ],
+    'people': [
+      for (final p in personen) {'id': Ids.zahl('${p['kontoId']}'), 'name': p['name'], 'absent': wahr(p['einsatzfaehig']) ? 0 : 1},
+    ],
+    if (personen.isNotEmpty) 'kind_absent': {'$kind': personen.where((p) => !wahr(p['einsatzfaehig'])).length},
+    'start': erlaubt,
+    'add': erlaubt,
+    // Ohne Vorauswahl sind beim Starten wie bisher alle angekreuzt
+    'start_all': alle && gruppen.isNotEmpty && vorgabe.isEmpty ? 1 : 0,
+    'ext': <J>[],
+    'parents': <J>[],
+  };
+}
+
 /// Vorschläge zur Ablösung einer Person in der Form der App
 J abloesungsvorschlaegeAlt(J v) => {
   'lead': wahr(v['leitung']) ? 1 : 0,
@@ -3880,9 +3908,26 @@ class Bruecke {
       }
       return {'ok': true, 'id': Ids.zahl(id)};
     },
-    'start/options': (b, _, _) async {
-      final k = await b._konfiguration();
-      return {'kinds': b._typen(k), 'groups': <J>[], 'ext': <J>[], 'parents': <J>[], 'start': <String, dynamic>{}, 'add': <String, dynamic>{}, 'people': <J>[]};
+    // Auswahl des Aufgebots für einen Einsatztyp («kind»): beim Starten nach dem Startrecht, mit «add» zum Nachbieten im
+    // angezeigten Einsatz nach der Einsatzleitung. Der Server liefert nur, was die Person aufbieten darf.
+    'start/options': (b, _, query) async {
+      final typen = b._typen(await b._konfiguration()), add = wahr(query['add']), kind = int.tryParse(query['kind'] ?? ''), typ = Ids.guid(kind);
+      J? o;
+      if (typ != null) {
+        try {
+          final einsatz = !add ? '' : '?einsatz=${b.einsatz ?? (throw ApiError('Kein aktiver Einsatz', 404))}';
+          o = await b._get(b._t('einsatztypen/$typ/aufgebot$einsatz')) as J;
+        } on ApiFehler catch (f) {
+          final fehlt = (f.status == 404 || f.status == 405) && f.code == 'allgemein.unerwartet'; // älterer Server
+          if (add) {
+            if (fehlt) throw ApiError('Dieser Server kennt das Nachbieten noch nicht.', f.status);
+            rethrow;
+          }
+          // Beim Starten geht es ohne Auswahl weiter; ob die Person darf, prüft der Server beim Auslösen
+          if (!fehlt && f.status != 403) rethrow;
+        }
+      }
+      return startauswahlAlt(o, kind, typen);
     },
     'incident/sos': (b, body, _) async {
       if (wahr(body['on'])) {
