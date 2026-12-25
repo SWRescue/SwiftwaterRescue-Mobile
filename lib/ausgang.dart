@@ -1,5 +1,5 @@
 // Ausgang der Einsatz-App: Aktionen, die im Funkloch nicht durchgehen (Notruf, Annehmen, Status, Quittieren), bleiben vorgemerkt
-// und gehen hinaus, sobald wieder Netz da ist. Der Notruf geht immer zuerst. Stand je Konto in SharedPreferencesAsync, damit er
+// und gehen hinaus, sobald wieder Netz da ist. Der Notruf geht immer zuerst, dann die Antwort auf einen Rückzugsalarm. Stand je Konto in SharedPreferencesAsync, damit er
 // einen Neustart der App übersteht.
 import 'dart:convert';
 
@@ -35,6 +35,9 @@ class AusgangEintrag {
   final String? schluessel;
 
   bool get notruf => art == 'sos';
+
+  /// Der Notruf geht immer zuerst, dann die Antwort auf einen Rückzugsalarm
+  int get rang => notruf ? 0 : (art == 'rueckzug' ? 1 : 2);
 
   Map<String, dynamic> toJson() => {'art': art, 'route': route, 'body': body, 'erfasst': erfasst, 'k': ?schluessel};
 }
@@ -110,12 +113,12 @@ class Ausgang {
     _liste.removeWhere((e) => e.erfasst < grenze);
   }
 
-  /// Vormerken; ein Eintrag mit demselben Schlüssel ersetzt den älteren (neuster Status gilt). Ein Notruf rückt nach vorne.
+  /// Vormerken; ein Eintrag mit demselben Schlüssel ersetzt den älteren (neuster Status gilt). Ein Notruf rückt nach vorne, danach die Antwort auf einen Rückzugsalarm.
   Future<void> vormerken(AusgangEintrag e) async {
     await laden();
     if (e.schluessel != null) _liste.removeWhere((x) => x.schluessel == e.schluessel);
     _liste.add(e);
-    _liste.sort((a, b) => a.notruf == b.notruf ? a.erfasst.compareTo(b.erfasst) : (a.notruf ? -1 : 1));
+    _liste.sort((a, b) => a.rang == b.rang ? a.erfasst.compareTo(b.erfasst) : a.rang - b.rang);
     await _speichern();
   }
 

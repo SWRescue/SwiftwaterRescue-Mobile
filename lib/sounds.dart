@@ -18,6 +18,9 @@ const sndSystem = 'system';
 /// Standard ohne Angabe des Servers (Issue #223), wie SND_DEFAULT in web/api/index.php.
 const sndFallback = 'horn2';
 
+/// Rückzugsalarm: immer derselbe Ton, damit ihn niemand mit einem Aufgebot verwechselt.
+const sndRueckzug = 'siren_water';
+
 /// Vorgabe eines Einsatztyps: fehlt sie, das Martinshorn; 'system' oder Unbekanntes = Ton des Systems.
 String sndDef(String? s) => s == null || s.isEmpty ? sndFallback : (sndKnown(s) ? s : sndSystem);
 

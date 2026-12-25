@@ -50,6 +50,8 @@ import 'prefs.dart';
 import 'rd.dart';
 import 'material.dart';
 import 'res.dart';
+import 'rueckzug.dart';
+import 'rueckzug_regeln.dart' show rzFehlen;
 import 'reservationen.dart';
 import 'schichten.dart';
 import 'sos.dart';
@@ -313,6 +315,12 @@ class _IncPageState extends State<IncPage> implements MapCtl {
       if (s.autoView) _autoFit();
       _airPoll();
       _geoSync();
+    }
+    // Rückzugsalarm: Menü, Dialoge und andere Seiten dürfen das Vollbild nicht verdecken
+    if (s.rzVollbild) {
+      closeMenu();
+      final r = ModalRoute.of(context);
+      if (r != null && !r.isCurrent) Navigator.of(context).popUntil((x) => identical(x, r));
     }
     setState(() {});
   }
@@ -583,7 +591,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   void _seiteAusMeldung(ValueNotifier<String?> req, IncStore? offen, ValueNotifier<int> stand, Widget Function() seite) {
     if (!mounted || req.value != widget.account.id) return;
     req.value = null;
-    if (s.alarm != null) return;
+    if (s.alarm != null || s.rzVollbild) return;
     if (identical(offen, s)) {
       stand.value++;
       return;
@@ -720,9 +728,9 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     final il = s.inc?['lat'], io = s.inc?['lon'], dp = s.devPos;
     Disp.i.sync(inc: s.inc != null, lat: il is num ? il.toDouble() : dp?.latitude, lon: io is num ? io.toDouble() : dp?.longitude);
     return PopScope(
-        canPop: _panel == null && !_picking && !s.anfZeigen,
+        canPop: _panel == null && !_picking && !s.anfZeigen && !s.rzVollbild,
         onPopInvokedWithResult: (did, _) {
-          if (did) return;
+          if (did || s.rzVollbild) return;
           if (_picking) {
             _cancelPick();
           } else if (s.anfZeigen) {
@@ -733,6 +741,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
         },
         child: Scaffold(
             key: _sk,
+            drawerEnableOpenDragGesture: !s.rzVollbild,
             drawer: Drawer(
                 width: math.min(w * .92, 440),
                 child: !s.ready
@@ -843,6 +852,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
               // Ansicht «Anfahrt» über der Karte, nur der Alarm liegt darüber
               if (s.anfZeigen && !_picking) Positioned.fill(child: AnfahrtAnsicht(key: ValueKey('anf${s.inc?['id']}'), s: s, map: this)),
               if (s.alarm != null) ...[const AlarmMarke(), _alarm(s.alarm!)],
+              // Rückzugsalarm zuoberst, bis die Person geantwortet hat
+              if (s.rzVollbild) ...[const AlarmMarke(), Positioned.fill(child: RueckzugVollbild(key: ValueKey('rz${s.rz?['id']}'), s: s))],
             ])));
   }
 }

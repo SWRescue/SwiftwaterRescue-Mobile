@@ -204,6 +204,9 @@ extension IncAnfahrt on IncStore {
 
   // ---------- Gefahr ----------
   List<Gefahr> get gefahren => [
+        // Rückzugsalarm zuoberst; wer unterwegs ist, bestätigt nur den Empfang
+        if (rzOffen && jb(rzIch!['way']))
+          (key: rzTag(ji(rz!['id'])!), zeichen: '⚠', titel: tr(rzArtName[rz!['art']] ?? ''), text: '${rzText(rz!)} ${tr(rzAnfahrtHinweis)}', sos: null),
         for (final x in sosList(this))
           if (!jb(x['mine']))
             (key: 'x:${ji(x['id'])}', zeichen: '🆘', titel: tr('Notruf von ${js(x['name'])}'), text: sosDist(this, x).isEmpty ? '' : tr('${sosDist(this, x)} entfernt'), sos: ji(x['id'])),
@@ -224,7 +227,9 @@ extension IncAnfahrt on IncStore {
   /// «Verstanden»: Ein Notruf wird beim Server quittiert, die übrigen auf dem Gerät
   Future<void> gefahrVerstanden(Gefahr g) async {
     HapticFeedback.mediumImpact();
-    if (g.sos != null) {
+    if (g.key.startsWith('$rzArt:')) {
+      await rzAntwort(rzGesehen);
+    } else if (g.sos != null) {
       await sosAck(g.sos);
     } else {
       gefahrOk.add(g.key);
@@ -343,10 +348,10 @@ extension IncAnfahrt on IncStore {
   /// Vorgemerkte Antworten und Nachrichten tragen die Kennungen des Servers: Nach einem Neustart sind die Zahlen der App nicht mehr
   /// auflösbar, und der angezeigte Einsatz kann ein anderer sein.
   J _pinnen(String art, J body) {
-    if (!api.neu || (art != 'auftrag' && art != 'nachricht')) return body;
+    if (!api.neu || (art != 'auftrag' && art != 'nachricht' && art != rzArt)) return body;
     return {
       ...body,
-      if (art == 'auftrag') 'id': Ids.guid(body['id']) ?? body['id'],
+      if (art == 'auftrag' || art == rzArt) 'id': Ids.guid(body['id']) ?? body['id'],
       if (body['task_id'] != null) 'task_id': Ids.guid(body['task_id']),
       if (body['to'] is List) 'to': [for (final x in body['to'] as List) Ids.guid(x) ?? x],
       'inc': ?Ids.guid(inc?['id']),

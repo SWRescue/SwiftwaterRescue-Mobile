@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'ctx.dart';
 import 'piktogramme.dart';
+import 'rueckzug.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -73,12 +74,13 @@ Widget mtRow(IncStore s, J w) {
 }
 
 /// Karte «Unwetterwarnungen» im Register «Einsatz» (meteoCard)
-Widget? meteoCard(BuildContext c, IncStore s) {
+Widget? meteoCard(BuildContext c, IncStore s, MapCtl map) {
   if (s.inc == null || !s.feat('meteo') || s.st?['meteo'] is! Map) return null;
   final m = jm(s.st!['meteo']), w = s.mtInc;
   return MCard(title: 'Unwetterwarnungen', children: [
     if (w.isEmpty) Mut(m['err'] != null ? '⚠ ${js(m['err'])}' : 'Keine Warnung für {LS} und Einsatzkräfte.'),
     ...w.map((x) => mtRow(s, x)),
+    if (w.isNotEmpty) ?rzAusWarnung(s, map, 'gewitter'),
     CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,

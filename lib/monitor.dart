@@ -16,10 +16,12 @@ import 'api.dart';
 import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'fahrten.dart';
+import 'inc/rueckzug_regeln.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
 import 'notify.dart';
 import 'ortung.dart';
+import 'rueckzug_merker.dart';
 import 'track.dart';
 import 'zustellung.dart';
 
@@ -120,6 +122,54 @@ bool istReservation(String? tag) => tag == 'reservation' || (tag?.startsWith('re
 /// Zählt hoch, wenn sich Reservationen geändert haben (Meldung bei offener App): Offene Ansichten laden neu.
 final reservationStand = ValueNotifier<int>(0);
 
+/// Rückzugsalarm über Push bei offener App (Konto, Kennung, Zeit): Die Einsatz-App fragt sofort ab und zeigt das Vollbild.
+final rueckzugStand = ValueNotifier<(String, String, int)?>(null);
+
+/// Rückzugsalarm mit Weckton zeigen, bei jeder Wiederholung von vorn, bis die Person geantwortet hat. false = das Gerät schweigt schon
+/// oder die offene Einsatz-App klingelt selbst; ein Push erscheint trotzdem, falls ihre Abfrage scheitert.
+Future<bool> rueckzugZeigen(Account a, NoteBezug b, String titel, String text, {bool push = false}) async {
+  if (await RzMerker.schweigt(a.id, b.id)) {
+    await noteAusgangSenden(a).catchError((_) => const <String>[]); // offenbar wieder Netz
+    return false;
+  }
+  final id = Ids.zahl(b.id);
+  if (id == null || (!push && await isForeground(a.id))) return false;
+  if (push) rueckzugStand.value = (a.id, b.id, DateTime.now().millisecondsSinceEpoch);
+  await showNote(a.id, rzTag(id), titel, text, 'crit', sub: a.label, bezug: b);
+  return true;
+}
+
+/// «Zugestellt» zum Rückzugsalarm melden
+Future<void> rueckzugEmpfang(Account a, NoteBezug b) async {
+  try {
+    await a.api.call('incident/rz/answer', body: {'id': b.id, 'inc': b.einsatz, 'answer': rzZugestellt});
+  } catch (_) {} // die Wiederholung meldet es nochmals
+}
+
+/// Rückzugsalarm im eigenen Einsatz: jede Minute nochmals klingeln, bis die Person geantwortet hat (ohne Push gäbe es sonst nur einen Ton)
+Future<void> _rueckzug(Account a, Map<String, dynamic> j, Map r, int? inc) async {
+  final alt = j['rz'] is Map ? j['rz'] as Map : null, rz = inc != null && r['rz'] is Map ? Map<String, dynamic>.from(r['rz'] as Map) : null;
+  final id = (rz?['id'] as num?)?.toInt(), me = rz?['me'];
+  if (alt != null && alt['id'] != id) await cancelNote(a.id, rzTag(alt['id'] as int));
+  if (id == null || me is! Map) {
+    j.remove('rz');
+    return;
+  }
+  final e = Ids.guid(inc), g = Ids.guid(id), jetzt = DateTime.now().millisecondsSinceEpoch;
+  var um = alt?['id'] == id ? (alt?['um'] as num?)?.toInt() ?? 0 : 0;
+  if (me['st'] != 'keine') {
+    if (um > 0) await cancelNote(a.id, rzTag(id));
+    um = 0;
+  } else if (e != null && g != null && jetzt - um >= 55000) {
+    final b = NoteBezug(e, rzArt, g);
+    if (await rueckzugZeigen(a, b, rzArtName[rz!['art']] ?? 'Rückzugsalarm', rzText(rz))) {
+      um = jetzt;
+      if (me['dl'] != 1) await rueckzugEmpfang(a, b);
+    }
+  }
+  j['rz'] = {'id': id, 'um': um};
+}
+
 /// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Hinweise, die nur über Push kommen (hinweis, push.dart).
 bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
 
@@ -176,6 +226,7 @@ Future<AccState> pollOne(Account a) async {
         if (x['to_me'] == 1 && x['ack_by'] == null) await report(a, 'x:${x['id']}', 'SOS', '${x['name'] ?? 'Einsatzkraft'} braucht Hilfe (Notruf)', 'crit');
       }
     }
+    await _rueckzug(a, j, r, (inc?['id'] as num?)?.toInt());
     final il = r['incidents'] is List ? (r['incidents'] as List).whereType<Map>().toList() : null;
     if (il != null) await _watchAll(a, st, j, il, r['kinds']);
     if (inc != null) {

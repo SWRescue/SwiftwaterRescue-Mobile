@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ctx.dart';
 import 'flow.dart';
 import 'piktogramme.dart';
+import 'rueckzug.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -107,7 +108,7 @@ List<Widget> hyList(BuildContext c, IncStore s, MapCtl map) {
   Widget h5(String t) => Padding(padding: const EdgeInsets.only(top: 8, bottom: 2), child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)));
   return [
     if (i != null) ...[
-      ...hyRiseW(c, s), // Warnung bei steigendem Pegel oder Abfluss (Issue #246)
+      ...hyRiseW(c, s, map), // Warnung bei steigendem Pegel oder Abfluss (Issue #246)
       h5('Bei der {LS}'),
       if (is_.isNotEmpty)
         ...is_.map(row)
@@ -137,7 +138,7 @@ Widget? hydroChip(IncStore s) {
 }
 
 /// Warnungen, Schwallbetriebe und überwachte Stationen oben in der Liste
-List<Widget> hyRiseW(BuildContext c, IncStore s) {
+List<Widget> hyRiseW(BuildContext c, IncStore s, MapCtl map) {
   final r = hyRise(s);
   if (r == null) return const [];
   final w = jl(r['warn']), sg = jl(r['surge']), ws = jl(r['st']);
@@ -157,6 +158,7 @@ List<Widget> hyRiseW(BuildContext c, IncStore s) {
                         Text(js(x['b'])),
                       ])))
                   .toList())),
+    if (w.isNotEmpty) ?rzAusWarnung(s, map, 'pegel'),
     if (sg.isNotEmpty)
       Mut('🌊 Schwallbetrieb im Umkreis: ${sg.map((p) => '${js(p['name'])} (${_n((jn(p['dist']) ?? 0) / 1000, 1)} km)').join(', ')}. Pegel und Abfluss können plötzlich steigen.'),
     if (jb(r['on']) && ws.isNotEmpty)
