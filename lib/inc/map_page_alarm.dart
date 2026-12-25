@@ -176,106 +176,124 @@ extension _IncAlarm on _IncPageState {
   Widget _alarm(AlarmItem a) {
     final ms = _alarmOrder(_alarmModes(a)), reply = ms.isNotEmpty && s.canReply, rs = ms.isEmpty ? null : s.replies;
     final fill = FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16));
+    final kopf = <Widget>[
+      // «Nur quittieren» als kleiner Link im Kopf (Issue #180): Ton aus, Entscheid später im Menü
+      if (ms.isNotEmpty)
+        Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+                key: const Key('alarm-still'),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: _alarmBusy
+                    ? null
+                    : () async {
+                        await s.ackAlarm();
+                        if (s.alarm == null) _sk.currentState?.openDrawer();
+                      },
+                icon: const Icon(Icons.volume_off),
+                label: const Text('Ton aus, später entscheiden'))),
+      Icon(Icons.notifications_active, size: ms.isEmpty ? 72 : 48, color: Colors.white),
+      SizedBox(height: ms.isEmpty ? 16 : 8),
+      Text(a.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Text(a.body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20)),
+      const SizedBox(height: 8),
+      Text(widget.account.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+      if (dmAskInfo(s, a.key) case final t?) ...[
+        const SizedBox(height: 12),
+        Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+      ],
+      // Zahlen für alle Alarmierten (Issue #180): kommen, später, nicht, keine Antwort
+      if (rs != null) ...[
+        const SizedBox(height: 12),
+        // je Teil eine Spanne, damit jeder für sich übersetzt wird
+        Text.rich(
+            TextSpan(children: [
+              for (final (i, t) in [
+                _kommen(ji(rs['come']) ?? 0),
+                if ((ji(rs['later']) ?? 0) > 0) '${ji(rs['later'])} später',
+                if ((ji(rs['no']) ?? 0) > 0) _kommen(ji(rs['no'])!, nicht: true),
+              ].indexed) ...[
+                if (i > 0) const TextSpan(text: ' · '),
+                TextSpan(text: t),
+              ],
+            ]),
+            key: const Key('alarm-zahlen'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+      ],
+    ];
+    final tasten = <Widget>[
+      ..._sosAlarm(a),
+      // Stand der Annahme im Vollbild (vorgemerkt bzw. abgelehnt)
+      if (s.ausgang.eintraege.any((e) => e.art == 'join'))
+        _alarmHinweis('Kein Netz: Deine Annahme ist vorgemerkt und wird automatisch gesendet, sobald die Verbindung zurück ist.',
+            Icons.schedule_send),
+      if (s.alarmFehler case final f?) _alarmHinweis('Annehmen fehlgeschlagen: $f', Icons.error_outline),
+      // Annehmen direkt im Alarm (Issue #180): der Vorschlag gross, höchstens zwei weitere, der Rest im Blatt
+      if (ms.isNotEmpty) _alarmOpt(a, ms.first, 96, 22),
+      for (final x in ms.skip(1).take(ms.length > 3 ? 2 : 3)) _alarmOpt(a, x, 60, 18),
+      if (ms.length > 3)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton(
+                key: const Key('alarm-mehr'),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.5), minimumSize: const Size.fromHeight(56)),
+                onPressed: _alarmBusy ? null : () => _alarmMehr(a, ms.skip(3).toList()),
+                child: Text('Weitere Optionen (${ms.length - 3})', style: const TextStyle(fontSize: 18)))),
+    ];
+    // feste Tasten: immer sichtbar, auch wenn der Rest rollt (SWRescue/SwiftwaterRescue#278)
+    final fest = <Widget>[
+      // feste Tasten unten, umrandet statt gefüllt, damit sie sich klar von den Zusagen abheben
+      if (reply)
+        Row(children: [
+          Expanded(
+              child: OutlinedButton(
+                  key: const Key('alarm-spaeter'),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
+                  onPressed: _alarmBusy ? null : () => _alarmSpaeter(a),
+                  child: const Text('Komme später', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
+          const SizedBox(width: 10),
+          Expanded(
+              child: OutlinedButton(
+                  key: const Key('alarm-nicht'),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
+                  onPressed: _alarmBusy ? null : () => _alarmReply(a, 'incident/decline'),
+                  child: const Text('Komme nicht', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
+        ]),
+      if (ms.isEmpty)
+        FilledButton(
+              style: fill.copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 18))),
+              onPressed: () async {
+                await s.ackAlarm();
+                if (s.alarm == null && a.key.startsWith('i:')) _sk.currentState?.openDrawer();
+              },
+              // eigene Totmann-Rückfrage (Issue #242): Quittieren = «OK» an den Server
+              child: Text(a.key.startsWith('d:') ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
+    ];
+    Widget mitte(List<Widget> l) => LayoutBuilder(
+        builder: (_, bc) => SingleChildScrollView(
+            child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: bc.maxHeight),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: l))));
+    final g = MediaQuery.of(context).size, quer = g.width > g.height && g.height < 500;
     return Positioned.fill(
         child: Material(
             color: a.lvl == 'high' ? const Color(0xF0E65100) : const Color(0xF0B71C1C), // rot, nur «hoch» orange (Issue #226: alle Stufen)
             child: SafeArea(
-                child: LayoutBuilder(
-                    builder: (c, bc) => SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: math.max(0, bc.maxHeight - 48)),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              // «Nur quittieren» als kleiner Link im Kopf (Issue #180): Ton aus, Entscheid später im Menü
-                              if (ms.isNotEmpty)
-                                Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton.icon(
-                                        key: const Key('alarm-still'),
-                                        style: TextButton.styleFrom(foregroundColor: Colors.white),
-                                        onPressed: _alarmBusy
-                                            ? null
-                                            : () async {
-                                                await s.ackAlarm();
-                                                if (s.alarm == null) _sk.currentState?.openDrawer();
-                                              },
-                                        icon: const Icon(Icons.volume_off),
-                                        label: const Text('Ton aus, später entscheiden'))),
-                              Icon(Icons.notifications_active, size: ms.isEmpty ? 72 : 48, color: Colors.white),
-                              SizedBox(height: ms.isEmpty ? 16 : 8),
-                              Text(a.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 12),
-                              Text(a.body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20)),
-                              const SizedBox(height: 8),
-                              Text(widget.account.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
-                              ..._sosAlarm(a),
-                              if (dmAskInfo(s, a.key) case final t?) ...[
-                                const SizedBox(height: 12),
-                                Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
-                              ],
-                              // Zahlen für alle Alarmierten (Issue #180): kommen, später, nicht, keine Antwort
-                              if (rs != null) ...[
-                                const SizedBox(height: 12),
-                                // je Teil eine Spanne, damit jeder für sich übersetzt wird
-                                Text.rich(
-                                    TextSpan(children: [
-                                      for (final (i, t) in [
-                                        _kommen(ji(rs['come']) ?? 0),
-                                        if ((ji(rs['later']) ?? 0) > 0) '${ji(rs['later'])} später',
-                                        if ((ji(rs['no']) ?? 0) > 0) _kommen(ji(rs['no'])!, nicht: true),
-                                      ].indexed) ...[
-                                        if (i > 0) const TextSpan(text: ' · '),
-                                        TextSpan(text: t),
-                                      ],
-                                    ]),
-                                    key: const Key('alarm-zahlen'),
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
-                              ],
-                              SizedBox(height: ms.isEmpty ? 32 : 20),
-                              // Stand der Annahme im Vollbild (vorgemerkt bzw. abgelehnt)
-                              if (s.ausgang.eintraege.any((e) => e.art == 'join'))
-                                _alarmHinweis('Kein Netz: Deine Annahme ist vorgemerkt und wird automatisch gesendet, sobald die Verbindung zurück ist.',
-                                    Icons.schedule_send),
-                              if (s.alarmFehler case final f?) _alarmHinweis('Annehmen fehlgeschlagen: $f', Icons.error_outline),
-                              // Annehmen direkt im Alarm (Issue #180): der Vorschlag gross, höchstens zwei weitere, der Rest im Blatt
-                              if (ms.isNotEmpty) _alarmOpt(a, ms.first, 96, 22),
-                              for (final x in ms.skip(1).take(ms.length > 3 ? 2 : 3)) _alarmOpt(a, x, 60, 18),
-                              if (ms.length > 3)
-                                Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: OutlinedButton(
-                                        key: const Key('alarm-mehr'),
-                                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.5), minimumSize: const Size.fromHeight(56)),
-                                        onPressed: _alarmBusy ? null : () => _alarmMehr(a, ms.skip(3).toList()),
-                                        child: Text('Weitere Optionen (${ms.length - 3})', style: const TextStyle(fontSize: 18)))),
-                              if (ms.isNotEmpty) const SizedBox(height: 8),
-                              // feste Tasten unten, umrandet statt gefüllt, damit sie sich klar von den Zusagen abheben
-                              if (reply)
-                                Row(children: [
-                                  Expanded(
-                                      child: OutlinedButton(
-                                          key: const Key('alarm-spaeter'),
-                                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
-                                          onPressed: _alarmBusy ? null : () => _alarmSpaeter(a),
-                                          child: const Text('Komme später', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                      child: OutlinedButton(
-                                          key: const Key('alarm-nicht'),
-                                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 2.5), minimumSize: const Size.fromHeight(72)),
-                                          onPressed: _alarmBusy ? null : () => _alarmReply(a, 'incident/decline'),
-                                          child: const Text('Komme nicht', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)))),
-                                ]),
-                              if (ms.isEmpty)
-                                FilledButton(
-                                      style: fill.copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 18))),
-                                      onPressed: () async {
-                                        await s.ackAlarm();
-                                        if (s.alarm == null && a.key.startsWith('i:')) _sk.currentState?.openDrawer();
-                                      },
-                                      // eigene Totmann-Rückfrage (Issue #242): Quittieren = «OK» an den Server
-                                      child: Text(a.key.startsWith('d:') ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
-                            ])))))));
+                child: Padding(
+                    padding: EdgeInsets.all(quer ? 16 : 24),
+                    child: quer
+                        // Querformat: links die Meldung, rechts die Antworten
+                        ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Expanded(child: mitte(kopf)),
+                            const SizedBox(width: 24),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: mitte(tasten)), const SizedBox(height: 8), ...fest])),
+                          ])
+                        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Expanded(child: mitte([...kopf, SizedBox(height: ms.isEmpty ? 24 : 20), ...tasten])),
+                            const SizedBox(height: 8),
+                            ...fest,
+                          ])))));
   }
 }

@@ -42,6 +42,7 @@ import 'heading.dart';
 import 'docs.dart';
 import 'flow.dart';
 import 'hydro.dart';
+import 'kartenrahmen.dart';
 import 'meteo.dart';
 import 'menu.dart';
 import 'msgs.dart';
@@ -814,7 +815,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                         customButtonTooltipTextBuilder: (offen) => offen ? 'Quellen ausblenden' : 'Quellen anzeigen',
                         expandedBuilder: (_) => Text([prov.attrText, ...{for (final f in s.fachSichtbar) f.attr}, if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | '))),
                   ]),
-              _topBar(),
+              // neben dem offenen Fenster statt darunter
+              Positioned(left: 0, top: 0, right: (pw != null && !narrow) ? 400 : 0, child: _topBar()),
               if (!s.ready && s.fatal == null) const Center(child: CircularProgressIndicator()),
               if (s.fatal != null && s.st == null)
                 Center(
@@ -829,24 +831,26 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                             ])))),
               if (!(narrow && pw != null))
                 Positioned(
-                    right: (pw != null && !narrow) ? 412 : 10,
+                    right: (pw != null && !narrow) ? 408 : 6,
                     bottom: 24,
                     child: SafeArea(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       if (_camOpen) Padding(padding: const EdgeInsets.only(right: 8), child: _camMenu()),
                       _buttons(),
                     ]))),
-              // Hinweis zum Suchgebiet unten links; die Sprechtaste (Funk, Issue #113) steht links darüber, der Hinweis bleibt an seinem Platz
-              if (note != null || (pw == null && voiceFab(context, s.vx) != null))
+              // Hinweis zum Suchgebiet unten links, nicht über dem offenen Menü «Kamerafokus»; die Sprechtaste (Funk, Issue #113) steht links darüber, der Hinweis bleibt an seinem Platz
+              if (!_camOpen && (note != null || (pw == null && voiceFab(context, s.vx) != null)))
                 Positioned(
                     left: 10,
-                    right: (pw != null && !narrow) ? 412 : 70,
+                    right: ((pw != null && !narrow) ? 402 : 0) + ((narrow && pw != null) ? 10 : _knopfBreite + 8),
                     bottom: 24,
                     child: SafeArea(
                         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (pw == null && voiceFab(context, s.vx) != null) ...[voiceFab(context, s.vx)!, const SizedBox(height: 8)],
                       if (note != null) Align(alignment: Alignment.bottomLeft, child: note),
                     ]))),
+              // Personeninfo über den Kartenknöpfen, ganz im Bild und neben dem Notruf (SWRescue/SwiftwaterRescue#278)
+              if (!(narrow && pw != null)) ?_pinfoFenster((pw != null && !narrow) ? 400 : 0),
               if (pw != null)
                 Positioned(
                     right: 0,
