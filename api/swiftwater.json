@@ -770,6 +770,146 @@
         }
       }
     },
+    "/api/t/{mandant}/anfahrt": {
+      "get": {
+        "tags": [
+          "Einsatzkonfiguration"
+        ],
+        "summary": "Einstellungen der Organisation zur Ansicht «Anfahrt» und empfohlene Bedienung je Land; für alle Mitglieder (Issue #238).",
+        "operationId": "AnfahrtAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnfahrtDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Einsatzkonfiguration"
+        ],
+        "summary": "Ansicht «Anfahrt» einstellen (Issue #238).",
+        "operationId": "AnfahrtSpeichern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfahrtvorgabenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnfahrtDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/assistent/fragen": {
       "post": {
         "tags": [
@@ -4467,6 +4607,98 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/anfahrt": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Gebrauch und Stufe der Ansicht «Anfahrt» melden, regelmässig als Lebenszeichen; sichtbar nur für die Einsatzleitung (Issue #238).",
+        "operationId": "AnfahrtMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfahrtMeldenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -10542,6 +10774,98 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/zustellungen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "«Zugestellt» und «Gesehen» zu Aufträgen und Nachrichten der Einsatzleitung melden; sichtbar nur für sie (Issue #238).",
+        "operationId": "ZustellungenMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZustellungenMeldenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17209,6 +17533,180 @@
         },
         "description": "Was die Person in der Fahrzeugakte darf."
       },
+      "AnfahrtDto": {
+        "required": [
+          "vorgaben",
+          "laender"
+        ],
+        "type": "object",
+        "properties": {
+          "vorgaben": {
+            "description": "Einstellungen der Organisation.",
+            "$ref": "#/components/schemas/AnfahrtvorgabenDto"
+          },
+          "laender": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnfahrtlandDto"
+            },
+            "description": "Empfehlungen der Plattform je Land."
+          }
+        },
+        "description": "Alles für die Ansicht «Anfahrt» und ihre Verwaltung."
+      },
+      "AnfahrtMeldenAnfrage": {
+        "required": [
+          "inGebrauch"
+        ],
+        "type": "object",
+        "properties": {
+          "inGebrauch": {
+            "type": "boolean",
+            "description": "Die Ansicht ist offen oder läuft im Hintergrund, während das Navi im Vordergrund ist."
+          },
+          "stufe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "selbst (fährt selbst) oder mitfahrt; leer = selbst."
+          },
+          "bestaetigtZustellung": {
+            "type": "boolean",
+            "description": "Dieses Gerät meldet «Zugestellt» zuverlässig (Android). Sonst steht bei der Einsatzleitung «Zustellung unbekannt» statt\n«nicht zugestellt».",
+            "default": false
+          }
+        },
+        "description": "Gebrauch der Ansicht «Anfahrt» melden (Issue #238); regelmässig, etwa jede Minute, als Lebenszeichen."
+      },
+      "AnfahrtlandDto": {
+        "required": [
+          "land",
+          "bedienung",
+          "nurNavigation",
+          "verweise"
+        ],
+        "type": "object",
+        "properties": {
+          "land": {
+            "type": "string",
+            "description": "CH, DE, AT, IT oder FR. Massgebend ist das Land, in dem gefahren wird."
+          },
+          "bedienung": {
+            "type": "string",
+            "description": "halterung, stand oder vorlesen; ist sie strenger als die Einstellung, gilt sie in diesem Land."
+          },
+          "nurNavigation": {
+            "type": "boolean",
+            "description": "Während der Fahrt zeigt das Handy nur das Navi, Neues wird vorgelesen."
+          },
+          "verweise": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RechtsverweisDto"
+            },
+            "description": "Amtliche Seiten."
+          }
+        },
+        "description": "Empfohlene Bedienung am Steuer je Land; keine Rechtsauskunft (Issue #238)."
+      },
+      "AnfahrtstandDto": {
+        "required": [
+          "marke",
+          "zuletzt"
+        ],
+        "type": "object",
+        "properties": {
+          "marke": {
+            "type": "string",
+            "description": "mitfahrt (kann reagieren), selbst (Knopf oder Stimme), ohne (arbeitet ohne die Ansicht) oder still (keine Verbindung\nseit Zuletzt)."
+          },
+          "zuletzt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letztes Lebenszeichen der App.",
+            "format": "date-time"
+          }
+        },
+        "description": "Wer auf der Anfahrt reagieren kann; nur für die Einsatzleitung im laufenden Einsatz (Issue #238)."
+      },
+      "AnfahrtvorgabenDto": {
+        "required": [
+          "land",
+          "automatisch",
+          "bedienung",
+          "hinweis",
+          "spracheingabe",
+          "bloecke",
+          "knoepfe",
+          "verspaetung",
+          "zugestellt",
+          "gesehen"
+        ],
+        "type": "object",
+        "properties": {
+          "land": {
+            "type": "string",
+            "description": "Land der Organisation (CH, DE, AT, IT, FR) für die empfohlene Bedienung."
+          },
+          "automatisch": {
+            "type": "boolean",
+            "description": "Die Ansicht öffnet sich nach dem Annehmen von selbst; jede Person kann das im Profil ändern."
+          },
+          "bedienung": {
+            "type": "string",
+            "description": "Bedienung am Steuer: halterung (nur mit Handy in der Halterung), stand (nur im Stand) oder vorlesen (keine Bedienung).\nNotruf und das Quittieren einer Gefahr sind nie gesperrt."
+          },
+          "hinweis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigener Hinweis für Fahrende, höchstens 500 Zeichen; leer = Text der Plattform."
+          },
+          "spracheingabe": {
+            "type": "string",
+            "description": "geraet (nur auf dem Gerät erkennen), dienste (auch Apple und Google) oder aus."
+          },
+          "bloecke": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Eingeschaltete Blöcke in ihrer Reihenfolge: gefahr (immer zuoberst), auftrag, ziel, lage, nachrichten, kraefte, vorbereiten."
+          },
+          "knoepfe": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Knöpfe für Fahrende: kann_nicht, erledigt, verstanden, verspaetet. «Übernehmen» gibt es immer."
+          },
+          "verspaetung": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Minuten bei «Ich verspäte mich», höchstens drei."
+          },
+          "zugestellt": {
+            "type": "boolean",
+            "description": "Die Einsatzleitung sieht je Person «Zugestellt»."
+          },
+          "gesehen": {
+            "type": "boolean",
+            "description": "Die Einsatzleitung sieht je Person «Gesehen»."
+          }
+        },
+        "description": "Einstellungen der Organisation zur Ansicht «Anfahrt» (Issue #238)."
+      },
       "AnmeldenAnfrage": {
         "required": [
           "anmeldename",
@@ -17965,6 +18463,22 @@
                 "$ref": "#/components/schemas/AuftragAbfangDto"
               }
             ]
+          },
+          "treffpunkt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wohin die Navigation führt; leer = beim Ändern unverändert, damit ältere Geräte ihn nicht löschen (Issue #238).",
+                "$ref": "#/components/schemas/TreffpunktDto"
+              }
+            ]
+          },
+          "ohneTreffpunkt": {
+            "type": "boolean",
+            "description": "Beim Ändern den Treffpunkt entfernen.",
+            "default": false
           }
         },
         "description": "Auftrag erteilen oder ändern; nur die Einsatzleitung."
@@ -18235,6 +18749,27 @@
                 "$ref": "#/components/schemas/AuftragAbfangDto"
               }
             ]
+          },
+          "treffpunkt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wohin die Navigation führt; leer = wie der Ort des Auftrags (Issue #238).",
+                "$ref": "#/components/schemas/TreffpunktDto"
+              }
+            ]
+          },
+          "zustellung": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ZustellungDto"
+            },
+            "description": "Stand je Person, auch wer «kann nicht» geantwortet hat; nur für die Einsatzleitung in der Lage des laufenden Einsatzes."
           }
         },
         "description": "Auftrag der Einsatzleitung (Issue #117)."
@@ -18315,6 +18850,14 @@
               "boolean"
             ],
             "description": "Bei «erledigen»: Abschnitt als abgesucht markieren; leer = wie beim Erteilen gewählt."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz, Issue #238). Ein seither von jemand anderem übernommener Auftrag\nbleibt bei dieser Person; dieselbe Antwort ein zweites Mal ändert nichts. Leer = jetzt.",
+            "format": "date-time"
           }
         },
         "description": "Zustand eines Auftrags ändern."
@@ -20217,6 +20760,17 @@
               "boolean"
             ],
             "description": "Das Gerät lädt gerade."
+          },
+          "anfahrt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Kann die Person auf der Anfahrt reagieren? Nur für die Einsatzleitung und nur, solange die Person unterwegs ist (Issue #238).",
+                "$ref": "#/components/schemas/AnfahrtstandDto"
+              }
+            ]
           }
         },
         "description": "Teilnehmende Einsatzkraft (EK-02)."
@@ -20771,6 +21325,14 @@
               "string"
             ],
             "description": "Art des Folgeziels nach dem Stützpunkt."
+          },
+          "auftragId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag, zu dem die Person unterwegs ist (Issue #238).",
+            "format": "uuid"
           }
         },
         "description": "Ziel einer Einsatzkraft (ST-03, ST-08)."
@@ -25167,6 +25729,16 @@
             "type": "boolean",
             "description": "Plattform-Administration ohne Zwei-Faktor-Anmeldung: Die Plattform-Verwaltung ist gesperrt, bis sie eingerichtet ist.",
             "default": false
+          },
+          "anfahrt": {
+            "type": "string",
+            "description": "Ansicht «Anfahrt» nach dem Annehmen öffnen: vorgabe (der Organisation), ein oder aus (Issue #238).",
+            "default": "vorgabe"
+          },
+          "eintreffzeitAutomatisch": {
+            "type": "boolean",
+            "description": "Der Server rechnet und zeigt die Eintreffzeit dieses Kontos (Issue #238).",
+            "default": true
           }
         },
         "description": "Das angemeldete Konto mit seinen Organisationen."
@@ -27250,6 +27822,32 @@
             ],
             "description": "Kartenmarkierung (NA-05).",
             "format": "double"
+          },
+          "anLeitung": {
+            "type": "boolean",
+            "description": "An die Einsatzleitung statt an Empfaenger; mit Bezug auch an die Person, die den Auftrag erteilt hat (Issue #238).",
+            "default": false
+          },
+          "auftragId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag, auf den sich die Nachricht bezieht.",
+            "format": "uuid"
+          },
+          "gesprochen": {
+            "type": "boolean",
+            "description": "Aus einer Spracheingabe; gesendet wird nur der Text.",
+            "default": false
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz). Eine zweite Sendung mit gleicher Zeit und gleichem Text legt keine neue Nachricht an.",
+            "format": "date-time"
           }
         },
         "description": "Nachricht senden."
@@ -27342,6 +27940,37 @@
             ],
             "description": "Kartenmarkierung (NA-05).",
             "format": "double"
+          },
+          "auftragId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag, auf den sich die Nachricht bezieht (Issue #238).",
+            "format": "uuid"
+          },
+          "gesprochen": {
+            "type": "boolean",
+            "description": "Aus einer Spracheingabe; Namen können falsch erkannt sein.",
+            "default": false
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe, wenn die Nachricht ohne Netz warten musste.",
+            "format": "date-time"
+          },
+          "zustellung": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ZustellungDto"
+            },
+            "description": "Stand je Person bei den letzten Nachrichten der Einsatzleitung; nur für die Einsatzleitung im laufenden Einsatz."
           }
         },
         "description": "Nachricht (NA-01)."
@@ -28713,6 +29342,20 @@
               "string"
             ],
             "description": "Aktuelles Passwort; nötig, sobald sich die E-Mail-Adresse ändert (Issue #147)."
+          },
+          "anfahrt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ansicht «Anfahrt» nach dem Annehmen: vorgabe (der Organisation), ein oder aus; leer = unverändert (Issue #238)."
+          },
+          "eintreffzeitAutomatisch": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Ankunftszeit automatisch melden; leer = unverändert (Issue #238)."
           }
         },
         "description": "Persönliche Angaben und Einstellungen ändern (KO-04)."
@@ -28897,6 +29540,24 @@
           }
         },
         "description": "Quittung eines stillen Tests (ER-03)."
+      },
+      "RechtsverweisDto": {
+        "required": [
+          "titel",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "titel": {
+            "type": "string",
+            "description": "Erlass und Artikel."
+          },
+          "url": {
+            "type": "string",
+            "description": "Adresse."
+          }
+        },
+        "description": "Verweis auf eine amtliche Seite."
       },
       "RegelDto": {
         "required": [
@@ -31086,6 +31747,16 @@
             ],
             "description": "Zeitpunkt, zu dem der Status auf dem Gerät gewählt wurde (Warteschlange ohne Netz). Ist der Status\n            seither geändert worden, bleibt der neuere; leer = jetzt.",
             "format": "date-time"
+          },
+          "verspaetungMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "«Ich verspäte mich» um so viele Minuten (1 bis 120): verschiebt die bekannte Eintreffzeit (Issue #238).",
+            "format": "int32"
           }
         },
         "description": "Status setzen oder Eintreffen angeben (ST-05, ST-06)."
@@ -31441,6 +32112,41 @@
           }
         },
         "description": "Offene Totmann-Meldung."
+      },
+      "TreffpunktDto": {
+        "required": [
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Lage (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Lage (WGS84).",
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bezeichnung, höchstens 120 Zeichen."
+          }
+        },
+        "description": "Treffpunkt eines Auftrags, zu dem die Navigation führt (Issue #238)."
       },
       "TypAbschnitteDto": {
         "required": [
@@ -32884,6 +33590,117 @@
           }
         },
         "description": "Wer liest, redigiert oder vorschlägt (DO-03)."
+      },
+      "ZustellungDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "stand",
+          "zugestellt",
+          "gesehen"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "stand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "gesehen, zugestellt, offen (nicht zugestellt) oder unbekannt; leer, wenn die Organisation es nicht anzeigt."
+          },
+          "zugestellt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des Empfangs.",
+            "format": "date-time"
+          },
+          "gesehen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit, zu der es gesehen wurde.",
+            "format": "date-time"
+          },
+          "antwort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "uebernommen, zurueck («kann nicht»), erledigt oder text (Nachricht mit Bezug zum Auftrag)."
+          },
+          "beantwortet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Antwort.",
+            "format": "date-time"
+          }
+        },
+        "description": "Was bei einer Person angekommen ist; nur für die Einsatzleitung im laufenden Einsatz (Issue #238)."
+      },
+      "ZustellungMeldenDto": {
+        "required": [
+          "art",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "auftrag oder nachricht."
+          },
+          "id": {
+            "type": "string",
+            "description": "Kennung des Auftrags oder der Nachricht.",
+            "format": "uuid"
+          },
+          "zugestellt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des Empfangs auf dem Gerät.",
+            "format": "date-time"
+          },
+          "gesehen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit, zu der es auf dem Bildschirm stand oder vorgelesen wurde.",
+            "format": "date-time"
+          }
+        },
+        "description": "Ein Auftrag oder eine Nachricht der Einsatzleitung ist angekommen oder wurde gesehen (Issue #238)."
+      },
+      "ZustellungenMeldenAnfrage": {
+        "required": [
+          "eintraege"
+        ],
+        "type": "object",
+        "properties": {
+          "eintraege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZustellungMeldenDto"
+            },
+            "description": "Höchstens hundert Einträge."
+          }
+        },
+        "description": "Empfang und «Gesehen» melden; Unbekanntes und nicht an die Person Gerichtetes wird übergangen."
       },
       "ZweiFaktorAnmeldenAnfrage": {
         "required": [
