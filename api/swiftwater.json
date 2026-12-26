@@ -6051,6 +6051,1024 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/betrieb": {
+      "put": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Betriebszustand setzen; nur Einsatzleitung. Die Änderung geht an alle im Dienst (Issue #251).",
+        "operationId": "DienstBetriebSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetriebAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/ernstfall": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Ernstfall auslösen; jede Person im Dienst. Alarmiert alle im Dienst kritisch, mehrfach innert 2 Minuten gilt als einer (Issue #251).",
+        "operationId": "ErnstfallAusloesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErnstfallAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErnstfallAusgeloestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/ernstfall/fehlalarm": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Ernstfall als Fehlalarm beenden; auslösende Person oder Einsatzleitung. Alle Alarmierten erfahren es (Issue #251).",
+        "operationId": "ErnstfallFehlalarm",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/ernstfall/kraefte": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Kräfte zwischen Dienst und Ernstfall verteilen; nur Einsatzleitung (Issue #251).",
+        "operationId": "ErnstfallKraefteVerteilen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KraefteverteilungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/ernstfall/meldung": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Zum Ernstfall nachreichen, was passiert ist; geht an alle im Dienst (Issue #251).",
+        "operationId": "ErnstfallMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErnstfallmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/hilfeleistungen": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Hilfeleistung am Posten erfassen, ohne Namen, medizinische Angaben und genauen Standort (Issue #251).",
+        "operationId": "DienstHilfeleistungErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HilfeleistungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/hilfeleistungen/{hilfeId}": {
+      "delete": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Hilfeleistung löschen; eigene oder als Einsatzleitung (Issue #251).",
+        "operationId": "DienstHilfeleistungLoeschen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hilfeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/kontrolle": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "«Alles in Ordnung?» beantworten; für andere nur die Einsatzleitung (Issue #251).",
+        "operationId": "DienstKontrolleBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontrollantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/posten": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Am Posten bestätigen oder abmelden; für andere und freie Personen nur die Einsatzleitung (Issue #251).",
+        "operationId": "DienstPostenMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostenmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/rueckkehr": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Mit einem Tipp vom Ernstfall zurück an den eigenen Posten (Issue #251).",
+        "operationId": "DienstRueckkehr",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/zeitplan/{zeileId}/zaehlung": {
+      "put": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Zählkontrolle erfassen oder als geklärt vermerken; nur Einsatzleitung (Issue #251).",
+        "operationId": "DienstZaehlkontrolleSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zeileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZaehlkontrolleAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/einsatzkraefte/{konto}": {
       "delete": {
         "tags": [
@@ -24492,6 +25510,64 @@
         },
         "description": "Lesebestätigung eines Eintrags (DO-06)."
       },
+      "BetriebAnfrage": {
+        "required": [
+          "zustand",
+          "grund"
+        ],
+        "type": "object",
+        "properties": {
+          "zustand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "offen, eingeschraenkt oder gesperrt."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund (höchstens 200 Zeichen)."
+          }
+        },
+        "description": "Betriebszustand setzen (nur Leitung)."
+      },
+      "BetriebDto": {
+        "required": [
+          "zustand",
+          "grund",
+          "seit"
+        ],
+        "type": "object",
+        "properties": {
+          "zustand": {
+            "type": "string",
+            "description": "offen, eingeschraenkt oder gesperrt."
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund oder leer."
+          },
+          "seit": {
+            "type": "string",
+            "description": "Seit wann.",
+            "format": "date-time"
+          },
+          "vorschlag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vorschlag aus den Grenzwerten, wenn er strenger ist als der Zustand; sonst leer. Ändern kann nur die Leitung."
+          }
+        },
+        "description": "Betriebszustand des Anlasses."
+      },
       "BezugDto": {
         "required": [
           "id",
@@ -24710,6 +25786,537 @@
           }
         },
         "description": "Abgerufener Code im Klartext; der Abruf ist protokolliert."
+      },
+      "DienstDto": {
+        "required": [
+          "einsatzId",
+          "titel",
+          "imDienst",
+          "leitung",
+          "gefuehrtVon",
+          "funk",
+          "betrieb",
+          "posten",
+          "mein",
+          "zeitplan",
+          "grenzwerte",
+          "kontrolleMin",
+          "hilfearten",
+          "hilfeleistungen",
+          "ernstfaelle",
+          "ernstfallMoeglich",
+          "anlass",
+          "personen"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatzId": {
+            "type": "string",
+            "description": "Einsatz des Dienstes.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Meldung des Dienstes."
+          },
+          "imDienst": {
+            "type": "boolean",
+            "description": "Die Person nimmt am Dienst teil."
+          },
+          "leitung": {
+            "type": "boolean",
+            "description": "Die Person leitet den Dienst."
+          },
+          "gefuehrtVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer den Dienst führt, oder leer."
+          },
+          "funk": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Funkkanäle und Rufnamen."
+          },
+          "betrieb": {
+            "description": "Betriebszustand.",
+            "$ref": "#/components/schemas/BetriebDto"
+          },
+          "posten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostenstandDto"
+            },
+            "description": "Posten, das Dringendste zuoberst."
+          },
+          "mein": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Eigener Posten; leer ohne Teilnahme.",
+                "$ref": "#/components/schemas/MeinPostenstandDto"
+              }
+            ]
+          },
+          "zeitplan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZeitplanstandDto"
+            },
+            "description": "Zeitplan des Anlasses."
+          },
+          "grenzwerte": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Grenzwerte mit aktuellem Stand; leer ohne Grenzwerte oder ohne das Modul «Gewässer &amp; Wetter».",
+                "$ref": "#/components/schemas/DienstgrenzwerteDto"
+              }
+            ]
+          },
+          "kontrolleMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Abstand der Postenkontrolle in Minuten; 0 = aus.",
+            "format": "int32"
+          },
+          "hilfearten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arten von Hilfeleistungen."
+          },
+          "hilfeleistungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HilfeleistungDto"
+            },
+            "description": "Erfasste Hilfeleistungen, neueste zuerst."
+          },
+          "ernstfaelle": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErnstfallDto"
+            },
+            "description": "Verknüpfte Ernstfälle, neueste zuerst."
+          },
+          "ernstfallMoeglich": {
+            "type": "boolean",
+            "description": "Ein Ernstfall lässt sich auslösen."
+          },
+          "anlass": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Angaben zum Anlass, nur für die Leitung und Teilnehmende.",
+                "$ref": "#/components/schemas/Dienstanlass"
+              }
+            ]
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostenpersonDto"
+            },
+            "description": "Personen im Dienst ohne Posten, unterwegs oder in der Reserve."
+          }
+        },
+        "description": "Stand eines Sicherungsdienstes (Issue #251), im Dienst und im verknüpften Ernstfall gleich."
+      },
+      "Dienstanlass": {
+        "required": [
+          "veranstalter",
+          "kontakt",
+          "telefon",
+          "personen",
+          "bewilligung",
+          "sanitaet"
+        ],
+        "type": "object",
+        "properties": {
+          "veranstalter": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Veranstalter."
+          },
+          "kontakt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kontaktperson am Tag."
+          },
+          "telefon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Telefon der Kontaktperson."
+          },
+          "personen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Erwartete Personen.",
+            "format": "int32"
+          },
+          "bewilligung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "nicht_noetig, beantragt, liegt_vor oder leer."
+          },
+          "sanitaet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kontakt der Sanität vor Ort."
+          }
+        },
+        "description": "Anlass, den ein Sicherungsdienst sichert (Issue #251); alles freiwillig."
+      },
+      "DienstgrenzwertDto": {
+        "required": [
+          "art",
+          "wert",
+          "zeit",
+          "stufe",
+          "einschraenken",
+          "sperren"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "Art wie in der Planung."
+          },
+          "wert": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Aktueller Wert; leer = kein aktueller Wert, das gilt nie als in Ordnung.",
+            "format": "double"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "stufe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "0 = nicht erreicht, 1 = einschränken, 2 = sperren.",
+            "format": "int32"
+          },
+          "einschraenken": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Grenzwert «Einschränken».",
+            "format": "double"
+          },
+          "sperren": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Grenzwert «Sperren».",
+            "format": "double"
+          }
+        },
+        "description": "Grenzwert mit aktuellem Stand."
+      },
+      "Dienstgrenzwerte": {
+        "required": [
+          "stationId",
+          "station",
+          "anstiegStunden",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messstation; leer = die nächste."
+          },
+          "station": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der gewählten Messstation."
+          },
+          "anstiegStunden": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zeitfenster für den Anstieg in Stunden (1–24).",
+            "format": "int32"
+          },
+          "werte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grenzwert"
+            },
+            "description": "Je Art höchstens ein Grenzwert."
+          }
+        },
+        "description": "Grenzwerte eines Sicherungsdienstes; die App schlägt nur vor, ändern kann den Betrieb nur die Leitung."
+      },
+      "DienstgrenzwerteDto": {
+        "required": [
+          "station",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "station": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messstation oder leer, wenn keine in der Nähe ist."
+          },
+          "werte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DienstgrenzwertDto"
+            },
+            "description": "Stand je Grenzwert."
+          }
+        },
+        "description": "Grenzwerte im Dienst."
+      },
+      "Dienstplan": {
+        "required": [
+          "anlass",
+          "zeitplan",
+          "grenzwerte",
+          "posten"
+        ],
+        "type": "object",
+        "properties": {
+          "anlass": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Anlass oder leer.",
+                "$ref": "#/components/schemas/Dienstanlass"
+              }
+            ]
+          },
+          "zeitplan": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Zeitplanzeile"
+            },
+            "description": "Zeilen nach Zeit."
+          },
+          "grenzwerte": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Grenzwerte oder leer.",
+                "$ref": "#/components/schemas/Dienstgrenzwerte"
+              }
+            ]
+          },
+          "posten": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Dienstposten"
+            },
+            "description": "Posten nach Nummer, Reserve zuletzt."
+          },
+          "postenkontrolleMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Abstand der Postenkontrolle in Minuten (15–60), 0 oder leer = aus.",
+            "format": "int32"
+          },
+          "ernstfallTypId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Primärer Einsatztyp für den Ernstfall; leer = der erste mögliche.",
+            "format": "uuid"
+          },
+          "hilfeleistungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Einsatzszenarien: Arten von Hilfeleistungen zur Wahl am Posten (höchstens 20 zu je 40 Zeichen)."
+          }
+        },
+        "description": "Angaben eines Sicherungsdienstes (Issue #251): Anlass, Zeitplan, Grenzwerte und Posten. Beim Start der Planung werden sie\nin den Einsatz kopiert, damit spätere Änderungen an der Planung den Dienst nicht verändern."
+      },
+      "Dienstposten": {
+        "required": [
+          "id",
+          "nummer",
+          "name",
+          "reserve",
+          "breite",
+          "laenge",
+          "umkreis",
+          "anzahl",
+          "faehigkeiten",
+          "eineGenuegt",
+          "mindestrangId",
+          "auftrag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung; leer beim Anlegen.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Nummer (1–99); bei der Reserve 0.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name (1–50 Zeichen)."
+          },
+          "reserve": {
+            "type": "boolean",
+            "description": "Reserve: ohne Ort."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Breite oder leer = noch ohne Ort.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "umkreis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Umkreis in Metern, in dem der Posten als besetzt gilt (10–500).",
+            "format": "int32"
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Personen (1–50).",
+            "format": "int32"
+          },
+          "faehigkeiten": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Nötige Ausbildungen."
+          },
+          "eineGenuegt": {
+            "type": "boolean",
+            "description": "Eine der Ausbildungen genügt."
+          },
+          "mindestrangId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mindestrang oder leer.",
+            "format": "uuid"
+          },
+          "auftrag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag (höchstens 500 Zeichen)."
+          }
+        },
+        "description": "Posten eines Sicherungsdienstes auf der Karte; der Schichtplan verweist darauf."
       },
       "DriftspanneDto": {
         "required": [
@@ -25098,6 +26705,14 @@
             ],
             "description": "Beginn der nächsten Schicht oder leer.",
             "format": "date-time"
+          },
+          "dienstId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Sicherungsdienst, aus dem dieser Ernstfall ausgelöst wurde (Issue #251), oder leer.",
+            "format": "uuid"
           }
         },
         "description": "Kopf eines Einsatzes."
@@ -25240,6 +26855,14 @@
                 "$ref": "#/components/schemas/Einsatzort"
               }
             ]
+          },
+          "dienstId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Sicherungsdienst, aus dem dieser Ernstfall ausgelöst wurde (Issue #251), oder leer.",
+            "format": "uuid"
           }
         },
         "description": "Einsatz in der Liste der laufenden bzw. letzten (EI-34, EI-35)."
@@ -25434,6 +27057,17 @@
               {
                 "description": "Einsatzort (Issue #246), auch wenn er beim Einsatztyp ausgeschaltet ist; leer in der öffentlichen Ansicht und auf Bildschirmen ohne Anmeldung.",
                 "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
+          },
+          "dienst": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Sicherungsdienst (Issue #251), auch im verknüpften Ernstfall; sonst leer.",
+                "$ref": "#/components/schemas/DienstDto"
               }
             ]
           }
@@ -26750,32 +28384,17 @@
             "description": "Issue #180: nach Ablauf der angekündigten Zeit erneut alarmieren.",
             "default": true
           },
-          "dienstHoechstdauerH": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Issue #224: Warnung im Schichtplan bei längerem Dienst am Stück (Stunden); 0 = keine.",
-            "format": "int32",
-            "default": 8
-          },
-          "dienstRuhezeitH": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Issue #224: Warnung bei kürzerer Pause zwischen zwei Diensten (Stunden); 0 = keine.",
-            "format": "int32",
-            "default": 11
-          },
           "meldungsformat": {
             "type": [
               "null",
               "string"
             ],
             "description": "Issue #246: eigenes Format der Meldung beim Start; leer = das der Organisation."
+          },
+          "sicherungsdienst": {
+            "type": "boolean",
+            "description": "Issue #251: Sicherungsdienst mit Posten, Betriebszustand und Ernstfall (nur Sekundäreinsatz).",
+            "default": false
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -27374,6 +28993,132 @@
           }
         },
         "description": "Neuer Zugriffstoken mit dem Erneuerungstoken der Sitzung."
+      },
+      "ErnstfallAnfrage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät: Eine Wiederholung startet keinen zweiten Ernstfall.",
+            "format": "uuid"
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt des Auslösens; leer = jetzt.",
+            "format": "date-time"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was passiert ist, freiwillig."
+          }
+        },
+        "description": "Ernstfall auslösen; alle im Dienst werden kritisch alarmiert."
+      },
+      "ErnstfallAusgeloestDto": {
+        "required": [
+          "einsatzId",
+          "neu"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatzId": {
+            "type": "string",
+            "description": "Einsatz des Ernstfalls.",
+            "format": "uuid"
+          },
+          "neu": {
+            "type": "boolean",
+            "description": "Neu gestartet; sonst als weitere Meldung zum laufenden."
+          }
+        },
+        "description": "Ausgelöster Ernstfall."
+      },
+      "ErnstfallDto": {
+        "required": [
+          "einsatzId",
+          "meldung",
+          "beginn",
+          "laeuft",
+          "fehlalarm",
+          "dabei",
+          "darfAufheben",
+          "personen"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatzId": {
+            "type": "string",
+            "description": "Einsatz.",
+            "format": "uuid"
+          },
+          "meldung": {
+            "type": "string",
+            "description": "Meldung."
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Ausgelöst um.",
+            "format": "date-time"
+          },
+          "laeuft": {
+            "type": "boolean",
+            "description": "Läuft noch."
+          },
+          "fehlalarm": {
+            "type": "boolean",
+            "description": "Als Fehlalarm beendet."
+          },
+          "dabei": {
+            "type": "boolean",
+            "description": "Die Person nimmt daran teil."
+          },
+          "darfAufheben": {
+            "type": "boolean",
+            "description": "Die Person darf «Fehlalarm» melden: ausgelöst oder Leitung."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Wer daran teilnimmt."
+          }
+        },
+        "description": "Verknüpfter Ernstfall."
+      },
+      "ErnstfallmeldungAnfrage": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Text (1–300 Zeichen)."
+          }
+        },
+        "description": "Was passiert ist, an alle im Dienst."
       },
       "ExterneAnfrage": {
         "required": [
@@ -31202,6 +32947,30 @@
         },
         "description": "Freie Person auf einem Posten: nicht als Einsatzkraft im System, ohne Meldungen."
       },
+      "FreiePostenpersonDto": {
+        "required": [
+          "id",
+          "name",
+          "da"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "da": {
+            "type": "boolean",
+            "description": "Bestätigt."
+          }
+        },
+        "description": "Freie Person ohne Konto; die Leitung bestätigt sie per Funk."
+      },
       "FreierPostenDto": {
         "required": [
           "id",
@@ -31957,6 +33726,41 @@
         },
         "description": "Funktion, deren Modul in der Lizenz der Organisation fehlt (Issue #210)."
       },
+      "Grenzwert": {
+        "required": [
+          "art",
+          "einschraenken",
+          "sperren"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "abfluss (m³/s), pegel (m ü. M.), anstieg (cm), gefahrenstufe, wassertemperatur (°C, darunter) oder unwetter (Stufe)."
+          },
+          "einschraenken": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Ab diesem Wert schlägt die App «eingeschränkt» vor.",
+            "format": "double"
+          },
+          "sperren": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Ab diesem Wert schlägt die App «gesperrt» vor.",
+            "format": "double"
+          }
+        },
+        "description": "Grenzwert mit zwei Stufen; mindestens eine ist gesetzt."
+      },
       "HelikopterDto": {
         "required": [
           "an",
@@ -32022,6 +33826,144 @@
             "type": "boolean"
           }
         }
+      },
+      "HilfeleistungAnfrage": {
+        "required": [
+          "id",
+          "art",
+          "anzahl",
+          "anSanitaet",
+          "bemerkung",
+          "postenId",
+          "zeit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät, damit eine Wiederholung aus der Warteschlange nichts verdoppelt.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Art (1–40 Zeichen)."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Personen.",
+            "format": "int32"
+          },
+          "anSanitaet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Davon an die Sanität übergeben.",
+            "format": "int32"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung (höchstens 200 Zeichen)."
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Erfassung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Hilfeleistung erfassen; keine Namen und keine medizinischen Angaben."
+      },
+      "HilfeleistungDto": {
+        "required": [
+          "id",
+          "postenId",
+          "art",
+          "anzahl",
+          "anSanitaet",
+          "bemerkung",
+          "zeit",
+          "eigene"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten oder leer.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "Art."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Personen.",
+            "format": "int32"
+          },
+          "anSanitaet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Davon an die Sanität übergeben.",
+            "format": "int32"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Erfasst um.",
+            "format": "date-time"
+          },
+          "eigene": {
+            "type": "boolean",
+            "description": "Selbst erfasst."
+          }
+        },
+        "description": "Erfasste Hilfeleistung; Ort ist nur der Posten."
       },
       "HinweisDto": {
         "required": [
@@ -32724,7 +34666,7 @@
         "properties": {
           "art": {
             "type": "string",
-            "description": "offen, bestaetigen, antwort, ausbildung (Bestätigung nötig, Issue #261), warnung, treffpunkt, melden oder keine_schicht."
+            "description": "offen, bestaetigen, antwort, ausbildung (Bestätigung nötig, Issue #261), warnung, treffpunkt, melden oder keine_schicht; beim Sicherungsdienst (Issue #251) auch posten_ohne_ort, keine_station, grenzwert, reserve_ausbildung, rotation, bewilligung und ernstfall_typ."
           },
           "schichtId": {
             "type": [
@@ -32805,6 +34747,20 @@
           }
         },
         "description": "Zugang zur Konferenz eines Kanals (FK-04)."
+      },
+      "KontrollantwortAnfrage": {
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Andere Person, nur Leitung (per Funk bestätigt); leer = selbst.",
+            "format": "uuid"
+          }
+        },
+        "description": "Antwort auf «Alles in Ordnung?»."
       },
       "KonzeptLadenAnfrage": {
         "required": [
@@ -33004,6 +34960,38 @@
           }
         },
         "description": "Element eines Einsatzkonzepts (KZ-03); welche Angaben gelten, hängt von der Art ab."
+      },
+      "KraefteverteilungAnfrage": {
+        "required": [
+          "zumErnstfall",
+          "zurueck"
+        ],
+        "type": "object",
+        "properties": {
+          "zumErnstfall": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Gehen zum Ernstfall und bleiben im Dienst."
+          },
+          "zurueck": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Kehren in den Dienst zurück."
+          }
+        },
+        "description": "Kräfte zwischen Dienst und Ernstfall verteilen (nur Leitung)."
       },
       "LagebildDto": {
         "required": [
@@ -33873,6 +35861,16 @@
               "string"
             ],
             "description": "Die Ausbildung reicht nicht mehr und der Platz gilt als offen, bis die Leitung ihn bestätigt (Issue #261): was fehlt."
+          },
+          "verlauf": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MeinPostenDto"
+            },
+            "description": "Eigene Posten nach Zeit mit Ort (Issue #251); leer ohne Sicherungsdienst."
           }
         },
         "description": "Eigener Dienst mit allem, was die Person braucht."
@@ -33974,6 +35972,164 @@
           }
         },
         "description": "Mein Material: Ausleihen, Zuteilungen und Reservationen."
+      },
+      "MeinPostenDto": {
+        "required": [
+          "name",
+          "von",
+          "bis",
+          "breite",
+          "laenge",
+          "auftrag"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Posten."
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Breite oder leer.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge oder leer.",
+            "format": "double"
+          },
+          "auftrag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag oder leer."
+          }
+        },
+        "description": "Eigener Posten in einem Zeitabschnitt."
+      },
+      "MeinPostenstandDto": {
+        "required": [
+          "postenId",
+          "name",
+          "da",
+          "bis",
+          "danach",
+          "danachId",
+          "abloesung",
+          "wartetAufAbloesung",
+          "auftrag",
+          "kontrolleOffen",
+          "kontrolleUm",
+          "imErnstfall"
+        ],
+        "type": "object",
+        "properties": {
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten, an dem die Person jetzt sein soll, sonst an dem sie steht.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name des Postens."
+          },
+          "da": {
+            "type": "boolean",
+            "description": "Am Posten."
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bis wann.",
+            "format": "date-time"
+          },
+          "danach": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name des nächsten Postens oder leer."
+          },
+          "danachId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächster Posten oder leer.",
+            "format": "uuid"
+          },
+          "abloesung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer den Posten übernimmt."
+          },
+          "wartetAufAbloesung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name des bisherigen Postens: Die neue Person ist noch nicht dort, die Person bleibt so lange zuständig."
+          },
+          "auftrag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag."
+          },
+          "kontrolleOffen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "«Alles in Ordnung?» ist offen seit.",
+            "format": "date-time"
+          },
+          "kontrolleUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Kontrolle.",
+            "format": "date-time"
+          },
+          "imErnstfall": {
+            "type": "boolean",
+            "description": "Die Person ist im Ernstfall."
+          }
+        },
+        "description": "Eigener Posten am Handy."
       },
       "MeineAusbildungDto": {
         "required": [
@@ -37215,6 +39371,37 @@
               "$ref": "#/components/schemas/PlanungsmarkierungDto"
             },
             "description": "Markierungen, Linien und Bereiche auf der Karte; fehlt das Feld, bleiben sie unverändert."
+          },
+          "dienst": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Anlass, Zeitplan, Grenzwerte und Posten eines Sicherungsdienstes (Issue #251); fehlt das Feld, bleiben sie unverändert.",
+                "$ref": "#/components/schemas/Dienstplan"
+              }
+            ]
+          },
+          "hoechstdauerH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnung bei längerem Dienst am Stück in Stunden (0–48), 0 = keine; fehlt das Feld, bleibt sie unverändert.",
+            "format": "int32"
+          },
+          "ruhezeitH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnung bei kürzerer Pause zwischen zwei Diensten in Stunden (0–48), 0 = keine; fehlt das Feld, bleibt sie unverändert.",
+            "format": "int32"
           }
         },
         "description": "Einsatzplan und Regeln des Schichtplans."
@@ -37313,6 +39500,17 @@
               "$ref": "#/components/schemas/PlanungswahlDto"
             },
             "description": "Wählbare Ausbildungen."
+          },
+          "sicherungsdienst": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Angaben für den Sicherungsdienst; leer bei anderen Einsatztypen (Issue #251).",
+                "$ref": "#/components/schemas/SicherungsdienstDto"
+              }
+            ]
           }
         },
         "description": "Planungsseite für die Leitung und wer Planungen vorbereitet."
@@ -37518,6 +39716,14 @@
               "boolean"
             ],
             "description": "Eine der Ausbildungen genügt (Issue #261); leer = unverändert."
+          },
+          "dienstpostenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten auf der Karte (Issue #251), von dem Name und Auftrag kommen; leer = unverändert.",
+            "format": "uuid"
           }
         },
         "description": "Posten mit seinem Bedarf."
@@ -37616,6 +39822,219 @@
           }
         },
         "description": "Geplanter Auftrag eines Postens."
+      },
+      "PostenmeldungAnfrage": {
+        "required": [
+          "da"
+        ],
+        "type": "object",
+        "properties": {
+          "da": {
+            "type": "boolean",
+            "description": "Am Posten."
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene geplante.",
+            "format": "uuid"
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Andere Person, nur Leitung; leer = selbst.",
+            "format": "uuid"
+          },
+          "freieId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freie Person ohne Konto, nur Leitung.",
+            "format": "uuid"
+          }
+        },
+        "description": "Am Posten bestätigen oder abmelden."
+      },
+      "PostenpersonDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "da",
+          "unbekannt",
+          "imErnstfall",
+          "keineAntwort",
+          "seit",
+          "kontrolle"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "da": {
+            "type": "boolean",
+            "description": "Nachweislich am Posten."
+          },
+          "unbekannt": {
+            "type": "boolean",
+            "description": "Kein aktueller Standort."
+          },
+          "imErnstfall": {
+            "type": "boolean",
+            "description": "Im Ernstfall; zählt am Posten nicht."
+          },
+          "keineAntwort": {
+            "type": "boolean",
+            "description": "Hat die Postenkontrolle nicht beantwortet."
+          },
+          "seit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Am Posten seit.",
+            "format": "date-time"
+          },
+          "kontrolle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Postenkontrolle oder leer.",
+            "format": "date-time"
+          }
+        },
+        "description": "Person an einem Posten."
+      },
+      "PostenstandDto": {
+        "required": [
+          "id",
+          "nummer",
+          "name",
+          "breite",
+          "laenge",
+          "umkreis",
+          "stand",
+          "anwesend",
+          "noetig",
+          "personen",
+          "freie",
+          "naechsterWechsel",
+          "auftrag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Posten.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Nummer; 0 bei der Reserve.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Breite oder leer.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Länge oder leer.",
+            "format": "double"
+          },
+          "umkreis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Umkreis in Metern.",
+            "format": "int32"
+          },
+          "stand": {
+            "type": "string",
+            "description": "keine_antwort, unbesetzt, unterbesetzt, unbekannt, besetzt, geraeumt, reserve oder aus (in dieser Schicht nicht vorgesehen)."
+          },
+          "anwesend": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Personen am Posten; unbekannte zählen nie.",
+            "format": "int32"
+          },
+          "noetig": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Verlangte Personen.",
+            "format": "int32"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostenpersonDto"
+            },
+            "description": "Personen, die dort stehen oder dort sein sollten."
+          },
+          "freie": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreiePostenpersonDto"
+            },
+            "description": "Freie Personen ohne Konto."
+          },
+          "naechsterWechsel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächster Wechsel der Rotation oder leer.",
+            "format": "date-time"
+          },
+          "auftrag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag des Postens."
+          }
+        },
+        "description": "Stand eines Postens."
       },
       "ProblemDetails": {
         "type": "object",
@@ -38827,6 +41246,117 @@
         },
         "description": "Spezialrolle im Einsatz."
       },
+      "RotationDto": {
+        "required": [
+          "fenster",
+          "personen",
+          "geplant",
+          "hinweise"
+        ],
+        "type": "object",
+        "properties": {
+          "fenster": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Beginne der Zeitfenster."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationspersonDto"
+            },
+            "description": "Posten je Person und Zeitfenster."
+          },
+          "geplant": {
+            "type": "boolean",
+            "description": "Vorgeschlagen oder von Hand gesetzt; sonst bleiben alle an ihrem Posten."
+          },
+          "hinweise": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationshinweisDto"
+            },
+            "description": "Weshalb die Rechnung nicht aufgeht."
+          }
+        },
+        "description": "Rotation einer Schicht (Issue #251)."
+      },
+      "RotationshinweisDto": {
+        "required": [
+          "art",
+          "postenId",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "zu_wenige (nur so viele Berechtigte wie Plätze), keine_reserve oder reserve_kurz (kürzer als die verlangte Pause)."
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten oder leer.",
+            "format": "uuid"
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Berechtigte Personen bzw. verlangte Pause in Minuten.",
+            "format": "int32"
+          }
+        },
+        "description": "Weshalb die Rotation nicht aufgeht."
+      },
+      "RotationspersonDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "posten",
+          "ausnahmen"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "posten": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Posten der Schicht je Zeitfenster."
+          },
+          "ausnahmen": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Zeitfenster mit bestätigter Ausnahme von Rang oder Ausbildung."
+          }
+        },
+        "description": "Person in der Rotation."
+      },
       "RueckgabeAnfrage": {
         "required": [
           "zustand",
@@ -39836,7 +42366,17 @@
             "items": {
               "$ref": "#/components/schemas/PostenAnfrage"
             },
-            "description": "Alle Posten in ihrer Reihenfolge; fehlende fallen weg."
+            "description": "Alle Posten in ihrer Reihenfolge; fehlende fallen weg. Fehlt das Feld beim Anlegen, übernimmt die Schicht alle Posten der Karte (Issue #251)."
+          },
+          "rotationMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Wechsel der Posten alle 15 bis 120 Minuten (Issue #251); 0 = keine, leer = unverändert.",
+            "format": "int32"
           }
         },
         "description": "Schicht anlegen oder ändern, mit allen Posten."
@@ -39918,6 +42458,27 @@
               "$ref": "#/components/schemas/SchichtrueckmeldungDto"
             },
             "description": "Rückmeldungen."
+          },
+          "rotationMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Wechsel alle so viele Minuten; 0 = keine Rotation (Issue #251).",
+            "format": "int32",
+            "default": 0
+          },
+          "rotation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Rotation oder leer.",
+                "$ref": "#/components/schemas/RotationDto"
+              }
+            ]
           }
         },
         "description": "Schicht für die Leitung."
@@ -40244,6 +42805,43 @@
           }
         },
         "description": "Sicherheit im Einsatz für die Einsatz-App: Notrufe, Wasserzeit, Totmann und Hinweise."
+      },
+      "SicherungsdienstDto": {
+        "required": [
+          "ernstfalltypen",
+          "stationId",
+          "station",
+          "gewaesserAn"
+        ],
+        "type": "object",
+        "properties": {
+          "ernstfalltypen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanungswahlDto"
+            },
+            "description": "Primäre Einsatztypen zur Wahl für den Ernstfall; ohne Wahl gilt der erste."
+          },
+          "stationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vorgeschlagene bzw. gewählte Messstation oder leer."
+          },
+          "station": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Messstation."
+          },
+          "gewaesserAn": {
+            "type": "boolean",
+            "description": "Das Modul «Gewässer &amp; Wetter» ist verfügbar."
+          }
+        },
+        "description": "Was die Planungsseite für einen Sicherungsdienst braucht (Issue #251)."
       },
       "SitzungDto": {
         "required": [
@@ -43326,6 +45924,190 @@
         },
         "description": "Aktueller Stand eines Zählers."
       },
+      "ZaehlkontrolleAnfrage": {
+        "required": [
+          "gestartet",
+          "imZiel",
+          "abgemeldet",
+          "geklaert"
+        ],
+        "type": "object",
+        "properties": {
+          "gestartet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gestartet.",
+            "format": "int32"
+          },
+          "imZiel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Im Ziel.",
+            "format": "int32"
+          },
+          "abgemeldet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Abgemeldet.",
+            "format": "int32"
+          },
+          "geklaert": {
+            "type": "boolean",
+            "description": "Die Differenz ist geklärt."
+          }
+        },
+        "description": "Zählkontrolle erfassen (nur Leitung)."
+      },
+      "ZaehlungDto": {
+        "required": [
+          "gestartet",
+          "imZiel",
+          "abgemeldet",
+          "differenz",
+          "offen",
+          "zeit"
+        ],
+        "type": "object",
+        "properties": {
+          "gestartet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gestartet.",
+            "format": "int32"
+          },
+          "imZiel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Im Ziel.",
+            "format": "int32"
+          },
+          "abgemeldet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Abgemeldet.",
+            "format": "int32"
+          },
+          "differenz": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gestartet minus im Ziel minus abgemeldet.",
+            "format": "int32"
+          },
+          "offen": {
+            "type": "boolean",
+            "description": "Die Rechnung geht nicht auf und die Leitung hat sie nicht geklärt."
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Erfasst um.",
+            "format": "date-time"
+          }
+        },
+        "description": "Zählkontrolle."
+      },
+      "ZeitplanstandDto": {
+        "required": [
+          "id",
+          "zeit",
+          "text",
+          "zaehlkontrolle",
+          "zaehlung"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Zeile.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text."
+          },
+          "zaehlkontrolle": {
+            "type": "boolean",
+            "description": "Verlangt eine Zählkontrolle."
+          },
+          "zaehlung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Erfasste Zahlen oder leer.",
+                "$ref": "#/components/schemas/ZaehlungDto"
+              }
+            ]
+          }
+        },
+        "description": "Zeile des Zeitplans mit ihrer Zählkontrolle."
+      },
+      "Zeitplanzeile": {
+        "required": [
+          "id",
+          "zeit",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung; leer beim Anlegen.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "description": "Was geschieht (1–100 Zeichen)."
+          },
+          "hinweisMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "So viele Minuten vorher ein Hinweis an alle im Dienst; 0 = keiner.",
+            "format": "int32",
+            "default": 0
+          },
+          "zaehlkontrolle": {
+            "type": "boolean",
+            "description": "Verlangt eine Zählkontrolle: gestartet, im Ziel, abgemeldet.",
+            "default": false
+          }
+        },
+        "description": "Zeile im Zeitplan des Anlasses."
+      },
       "ZielSetzenAnfrage": {
         "required": [
           "kontoId",
@@ -43680,6 +46462,9 @@
     },
     {
       "name": "Planungen"
+    },
+    {
+      "name": "Sicherungsdienst"
     },
     {
       "name": "Konzepte"
