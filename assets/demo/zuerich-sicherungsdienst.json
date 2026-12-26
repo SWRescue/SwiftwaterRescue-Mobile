@@ -1,0 +1,322 @@
+{
+  "id": "zuerich-sicherungsdienst",
+  "name": "Sicherungsdienst: Limmatschwimmen (Übung)",
+  "ort": "Zürich",
+  "land": "CH",
+  "gewaesser": "Limmat",
+  "sprache": "de",
+  "typ": "uebung",
+  "beschreibung": "Sicherungsdienst an einem Schwimmanlass: Posten beziehen, Betrieb überwachen, Hilfeleistungen erfassen. Mit «Ernstfall» lässt sich jederzeit ein Einsatz auslösen.",
+  "meldung": "Sicherungsdienst Limmatschwimmen (Demo)",
+  "pls": [47.38025, 8.54175],
+  "personen": [
+    {
+      "id": "el",
+      "name": "Sandra Meier",
+      "gruppe": 1
+    },
+    {
+      "id": "eins",
+      "name": "Tim Graf",
+      "gruppe": 1
+    },
+    {
+      "id": "zwei",
+      "name": "Lea Brunner",
+      "gruppe": 1
+    },
+    {
+      "id": "drei",
+      "name": "Marco Weber",
+      "gruppe": 1
+    },
+    {
+      "id": "vier",
+      "name": "Nina Keller",
+      "gruppe": 1
+    }
+  ],
+  "standorte": [
+    {
+      "name": "Depot Wasserrettung (Demo)",
+      "kuerzel": "DEP",
+      "art": "depot",
+      "ort": [47.38168, 8.54072]
+    },
+    {
+      "name": "Einwasserstelle Wasserwerkstrasse",
+      "kuerzel": "EW1",
+      "art": "einwasserstelle",
+      "ort": [47.3842, 8.53808]
+    }
+  ],
+  "stationen": [
+    {
+      "id": "demo-station-zuerich-limmat",
+      "name": "Limmat, Zürich (Demo)",
+      "gewaesser": "Limmat",
+      "ort": [47.38592, 8.53345],
+      "abfluss": 96,
+      "pegel": 401.62,
+      "temperatur": 9.8,
+      "gefahrenstufe": 1,
+      "einordnung": "mittel"
+    }
+  ],
+  "wege": {
+    "p1": [
+      [47.38025, 8.54175],
+      [47.37968, 8.54209],
+      [47.37879, 8.54248],
+      [47.37716, 8.54333]
+    ],
+    "p2": [
+      [47.38025, 8.54175],
+      [47.37968, 8.54209]
+    ],
+    "p3": [
+      [47.38025, 8.54175],
+      [47.38022, 8.5417],
+      [47.38025, 8.54175],
+      [47.38065, 8.54148],
+      [47.38139, 8.54093]
+    ],
+    "p4": [
+      [47.38025, 8.54175],
+      [47.38022, 8.5417],
+      [47.38025, 8.54175],
+      [47.38065, 8.54148],
+      [47.38139, 8.54093],
+      [47.38136, 8.54084],
+      [47.38232, 8.54014],
+      [47.38273, 8.53991]
+    ],
+    "p3_p4": [
+      [47.38139, 8.54093],
+      [47.38136, 8.54084],
+      [47.38232, 8.54014],
+      [47.38273, 8.53991]
+    ],
+    "p2_p1": [
+      [47.37968, 8.54209],
+      [47.37879, 8.54248],
+      [47.37716, 8.54333]
+    ]
+  },
+  "ablauf": [
+    {
+      "t": 3,
+      "art": "annahme",
+      "p": "el",
+      "option": "leitung",
+      "rolle": "leitung",
+      "leitung": true,
+      "weg": [
+        {
+          "punkte": [
+            [47.38025, 8.54175],
+            [47.38022, 8.5417]
+          ],
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 6,
+      "art": "annahme",
+      "p": "eins",
+      "option": "ort",
+      "weg": [
+        {
+          "weg": "p1",
+          "tempo": "lauf"
+        }
+      ]
+    },
+    {
+      "t": 8,
+      "art": "annahme",
+      "p": "zwei",
+      "option": "ort",
+      "weg": [
+        {
+          "weg": "p2",
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 10,
+      "art": "annahme",
+      "p": "drei",
+      "option": "ort",
+      "rolle": "wasser",
+      "weg": [
+        {
+          "weg": "p3",
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 12,
+      "art": "annahme",
+      "p": "vier",
+      "option": "ort",
+      "rolle": "wasser",
+      "weg": [
+        {
+          "weg": "p4",
+          "tempo": "lauf"
+        }
+      ]
+    },
+    {
+      "t": 20,
+      "art": "pls",
+      "p": "el"
+    },
+    {
+      "t": 25,
+      "art": "nachricht",
+      "p": "el",
+      "text": "Alle an die Posten. Start ist in fünf Minuten, Funk Kanal 3."
+    },
+    {
+      "t": 60,
+      "art": "nachricht",
+      "p": "eins",
+      "text": "Posten 1 besetzt, Sicht gut.",
+      "wenn": {
+        "angekommen": ["eins"]
+      },
+      "spaetestens": 150
+    },
+    {
+      "t": 120,
+      "art": "nachricht",
+      "p": "vier",
+      "text": "Posten 4 besetzt.",
+      "wenn": {
+        "angekommen": ["vier"]
+      },
+      "spaetestens": 170
+    },
+    {
+      "t": 200,
+      "art": "rettling",
+      "p": "drei",
+      "beschreibung": "Schwimmer mit Krampf, hält sich an der Boje"
+    },
+    {
+      "t": 205,
+      "art": "fundort",
+      "p": "drei",
+      "id": "fund",
+      "ort": [47.38139, 8.54093]
+    },
+    {
+      "t": 215,
+      "art": "nachricht",
+      "p": "drei",
+      "text": "Schwimmer mit Krampf bei Posten 3, ich gehe ins Wasser."
+    },
+    {
+      "t": 280,
+      "art": "gerettet",
+      "p": "drei",
+      "id": "gerettet"
+    },
+    {
+      "t": 300,
+      "art": "nachricht",
+      "p": "drei",
+      "text": "Schwimmer am Ufer, ansprechbar. Posten 3 wieder bereit.",
+      "wenn": {
+        "nach": ["gerettet"]
+      },
+      "spaetestens": 330
+    },
+    {
+      "t": 380,
+      "art": "nachricht",
+      "p": "el",
+      "text": "Letzte Schwimmer im Ziel, Zählung läuft. Posten bleiben besetzt."
+    }
+  ],
+  "dienst": {
+    "funk": "Kanal 3, Leitung «Limmat 1»",
+    "anlass": {
+      "veranstalter": "Schwimmverein (Demo)",
+      "kontakt": "Petra Beispiel",
+      "telefon": "",
+      "personen": 400,
+      "sanitaet": "Sanitätsposten beim Ziel"
+    },
+    "zeitplan": [
+      {
+        "t": 300,
+        "text": "Start 2 km"
+      },
+      {
+        "t": 1500,
+        "text": "Letzte Schwimmer im Ziel",
+        "zaehlkontrolle": true
+      }
+    ],
+    "grenzwerte": [
+      {
+        "art": "abfluss",
+        "einschraenken": 120,
+        "sperren": 160
+      },
+      {
+        "art": "wassertemperatur",
+        "einschraenken": 16,
+        "sperren": 8
+      }
+    ],
+    "hilfearten": [
+      "Krampf",
+      "Erschöpfung",
+      "Unterkühlung",
+      "Schnittwunde",
+      "Material geborgen"
+    ],
+    "posten": [
+      {
+        "nummer": 1,
+        "name": "Oberer Einstieg",
+        "ort": [47.37716, 8.54333],
+        "auftrag": "Einstieg sichern, Schwimmer zählen",
+        "personen": ["eins"]
+      },
+      {
+        "nummer": 2,
+        "name": "Steg",
+        "ort": [47.37968, 8.54209],
+        "auftrag": "Strömung am Pfeiler beobachten",
+        "personen": ["zwei"]
+      },
+      {
+        "nummer": 3,
+        "name": "Kiesbank",
+        "ort": [47.38139, 8.54093],
+        "auftrag": "Wurfsack bereit",
+        "personen": ["drei"]
+      },
+      {
+        "nummer": 4,
+        "name": "Ausstieg",
+        "ort": [47.38273, 8.53991],
+        "auftrag": "Allen aus dem Wasser helfen",
+        "personen": ["vier"]
+      },
+      {
+        "nummer": 0,
+        "name": "Reserve",
+        "personen": ["el"]
+      }
+    ]
+  }
+}
