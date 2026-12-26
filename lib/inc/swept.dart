@@ -135,20 +135,20 @@ List<SwSeg> sweptSegs(Map<int, Cov> cov) {
   return out.values.toList();
 }
 
-/// Abstand von p zur Strecke a → b in Metern (eben gerechnet)
-double _segDist(LatLng a, LatLng b, LatLng p) {
+/// Lot von p auf die Strecke a → b (eben gerechnet): Abstand in Metern und Lage auf der Strecke von 0 (a) bis 1 (b)
+({double d, double t}) sweptLot(LatLng a, LatLng b, LatLng p) {
   const ky = 111320.0;
   final kx = ky * math.cos(deg2rad(p.latitude)), ax = (a.longitude - p.longitude) * kx, ay = (a.latitude - p.latitude) * ky;
   final dx = (b.longitude - a.longitude) * kx, dy = (b.latitude - a.latitude) * ky, l = dx * dx + dy * dy;
   final t = l == 0 ? 0.0 : (-(ax * dx + ay * dy) / l).clamp(0.0, 1.0);
-  return math.sqrt(math.pow(ax + t * dx, 2) + math.pow(ay + t * dy, 2));
+  return (d: math.sqrt(math.pow(ax + t * dx, 2) + math.pow(ay + t * dy, 2)), t: t);
 }
 
 /// Abstand von p zum Abschnitt (Meter)
 double sweptDist(SwSeg s, LatLng p) {
   var d = double.infinity;
   for (var j = 1; j < s.pts.length; j++) {
-    d = math.min(d, _segDist(s.pts[j - 1], s.pts[j], p));
+    d = math.min(d, sweptLot(s.pts[j - 1], s.pts[j], p).d);
   }
   return d;
 }
@@ -159,7 +159,7 @@ double sweptDist(SwSeg s, LatLng p) {
   const ky = 111320.0;
   final kx = ky * math.cos(deg2rad(p.latitude));
   for (var j = 1; j < pts.length; j++) {
-    final a = pts[j - 1], b = pts[j], x = _segDist(a, b, p);
+    final a = pts[j - 1], b = pts[j], x = sweptLot(a, b, p).d;
     if (x < d) {
       d = x;
       final ax = (a.longitude - p.longitude) * kx, ay = (a.latitude - p.latitude) * ky;
@@ -182,6 +182,45 @@ List<LatLng> sweptShift(List<LatLng> pts, double m) {
   ];
 }
 
+/// Bis zu diesem Abstand von der Gewässerachse zählt ein Standort für das eigene bzw. das andere Ufer (m = Sichtweite über das Ufergebiet hinaus)
+({double eigenes, double anderes}) sweptReach(double m) => (eigenes: bankM + m, anderes: math.max(nearM, m / 2));
+
+/// Raster von rund 200 m über Punkte, damit ein Abschnitt nur die in seiner Nähe prüft
+class SwGrid<T> {
+  SwGrid(Iterable<T> l, LatLng Function(T) at) {
+    for (final x in l) {
+      final p = at(x);
+      (_cell['${(p.latitude * _g).floor()}:${(p.longitude * _g).floor()}'] ??= []).add(x);
+    }
+  }
+  static const _g = 500;
+  final _cell = <String, List<T>>{};
+
+  /// Punkte aus den Zellen bis r Meter um die Linie; den genauen Abstand prüft der Aufrufer
+  Iterable<T> near(List<LatLng> pts, double r) sync* {
+    final la = pts.map((p) => p.latitude), lo = pts.map((p) => p.longitude);
+    final dy = r / 111320, dx = r / (111320 * math.cos(deg2rad(pts[0].latitude)));
+    final y0 = ((la.reduce(math.min) - dy) * _g).floor(), y1 = ((la.reduce(math.max) + dy) * _g).floor();
+    final x0 = ((lo.reduce(math.min) - dx) * _g).floor(), x1 = ((lo.reduce(math.max) + dx) * _g).floor();
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        yield* _cell['$y:$x'] ?? const [];
+      }
+    }
+  }
+}
+
+/// Prüft, ob ein Abschnitt zur Linie eines Auftrags gehört (Mitte höchstens [taskM] daneben)
+bool Function(SwSeg) sweptTaskHit(List<LatLng> line) {
+  final la = line.map((p) => p.latitude), lo = line.map((p) => p.longitude);
+  final s = la.reduce(math.min) - .001, n = la.reduce(math.max) + .001, w = lo.reduce(math.min) - .001, e = lo.reduce(math.max) + .001;
+  return (seg) {
+    final i = (seg.pts.length - 1) / 2, p0 = seg.pts[i.floor()], p1 = seg.pts[i.ceil()];
+    final mid = LatLng((p0.latitude + p1.latitude) / 2, (p0.longitude + p1.longitude) / 2);
+    return mid.latitude >= s && mid.latitude <= n && mid.longitude >= w && mid.longitude <= e && sweptSide(line, mid).d <= taskM;
+  };
+}
+
 /// Abdeckung je Uferseite: pts = Standortraster [lat, lon, at, uid], mk = Markierungen je Schlüssel [at, v, uid] (incident/swept),
 /// m = Sichtweite über das Ufergebiet hinaus, tasks = erledigte Aufträge, deren Abschnitt als abgesucht gilt.
 /// Ein Standort höchstens bankM + m von der Gewässerachse zählt für das Ufer, auf dem er liegt; für das andere Ufer nur, wenn er
@@ -189,60 +228,35 @@ List<LatLng> sweptShift(List<LatLng> pts, double m) {
 /// Aufträge zählen mit ihrem Zeitpunkt für ihre Seiten, «nicht abgesucht» setzt zurück (Meldungen davor zählen nicht mehr).
 /// Das Wasser wird nur von Hand oder durch Aufträge gesetzt.
 List<SwSeg> sweptCalc(List<SwSeg> segs, Iterable<List<num?>> pts, Map<String, List<num?>> mk, double m, {List<SwTask> tasks = const []}) {
-  final r = bankM + m, opp = math.max(nearM, m / 2);
-  const g = 500;
-  final cell = <String, List<List<num?>>>{};
-  for (final p in pts) {
-    (cell['${(p[0]! * g).floor()}:${(p[1]! * g).floor()}'] ??= []).add(p);
-  }
+  final (eigenes: r, anderes: opp) = sweptReach(m);
+  LatLng at(List<num?> p) => LatLng(p[0]!.toDouble(), p[1]!.toDouble());
+  final grid = SwGrid(pts, at);
   // neuere der beiden Marken [at, v, uid]
   List<num?>? newer(List<num?>? x, List<num?>? y) => x == null ? y : (y == null ? x : ((y[0] ?? 0) >= (x[0] ?? 0) ? y : x));
-  final ts = [
-    for (final t in tasks)
-      if (t.line.length > 1)
-        (
-          t: t,
-          s: t.line.map((p) => p.latitude).reduce(math.min) - .001,
-          n: t.line.map((p) => p.latitude).reduce(math.max) + .001,
-          w: t.line.map((p) => p.longitude).reduce(math.min) - .001,
-          e: t.line.map((p) => p.longitude).reduce(math.max) + .001,
-        ),
-  ];
+  final ts = [for (final t in tasks) if (t.line.length > 1) (t: t, hit: sweptTaskHit(t.line))];
   for (final s in segs) {
     // Marke je Seite: die neuere von «alle Seiten», «diese Seite» und den erledigten Aufträgen
     final mark = <String, List<num?>?>{for (final u in swSides) u: newer(mk[s.k], mk['${s.k}:$u'])};
-    if (ts.isNotEmpty) {
-      final i = (s.pts.length - 1) / 2, p0 = s.pts[i.floor()], p1 = s.pts[i.ceil()];
-      final mid = LatLng((p0.latitude + p1.latitude) / 2, (p0.longitude + p1.longitude) / 2);
-      for (final x in ts) {
-        if (mid.latitude < x.s || mid.latitude > x.n || mid.longitude < x.w || mid.longitude > x.e || sweptSide(x.t.line, mid).d > taskM) continue;
-        for (final u in x.t.sides) {
-          mark[u] = newer(mark[u], [x.t.at, 1, x.t.uid]);
-        }
+    for (final x in ts) {
+      if (!x.hit(s)) continue;
+      for (final u in x.t.sides) {
+        mark[u] = newer(mark[u], [x.t.at, 1, x.t.uid]);
       }
     }
     num rst(String u) => mark[u] != null && mark[u]![1] == 0 ? (mark[u]![0] ?? 0) : 0;
     final st = {for (final u in swSides) u: SwSide()};
-    final la = s.pts.map((p) => p.latitude), lo = s.pts.map((p) => p.longitude);
-    final dy = r / 111320, dx = r / (111320 * math.cos(deg2rad(s.pts[0].latitude)));
-    final y0 = ((la.reduce(math.min) - dy) * g).floor(), y1 = ((la.reduce(math.max) + dy) * g).floor();
-    final x0 = ((lo.reduce(math.min) - dx) * g).floor(), x1 = ((lo.reduce(math.max) + dx) * g).floor();
-    for (var y = y0; y <= y1; y++) {
-      for (var xx = x0; xx <= x1; xx++) {
-        for (final p in cell['$y:$xx'] ?? const <List<num?>>[]) {
-          final t = p[2] ?? 0;
-          if (t <= math.min(st['l']!.at ?? 0, st['r']!.at ?? 0)) continue;
-          final q = sweptSide(s.pts, LatLng(p[0]!.toDouble(), p[1]!.toDouble()));
-          if (q.d > r) continue;
-          for (final u in const ['l', 'r']) {
-            final own = (u == 'l') == q.left;
-            if ((own || q.d <= opp) && t > (st[u]!.at ?? 0) && t >= rst(u)) {
-              st[u]!
-                ..at = t
-                ..uid = p[3]?.toInt()
-                ..man = false;
-            }
-          }
+    for (final p in grid.near(s.pts, r)) {
+      final t = p[2] ?? 0;
+      if (t <= math.min(st['l']!.at ?? 0, st['r']!.at ?? 0)) continue;
+      final q = sweptSide(s.pts, at(p));
+      if (q.d > r) continue;
+      for (final u in const ['l', 'r']) {
+        final own = (u == 'l') == q.left;
+        if ((own || q.d <= opp) && t > (st[u]!.at ?? 0) && t >= rst(u)) {
+          st[u]!
+            ..at = t
+            ..uid = p[3]?.toInt()
+            ..man = false;
         }
       }
     }

@@ -58,8 +58,9 @@ import 'dienst_regeln.dart';
 import 'rueckzug_regeln.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'status.dart' show stNoPos, stOn, stSysU;
+import 'suchqualitaet.dart';
 import 'swept.dart';
-import 'tasks.dart' show taskByUser, taskPlaceTxt, taskRuns;
+import 'tasks.dart' show taskByUser, taskLine, taskPlaceTxt, taskRuns;
 import 'photos.dart' show IncPhotos;
 import 'fach.dart';
 import 'util.dart';
@@ -454,6 +455,11 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   bool _hyBusy = false;
   // abgesuchte Strecken (Issue #243, store_swept.dart): Standortraster und Markierungen (incident/swept), Abschnitte aus dem Suchgebiet
   final swPts = <String, List<num?>>{}, swMk = <String, List<num?>>{};
+  // Suchqualität (SWRescue/SwiftwaterRescue#215): frühere Zeiten je Rasterzelle, Weiteres je Markierung, Bewertung je Abschnitt und Seite
+  final _swPtsFr = <String, List<num>>{};
+  final _swMkX = <String, J>{};
+  Suchbewertung? swBewertung;
+  Map<String, Map<String, Suchqualitaet>>? swQual;
   int? _swInc;
   String? _swV;
   num _swMax = 0;

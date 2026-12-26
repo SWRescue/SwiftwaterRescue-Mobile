@@ -11,6 +11,8 @@ import 'ctx.dart';
 import 'pois.dart';
 import 'rd.dart';
 import 'store.dart';
+import 'suchangaben.dart';
+import 'suchqualitaet.dart';
 import 'util.dart';
 import '../i18n.dart';
 import '../zustellung.dart';
@@ -386,8 +388,13 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
   }
 }
 
-/// «Erledigt» melden: Ergebnis, Rückmeldung und beim Abschnitt, ob er als abgesucht gilt
-Future<void> taskDone(BuildContext c, IncStore s, J a) async {
+/// «Erledigt» melden: Ergebnis, Rückmeldung und beim Abschnitt, ob er als abgesucht gilt, dazu freiwillig, wie gesucht wurde
+/// (SWRescue/SwiftwaterRescue#215). angaben: false in der Ansicht «Anfahrt», dort wird nichts gefragt.
+Future<void> taskDone(BuildContext c, IncStore s, J a, {bool angaben = true}) async {
+  final fragen = angaben && a['place'] == 'abschnitt' && s.sucheAngaben;
+  final ms = fragen ? await s.sucheTempo(a) : null;
+  if (!c.mounted) return;
+  Suchangaben? suche;
   var res = 'keins', sweep = jb(a['sweep']);
   final txt = TextEditingController(), sec = a['place'] == 'abschnitt';
   final ok = await formDlg(
@@ -415,10 +422,11 @@ Future<void> taskDone(BuildContext c, IncStore s, J a) async {
                   value: sweep,
                   onChanged: (v) => ss(() => sweep = v == true),
                   title: const Text('Abschnitt als abgesucht markieren')),
+            if (fragen) SuchangabenFeld(ms: ms, grenzen: Tempogrenze.liste(jm(s.st?['suche'])['tempi']), onChanged: (v) => suche = v),
           ]),
       ok: 'Erledigt melden');
   if (!ok) return;
-  await s.act('incident/task/status', {'id': a['id'], 'action': 'erledigen', 'result': res, 'reply': txt.text.trim().isEmpty ? null : txt.text.trim(), 'sweep': ?(sec ? (sweep ? 1 : 0) : null)});
+  await s.act('incident/task/status', {'id': a['id'], 'action': 'erledigen', 'result': res, 'reply': txt.text.trim().isEmpty ? null : txt.text.trim(), 'sweep': ?(sec ? (sweep ? 1 : 0) : null), 'suche': ?suche?.toJson()});
 }
 
 /// «Kann nicht» melden: Der Auftrag ist wieder offen, die Einsatzleitung erfährt es
@@ -475,6 +483,7 @@ class _TaskPanelState extends State<TaskPanel> {
       if (!run) '${tr(taskStName[st] ?? st)} ${fmtT(jn(a['closed_at']))}${js(closed['name']).isNotEmpty ? ' · ${js(closed['name'])}' : ''}',
       if (st == 'done' && res.isNotEmpty && res != 'keins') '${tr(taskResName[res] ?? res)}${jb(a['swept']) ? ' · ${tr('gilt als abgesucht')}' : ''}',
       if (st == 'done' && (res.isEmpty || res == 'keins') && jb(a['swept'])) tr('gilt als abgesucht'),
+      if (Suchangaben.ausJson(a['suche']) case final x? when !x.leer) '🔍 ${suchangabenText(x)}',
     ];
     final btns = <Widget>[
       if (run && mine && st == 'open') smallBtn('Auftrag übernehmen', () => _status(a, 'uebernehmen'), primary: true),

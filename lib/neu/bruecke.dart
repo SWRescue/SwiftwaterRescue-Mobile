@@ -142,6 +142,7 @@ J auftraegeAlt(J lage) {
           'reminded_at': sek(a['erinnert']),
           'mine': wahr(a['meiner']) ? 1 : 0,
           'swept': wahr(a['abgesucht']) ? 1 : 0,
+          'suche': a['suche'],
           'ready': sek(a['bereitBis']),
           'meet': treffpunktAlt(a['treffpunkt']),
           'rcv': zustellungAlt(a['zustellung']),
@@ -150,6 +151,54 @@ J auftraegeAlt(J lage) {
     ],
     'task_vehs': [
       for (final f in (lage['auftragsfahrzeuge'] as List? ?? const []).cast<J>()) {'id': Ids.zahl(f['id'] as String?), 'name': f['name'], 'code': f['kuerzel']},
+    ],
+  };
+}
+
+/// Suchqualität (SWRescue/SwiftwaterRescue#215) in der Form der App (inc/suchqualitaet.dart); null, wenn die Funktion aus ist oder der Server
+/// sie nicht kennt. «bewertung» fehlt, solange der Server keine freigibt; dann zeigt die App keine Stufen.
+J? sucheAlt(Object? s) => s is! Map
+    ? null
+    : {
+        'tempi': s['tempi'] ?? const [],
+        'bewertung': s['bewertung'],
+        'durchgaenge': [
+          for (final d in (s['durchgaenge'] as List? ?? const []).whereType<Map>())
+            {
+              'line': [
+                for (final p in (d['linie'] as List? ?? const []))
+                  if (p is List && p.length > 1 && zahl(p[0]) != null && zahl(p[1]) != null) [zahl(p[0]), zahl(p[1])],
+              ],
+              'side': d['seite'],
+              'von': sek(d['von']),
+              'at': sek(d['zeit']),
+              'suche': d['suche'],
+            },
+        ],
+      };
+
+/// Antwort «absuche» in der Form der App: pts [lat, lon, Zeit, Person, frühere Zeiten], segs [Schlüssel, Zeit, abgesucht, Person, Weiteres]
+J absucheAlt(J a) {
+  List<int> zeiten(Object? l) => [for (final z in (l as List? ?? const [])) ?sek(z)];
+  return {
+    'pts': [
+      for (final p in (a['punkte'] as List? ?? const []).cast<J>()) [zahl(p['breite']), zahl(p['laenge']), sek(p['zeit']), Ids.zahl(p['kontoId'] as String?), zeiten(p['frueher'])],
+    ],
+    'segs': [
+      for (final x in (a['abschnitte'] as List? ?? const []).cast<J>())
+        [
+          x['schluessel'],
+          sek(x['zeit']),
+          wahr(x['abgesucht']) ? 1 : 0,
+          Ids.zahl(x['kontoId'] as String?),
+          {
+            'frueher': zeiten(x['frueher']),
+            'rst': sek(x['zurueckgesetzt']),
+            'angaben': [
+              for (final m in (x['angaben'] as List? ?? const []).whereType<Map>()) {'at': sek(m['zeit']), 'suche': m['suche']},
+            ],
+          },
+        ],
     ],
   };
 }
@@ -2229,6 +2278,7 @@ class Bruecke {
       'cc': F['cc'] == 1 ? await _konzeptZustand() : null,
       'geo_kinds': F['geo'] == 1 ? await _geoArten() : <J>[],
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
+      'suche': ?sucheAlt(lage['suche']),
       ..._sicherheit(sicher, leitung),
       ...rueckzug,
       'dienst': dienst,
@@ -3742,14 +3792,7 @@ class Bruecke {
     'incident/swept': (b, body, _) async {
       final seit = (body['since'] as num?)?.toInt() ?? 0;
       final a = await b._get('${b._e('absuche')}${seit > 0 ? '?seit=${Uri.encodeQueryComponent(iso(seit)!)}' : ''}') as J;
-      return {
-        'pts': [
-          for (final p in (a['punkte'] as List? ?? []).cast<J>()) [zahl(p['breite']), zahl(p['laenge']), sek(p['zeit']), Ids.zahl(p['kontoId'] as String?)],
-        ],
-        'segs': [
-          for (final x in (a['abschnitte'] as List? ?? []).cast<J>()) [x['schluessel'], sek(x['zeit']), wahr(x['abgesucht']) ? 1 : 0, Ids.zahl(x['kontoId'] as String?)],
-        ],
-      };
+      return absucheAlt(a);
     },
     // Aufträge der Einsatzleitung (SWRescue/SwiftwaterRescue#117)
     'incident/task/save': (b, body, _) async {
@@ -3764,6 +3807,7 @@ class Bruecke {
         'rueckmeldung': body['reply'],
         'absucheMarkieren': body['sweep'] == null ? null : wahr(body['sweep']),
         'erfasstUm': ?body['erfasst_um'],
+        'suche': ?body['suche'],
       });
       return _ok;
     },

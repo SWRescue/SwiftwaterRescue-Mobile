@@ -184,6 +184,7 @@ extension _IncLayers on _IncPageState {
       if (a.lines.isNotEmpty) out.add(PolylineLayer(polylines: a.lines.map((l) => Polyline(points: l, color: accRed, strokeWidth: 3)).toList()));
     }
     // abgesuchte Strecken (Issue #243): grün = abgesucht (verblasst über st.swept.h Stunden), grau gestrichelt = nie bzw. zurückgesetzt; Antippen in _onTap
+    // Mit Bewertung des Servers gilt die Farbe der Stufe, ohne Verblassen (SWRescue/SwiftwaterRescue#215)
     if (a != null && s.swOn && s.vis('sw') && s.swSegs.isNotEmpty) {
       final fade = s.swFade;
       // je Ufer das halbe Band neben der Gewässerachse (links und rechts in Fliessrichtung), das Wasser auf der Achse, nur wenn abgesucht
@@ -197,6 +198,10 @@ extension _IncLayers on _IncPageState {
               borderStrokeWidth: 1,
               pattern: StrokePattern.dashed(segments: const [4, 4]));
         }
+        if (s.swStufe(x.k, u) case final st?) {
+          final c = stufenfarbe(st);
+          return Polygon(points: pts, color: c.withValues(alpha: .6), borderColor: c.withValues(alpha: .95), borderStrokeWidth: 1);
+        }
         final f = ((s.now - z.at!) / fade).clamp(0.0, 1.0);
         return Polygon(points: pts, color: const Color(0xFF22C55E).withValues(alpha: .6 - .42 * f), borderColor: const Color(0xFF16A34A).withValues(alpha: .9 - .6 * f), borderStrokeWidth: 1);
       }
@@ -205,7 +210,14 @@ extension _IncLayers on _IncPageState {
       final wet = s.swSegs.where((x) => x.sides['w']!.at != null).toList();
       if (wet.isNotEmpty) {
         out.add(PolylineLayer(polylines: [
-          for (final x in wet) Polyline(points: x.pts, color: const Color(0xFF0EA5E9).withValues(alpha: .95 - .6 * ((s.now - x.sides['w']!.at!) / fade).clamp(0.0, 1.0)), strokeWidth: 4),
+          for (final x in wet)
+            Polyline(
+                points: x.pts,
+                color: switch (s.swStufe(x.k, 'w')) {
+                  final st? => stufenfarbe(st).withValues(alpha: .95),
+                  _ => const Color(0xFF0EA5E9).withValues(alpha: .95 - .6 * ((s.now - x.sides['w']!.at!) / fade).clamp(0.0, 1.0)),
+                },
+                strokeWidth: 4),
         ]));
       }
     }
