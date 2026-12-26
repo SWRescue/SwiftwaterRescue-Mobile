@@ -22270,6 +22270,35 @@
             ],
             "description": "Wer.",
             "format": "uuid"
+          },
+          "frueher": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Zeiten früherer Markierungen (Issue #215)."
+          },
+          "zurueckgesetzt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letztes Zurücksetzen; frühere Durchgänge zählen nicht mehr.",
+            "format": "date-time"
+          },
+          "angaben": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SuchmarkeDto"
+            },
+            "description": "Durchgänge mit Angaben zur Suche; jeder zählt für sich."
           }
         },
         "description": "Von Hand markierter Abschnitt (SG-22)."
@@ -22302,6 +22331,17 @@
             ],
             "description": "Länge für das Log.",
             "format": "double"
+          },
+          "suche": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Freiwillige Angaben zur Suche (Issue #215); beim Zurücksetzen ohne Wirkung.",
+                "$ref": "#/components/schemas/Suchangaben"
+              }
+            ]
           }
         },
         "description": "Abschnitte als abgesucht bzw. nicht abgesucht markieren (SG-22)."
@@ -22437,6 +22477,17 @@
             ],
             "description": "Wer zuletzt.",
             "format": "uuid"
+          },
+          "frueher": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Zeiten früherer Durchgänge (Issue #215)."
           }
         },
         "description": "Besuchte Rasterzelle (SG-20)."
@@ -24486,6 +24537,17 @@
               "$ref": "#/components/schemas/ZustellungDto"
             },
             "description": "Stand je Person, auch wer «kann nicht» geantwortet hat; nur für die Einsatzleitung in der Lage des laufenden Einsatzes."
+          },
+          "suche": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Angaben zur Suche beim Erledigen eines Abschnitts (Issue #215); leer = keine.",
+                "$ref": "#/components/schemas/Suchangaben"
+              }
+            ]
           }
         },
         "description": "Auftrag der Einsatzleitung (Issue #117)."
@@ -24574,6 +24636,17 @@
             ],
             "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz, Issue #238). Ein seither von jemand anderem übernommener Auftrag\nbleibt bei dieser Person; dieselbe Antwort ein zweites Mal ändert nichts. Leer = jetzt.",
             "format": "date-time"
+          },
+          "suche": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bei «erledigen» eines Abschnitts: Angaben zur Suche (Issue #215); ohne die Funktion «quality» ohne Wirkung.",
+                "$ref": "#/components/schemas/Suchangaben"
+              }
+            ]
           }
         },
         "description": "Zustand eines Auftrags ändern."
@@ -27057,6 +27130,17 @@
               {
                 "description": "Einsatzort (Issue #246), auch wenn er beim Einsatztyp ausgeschaltet ist; leer in der öffentlichen Ansicht und auf Bildschirmen ohne Anmeldung.",
                 "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
+          },
+          "suche": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Suchqualität (Issue #215); leer, wenn die Funktion aus ist, und in der öffentlichen Ansicht.",
+                "$ref": "#/components/schemas/SucheImEinsatzDto"
               }
             ]
           },
@@ -43756,6 +43840,240 @@
         },
         "description": "Stummschaltung in der Konferenz (FK-14)."
       },
+      "Suchangaben": {
+        "type": "object",
+        "properties": {
+          "methode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Siehe IReadOnlyList&lt;string&gt; Suchkatalog.Methoden."
+          },
+          "sicht": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Siehe IReadOnlyList&lt;string&gt; Suchkatalog.Sichten."
+          },
+          "tempo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Siehe IReadOnlyList&lt;string&gt; Suchkatalog.Tempi."
+          },
+          "eingeschraenkt": {
+            "type": "boolean",
+            "description": "Stellen waren nicht einsehbar (Gebüsch, Unterspülung). Nur Hinweis, rechnet nicht mit.",
+            "default": false
+          }
+        },
+        "description": "Freiwillige Angaben beim Erledigen eines Auftrags mit Abschnitt (Issue #215); ohne Angabe gilt der vorsichtige Wert."
+      },
+      "SuchdurchgangDto": {
+        "required": [
+          "linie",
+          "seite",
+          "von",
+          "zeit",
+          "suche"
+        ],
+        "type": "object",
+        "properties": {
+          "linie": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Verlauf, je Punkt [Breite, Länge]."
+          },
+          "seite": {
+            "type": "string",
+            "description": "beide, links, rechts, wasser oder alles."
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn der Suche.",
+            "format": "date-time"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Erledigt gemeldet.",
+            "format": "date-time"
+          },
+          "suche": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Angaben; leer = vorsichtiger Wert.",
+                "$ref": "#/components/schemas/Suchangaben"
+              }
+            ]
+          }
+        },
+        "description": "Durchgang über einen Abschnitt aus einem früheren Einsatz."
+      },
+      "SucheImEinsatzDto": {
+        "required": [
+          "tempi",
+          "bewertung",
+          "durchgaenge"
+        ],
+        "type": "object",
+        "properties": {
+          "tempi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suchtempo"
+            },
+            "description": "Grenzen für den Vorschlag des Tempos aus der Spur."
+          },
+          "bewertung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Richtwerte und Stufen. Leer, solange die Organisation keine vollständigen Werte hat, und in echten Einsätzen, bis sie bestätigt\nsind; dann zeigen die Geräte nur die erfassten Angaben. In Übungen auch unbestätigt (DateTimeOffset? Suchvorgaben.Bestaetigt leer).",
+                "$ref": "#/components/schemas/Suchvorgaben"
+              }
+            ]
+          },
+          "durchgaenge": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuchdurchgangDto"
+            },
+            "description": "Durchgänge aus dem früheren Einsatz einer geplanten Nachsuche; nur mit Bewertung."
+          }
+        },
+        "description": "Suchqualität im Einsatz (Issue #215, ADR 0082); fehlt, wenn die Funktion aus ist."
+      },
+      "SuchmarkeDto": {
+        "required": [
+          "zeit",
+          "suche"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt der Meldung.",
+            "format": "date-time"
+          },
+          "suche": {
+            "description": "Sicht, Methode, Tempo und nicht einsehbare Stellen.",
+            "$ref": "#/components/schemas/Suchangaben"
+          }
+        },
+        "description": "Durchgang mit Angaben, von Hand am Abschnitt gemeldet (Issue #215)."
+      },
+      "Suchrichtwert": {
+        "required": [
+          "methode",
+          "sicht",
+          "tempo",
+          "prozent"
+        ],
+        "type": "object",
+        "properties": {
+          "methode": {
+            "type": "string",
+            "description": "fuss, boot, wasser oder drohne."
+          },
+          "sicht": {
+            "type": "string",
+            "description": "gut, mittel oder schlecht."
+          },
+          "tempo": {
+            "type": "string",
+            "description": "langsam, normal oder schnell."
+          },
+          "prozent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "0 bis 100.",
+            "format": "int32"
+          }
+        },
+        "description": "Richtwert eines Durchgangs in Prozent (Issue #215)."
+      },
+      "Suchstufe": {
+        "required": [
+          "name",
+          "farbe",
+          "ab"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name der Organisation, z. B. «gering»."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "Farbe als #rrggbb."
+          },
+          "ab": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Unterste Prozentzahl der Stufe.",
+            "format": "int32"
+          }
+        },
+        "description": "Stufe der Suchqualität."
+      },
+      "Suchtempo": {
+        "required": [
+          "methode",
+          "langsamBis",
+          "schnellAb"
+        ],
+        "type": "object",
+        "properties": {
+          "methode": {
+            "type": "string",
+            "description": "fuss, boot, wasser oder drohne."
+          },
+          "langsamBis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Bis hier gilt die Spur als langsam.",
+            "format": "double"
+          },
+          "schnellAb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Ab hier gilt sie als schnell.",
+            "format": "double"
+          }
+        },
+        "description": "Grenzen in m/s, mit denen die App das Tempo aus der Spur vorschlägt; ohne Grenzen gibt es keinen Vorschlag."
+      },
       "SuchtrefferDto": {
         "required": [
           "eintragId",
@@ -43798,6 +44116,58 @@
           }
         },
         "description": "Fundstelle der Suche (DO-05)."
+      },
+      "Suchvorgaben": {
+        "required": [
+          "richtwerte",
+          "tempi",
+          "standard",
+          "stufen",
+          "bestaetigt"
+        ],
+        "type": "object",
+        "properties": {
+          "richtwerte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suchrichtwert"
+            },
+            "description": "Eingetragene Richtwerte; fehlende Kombinationen gelten mit dem vorsichtigen Wert."
+          },
+          "tempi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suchtempo"
+            },
+            "description": "Grenzen je Methode für den Vorschlag aus der Spur."
+          },
+          "standard": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Vorsichtiger Wert in Prozent für Durchgänge ohne Angaben.",
+            "format": "int32"
+          },
+          "stufen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suchstufe"
+            },
+            "description": "Stufen, aufsteigend nach Grenze; die unterste beginnt bei 0."
+          },
+          "bestaetigt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann die Organisation die Werte bestätigt hat; leer = nicht bestätigt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Richtwerte und Stufen einer Organisation zur Suchqualität (Issue #215, ADR 0082). Die Plattform gibt nichts vor: Ohne eigene\nWerte bewertet sie keine Abschnitte, ohne Bestätigung nur in Übungen."
       },
       "TankungAnfrage": {
         "required": [
@@ -44354,9 +44724,59 @@
             ],
             "description": "Stellen, deren Besetzung zu spät kommt.",
             "format": "int32"
+          },
+          "sucheGering": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/UebergabeSucheDto"
+            },
+            "description": "Schwächste Abschnitte der Suchqualität (Issue #215), höchstens fünf; ohne Bewertung ohne Wirkung."
           }
         },
         "description": "Kennzahlen, die das Gerät der bisherigen Leitung rechnet; leer = nicht bekannt."
+      },
+      "UebergabeSucheDto": {
+        "required": [
+          "seite",
+          "stufe",
+          "laengeMeter"
+        ],
+        "type": "object",
+        "properties": {
+          "seite": {
+            "type": "string",
+            "description": "links, rechts oder wasser."
+          },
+          "stufe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Index der Stufe der Organisation.",
+            "format": "int32"
+          },
+          "laengeMeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "bei": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der nächsten Markierung oder des nächsten Standorts."
+          }
+        },
+        "description": "Abschnitt mit geringer Suchqualität."
       },
       "UebergabeangebotDto": {
         "required": [
