@@ -22040,6 +22040,16 @@
               "$ref": "#/components/schemas/AssistentElementDto"
             },
             "description": "Vorgeschlagene Übungselemente (nur Übungsvorbereitung, AI-09)."
+          },
+          "verweise": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AssistentverweisDto"
+            },
+            "description": "Benutzte Abschnitte der Bedienungsanleitung (nur freie Fragen zur Bedienung)."
           }
         },
         "description": "Vorschlag des Assistenten; gilt erst mit «Übernehmen» (AI-03)."
@@ -22317,6 +22327,32 @@
           }
         },
         "description": "Frühere Frage im Fenster mit Antwort (AI-08)."
+      },
+      "AssistentverweisDto": {
+        "required": [
+          "kapitel",
+          "anker",
+          "titel"
+        ],
+        "type": "object",
+        "properties": {
+          "kapitel": {
+            "type": "string",
+            "description": "Kennung des Kapitels, z. B. «einsatz»."
+          },
+          "anker": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Anker des Abschnitts; leer = Anfang des Kapitels."
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel mit Kapitel, z. B. «Im Einsatz › Notruf (SOS)»."
+          }
+        },
+        "description": "Abschnitt der Bedienungsanleitung, auf den sich eine Antwort stützt."
       },
       "AufgebotGruppeDto": {
         "required": [
