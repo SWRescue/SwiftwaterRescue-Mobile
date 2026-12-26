@@ -631,10 +631,9 @@ class _IncMenuState extends State<IncMenu> {
     }
     final act = s.iModes.where((x) => jb(x['active'])).toList();
     String mLabel(J x) => '${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}';
-    // Rangsystem: nötiger Rang unter dem Namen, zu tiefe eigene Wahl gesperrt
-    bool zu(J x) => s.gesperrt('einrueckoption', x) != null;
-    String rang(J x) => switch (s.mindestrang('einrueckoption', x)) { final r? => '\n${zu(x) ? '🔒 ' : ''}${rangAb(r)}', _ => '' };
-    final gesperrt = act.any(zu);
+    // Nötiger Rang und nötige Ausbildung unter dem Namen; reicht es bei mir nicht, ist die Wahl gesperrt
+    bool zu(J x) => s.wahlGesperrt('einrueckoption', x);
+    String rang(J x) => switch (s.voraussetzung('einrueckoption', x)) { '' => '', final v => '\n${zu(x) ? '🔒 ' : ''}$v' };
     if (s.exLead) {
       final ks = (ji(jm(i['kind'])['sec']) ?? 0).clamp(0, 2);
       out.add(MCard(title: ks > 0 ? 'Leitung' : 'Übungsleitung', children: [
@@ -656,7 +655,7 @@ class _IncMenuState extends State<IncMenu> {
           Mut('Du bist für diesen Einsatz nicht aufgeboten, ${jb(jm(i['kind'])['open_all']) ? 'kannst aber trotzdem teilnehmen.' : 'die Einsatzleitung hat aber allen den Beitritt erlaubt.'}'),
         // eigene Rückmeldung auf das Aufgebot (Issue #180); doch kommen geht jederzeit über die Annahme
         if (_replyTxt() case final t?) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t, key: const Key('menu-rueckmeldung'), style: const TextStyle(fontWeight: FontWeight.w600))),
-        if (gesperrt) RangHinweis(rangGesperrtText(s.raenge.von(s.uid))),
+        for (final t in s.gesperrtTexte('einrueckoption', act)) RangHinweis(t),
       ], buttons: [
         for (final x in act)
           FilledButton(
@@ -682,7 +681,7 @@ class _IncMenuState extends State<IncMenu> {
           Padding(
               padding: const EdgeInsets.only(top: 6),
               child: _roleSel(ji(m['role_id']), (v) => s.act('incident/role', {'role_id': v}), label: 'Meine Spezialrolle', eigene: true)),
-        if (!lm && s.iRoles.any((r) => s.gesperrt('spezialrolle', r) != null)) RangHinweis(rangGesperrtText(s.raenge.von(s.uid))),
+        if (!lm) for (final t in s.gesperrtTexte('spezialrolle', s.iRoles)) RangHinweis(t),
       ], buttons: [
         if (sh)
           OutlinedButton(
@@ -920,7 +919,7 @@ class _IncMenuState extends State<IncMenu> {
 
   int _rolleStand = 0;
 
-  /// Auswahl der Spezialrolle (roleSel), null = keine. eigene: Rollen über dem eigenen Rang sind gesperrt, ausser der bisherigen;
+  /// Auswahl der Spezialrolle (roleSel), null = keine. eigene: Rollen, für die mir Rang oder Ausbildung fehlt, sind gesperrt, ausser der bisherigen;
   /// für andere fragt der Server nach. Bleibt alles unverändert, zeigt die Auswahl wieder den bisherigen Wert.
   Widget _roleSel(int? cur, Future<Object?> Function(int?) onChanged, {String? label, bool eigene = false}) {
     final ids = s.iRoles.map((r) => ji(r['id'])).toSet();
@@ -932,11 +931,11 @@ class _IncMenuState extends State<IncMenu> {
       items: [
         const DropdownMenuItem<int?>(value: null, child: Text('Keine Spezialrolle')),
         ...s.iRoles.map((r) {
-          final zu = eigene && s.gesperrt('spezialrolle', r) != null, frei = !zu || ji(r['id']) == cur;
+          final zu = eigene && s.wahlGesperrt('spezialrolle', r), frei = !zu || ji(r['id']) == cur;
           return DropdownMenuItem<int?>(
               value: ji(r['id']),
               enabled: frei,
-              child: Text('${zu ? '🔒 ' : ''}${tr(js(r['name']))}${s.abRang('spezialrolle', r)}',
+              child: Text('${zu ? '🔒 ' : ''}${tr(js(r['name']))}${s.mitVoraussetzung('spezialrolle', r)}',
                   overflow: TextOverflow.ellipsis, style: frei ? null : TextStyle(color: Theme.of(context).disabledColor)));
         }),
       ],

@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'api.dart';
 import 'ausgang.dart';
 import 'inc/util.dart' show J;
+import 'neu/ausbildungsmangel.dart';
 import 'neu/rangfrage.dart';
 import 'tresor.dart';
 
@@ -169,9 +170,15 @@ J mitBestaetigung(J body, Set<String> codes) => {
     };
 
 /// Frage zu einem wartenden Eintrag, den der Server erst nach einer Bestätigung annimmt; null = keine Frage. Zum Rang fragt sonst die
-/// Brücke gleich beim Senden, beim Nachsenden wartet der Eintrag auf die Person.
-String? wartendeFrage(String? code) =>
-    code == codeRangBestaetigen ? 'Der Rang genügt nicht. Als Ausnahme trotzdem? Die Ausnahme wird festgehalten.' : fahrtRueckfragen[code];
+/// Brücke gleich beim Senden, beim Nachsenden wartet der Eintrag auf die Person. [mangel]: fehlende Ausbildungen, falls der Server sie nennt.
+String? wartendeFrage(String? code, [Ausbildungsmangel? mangel]) =>
+    code == codeRangBestaetigen ? 'Der Rang genügt nicht. Als Ausnahme trotzdem? Die Ausnahme wird festgehalten.' : fahrtFrage(code, mangel);
+
+/// Rückfrage zu einer Fahrt; fehlt auch der Rang, steht er in derselben Frage
+String? fahrtFrage(String? code, Ausbildungsmangel? mangel) => code == codeAusbildung && mangel != null ? mangel.frage : fahrtRueckfragen[code];
+
+/// Was ein Ja zu [code] bestätigt
+Set<String> bestaetigteCodes(String code, Ausbildungsmangel? mangel) => {code, if (code == codeAusbildung && mangel?.rang != null) codeRangBestaetigen};
 
 /// Eine Meldung, die hinaus soll. art: fahrt (neu oder zu [fahrtId]), antwort (zu [fahrtId]), schaden (mit [fotos]).
 class PufferEintrag {
@@ -182,7 +189,8 @@ class PufferEintrag {
     ..schadenId = j['schadenId'] as String?
     ..fotos = [for (final f in j['fotos'] as List? ?? const []) '$f']
     ..fehler = j['fehler'] as String?
-    ..code = j['code'] as String?;
+    ..code = j['code'] as String?
+    ..mangel = Ausbildungsmangel.ausJson(j['mangel']);
 
   final String id, art, titel;
   J body;
@@ -203,6 +211,7 @@ class PufferEintrag {
 
   /// Grund, warum der Server den Eintrag nicht annahm; dann wartet er auf die Person
   String? fehler, code;
+  Ausbildungsmangel? mangel;
 
   /// Ein früherer Versuch ist vielleicht angekommen (nach einem Neustart gilt das immer)
   bool unsicher = true;
@@ -219,6 +228,7 @@ class PufferEintrag {
         if (fotos.isNotEmpty) 'fotos': fotos,
         'fehler': ?fehler,
         'code': ?code,
+        'mangel': ?mangel?.toJson(),
       };
 }
 
@@ -410,6 +420,7 @@ class Fahrtenpuffer {
           if (voruebergehend(f) || f.unauth) break;
           e.fehler = f.message;
           e.code = f.code;
+          e.mangel = f.mangel;
         } finally {
           await _speichern();
         }
@@ -422,9 +433,10 @@ class Fahrtenpuffer {
 
   /// Eintrag nach der Rückfrage oder einer Ablehnung nochmals freigeben
   Future<void> bestaetigen(PufferEintrag e) async {
-    if (wartendeFrage(e.code) != null) e.body = mitBestaetigung(e.body, {e.code!});
+    if (wartendeFrage(e.code) != null) e.body = mitBestaetigung(e.body, bestaetigteCodes(e.code!, e.mangel));
     e.fehler = null;
     e.code = null;
+    e.mangel = null;
     await _speichern();
   }
 

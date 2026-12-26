@@ -50,7 +50,6 @@ import 'people.dart';
 import 'photos.dart';
 import 'piktogramme.dart';
 import 'pois.dart';
-import 'raenge.dart';
 import 'prefs.dart';
 import 'rd.dart';
 import 'material.dart';

@@ -219,7 +219,7 @@ extension IncAlarm on IncStore {
       final art = demo || !voruebergehend(e) ? null : ausgangArt(route, body);
       if (art == null) {
         letzterFehler = e is ApiError ? e.message : 'Unerwarteter Fehler';
-        if (e is ApiError && (e.code ?? '').startsWith('rang.')) unawaited(raengeLaden()); // die gezeigten Sperren sind veraltet
+        if (e is ApiError && voraussetzungFehlt(e.code)) unawaited(voraussetzungenLaden()); // die gezeigten Sperren sind veraltet
         if (!still) fail(e);
         await poll();
         return null;
@@ -270,15 +270,15 @@ extension IncAlarm on IncStore {
       }
     }
     for (final e in r.rueckfragen) {
-      unawaited(_rangNachfragen(e));
+      unawaited(_ausnahmeNachfragen(e));
     }
     await _ausgangStand();
     if (r.gesendet.isNotEmpty) unawaited(poll());
   }
 
-  /// Vorgemerkte Aktion, für die der Rang nicht genügt: jetzt mit Rückfrage senden. Bis zur Antwort bleibt sie vorgemerkt und hält
+  /// Vorgemerkte Aktion, für die Rang oder Ausbildung fehlt: jetzt mit Rückfrage senden. Bis zur Antwort bleibt sie vorgemerkt und hält
   /// die übrigen nicht auf; bestätigt wird nie von selbst.
-  Future<void> _rangNachfragen(AusgangEintrag e) async {
+  Future<void> _ausnahmeNachfragen(AusgangEintrag e) async {
     Object? fehler;
     try {
       await api.call(e.route, body: e.body);

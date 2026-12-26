@@ -116,11 +116,11 @@ void main() {
       expect(f('UebergabepunktDto'), containsAll(['teil', 'art', 'werte', 'warnung']));
       expect(f('UebergabevorschlagDto'), containsAll(['kontoId', 'name', 'schicht']));
       expect(f('GesamtleitungDto'), containsAll(['organisation', 'name']));
-      expect(f('UebergabeAnbietenAnfrage'), unorderedEquals(['anKontoId', 'hinweis', 'fassung', 'geraet', 'rangBestaetigt']));
+      expect(f('UebergabeAnbietenAnfrage'), unorderedEquals(['anKontoId', 'hinweis', 'fassung', 'geraet', 'rangBestaetigt', 'ausbildungBestaetigt']));
       expect(f('UebergabeGeraetDto'), unorderedEquals(['suchgebietMeter', 'absucheLinks', 'absucheRechts', 'abfangUnbesetzt', 'abfangZuSpaet']));
       expect(f('UebergabeAntwortAnfrage'), unorderedEquals(['aktion', 'grund']));
-      expect(f('FuehrungUebernehmenAnfrage'), unorderedEquals(['fassung', 'notfall', 'rangBestaetigt']));
-      expect(f('StellvertretungAnfrage'), unorderedEquals(['kontoId', 'rangBestaetigt']));
+      expect(f('FuehrungUebernehmenAnfrage'), unorderedEquals(['fassung', 'notfall', 'rangBestaetigt', 'ausbildungBestaetigt']));
+      expect(f('StellvertretungAnfrage'), unorderedEquals(['kontoId', 'rangBestaetigt', 'ausbildungBestaetigt']));
       expect(f('GesamtleitungAnfrage'), unorderedEquals(['organisation', 'name']));
     });
   });

@@ -8,12 +8,14 @@ import 'package:flutter/material.dart' as m show Text;
 
 import '../api.dart';
 import '../i18n.dart';
+import '../neu/ausbildungsmangel.dart';
 import '../monitor.dart' show reservationStand;
 import '../neu/sitzung.dart' show NeuToken;
 import 'ctx.dart';
 import 'fahrten.dart' show fehlerText, hinweis;
 import 'mein_material.dart' show MatWunsch, matIso, matReservation, matStatus, matZeitFeld;
 import 'schichten.dart' show AlarmSchliesst, schichtZeit;
+import 'ausbildungen.dart';
 import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
@@ -142,6 +144,7 @@ class _ReservationenSeiteState extends State<ReservationenSeite> with AlarmSchli
       m.Text(schichtZeit(r['von'], r['bis'])),
       if (mehr.isNotEmpty) m.Text(mehr, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       if (rangLuecke(r['rang']) case final t?) RangHinweis(t),
+      if (ausbildungLuecke(r['ausbildung']) case final t?) RangHinweis(t),
       if (r['unterschreitung'] == true && st == 'angefragt') const Mut('⚠ Damit bleiben für Alarme zu wenige übrig.'),
       if (resOffen(st) && (!fahrzeug || jb(r['darfStornieren'])))
         Align(
@@ -205,15 +208,25 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
   bool get _materialErlaubt => _planung != null || jb(_material?['selbstbedienung']);
 
   /// Nur Fahrzeuge, die im Zeitraum noch wählbar sind
-  List<J> get _gewaehlteWagen => !_fahrzeugeErlaubt ? const [] : jl(_katalog?['fahrzeuge']).where((f) => _wagen.contains(f['id']) && fahrzeugWaehlbar(f)).toList();
+  List<J> get _gewaehlteWagen => !_fahrzeugeErlaubt ? const [] : jl(_katalog?['fahrzeuge']).where((f) => _wagen.contains(f['id']) && _waehlbar(f)).toList();
   List<MatWunsch> get _gewaehltesMaterial => _materialErlaubt ? _korb : const [];
   bool get _bereit => _zeitOk && (_planung != null || _zweck.text.trim().isNotEmpty) && (_gewaehlteWagen.isNotEmpty || _gewaehltesMaterial.isNotEmpty);
 
   /// Nötiger Rang eines Fahrzeugs oder Artikels, wenn ihn die Person ([wer], ohne Planung sonst ich) nicht erreicht
   Rang? _rangFehlt(J x, [String? wer]) => wer == null && _planung != null ? null : store.raenge.fehlt(wer ?? store.uid, store.raenge.rang(x['mindestrangId']));
+
+  /// Was mir zum Fahren im Zeitraum fehlt, wenn ich selbst fahre. Fährt jemand anderes, prüft es der Server beim Reservieren.
+  Ausbildungsmangel? _mangel(J f) {
+    final wer = _fahrer ?? (_planung == null ? store.uid : null);
+    return wer != null && kennungZahl(wer) == store.uid ? Ausbildungsmangel.ausJson(f['mangel']) : null;
+  }
+
+  /// Ohne Planung reserviere ich Material für mich
+  Ausbildungsmangel? _mangelArtikel(J a) => _planung == null ? Ausbildungsmangel.ausJson(a['mangel']) : null;
+  bool _waehlbar(J f) => fahrzeugWaehlbar(f) && _mangel(f)?.keineAusnahme != true;
   bool get _brauchtFreigabe =>
-      _gewaehlteWagen.any((f) => f['stand'] == 'freigabe' || _rangFehlt(f, _fahrer) != null) ||
-      _gewaehltesMaterial.any((w) => w.artikel['ausleihe'] == 'freigabe' || _rangFehlt(w.artikel) != null || w.anzahl > (ji(w.artikel['verfuegbar']) ?? 0));
+      _gewaehlteWagen.any((f) => f['stand'] == 'freigabe' || _rangFehlt(f, _fahrer) != null || _mangel(f) != null) ||
+      _gewaehltesMaterial.any((w) => w.artikel['ausleihe'] == 'freigabe' || _rangFehlt(w.artikel) != null || _mangelArtikel(w.artikel) != null || w.anzahl > (ji(w.artikel['verfuegbar']) ?? 0));
 
   @override
   void initState() {
@@ -347,7 +360,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
                   onChanged: _busy ? null : set))));
 
   Widget _fahrzeug(J f) {
-    final id = js(f['id']), ok = fahrzeugWaehlbar(f), stand = js(f['stand']);
+    final id = js(f['id']), ok = _waehlbar(f), stand = js(f['stand']);
     final namen = [for (final x in jl(_katalog?['fahrzeuge'])) if ((f['verbund'] as List? ?? const []).contains(x['id'])) js(x['name'])];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CheckboxListTile(
@@ -362,7 +375,10 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
             if (namen.isNotEmpty) Mut(tr('kommt mit: {0}').replaceAll('{0}', namen.join(', '))),
             if (_planung == null && f['maxTage'] != null) Mut(tr('höchstens {0} Tage').replaceAll('{0}', '${ji(f['maxTage'])}')),
             if (_rangFehlt(f, _fahrer) case final r?) RangHinweis(rangFreigabe(r)),
-            if (f['ausbildungFehlt'] == true) m.Text('${tr('Dir fehlt die Ausbildung zum Fahren:')} ${js(f['ausbildung'])}', style: const TextStyle(color: accRed, fontSize: 13)),
+            if (_mangel(f) case final x?)
+              RangHinweis(ausbildungReservation(x), farbe: accRed)
+            else if (f['ausbildungFehlt'] == true && f['mangel'] == null)
+              m.Text('${tr('Dir fehlt die Ausbildung zum Fahren:')} ${js(f['ausbildung'])}', style: const TextStyle(color: accRed, fontSize: 13)),
           ]),
           secondary: Chip2(_staende[stand] ?? stand, color: stand == 'frei' ? okGreen : (stand == 'freigabe' ? accOrange : (stand == 'belegt' ? accRed : null)))),
       for (final h in jl(f['hinweise']))
@@ -383,7 +399,9 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
   }
 
   Widget _artikel(J a) {
-    final frei = ji(a['frei']) ?? 0, verf = ji(a['verfuegbar']) ?? 0, fehlt = a['faehigkeitFehlt'] == true;
+    final frei = ji(a['frei']) ?? 0, verf = ji(a['verfuegbar']) ?? 0, mangel = _mangelArtikel(a);
+    // Ohne Angaben (älterer Server) gibt es keine Ausnahme
+    final fehlt = a['faehigkeitFehlt'] == true && a['mangel'] == null;
     final w = _korb.where((w) => w.artikel['id'] == a['id']).firstOrNull;
     final groessen = (a['groessen'] as List? ?? const []).map((g) => '$g').toList();
     return Padding(
@@ -399,6 +417,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
               if (fehlt) tr('dir fehlt die nötige Ausbildung'),
             ].join(' · ')),
             if (_rangFehlt(a) case final r?) RangHinweis(rangFreigabe(r)),
+            if (mangel != null) RangHinweis(ausbildungReservation(mangel), farbe: accRed),
             if (w != null && groessen.isNotEmpty)
               DropdownButton<String>(
                   value: w.groesse,
@@ -415,7 +434,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
           ],
           IconButton(
               key: ValueKey('mehr-${a['id']}'),
-              onPressed: frei <= (w?.anzahl ?? 0) || (fehlt && _planung == null) ? null : () => setState(() => w == null ? _korb.add(MatWunsch(a)) : w.anzahl++),
+              onPressed: frei <= (w?.anzahl ?? 0) || (fehlt && _planung == null) || mangel?.keineAusnahme == true ? null : () => setState(() => w == null ? _korb.add(MatWunsch(a)) : w.anzahl++),
               icon: const Icon(Icons.add_circle_outline),
               tooltip: trn('Mehr')),
         ]));
@@ -560,6 +579,7 @@ class _BelegungsplanSeiteState extends State<BelegungsplanSeite> with AlarmSchli
           m.Text(b['bis'] == null ? '${schichtZeit(b['von'], null)} – ${tr('offen')}' : schichtZeit(b['von'], b['bis']), style: const TextStyle(fontWeight: FontWeight.w600)),
           m.Text('${tr(_zwecke[art] ?? art)}${!fahrzeug && js(b['was']).isNotEmpty ? ' · ${js(b['was'])}' : ''}${wer.isEmpty ? '' : ' · $wer'}${st == 'angefragt' ? ' · ${tr('angefragt')}' : ''}'),
           if (rangLuecke(b['rang']) case final t?) RangHinweis(t),
+          if (ausbildungLuecke(b['ausbildung']) case final t?) RangHinweis(t),
           if (id.isNotEmpty)
             Wrap(spacing: 8, children: [
               if (jb(b['darfStornieren']))

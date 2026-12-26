@@ -598,18 +598,26 @@ class Bruecke {
   Future<dynamic> _put(String pfad, Object? body) => _schreiben('PUT', pfad, body);
   Future<dynamic> _del(String pfad) => _schreiben('DELETE', pfad, null);
 
-  /// Schreibende Anfrage. Verlangt der Server eine Rangausnahme, geht nach dem Ja der Person genau diese Anfrage nochmals hinaus,
-  /// mit rangBestaetigt im Inhalt, ohne Inhalt als Query-Parameter; sonst bleibt es beim Fehler, und nichts ändert sich.
+  /// Schreibende Anfrage. Verlangt der Server eine Ausnahme für Rang oder Ausbildung, geht nach dem Ja der Person genau diese Anfrage
+  /// nochmals hinaus, mit rangBestaetigt bzw. ausbildungBestaetigt im Inhalt, ohne Inhalt als Query-Parameter; sonst bleibt es beim
+  /// Fehler, und nichts ändert sich. Fehlt beides, gilt eine Antwort für beides.
   Future<dynamic> _schreiben(String methode, String pfad, Object? body) async {
     final leer = methode == 'POST' ? const <String, dynamic>{} : null;
+    final Map<String, bool> ja;
     try {
       return await api.senden(methode, pfad, body ?? leer);
     } on ApiFehler catch (f) {
-      if (f.code != codeRangBestaetigen || !await rangausnahme(f.rang)) rethrow;
+      if (f.code == codeRangBestaetigen && await rangausnahme(f.rang)) {
+        ja = {'rangBestaetigt': true};
+      } else if (f.code == codeAusbildungBestaetigen && await ausbildungsausnahme(f.mangel)) {
+        ja = {'ausbildungBestaetigt': true, if (f.rang != null) 'rangBestaetigt': true};
+      } else {
+        rethrow;
+      }
     }
     return body is Map
-        ? api.senden(methode, pfad, {...body, 'rangBestaetigt': true})
-        : api.senden(methode, '$pfad${pfad.contains('?') ? '&' : '?'}rangBestaetigt=true', body ?? leer);
+        ? api.senden(methode, pfad, {...body, ...ja})
+        : api.senden(methode, '$pfad${pfad.contains('?') ? '&' : '?'}${ja.keys.map((k) => '$k=true').join('&')}', body ?? leer);
   }
 
   String _e([String pfad = '']) {
@@ -1245,7 +1253,7 @@ class Bruecke {
       if (h == null) throw ApiError('Auf dem neuen Server noch nicht verfügbar', 501);
       return await h(this, b, query ?? const {});
     } on ApiFehler catch (f) {
-      throw ApiError(_text(f), f.status, null, f.code);
+      throw ApiError(_text(f), f.status, null, f.code, f.mangel);
     } on StateError {
       throw ApiError('Eintrag nicht mehr vorhanden', 404);
     }
@@ -1254,7 +1262,7 @@ class Bruecke {
   static String _text(ApiFehler f) {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
-    if (rangFehler[f.code] case final t?) return t;
+    if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -1372,6 +1380,7 @@ class Bruecke {
         'module': r['module'],
         // Rangsystem eingeschaltet: Nur dann lädt die App die Ränge; ein älterer Server liefert das Feld nicht
         if (r['rangsystem'] == true) 'ranks': 1,
+        if (r['ausbildungen'] == true) 'quals': 1, // ebenso die Ausbildungen
         'is_admin': wahr(r['istSystemadministrator']) ? 1 : 0,
         'exercise_mode': wahr(ich['uebungsmodus']) ? 1 : 0,
         'speed_unit': ich['geschwindigkeit'],
@@ -1986,6 +1995,9 @@ class Bruecke {
             'st_at': sek(p['statusSeit']),
             'eta': sek(p['eta']),
             if (p['anfahrt'] case final Map a) 'anf': {'m': a['marke'], 'at': sek(a['zuletzt'])},
+            // gültige Ausbildungen; was fehlt, erfährt nur die Einsatzleitung
+            if (p['ausbildungen'] case final List l when l.isNotEmpty) 'quals': [for (final a in l) (a as J)['name']],
+            if (p['ausbildungFehlt'] case final String t when t.isNotEmpty) 'qual_miss': t,
             if (F['relief'] == 1) ...abloesungAlt(p, lage['spezialrollen']),
           },
       ],
@@ -3287,6 +3299,7 @@ class Bruecke {
       };
     },
     'ranks': (b, _, _) async => {'data': await b._get(b._t('raenge'))},
+    'quals': (b, _, _) async => {'data': await b._get(b._t('ausbildungen'))},
     'version': (b, _, _) async => {'version': null, 'app_min': await b._appMin(), 'neu': 1},
     'org': (b, _, _) async => {'name': b._orgName},
     'changes': (b, _, _) async => {'data': <J>[]},
@@ -3677,6 +3690,7 @@ class Bruecke {
           'kennung': body['kennung'] == null ? null : fahrzeugKennung(body['kennung']),
           'staende': body['staende'],
           'ohneAusbildung': wahr(body['ohneAusbildung']),
+          if (wahr(body['rangBestaetigt'])) 'rangBestaetigt': true,
         }) as J,
     'trips/save': (b, body, _) async => (body['id'] == null
         ? await b._post(b._t('fahrten'), body['fahrt'])

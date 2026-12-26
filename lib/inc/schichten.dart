@@ -11,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../ausgang.dart' show AusgangPrefs, AusgangSpeicher, voruebergehend;
 import '../i18n.dart';
+import '../neu/ausbildungsmangel.dart';
 import '../monitor.dart' show schichtStand;
 import 'ctx.dart';
 import 'fahrten.dart' show fehlerText;
@@ -270,6 +271,8 @@ class _MeineSchichtenSeiteState extends State<MeineSchichtenSeite> with AlarmSch
       m.Text('${js(d['titel'])}, ${js(d['schicht'])}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
       if (stand != 'fest' && _ichStand[stand] != null)
         Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: Alignment.centerLeft, child: Chip2(_ichStand[stand]!, color: stand == 'angefragt' ? accOrange : null))),
+      if (js(d['ausbildungFehlt']) case final t when t.isNotEmpty)
+        RangHinweis('⚠ ${trMit('Dir fehlt: {0}', [t])}. ${tr('Dein Platz gilt als offen, bis die Leitung ihn bestätigt.')}', farbe: accRed),
       if (stand == 'angefragt') _gross('Bestätigen', _busy ? null : () => _tun('shift/confirm', d, {'ja': true}, 'Bestätigt.'), icon: Icons.check, farbe: okGreen, key: ValueKey('ja-$id')),
       if (eintreffenMoeglich(d, _jetzt)) _gross('Ich bin da', _busy ? null : () => _tun('shift/arrived', d, {'da': true}, 'Als eingetroffen gemeldet.'), icon: Icons.place, farbe: okGreen, key: ValueKey('da-$id')),
       if (da != null)
@@ -550,6 +553,7 @@ class _SchichtenSeiteState extends State<SchichtenSeite> with AlarmSchliesst {
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             m.Text(js(p['name']), style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (sperre == 'ausbildung' && !meiner && js(p['ausbildungFehlt']).isNotEmpty) RangHinweis('⚠ ${trMit('Dir fehlt: {0}', [js(p['ausbildungFehlt'])])}'),
             m.Text('$text${js(p['ausbildung']).isEmpty ? '' : ' · ${js(p['ausbildung'])}'}${ab == null ? '' : ' · ${rangAb(ab)}'}', style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ])),
           const SizedBox(width: 8),

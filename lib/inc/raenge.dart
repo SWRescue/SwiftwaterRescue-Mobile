@@ -16,7 +16,7 @@ class Rang {
 }
 
 /// Kennung als Zahl: Die Einsatz-App rechnet mit Zahlen, Fahrten und Reservationen mit GUIDs
-int? _zahl(Object? id) => id is String && id.contains('-') ? Ids.zahl(id) : ji(id);
+int? kennungZahl(Object? id) => id is String && id.contains('-') ? Ids.zahl(id) : ji(id);
 
 class Raenge {
   Raenge._(this.an, this._raenge, this._personen, this._mindest);
@@ -28,9 +28,9 @@ class Raenge {
     if (j is! Map || j['an'] != true) return aus;
     return Raenge._(
       true,
-      {for (final r in jl(j['raenge'])) ?_zahl(r['id']): Rang(js(r['name']), js(r['kuerzel']), ji(r['stufe']) ?? 0)},
-      {for (final p in jl(j['personen'])) ?_zahl(p['kontoId']): ?_zahl(p['rangId'])},
-      {for (final x in jl(j['mindestraenge'])) _schluessel(js(x['art']), _zahl(x['id']), _zahl(x['einsatztypId'])): ?_zahl(x['rangId'])},
+      {for (final r in jl(j['raenge'])) ?kennungZahl(r['id']): Rang(js(r['name']), js(r['kuerzel']), ji(r['stufe']) ?? 0)},
+      {for (final p in jl(j['personen'])) ?kennungZahl(p['kontoId']): ?kennungZahl(p['rangId'])},
+      {for (final x in jl(j['mindestraenge'])) _schluessel(js(x['art']), kennungZahl(x['id']), kennungZahl(x['einsatztypId'])): ?kennungZahl(x['rangId'])},
     );
   }
 
@@ -41,16 +41,16 @@ class Raenge {
 
   static String _schluessel(String art, int? id, int? typ) => '$art:$id:${typ ?? ''}';
 
-  Rang? rang(Object? id) => _raenge[_zahl(id)];
+  Rang? rang(Object? id) => _raenge[kennungZahl(id)];
 
   /// Heutiger Rang einer Person
-  Rang? von(Object? person) => rang(_personen[_zahl(person)]);
+  Rang? von(Object? person) => rang(_personen[kennungZahl(person)]);
 
   /// Ohne Rang gilt Stufe 0, also unter jedem Mindestrang
   int stufe(Object? person) => von(person)?.stufe ?? 0;
 
   /// art: fuehrung, uebung (id = Einsatztyp), spezialrolle, einrueckoption (dazu [typ] = Einsatztyp), fahrzeug, material
-  Rang? mindestrang(String art, Object? id, [Object? typ]) => rang(_mindest[_schluessel(art, _zahl(id), _zahl(typ))]);
+  Rang? mindestrang(String art, Object? id, [Object? typ]) => rang(_mindest[_schluessel(art, kennungZahl(id), kennungZahl(typ))]);
 
   /// Der nötige Rang, falls die Person ihn nicht erreicht, sonst null
   Rang? fehlt(Object? person, Rang? noetig) => noetig != null && stufe(person) < noetig.stufe ? noetig : null;
@@ -94,11 +94,12 @@ String? rangLuecke(Object? l) {
   return '⚠ $t${von.isEmpty ? '' : ' ${tr('Ausnahme von {0}.').replaceAll('{0}', von)}'}';
 }
 
-/// Hinweiszeile; Rang- und Personennamen werden nicht übersetzt
+/// Hinweiszeile zu Rang oder Ausbildung; Rang-, Ausbildungs- und Personennamen werden nicht übersetzt
 class RangHinweis extends StatelessWidget {
-  const RangHinweis(this.text, {super.key});
+  const RangHinweis(this.text, {super.key, this.farbe});
   final String text;
+  final Color? farbe;
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(top: 3), child: m.Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)));
+      padding: const EdgeInsets.only(top: 3), child: m.Text(text, style: TextStyle(color: farbe ?? Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)));
 }

@@ -35,13 +35,16 @@ import '../service.dart';
 import '../standort_puffer.dart';
 import '../sys.dart';
 import '../track.dart';
+import '../neu/ausbildungsmangel.dart';
 import '../neu/ids.dart';
+import '../neu/rangfrage.dart' show voraussetzungFehlt;
 import '../sprache.dart';
 import '../zustellung.dart';
 import '../tresor.dart';
 import 'abfang_calc.dart';
 import 'anfahrt_regeln.dart';
 import 'area.dart';
+import 'ausbildungen.dart';
 import 'docs.dart';
 import 'einsatzort_regeln.dart' show Ort;
 import 'heading.dart' show headingWatch;
@@ -190,7 +193,11 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Rangsystem; aus, solange der Server es nicht als eingeschaltet meldet (me.ranks)
   Raenge raenge = Raenge.aus;
   Object? _raengeRoh;
-  DateTime? _raengeAt;
+
+  /// Ausbildungen als Voraussetzung; aus, solange der Server sie nicht als eingeschaltet meldet (me.quals)
+  Ausbildungen ausbildungen = Ausbildungen.aus;
+  Object? _ausbildungenRoh;
+  DateTime? _voraussetzungenAt;
   bool _msgInit = false;
   bool _taskInit = false; // Aufträge (store_task.dart): erster Stand gilt als gesehen
   final _taskSeen = <int, num>{}; // eigener Auftrag → zuletzt gesehene Erinnerung
@@ -535,11 +542,34 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   Rang? gesperrt(String art, J x) => raenge.gesperrt(art, x['id'], inc?['kind_id'],
       person: uid, leitung: canManage, leitungsfunktion: jb(x[art == 'einrueckoption' ? 'lead_rights' : 'is_lead']), niemandFuehrt: st?['fue'] is! Map || jm(st!['fue'])['id'] == null);
 
-  /// Zusatz zum Namen einer Einrückoption oder Spezialrolle, z. B. « (ab Rang Offizier)»; leer ohne Mindestrang
-  String abRang(String art, J x) {
-    final r = mindestrang(art, x);
-    return r == null ? '' : ' (${rangAb(r)})';
+  /// Was mir an Ausbildungen fehlt, wenn ich diese Einrückoption oder Spezialrolle darum nicht selbst wählen kann, sonst null. Offen wie
+  /// beim Rang mit Leitungsrechten oder für eine Leitungsfunktion, solange niemand führt; dann fragt der Server nach.
+  Ausbildungsmangel? ausbildungGesperrt(String art, J x) =>
+      canManage || (jb(x[art == 'einrueckoption' ? 'lead_rights' : 'is_lead']) && (st?['fue'] is! Map || jm(st!['fue'])['id'] == null)) ? null : ausbildungen.fehltMir(art, x['id'], inc?['kind_id']);
+
+  /// Rang oder Ausbildung sperrt die eigene Wahl
+  bool wahlGesperrt(String art, J x) => gesperrt(art, x) != null || ausbildungGesperrt(art, x) != null;
+
+  /// Voraussetzungen einer Einrückoption oder Spezialrolle, z. B. «ab Rang Offizier · Ausbildung: Taucher»; leer ohne Vorgabe
+  String voraussetzung(String art, J x) => [
+        if (mindestrang(art, x) case final r?) rangAb(r),
+        if (ausbildungen.text(art, x['id'], inc?['kind_id']) case final t when t.isNotEmpty) ausbildungNoetig(t),
+      ].join(' · ');
+
+  /// Dasselbe als Zusatz zum Namen in Klammern
+  String mitVoraussetzung(String art, J x) {
+    final v = voraussetzung(art, x);
+    return v.isEmpty ? '' : ' ($v)';
   }
+
+  /// Warum eigene Einträge gesperrt sind, je eine Zeile für Rang und Ausbildung
+  List<String> gesperrtTexte(String art, Iterable<J> l) => [
+        if (l.any((x) => gesperrt(art, x) != null)) rangGesperrtText(raenge.von(uid)),
+        if (l.any((x) => ausbildungGesperrt(art, x) != null)) ausbildungGesperrtText(),
+      ];
+
+  /// Hinweis zur Ausbildung, bevor [person] die Funktion übernimmt (art und id wie bei den Mindesträngen)
+  String? ausbildungHinweis(String art, Object? id, Object? person, [Object? typ]) => ausbildungen.hinweis(art, id, person, typ: typ, ich: person == uid);
 
   /// Name einer Person mit ihrem Rang für Auswahllisten
   String mitRang(Object? person, String name) {
@@ -554,7 +584,6 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       raenge = Raenge.aus;
       return;
     }
-    _raengeAt = DateTime.now();
     try {
       final r = (await api.call('ranks'))['data'];
       _raengeRoh = r;
@@ -563,10 +592,30 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  /// Ränge und Mindestränge ändern sich selten: alle fünf Minuten und bei einem neuen Einsatz
-  void _raengeFrisch() {
-    final t = _raengeAt;
-    if (jb(me?['ranks']) && (t == null || DateTime.now().difference(t).inMinutes >= 5)) unawaited(raengeLaden());
+  /// Ausbildungen laden, nur eingeschaltet. Bei einem Fehler gilt der letzte Stand.
+  Future<void> ausbildungenLaden() async {
+    if (!jb(me?['quals'])) {
+      _ausbildungenRoh = null;
+      ausbildungen = Ausbildungen.aus;
+      return;
+    }
+    try {
+      final r = (await api.call('quals'))['data'];
+      _ausbildungenRoh = r;
+      ausbildungen = Ausbildungen.ausJson(r);
+      _changed();
+    } catch (_) {}
+  }
+
+  Future<void> voraussetzungenLaden() async {
+    _voraussetzungenAt = DateTime.now();
+    await Future.wait([raengeLaden(), ausbildungenLaden()]);
+  }
+
+  /// Ränge, Ausbildungen und Vorgaben ändern sich selten: alle fünf Minuten und bei einem neuen Einsatz
+  void _voraussetzungenFrisch() {
+    final t = _voraussetzungenAt;
+    if ((jb(me?['ranks']) || jb(me?['quals'])) && (t == null || DateTime.now().difference(t).inMinutes >= 5)) unawaited(voraussetzungenLaden());
   }
 
   J? roleOf(dynamic id) => id == null ? null : roles.where((r) => '${r['id']}' == '$id').firstOrNull;
@@ -671,8 +720,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       }
       roles = jl((await api.call('roles'))['data']);
       modes = jl((await api.call('modes'))['data']);
-      await raengeLaden();
-      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes, 'ranks': ?_raengeRoh})));
+      await voraussetzungenLaden();
+      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes, 'ranks': ?_raengeRoh, 'quals': ?_ausbildungenRoh})));
       offline = false;
     } on ApiError catch (e) {
       if (e.unauth) {
@@ -695,6 +744,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       roles = jl(j['roles']);
       modes = jl(j['modes']);
       raenge = Raenge.ausJson(_raengeRoh = j['ranks']);
+      ausbildungen = Ausbildungen.ausJson(_ausbildungenRoh = j['quals']);
       final l = await Tresor.textLesen(_sp?.getString('last_${acc.id}'));
       if (l != null) {
         st = jm(jsonDecode(l));
@@ -720,7 +770,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       me = jm((await api.call('me'))['me']);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
-      unawaited(raengeLaden());
+      unawaited(voraussetzungenLaden());
       notifyListeners();
     } catch (_) {}
   }
@@ -879,7 +929,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         final cr = js(nx['msg_level']).isNotEmpty ? js(nx['msg_level']) : (lv == 'none' ? 'low' : lv), kr = cr == 'none' ? 'low' : cr;
         if (_lastIncId != id) {
           _lastIncId = id;
-          _raengeAt = _raengeAt?.subtract(const Duration(minutes: 4, seconds: 30)); // neu laden, ausser gerade eben beim Start
+          _voraussetzungenAt = _voraussetzungenAt?.subtract(const Duration(minutes: 4, seconds: 30)); // neu laden, ausser gerade eben beim Start
           _lastMsg = 0;
           _msgInit = false;
           _taskInit = false;
@@ -940,7 +990,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _lastMsg = 0;
       }
       selfLeft = false;
-      _raengeFrisch();
+      _voraussetzungenFrisch();
       _baseSync();
       hyPoll();
       unawaited(meteoPoll());
