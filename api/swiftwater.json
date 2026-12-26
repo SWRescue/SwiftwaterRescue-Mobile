@@ -5983,7 +5983,7 @@
         "tags": [
           "Einsatz"
         ],
-        "summary": "Einsatz beenden; nur Einsatzleitung (EI-12).",
+        "summary": "Einsatz beenden; nur Einsatzleitung (EI-12). Auf Wunsch zugleich als belastend kennzeichnen (Issue #127).",
         "operationId": "EinsatzBeenden",
         "parameters": [
           {
@@ -6004,6 +6004,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EinsatzBeendenAnfrage"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "404": {
             "description": "Not Found",
@@ -11211,6 +11227,288 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/nachsorge": {
+      "get": {
+        "tags": [
+          "Nachsorge"
+        ],
+        "summary": "Stand der Nachsorge; Teilnehmende, letzte Leitung oder AAR-Recht (Issue #127).",
+        "operationId": "NachsorgeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NachsorgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Nachsorge"
+        ],
+        "summary": "Beendeten Einsatz oder eine Schicht als belastend kennzeichnen, bis 30 Tage nach dem Ende. Wer es war, wird nicht gespeichert (Issue #127).",
+        "operationId": "NachsorgeKennzeichnen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "schichtId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NachsorgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Nachsorge"
+        ],
+        "summary": "Kennzeichnung zurücknehmen oder die Anfrage eines Partners ablehnen; letzte Leitung oder AAR-Recht (Issue #127).",
+        "operationId": "NachsorgeZuruecknehmen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "schichtId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NachsorgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -16628,6 +16926,90 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/nachsorge/einsaetze": {
+      "get": {
+        "tags": [
+          "Nachsorge"
+        ],
+        "summary": "Eigene Einsätze der letzten 30 Tage, die sich kennzeichnen lassen (Issue #127).",
+        "operationId": "NachsorgeEinsaetzeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NachsorgeEinsatzDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/regeln": {
       "post": {
         "tags": [
@@ -21174,6 +21556,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UnwetterDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/unterstuetzung": {
+      "get": {
+        "tags": [
+          "Nachsorge"
+        ],
+        "summary": "Kontakte für Unterstützung in der Sprache de, en, fr oder it; für alle Mitglieder, der Aufruf wird nicht protokolliert (Issue #127).",
+        "operationId": "UnterstuetzungAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sprache",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnterstuetzungDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -26627,6 +27097,17 @@
           }
         },
         "description": "Abschnitte beim Einsatz mit den Vorgaben (PA-14, PA-15)."
+      },
+      "EinsatzBeendenAnfrage": {
+        "type": "object",
+        "properties": {
+          "belastend": {
+            "type": "boolean",
+            "description": "Zugleich als belastend kennzeichnen (Issue #127); fehlt bei älteren Apps.",
+            "default": false
+          }
+        },
+        "description": "Einsatz beenden."
       },
       "EinsatzChecklistenDto": {
         "required": [
@@ -37331,6 +37812,256 @@
         },
         "description": "Nachricht (NA-01)."
       },
+      "NachsorgeDto": {
+        "required": [
+          "kennzeichenbar",
+          "moeglich",
+          "gekennzeichnet",
+          "kontakteVorhanden",
+          "bis",
+          "schichten",
+          "leitung"
+        ],
+        "type": "object",
+        "properties": {
+          "kennzeichenbar": {
+            "type": "boolean",
+            "description": "Die Organisation verwendet die Nachsorge, und die Art des Einsatzes lässt es zu: Primäreinsatz ohne Übung oder Sekundäreinsatz."
+          },
+          "moeglich": {
+            "type": "boolean",
+            "description": "Der ganze Einsatz lässt sich jetzt kennzeichnen: beendet, in der Frist und noch nicht gekennzeichnet."
+          },
+          "gekennzeichnet": {
+            "type": "boolean",
+            "description": "Der ganze Einsatz ist gekennzeichnet."
+          },
+          "kontakteVorhanden": {
+            "type": "boolean",
+            "description": "Ohne Kontakt gehen keine Hinweise hinaus."
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende der Frist zum Kennzeichnen; leer, solange der Einsatz läuft.",
+            "format": "date-time"
+          },
+          "schichten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NachsorgeSchichtDto"
+            },
+            "description": "Schichten, die diese Person kennzeichnen kann, in der Frist."
+          },
+          "leitung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Nur für Personen, die zurücknehmen dürfen.",
+                "$ref": "#/components/schemas/NachsorgeLeitungDto"
+              }
+            ]
+          }
+        },
+        "description": "Nachsorge zu einem Einsatz (Issue #127)."
+      },
+      "NachsorgeEinsatzDto": {
+        "required": [
+          "einsatzId",
+          "typname",
+          "typfarbe",
+          "meldung",
+          "alarmzeit",
+          "beendet",
+          "nachsorge"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatzId": {
+            "type": "string",
+            "description": "Einsatz.",
+            "format": "uuid"
+          },
+          "typname": {
+            "type": "string",
+            "description": "Einsatztyp."
+          },
+          "typfarbe": {
+            "type": "string",
+            "description": "Farbe des Einsatztyps."
+          },
+          "meldung": {
+            "type": "string",
+            "description": "Alarmmeldung."
+          },
+          "alarmzeit": {
+            "type": "string",
+            "description": "Alarmzeit.",
+            "format": "date-time"
+          },
+          "beendet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende; leer, wenn der Einsatz nach einer abgeschlossenen Schicht weiterläuft.",
+            "format": "date-time"
+          },
+          "nachsorge": {
+            "description": "Stand.",
+            "$ref": "#/components/schemas/NachsorgeDto"
+          }
+        },
+        "description": "Eigener Einsatz der letzten 30 Tage, der sich kennzeichnen lässt."
+      },
+      "NachsorgeHinweisDto": {
+        "required": [
+          "nummer",
+          "termin",
+          "gesendet"
+        ],
+        "type": "object",
+        "properties": {
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "1 oder 2.",
+            "format": "int32"
+          },
+          "termin": {
+            "type": "string",
+            "description": "Frühester Zeitpunkt.",
+            "format": "date-time"
+          },
+          "gesendet": {
+            "type": "boolean",
+            "description": "Schon verschickt."
+          }
+        },
+        "description": "Hinweis auf die Kontakte für Unterstützung."
+      },
+      "NachsorgeKennzeichnungDto": {
+        "required": [
+          "schichtId",
+          "schicht",
+          "tag",
+          "hinweise",
+          "persoenlichInformieren",
+          "nichtZugestellt"
+        ],
+        "type": "object",
+        "properties": {
+          "schichtId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gekennzeichnete Schicht; leer = der ganze Einsatz.",
+            "format": "uuid"
+          },
+          "schicht": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Schicht."
+          },
+          "tag": {
+            "type": "string",
+            "description": "Tag der Kennzeichnung.",
+            "format": "date"
+          },
+          "hinweise": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NachsorgeHinweisDto"
+            },
+            "description": "Termine der Hinweise."
+          },
+          "persoenlichInformieren": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Externe und freie Personen ohne Konto; die App erreicht sie nicht."
+          },
+          "nichtZugestellt": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Partnerorganisationen, die die Anfrage nicht erhalten haben."
+          }
+        },
+        "description": "Kennzeichnung aus Sicht der Leitung; wer gekennzeichnet hat, ist nirgends gespeichert."
+      },
+      "NachsorgeLeitungDto": {
+        "required": [
+          "kennzeichnungen",
+          "anfrage"
+        ],
+        "type": "object",
+        "properties": {
+          "kennzeichnungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NachsorgeKennzeichnungDto"
+            },
+            "description": "Einsatz und einzelne Schichten."
+          },
+          "anfrage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Partnerorganisation, die ihren Einsatz gekennzeichnet hat und auf eine Antwort wartet."
+          }
+        },
+        "description": "Sicht der letzten Leitung und von Personen mit dem Recht «After Action Reviews erstellen»."
+      },
+      "NachsorgeSchichtDto": {
+        "required": [
+          "id",
+          "name",
+          "von",
+          "bis",
+          "gekennzeichnet"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "gekennzeichnet": {
+            "type": "boolean",
+            "description": "Schon gekennzeichnet."
+          }
+        },
+        "description": "Abgeschlossene Schicht, die sich einzeln kennzeichnen lässt."
+      },
       "NaechsteAdresseAnfrage": {
         "required": [
           "breite",
@@ -45249,6 +45980,94 @@
         },
         "description": "Verknüpfte Checkliste oder verknüpftes Dokument."
       },
+      "UnterstuetzungDto": {
+        "required": [
+          "aktiv",
+          "einleitung",
+          "kontakte"
+        ],
+        "type": "object",
+        "properties": {
+          "aktiv": {
+            "type": "boolean",
+            "description": "Die Organisation verwendet die Nachsorge; sonst sind Einleitung und Kontakte leer."
+          },
+          "einleitung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Text der Organisation; leer = Standardtext der Oberfläche."
+          },
+          "kontakte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnterstuetzungskontaktDto"
+            },
+            "description": "Kontakte in der Reihenfolge der Anzeige."
+          }
+        },
+        "description": "Seite «Unterstützung» für alle Mitglieder."
+      },
+      "UnterstuetzungskontaktDto": {
+        "required": [
+          "id",
+          "name",
+          "telefon",
+          "eMail",
+          "link",
+          "beschreibung",
+          "erreichbarkeit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "telefon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Telefonnummer."
+          },
+          "eMail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "E-Mail-Adresse."
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse einer Website."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung."
+          },
+          "erreichbarkeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Erreichbarkeit."
+          }
+        },
+        "description": "Kontakt auf der Seite «Unterstützung», in der gewünschten Sprache."
+      },
       "UnwetterDto": {
         "required": [
           "warnungen",
@@ -46885,6 +47704,9 @@
     },
     {
       "name": "Sicherungsdienst"
+    },
+    {
+      "name": "Nachsorge"
     },
     {
       "name": "Konzepte"
