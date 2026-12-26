@@ -450,6 +450,7 @@ extension _IncLayers on _IncPageState {
       out.add(PolylineLayer(polylines: [Polyline(points: [..._drawPts, if (_drawPts.length > 2 && !_drawLine) _drawPts.first], color: _drawCol, strokeWidth: 3)]));
       out.add(CircleLayer(circles: _drawPts.map((p) => CircleMarker(point: p, radius: 6, color: _drawCol, borderColor: Colors.white, borderStrokeWidth: 2)).toList()));
     }
+    out.addAll(dienstLayers(s, this));
     _selfLayer(out);
     final dm = dmLayer(s); // Totmann (Issue #242)
     if (dm != null) out.add(dm);

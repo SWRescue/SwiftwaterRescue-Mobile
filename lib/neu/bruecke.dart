@@ -174,6 +174,126 @@ List<J> alarmfragenAlt(Object? l, int jetztMs) => [
         },
     ];
 
+/// Sicherungsdienst in der Form der App (inc/dienst_regeln.dart); null, wenn der Einsatz keiner ist. «g» sind die Kennungen des Servers: Sie
+/// gelten auch nach einem Neustart ohne Netz, wenn [Ids] sie noch nicht wieder kennt.
+J? dienstAlt(Object? d) {
+  if (d is! J) return null;
+  int an(Object? v) => wahr(v) ? 1 : 0;
+  List<J> l(Object? v) => (v as List? ?? const []).cast<J>();
+  J person(J x) => {
+    'id': Ids.zahl(x['kontoId'] as String?),
+    'name': x['name'],
+    'da': an(x['da']),
+    'unb': an(x['unbekannt']),
+    'ef': an(x['imErnstfall']),
+    'ka': an(x['keineAntwort']),
+    'kon': sek(x['kontrolle']),
+  };
+  final b = d['betrieb'] as J? ?? const {}, m = d['mein'], g = d['grenzwerte'], a = d['anlass'];
+  return {
+    'inc': Ids.zahl(d['einsatzId'] as String?),
+    'g': d['einsatzId'],
+    'titel': d['titel'],
+    'dabei': an(d['imDienst']),
+    'lead': an(d['leitung']),
+    'fue': d['gefuehrtVon'],
+    'funk': d['funk'],
+    'betrieb': {'st': b['zustand'] ?? 'offen', 'grund': b['grund'], 'at': sek(b['seit']), 'vor': b['vorschlag']},
+    'posten': [
+      for (final p in l(d['posten']))
+        {
+          'id': p['id'],
+          'nr': zahl(p['nummer'])?.toInt() ?? 0,
+          'name': p['name'],
+          'lat': zahl(p['breite']),
+          'lon': zahl(p['laenge']),
+          'um': zahl(p['umkreis']),
+          'st': p['stand'],
+          'n': zahl(p['anwesend'])?.toInt() ?? 0,
+          'soll': zahl(p['noetig'])?.toInt() ?? 0,
+          'people': [for (final x in l(p['personen'])) person(x)],
+          'frei': [
+            for (final f in l(p['freie'])) {'id': f['id'], 'name': f['name'], 'da': an(f['da'])},
+          ],
+          'wechsel': sek(p['naechsterWechsel']),
+          'auftrag': p['auftrag'],
+        },
+    ],
+    'me': m is J
+        ? {
+            'posten': m['postenId'],
+            'name': m['name'],
+            'da': an(m['da']),
+            'bis': sek(m['bis']),
+            'danach': m['danach'],
+            'abl': m['abloesung'],
+            'wartet': m['wartetAufAbloesung'],
+            'auftrag': m['auftrag'],
+            'ko': sek(m['kontrolleOffen']),
+            'ku': sek(m['kontrolleUm']),
+            'ef': an(m['imErnstfall']),
+          }
+        : null,
+    'plan': [
+      for (final z in l(d['zeitplan']))
+        {
+          'id': z['id'],
+          'at': sek(z['zeit']),
+          'text': z['text'],
+          'zk': an(z['zaehlkontrolle']),
+          'z': z['zaehlung'] is J
+              ? {
+                  'start': zahl((z['zaehlung'] as J)['gestartet'])?.toInt() ?? 0,
+                  'ziel': zahl((z['zaehlung'] as J)['imZiel'])?.toInt() ?? 0,
+                  'ab': zahl((z['zaehlung'] as J)['abgemeldet'])?.toInt() ?? 0,
+                  'diff': zahl((z['zaehlung'] as J)['differenz'])?.toInt() ?? 0,
+                  'offen': an((z['zaehlung'] as J)['offen']),
+                }
+              : null,
+        },
+    ],
+    'gw': g is J
+        ? {
+            'station': g['station'],
+            'werte': [
+              for (final w in l(g['werte'])) {'art': w['art'], 'wert': zahl(w['wert']), 'at': sek(w['zeit']), 'st': zahl(w['stufe'])?.toInt() ?? 0, 'e': zahl(w['einschraenken']), 's': zahl(w['sperren'])},
+            ],
+          }
+        : null,
+    'arten': [for (final x in (d['hilfearten'] as List? ?? const [])) '$x'],
+    'hilfe': [
+      for (final h in l(d['hilfeleistungen']))
+        {
+          'id': h['id'],
+          'posten': h['postenId'],
+          'art': h['art'],
+          'n': zahl(h['anzahl'])?.toInt() ?? 1,
+          'san': zahl(h['anSanitaet'])?.toInt() ?? 0,
+          'bem': h['bemerkung'],
+          'at': sek(h['zeit']),
+          'mine': an(h['eigene']),
+        },
+    ],
+    'ef': [
+      for (final e in l(d['ernstfaelle']))
+        {
+          'inc': Ids.zahl(e['einsatzId'] as String?),
+          'g': e['einsatzId'],
+          'text': e['meldung'],
+          'at': sek(e['beginn']),
+          'run': an(e['laeuft']),
+          'fehl': an(e['fehlalarm']),
+          'dabei': an(e['dabei']),
+          'may': an(e['darfAufheben']),
+          'people': [for (final x in (e['personen'] as List? ?? const [])) Ids.zahl('$x')],
+        },
+    ],
+    'ef_may': an(d['ernstfallMoeglich']),
+    'anlass': a is J ? {'veranstalter': a['veranstalter'], 'kontakt': a['kontakt'], 'telefon': a['telefon'], 'sanitaet': a['sanitaet']} : null,
+    'people': [for (final x in l(d['personen'])) person(x)],
+  };
+}
+
 /// Laufender Rückzugsalarm in der Form der App (inc/rueckzug_regeln.dart); null, wenn keiner läuft.
 J? rueckzugAlt(Object? r) {
   if (r is! J) return null;
@@ -1338,7 +1458,8 @@ class Bruecke {
       'snd': t['wirksamerTon'],
       'grp_off': [for (final g in (t['gruppenAus'] as List? ?? [])) Ids.zahl('$g')],
       'grp_def': [for (final g in (t['gruppenVorauswahl'] as List? ?? [])) Ids.zahl('$g')],
-      'can': _rechte.contains('inc_lead') || _rechte.isNotEmpty ? 1 : 0,
+      // einen Sicherungsdienst startet man nur aus seiner Planung
+      'can': !wahr(t['sicherungsdienst']) && (_rechte.contains('inc_lead') || _rechte.isNotEmpty) ? 1 : 0,
       'features': f,
       // Meldung beim Start: Format des Typs, sonst der Organisation, leer = Vorgabe; null = der Server kennt es nicht, dann kein Vorschlag
       'fmt': _kenntOrt ? '${t['meldungsformat'] ?? (_konfig?['einstellungen'] as J?)?['meldungsformat'] ?? ''}' : null,
@@ -1790,13 +1911,17 @@ class Bruecke {
         'ex_lead': 0,
         'paused': sek(e['unterbrochen']),
         'paused_until': sek(e['unterbrochenBis']),
-        'level': _stufen[t?['alarmstufe']] ?? 'crit',
+        // ein Ernstfall alarmiert alle im Dienst kritisch, gleich welche Stufe der Einsatztyp hat
+        'level': e['dienstId'] != null ? 'crit' : (_stufen[t?['alarmstufe']] ?? 'crit'),
+        'dienst': Ids.zahl(e['dienstId'] as String?),
         'end_level': _stufen[t?['wirksameStufeEnde']] ?? 'normal',
       };
     }
 
-    final eigener = laufend.where((e) => wahr(e['teilnehmend'])).firstOrNull;
     final gewaehlt = einsatz != null ? laufend.where((e) => e['id'] == einsatz).firstOrNull : null;
+    // Im Ernstfall nimmt man an zwei Einsätzen teil, am Dienst und am Ernstfall: Der angezeigte zählt, sonst wie im Server der Ernstfall
+    final dabei = laufend.where((e) => wahr(e['teilnehmend']));
+    final eigener = dabei.where((e) => e['id'] == gewaehlt?['id']).firstOrNull ?? dabei.where((e) => e['dienstId'] != null).firstOrNull ?? dabei.firstOrNull;
     final e = gewaehlt ?? eigener ?? laufend.firstOrNull;
     final myInc = eigener == null ? null : {'id': Ids.zahl(eigener['id'] as String), 'mode': null, 'message': eigener['meldung'], 'kind_name': eigener['typname']};
     // Einsatz sichtbar, Lage aber nicht zugänglich: nur ein Hinweis im Menü
@@ -1855,11 +1980,21 @@ class Bruecke {
         if (f.status != 403 && f.status != 404) rethrow;
       }
     }
-    // Ein anderer Einsatz wird angezeigt: Ein Rückzugsalarm im eigenen darf nicht untergehen
-    if (eigener != null && eigener['id'] != einsatz) {
+    // Ein anderer Einsatz wird angezeigt: Ein Rückzugsalarm im eigenen darf nicht untergehen, auch nicht im zweiten (Dienst und Ernstfall)
+    for (final x in dabei.where((x) => x['id'] != einsatz)) {
       try {
-        final r = rueckzugAlt((await _get(_t('einsaetze/${eigener['id']}/sicherheit')) as J)['rueckzug']);
-        if (r?['me'] is Map && (r!['me'] as Map)['st'] == 'keine') rueckzug['rz_inc'] = Ids.zahl(eigener['id'] as String);
+        final r = rueckzugAlt((await _get(_t('einsaetze/${x['id']}/sicherheit')) as J)['rueckzug']);
+        if (r?['me'] is Map && (r!['me'] as Map)['st'] == 'keine') rueckzug['rz_inc'] = Ids.zahl(x['id'] as String);
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+      }
+    }
+    // Sicherungsdienst, auch aus der Sicht seines Ernstfalls. Wird ein fremder Einsatz angezeigt, bleiben die Frage der Postenkontrolle und
+    // der Ernstfall trotzdem erreichbar.
+    var dienst = dienstAlt(lage['dienst']);
+    if (dienst == null && eigener != null && eigener['id'] != einsatz && (eigener['dienstId'] != null || wahr(_typVon(eigener['einsatztypId'] as String?)?['sicherungsdienst']))) {
+      try {
+        dienst = dienstAlt((await _get(_t('einsaetze/${eigener['id']}')) as J)['dienst']);
       } on ApiFehler catch (f) {
         if (f.status != 403 && f.status != 404) rethrow;
       }
@@ -1899,6 +2034,7 @@ class Bruecke {
       }
     }
     final typ = _typVon(ein['einsatztypId'] as String?);
+    final stufe = ein['dienstId'] != null ? 'crit' : (_stufen[typ?['alarmstufe']] ?? 'crit');
     final einst = bild['einstellungen'] is J ? bild['einstellungen'] as J : await _lageEinstellungen(ein['einsatztypId'] as String?);
     final pls = bild['pls'] as J?;
     final since = int.tryParse(q['since'] ?? '') ?? 0;
@@ -1963,6 +2099,7 @@ class Bruecke {
       'stop_on': (bild['flusssperren'] as J?)?['an'] == false ? 0 : 1,
       'stop_off': [for (final s in ((bild['flusssperren'] as J?)?['aus'] as List? ?? [])) Ids.zahl('$s')],
       'parent': ein['bezugId'] == null ? null : {'id': Ids.zahl(ein['bezugId'] as String)},
+      'dienst': Ids.zahl(ein['dienstId'] as String?), // Ernstfall dieses Sicherungsdienstes
       'aufgebot': {'all': wahr(ein['alleAufgeboten']) ? 1 : 0},
       'public': 0,
     };
@@ -2066,8 +2203,8 @@ class Bruecke {
       'can_flow': leitung,
       'can_message': wahr(ich['nachrichtenSenden']),
       'can_read_messages': wahr(ich['nachrichtenLesen']),
-      'critical': (_stufen[typ?['alarmstufe']] ?? 'crit') == 'crit',
-      'level': _stufen[typ?['alarmstufe']] ?? 'crit',
+      'critical': stufe == 'crit',
+      'level': stufe,
       'msg_level': _stufen[typ?['wirksameStufeNachrichten']] ?? 'normal',
       'end_level': _stufen[typ?['wirksameStufeEnde']] ?? 'normal',
       'alarm': wahr(e['aufgeboten']),
@@ -2094,6 +2231,7 @@ class Bruecke {
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
       ...rueckzug,
+      'dienst': dienst,
       if (leitung || (eigener != null && eigener['id'] != einsatz)) 'af': ?await _alarmfragen(),
       ...ortsteil,
       'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
@@ -4101,6 +4239,62 @@ class Bruecke {
         for (final p in (await b._get(b._e('rueckzug/partner')) as List).cast<J>())
           {'org': p['organisation'], 'on': wahr(p['alarmiert']) ? 1 : 0, 'safe': zahl(p['sicher']) ?? 0, 'all': zahl(p['alle']) ?? 0, 'missing': p['fehlende'] ?? const [], 'err': p['fehler']},
       ],
+    },
+    // Sicherungsdienst. «inc» ist die Kennung des Dienstes bzw. des Ernstfalls, nie stillschweigend der angezeigte Einsatz.
+    'incident/dienst/ernstfall': (b, body, _) async {
+      final r = await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/ernstfall'), {'id': body['id'], 'postenId': body['posten'], 'zeit': body['erfasst_um'], 'text': body['text']});
+      return {'ok': true, 'id': r is J ? Ids.zahl(r['einsatzId'] as String?) : null, 'neu': r is J && wahr(r['neu']) ? 1 : 0};
+    },
+    'incident/dienst/text': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/ernstfall/meldung'), {'text': body['text']});
+      return _ok;
+    },
+    'incident/dienst/fehlalarm': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/ernstfall/fehlalarm'));
+      return _ok;
+    },
+    'incident/dienst/kraefte': (b, body, _) async {
+      List<String> l(Object? v) => [for (final x in (v as List? ?? const [])) Ids.muss(x)];
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/ernstfall/kraefte'), {'zumErnstfall': l(body['hin']), 'zurueck': l(body['zurueck'])});
+      return _ok;
+    },
+    'incident/dienst/zurueck': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/rueckkehr'));
+      return _ok;
+    },
+    'incident/dienst/kontrolle': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/kontrolle'), {'kontoId': body['user_id'] == null ? null : Ids.muss(body['user_id'])});
+      return _ok;
+    },
+    'incident/dienst/posten': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/posten'),
+          {'da': wahr(body['da']), 'postenId': body['posten'], 'kontoId': body['user_id'] == null ? null : Ids.muss(body['user_id']), 'freieId': body['frei']});
+      return _ok;
+    },
+    'incident/dienst/betrieb': (b, body, _) async {
+      await b._put(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/betrieb'), {'zustand': body['st'], 'grund': body['grund']});
+      return _ok;
+    },
+    'incident/dienst/hilfe': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/hilfeleistungen'), {
+        'id': body['id'],
+        'art': body['art'],
+        'anzahl': body['n'],
+        'anSanitaet': body['san'],
+        'bemerkung': body['bem'],
+        'postenId': body['posten'],
+        'zeit': body['erfasst_um'],
+      });
+      return _ok;
+    },
+    'incident/dienst/hilfe/weg': (b, body, _) async {
+      await b._del(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/hilfeleistungen/${Ids.muss(body['id'])}'));
+      return _ok;
+    },
+    'incident/dienst/zaehlung': (b, body, _) async {
+      await b._put(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/zeitplan/${Ids.muss(body['id'])}/zaehlung'),
+          {'gestartet': body['start'], 'imZiel': body['ziel'], 'abgemeldet': body['ab'], 'geklaert': wahr(body['ok'])});
+      return _ok;
     },
     'incident/wtime/start': (b, body, _) async {
       await b._post(b._e('wasserzeit/start'), {'kontoId': Ids.guid(body['user_id']), 'kaelteschutz': body['suit']});

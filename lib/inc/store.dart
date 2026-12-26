@@ -54,6 +54,7 @@ import 'raenge.dart';
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
 import 'alarmfrage_regeln.dart';
+import 'dienst_regeln.dart';
 import 'rueckzug_regeln.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'status.dart' show stNoPos, stOn, stSysU;
@@ -68,6 +69,7 @@ part 'store_abfang.dart';
 part 'store_alarm.dart';
 part 'store_alarmfrage.dart';
 part 'store_anfahrt.dart';
+part 'store_dienst.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
@@ -86,6 +88,7 @@ const viewCatsAll = [
   ('place', 'Feste Standorte', 'place'),
   ('area', 'Suchgebiet', 'area'),
   ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
+  ('posten', 'Posten des Sicherungsdienstes', ''),
   ('task', 'Aufträge', 'task'), // SWRescue/SwiftwaterRescue#117
   ('pt', 'Markierungen', 'poi'),
   ('ar', 'Bereiche', 'poi'),
@@ -407,7 +410,9 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       final lv = js(x['level']).isEmpty ? 'crit' : js(x['level']); // auch none: Vollbild in der App (Issue #226)
       final kd = jl(nx['kinds']).where((y) => ji(y['id']) == ji(x['kind_id'])).firstOrNull;
       notify(k.toUpperCase(), js(x['message']), 'i:$id', lv, kind: ji(x['kind_id']), ksnd: kd?['snd'] as String?);
-      if (!sw && nx['my_inc'] == null && !inNow) {
+      // Im Sicherungsdienst zeigt der Alarm gleich den Ernstfall: Man nimmt am Ernstfall zusätzlich teil
+      final ernstfall = x['dienst'] != null && nx['my_inc'] is Map && ji(jm(nx['my_inc'])['id']) == ji(x['dienst']);
+      if (!sw && (ernstfall || (nx['my_inc'] == null && !inNow))) {
         sw = true;
         api.inc = id;
         _sp?.setInt('incsel_${acc.id}', id);
@@ -475,6 +480,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _rzUhr;
   String? rzFehler; // Antwort abgelehnt: Text im Vollbild
   String rzGrund = 'pegel'; // vorgewählter Grund, z. B. aus der Unwetterwarnung geöffnet
+  bool _pkSendet = false; // Antwort auf die Postenkontrolle ist unterwegs (store_dienst.dart)
   // Rückfrage bei einem weiteren Alarm (store_alarmfrage.dart): hier gezeigt, hier beantwortet oder geschlossen, klingelt noch
   final _afGesehen = <int>{}, _afWeg = <int>{}, _afKlingelt = <int>{};
   bool dmMotion = false; // Totmann (Issue #242): ich werde überwacht und der Bewegungssensor ist eingeschaltet
@@ -646,7 +652,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<(String, String, String)> viewCats() =>
-      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'posten' ? dienst != null : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
 
   /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
   List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();
@@ -695,7 +701,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final a = await accState(acc.id);
       _acked.addAll((_sp!.getStringList('ack_${acc.id}') ?? []));
-      _acked.addAll(a.tags.where((t) => !t.startsWith('i:') && !t.startsWith('t:'))); // Alarme (auch Testalarm) zeigt die App trotzdem als Vollbild // Nachrichten und Einsatzende, die schon gemeldet wurden, nicht nochmals
+      _acked.addAll(a.tags.where((t) => !t.startsWith('i:') && !t.startsWith('t:') && !istPk(t))); // Alarme (auch Testalarm) zeigt die App trotzdem als Vollbild // Nachrichten und Einsatzende, die schon gemeldet wurden, nicht nochmals
     } catch (_) {}
     _beat();
     _fg = Timer.periodic(const Duration(seconds: 5), (_) => _beat());
@@ -960,12 +966,15 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _taskNote(nx, inNow, cr);
         final was = ji(inc?['id']) == id ? myPart : null; // nur derselbe Einsatz (parallele Einsätze: Anzeige gewechselt)
         if (was != null && was['left_at'] == null && was['mode'] != 'declined' && nm != null && nm['left_at'] != null && !selfLeft) {
-          notify('AUS EINSATZ ENTFERNT', 'Die Einsatzleitung hat dich aus dem Einsatz entfernt.', 'k:$id:${nm['left_at']}', kr);
+          final zurueck = i['dienst'] != null; // vom Ernstfall zurück an den Posten, der Dienst läuft weiter
+          notify(zurueck ? 'ZURÜCK AN DEN POSTEN' : 'AUS EINSATZ ENTFERNT',
+              zurueck ? 'Die Einsatzleitung braucht dich nicht mehr beim Ernstfall. Geh zurück an deinen Posten.' : 'Die Einsatzleitung hat dich aus dem Einsatz entfernt.', 'k:$id:${nm['left_at']}', kr);
         }
         st = nx;
         _anfPruefen();
         _rzPruefen(bekannt: rzStand == _rzGen);
         _afPruefen();
+        _dienstPruefen();
         _flowNote();
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
@@ -983,6 +992,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _anfPruefen();
         _rzPruefen(bekannt: rzStand == _rzGen);
         _afPruefen();
+        _dienstPruefen();
         unawaited(vx.onState(nx));
         _joinedSeen = null;
         _lastIncId = null;

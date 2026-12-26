@@ -275,6 +275,7 @@ extension _IncBar on _IncPageState {
       if (i == null && vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
       if (i != null && s.feat('res')) _fab('Rettlinge', const Text('R', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), () => _togglePanel('res'), count: _resCount, active: _panel == 'res'),
       if (s.taskOn) _fab('Aufträge', const Icon(Icons.assignment_turned_in), () => _togglePanel('task'), count: taskMineOpen(s.tasks).length, active: _panel == 'task'), // SWRescue/SwiftwaterRescue#117
+      if (s.dienst != null) _fab('Posten', const Icon(Icons.shield), () => _togglePanel('dienst'), count: dOffen(s.dienst), active: _panel == 'dienst'), // Sicherungsdienst
       if (s.rzLeitung) _fab('Rückzug', const Icon(Icons.logout), () => _togglePanel('rz'), count: s.rz == null ? null : rzFehlen(s.rz!), active: _panel == 'rz'),
       if (s.abf != null) _fab('Abfangplan', const Icon(Icons.timer_outlined), () => _togglePanel('abf'), active: _panel == 'abf'), // SWRescue/SwiftwaterRescue#212
       if (ablLeitung(s)) _fab('Ablösungen', const Icon(Icons.swap_horiz), () => _togglePanel('abl'), count: ablOffen(s.participants), active: _panel == 'abl'), // SWRescue/SwiftwaterRescue#216
@@ -384,6 +385,7 @@ extension _IncBar on _IncPageState {
                 ?_joinBan(),
                 if (s.ready && s.inc == null && s.api.neu && !s.demo) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
                 ?rzBand(context, s, this, _panel),
+                ?dienstBand(context, s, this, _panel),
                 ?sosBar(context, s, this),
                 ?dmBar(context, s, this), // Totmann (Issue #242)
                 ?(fueBanner(s, this, _panel) ?? ccBanner(context, s, this, _panel)), // Führung (SWRescue/SwiftwaterRescue#217) vor Einsatzkonzepten (Issue #260)
@@ -477,6 +479,7 @@ extension _IncBar on _IncPageState {
         'task' => s.taskOn ? TaskPanel(s: s, map: this) : null,
         'abf' => s.abf != null ? AbfangPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#212
         'fue' => fueFenster(s) ? FuePanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#217
+        'dienst' => s.dienst != null ? DienstPanel(s: s, map: this) : null,
         'rz' => s.rzLeitung ? RueckzugPanel(s: s, map: this) : null,
         'abl' => ablLeitung(s) ? AblPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#216
         'mat' => matOn(s) ? MatPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#200

@@ -113,7 +113,7 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// Nachrichten und Einsatzende deshalb doppelt. Ist das Konto für Push angemeldet, meldet im Hintergrund nur noch Push, was der Server
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
-  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|rueckzug|rueckzug_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
+  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
   if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return false;
   try {
     final t = await SharedPreferencesAsync().getString('push_$acc'); // gesetzt von syncPush (push.dart): Token = angemeldet
@@ -205,7 +205,7 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
   const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag';
-  final re = inc == null ? RegExp('^([imkvxha]|$push):') : RegExp('^(i:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
+  final re = inc == null ? RegExp('^([imkvxha]|pk|$push):') : RegExp('^(i:$inc\$|pk:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
     for (final n in await notes.getActiveNotifications()) {

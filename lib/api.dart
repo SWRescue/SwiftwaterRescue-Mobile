@@ -81,7 +81,7 @@ class Api {
   Uri uri(String route, [Map<String, String>? q]) => Uri.parse('${base}api/index.php').replace(queryParameters: {'r': route, ...?q});
 
   Future<Map<String, dynamic>> call(String route, {Map<String, dynamic>? body, Map<String, String>? query, Duration timeout = const Duration(seconds: 20)}) async {
-    if (isDemoBase(base)) return Demo.i.call(route, body: body, query: query); // Demo-Modus (Issue #74): kein Netz
+    if (isDemoBase(base)) return Demo.i.call(route, body: body, query: query, inc: inc); // Demo-Modus (Issue #74): kein Netz
     // Konto auf einem neuen Server (ADR 0043): die Brücke beantwortet die Route über die neue API
     if (istNeu(token)) {
       final b = Bruecke.fuer(base, token);

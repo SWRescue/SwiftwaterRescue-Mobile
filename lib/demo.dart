@@ -17,6 +17,9 @@ import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
 import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
 import 'inc/util.dart' show parseC;
 import 'monitor.dart' show prefs;
+import 'inc/dienst_regeln.dart' show dBetriebName;
+
+part 'demo_dienst.dart';
 
 typedef _J = Map<String, dynamic>;
 typedef _P = List<double>; // [lat, lon]
@@ -394,6 +397,15 @@ class Demo {
   final _phM = <int, String>{};
   int _seqInc = 900000, _seqLog = 1, _seqMsg = 1, _seqPoi = 1, _seqRes = 1, _seqExt = 1, _seqAbs = 1, _seqSos = 1, _seqRz = 0;
   _Inc? _inc;
+  // Sicherungsdienst (demo_dienst.dart): der andere laufende Einsatz (Dienst oder Ernstfall) und der Stand des Dienstes
+  _Inc? _neben;
+  late final _J _dienstDaten = {
+    'betrieb': <String, dynamic>{'st': 'offen', 'grund': null, 'at': _now()},
+    'best': <int, String?>{},
+    'hilfe': <_J>[],
+    'zaehl': <String, _J>{},
+  };
+  static int pkNach = 180, pkAbstand = 1800; // Sekunden bis zur ersten und zwischen den weiteren Postenkontrollen
   _J? _last;
   final abs = <_J>[];
 
@@ -1063,7 +1075,8 @@ class Demo {
     i.endedAt = t ?? _now();
     _logev(uid, 'end', 'hat den Einsatz beendet', t);
     _last = {'id': i.id, 'ended_at': i.endedAt};
-    _inc = null;
+    _inc = _neben; // Sicherungsdienst: der andere Einsatz läuft weiter
+    _neben = null;
   }
 
   // ---------- Szenarien ----------
@@ -1600,6 +1613,7 @@ class Demo {
 
   List<List<double>>? _route(_Inc i, int uid) {
     if (i.script == 'bsp') return _bspRoute[uid];
+    if (i.script == _skriptErnstfall) return null; // Standorte kommen aus dem Dienst
     final g = _genRoute[uid];
     if (g == null) return null;
     if (!i.homes.containsKey(uid)) {
@@ -1654,7 +1668,7 @@ class Demo {
       }
     }
     _rzSim(i, t);
-    final steps = i.script == 'bsp' ? _bsp : _gen, rel = t - i.t0;
+    final steps = i.script == 'bsp' ? _bsp : (i.script == _skriptErnstfall ? const <_Step>[] : _gen), rel = t - i.t0;
     for (var k = 0; k < steps.length; k++) {
       final s = steps[k];
       if (i.done.contains(k) || rel < s.at) continue;
@@ -2005,7 +2019,7 @@ class Demo {
 
   List<_J> _hydroInc(_Inc i) {
     if (i.lat == null && !i.res.any((r) => r['pls_lat'] != null)) return [];
-    final a = _anchor(i) ?? _pls, t = i.alarmAt + 30, bsp = i.script == 'bsp';
+    final a = _anchor(i) ?? _pls, t = i.alarmAt + 30, bsp = i.script != 'gen';
     // Vorgaben der Organisation: wie der Server die nächsten Stationen mit Messwerten im Umkreis (15 km, höchstens 3, ohne Seen)
     final hs = org != null
         ? (_hy
@@ -2045,7 +2059,7 @@ class Demo {
 
   _J _state(Map<String, String> q) {
     final t = _now();
-    _simRun(t);
+    _simBeide(t);
     final i = _inc;
     if (i == null) {
       return {
@@ -2106,6 +2120,7 @@ class Demo {
         'ort': i.ort,
         'alarm_at': i.alarmAt,
         'ended_at': null,
+        'dienst': i.script == _skriptErnstfall ? _dienstInc?.id : null,
         'flow_ms': i.flow,
         'created_by': i.createdBy,
         'is_exercise': 0,
@@ -2243,6 +2258,7 @@ class Demo {
           : [],
       'sos_cfg': _featOf(_kindOf(i))['sos'] == 1 ? {'hold': 2, 'countdown': 5, 'conf': 1, 'radius_km': 2, 'to': 'near'} : null,
       'rz': _rzOut(i, t), // Rückzugsalarm
+      ..._dienstStand(t), // Sicherungsdienst
       'swept': _swOut(i),
       'photos': _phOut(i),
       'status': _featOf(_kindOf(i))['status'] == 1 ? _stOut(i, t) : null,
@@ -2282,7 +2298,7 @@ class Demo {
   }
 
   /// Aufruf wie Api.call: Antwort als Map (Listen als {'data': …}), Fehler als ApiError mit Status und Antwort
-  Future<Map<String, dynamic>> call(String route, {Map<String, dynamic>? body, Map<String, String>? query}) async {
+  Future<Map<String, dynamic>> call(String route, {Map<String, dynamic>? body, Map<String, String>? query, int inc = 0}) async {
     await _ready;
     // öffentlich und nur lesend (Issue #175): mit Vorgaben vom Server des Kontos
     if ((route == 'version' || route == 'changes') && _src != null) return _src!.api.call(route, body: body, query: query);
@@ -2299,6 +2315,7 @@ class Demo {
       }
     }
     await Future<void>.delayed(Duration(milliseconds: 40 + math.Random().nextInt(80))); // etwas Verzögerung wie übers Netz
+    _waehlen(inc);
     final o = _handle(route, body ?? const {}, query ?? const {});
     return o is Map<String, dynamic> ? o : {'data': o};
   }
@@ -2437,6 +2454,8 @@ class Demo {
         return {'ok': true};
       case final String x when x.startsWith('incident/rz/'):
         return _rzRoute(x, b, t);
+      case final String x when x.startsWith('incident/dienst/'):
+        return _dienstRoute(x, b, t);
       case final String x when x.startsWith('incident/lead/'):
         return _fueRoute(x, b, t);
       // Ablösungsplanung (SWRescue/SwiftwaterRescue#216)

@@ -17,6 +17,7 @@ import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'fahrten.dart';
 import 'inc/alarmfrage_regeln.dart';
+import 'inc/dienst_regeln.dart';
 import 'inc/rueckzug_regeln.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
@@ -171,6 +172,20 @@ Future<void> _rueckzug(Account a, Map<String, dynamic> j, Map r, int? inc) async
   j['rz'] = {'id': id, 'um': um};
 }
 
+/// Offene Postenkontrolle melden, je Frage einmal; beantwortet schliesst sich die Meldung
+Future<void> _postenkontrolle(Account a, Map<String, dynamic> j, Object? dienst) async {
+  final alt = j['pk'], f = pkOffen(dienst), g = dienst is Map ? dienst['g'] : null;
+  if (alt is String && alt != f?.$1) await cancelNote(a.id, noteSchluessel(alt));
+  if (f == null || g is! String) {
+    j.remove('pk');
+    return;
+  }
+  j['pk'] = f.$1;
+  if (await markTag(a.id, f.$1) && !await isForeground(a.id)) {
+    await showNote(a.id, noteSchluessel(f.$1), 'Postenkontrolle', f.$2, 'high', sub: a.label, bezug: NoteBezug(g, pkArt, g));
+  }
+}
+
 /// Rückfrage zu einem weiteren Alarm mit Weckton melden, auch bei offener App; je Frage nur einmal, gleich ob Push oder Abfrage schneller war
 Future<void> alarmfrageMelden(Account a, int id) => report(a, afTag(id), afTitel, afMeldung, 'crit', hinweis: true);
 
@@ -250,6 +265,7 @@ Future<AccState> pollOne(Account a) async {
     }
     await _rueckzug(a, j, r, (inc?['id'] as num?)?.toInt());
     await _alarmfragen(a, j, r['af']);
+    await _postenkontrolle(a, j, r['dienst']);
     final il = r['incidents'] is List ? (r['incidents'] as List).whereType<Map>().toList() : null;
     if (il != null) await _watchAll(a, st, j, il, r['kinds']);
     if (inc != null) {

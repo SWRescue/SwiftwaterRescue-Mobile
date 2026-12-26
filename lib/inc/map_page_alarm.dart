@@ -16,7 +16,7 @@ extension _IncAlarm on _IncPageState {
   Future<void> _alarmJoin(AlarmItem a, J x) async {
     if (_alarmBusy) return;
     final o = s.myInc, i = s.inc;
-    if (o != null && i != null && ji(o['id']) != ji(i['id']) &&
+    if (o != null && i != null && ji(o['id']) != ji(i['id']) && !s.dienstVerbund(s.incOf(ji(o['id'])), i) &&
         !await confirmDlg(context, 'Du nimmst an «${js(o['kind_name'])}: ${js(o['message'])}» teil. Diesen Einsatz annehmen und den anderen verlassen?', ok: 'Annehmen')) {
       return;
     }
@@ -269,7 +269,7 @@ extension _IncAlarm on _IncPageState {
                 if (s.alarm == null && a.key.startsWith('i:')) _sk.currentState?.openDrawer();
               },
               // eigene Totmann-Rückfrage (Issue #242): Quittieren = «OK» an den Server
-              child: Text(a.key.startsWith('d:') ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
+              child: Text(a.key.startsWith('d:') || istPk(a.key) ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
     ];
     Widget mitte(List<Widget> l) => LayoutBuilder(
         builder: (_, bc) => SingleChildScrollView(

@@ -36,7 +36,7 @@ abstract class MapCtl {
   /// Bereich zeichnen (Eckpunkte antippen, Rückgängig/Fertig/Abbrechen), null = abgebrochen
   Future<List<LatLng>?> drawArea(String hint, {Color color, bool line});
 
-  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | fue | mat | pois | rd | null
+  /// Seitenfenster öffnen bzw. schliessen: people | msgs | res | task | dienst | fue | mat | pois | rd | null
   void openPanel(String? p);
 
   /// Seitenmenü (☰) schliessen
@@ -303,9 +303,9 @@ void openWeb(BuildContext context, IncStore s, String page) {
 }
 
 /// kleiner Knopf in Listen
-Widget smallBtn(String t, VoidCallback? f, {bool primary = false, Color? color}) => primary
-    ? FilledButton(onPressed: f, style: FilledButton.styleFrom(visualDensity: Disp.i.kompakt, backgroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t))
-    : OutlinedButton(onPressed: f, style: OutlinedButton.styleFrom(visualDensity: Disp.i.kompakt, foregroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t));
+Widget smallBtn(String t, VoidCallback? f, {bool primary = false, Color? color, Key? key}) => primary
+    ? FilledButton(key: key, onPressed: f, style: FilledButton.styleFrom(visualDensity: Disp.i.kompakt, backgroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t))
+    : OutlinedButton(key: key, onPressed: f, style: OutlinedButton.styleFrom(visualDensity: Disp.i.kompakt, foregroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12)), child: Text(t));
 
 /// Kopf eines Seitenfensters mit Titel und ✕
 class PanelHead extends StatelessWidget {
