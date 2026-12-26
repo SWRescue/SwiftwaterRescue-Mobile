@@ -150,14 +150,14 @@ void main() {
   });
 
   group('Oberfläche', () {
-    Future<Lager> zeigen(WidgetTester t, J? rz, Widget Function(BuildContext, Lager) bau, {bool leitung = false, double breite = 360, double schrift = 1}) async {
+    Future<Lager> zeigen(WidgetTester t, J? rz, Widget Function(BuildContext, Lager) bau, {bool leitung = false, double breite = 360, double hoehe = 720, double schrift = 1}) async {
       t.view.devicePixelRatio = 1;
-      t.view.physicalSize = Size(breite, 720);
+      t.view.physicalSize = Size(breite, hoehe);
       addTearDown(t.view.reset);
       final s = Lager()..st = stand(rz, leitung: leitung);
       await t.pumpWidget(MaterialApp(
           home: MediaQuery(
-              data: MediaQueryData(size: Size(breite, 720), textScaler: TextScaler.linear(schrift)),
+              data: MediaQueryData(size: Size(breite, hoehe), textScaler: TextScaler.linear(schrift)),
               child: Scaffold(body: ListenableBuilder(listenable: s, builder: (c, _) => bau(c, s))))));
       return s;
     }
@@ -182,6 +182,16 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('Querformat: alle Antworten samt «Ich brauche Hilfe» sind ohne Rollen im Bild', (t) async {
+      await zeigen(t, alarmStand(ich(wasser: true)), voll, breite: 844, hoehe: 390);
+      for (final k in ['rz-sicher', 'rz-gesehen', 'rz-sos']) {
+        final r = t.getRect(find.byKey(Key(k)));
+        expect(r.top >= 0 && r.bottom <= 390, isTrue, reason: '$k $r');
+        expect(find.byKey(Key(k)).hitTestable(), findsOneWidget);
+      }
+      expect(t.takeException(), isNull);
+    });
 
     testWidgets('SOS erst beim zweiten Tippen', (t) async {
       await zeigen(t, alarmStand(ich()), voll);

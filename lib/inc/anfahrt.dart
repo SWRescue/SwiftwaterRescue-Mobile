@@ -487,7 +487,7 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
         Expanded(
             child: s.anfStufe == null || kompakt
                 ? Text('Anfahrt', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))
-                : SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [_stufeKnopf('selbst', '🚗 ${tr('Ich fahre')}'), _stufeKnopf('mitfahrt', '👥 ${tr('Ich fahre mit')}')]))),
+                : Wrap(children: [_stufeKnopf('selbst', '🚗 ${tr('Ich fahre')}'), _stufeKnopf('mitfahrt', '👥 ${tr('Ich fahre mit')}')])),
         if (s.anfSelbst)
           IconButton(tooltip: trn(s.anfTon ? 'Vorlesen ausschalten' : 'Vorlesen einschalten'), icon: Icon(s.anfTon ? Icons.volume_up : Icons.volume_off), onPressed: () => s.setAnfTon(!s.anfTon)),
         IconButton(tooltip: trn('Rechtliches'), icon: const Icon(Icons.gavel), onPressed: () => anfRechtliches(context, s)),

@@ -80,48 +80,60 @@ class _RueckzugVollbildState extends State<RueckzugVollbild> with SingleTickerPr
     if (r == null || m == null) return const SizedBox.shrink();
     final sos = sosMay(s) && !jb(m['way']) && m['st'] != 'sos' && sosMine(s) == null && !s.sosWartet;
     const weiss = TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600);
+    final kopf = Semantics(
+        liveRegion: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Icon(Icons.warning_rounded, color: Colors.white, size: 56),
+          Text(rzArtName[r['art']] ?? 'Rückzugsalarm',
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 36, height: 1.1, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          Text(rzGrundName[r['grund']] ?? 'Anderer Grund', textAlign: TextAlign.center, style: weiss.copyWith(fontSize: 22)),
+          if (js(r['text']).isNotEmpty) Text(js(r['text']), textAlign: TextAlign.center, style: weiss),
+          if (js(r['signal']).isNotEmpty) Text('${tr('Signal')}: ${js(r['signal'])}', textAlign: TextAlign.center, style: weiss),
+          if (jb(m['way'])) Padding(padding: const EdgeInsets.only(top: 10), child: Text(rzAnfahrtHinweis, textAlign: TextAlign.center, style: weiss)),
+        ]));
+    final antworten = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (s.rzFehler != null)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text('Antwort nicht angenommen: ${s.rzFehler}', textAlign: TextAlign.center, style: const TextStyle(color: _rzGelb, fontSize: 17, fontWeight: FontWeight.w700))),
+      for (final k in _knoepfe(r, m)) Padding(padding: const EdgeInsets.only(bottom: 12), child: k),
+      if (sos)
+        Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 8),
+            child: FilledButton(
+                key: const Key('rz-sos'),
+                style: FilledButton.styleFrom(backgroundColor: _rzGelb, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(64)),
+                onPressed: _sosTipp,
+                child: Text(_sos ? 'Nochmals tippen: SOS senden' : 'Ich brauche Hilfe (SOS)',
+                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))),
+      const Text('Ton und Vibration laufen, bis du antwortest.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+    ]);
     return AnimatedBuilder(
         animation: _puls,
         builder: (_, kind) => Material(color: Color.lerp(_rzDunkel, rzRot, _puls.value), child: kind),
         child: SafeArea(
-            child: LayoutBuilder(
-                builder: (_, b) => SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: (b.maxHeight - 32).clamp(0, double.infinity)),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Semantics(
-                              liveRegion: true,
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                const Icon(Icons.warning_rounded, color: Colors.white, size: 56),
-                                Text(rzArtName[r['art']] ?? 'Rückzugsalarm',
-                                    textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 36, height: 1.1, fontWeight: FontWeight.w900)),
-                                const SizedBox(height: 10),
-                                Text(rzGrundName[r['grund']] ?? 'Anderer Grund', textAlign: TextAlign.center, style: weiss.copyWith(fontSize: 22)),
-                                if (js(r['text']).isNotEmpty) Text(js(r['text']), textAlign: TextAlign.center, style: weiss),
-                                if (js(r['signal']).isNotEmpty) Text('${tr('Signal')}: ${js(r['signal'])}', textAlign: TextAlign.center, style: weiss),
-                                if (jb(m['way'])) Padding(padding: const EdgeInsets.only(top: 10), child: Text(rzAnfahrtHinweis, textAlign: TextAlign.center, style: weiss)),
-                              ])),
-                          Padding(
-                              padding: const EdgeInsets.only(top: 20),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                if (s.rzFehler != null)
-                                  Padding(
-                                      padding: const EdgeInsets.only(bottom: 10),
-                                      child: Text('Antwort nicht angenommen: ${s.rzFehler}', textAlign: TextAlign.center, style: const TextStyle(color: _rzGelb, fontSize: 17, fontWeight: FontWeight.w700))),
-                                for (final k in _knoepfe(r, m)) Padding(padding: const EdgeInsets.only(bottom: 12), child: k),
-                                if (sos)
-                                  Padding(
-                                      padding: const EdgeInsets.only(top: 12, bottom: 8),
-                                      child: FilledButton(
-                                          key: const Key('rz-sos'),
-                                          style: FilledButton.styleFrom(backgroundColor: _rzGelb, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(64)),
-                                          onPressed: _sosTipp,
-                                          child: Text(_sos ? 'Nochmals tippen: SOS senden' : 'Ich brauche Hilfe (SOS)',
-                                              textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))),
-                                const Text('Ton und Vibration laufen, bis du antwortest.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
-                              ])),
-                        ]))))));
+            child: LayoutBuilder(builder: (_, b) {
+          // Querformat: links die Meldung, rechts die Antworten, damit auch «Ich brauche Hilfe» im Bild ist
+          final quer = b.maxWidth > b.maxHeight && b.maxHeight < 500;
+          if (!quer) {
+            return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: (b.maxHeight - 32).clamp(0, double.infinity)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      kopf,
+                      Padding(padding: const EdgeInsets.only(top: 20), child: antworten),
+                    ])));
+          }
+          return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(children: [
+                Expanded(child: Center(child: SingleChildScrollView(child: kopf))),
+                const SizedBox(width: 24),
+                Expanded(child: Center(child: SingleChildScrollView(child: antworten))),
+              ]));
+        })));
   }
 }
 

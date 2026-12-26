@@ -245,9 +245,30 @@ extension _IncBar on _IncPageState {
   int get _pplCount => s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && jb(s.modeOf(js(p['mode']))['counts'])).length;
   int get _resCount => s.rescuees.where((r) => r['rescued_at'] == null && r['removed'] != 1 && r['removed'] != true).length;
 
-  Widget _buttons() {
+  /// Höhe eines Kartenknopfs mit Abstand; im Handschuhmodus grösser
+  double get _fabH => Disp.i.glove ? 64 : 56;
+
+  /// Fest über den Kartenknöpfen: Norden, «Anfahrt» und Einklappen
+  int get _knopfFest => (_rot.abs() > .5 ? 1 : 0) + (s.anfDa && !s.anfZeigen ? 1 : 0) + 1;
+
+  /// Platz der Kartenknöpfe unter «Ansicht» (SWRescue/SwiftwaterRescue#267): Reicht die Höhe nicht, stehen sie auf breiten
+  /// Bildschirmen in bis zu drei Spalten; was dann noch fehlt, erreicht man durch Rollen.
+  ({int spalten, double hoehe}) _knopfPlatz(int n) {
+    final m = MediaQuery.of(context), w = m.size.width;
+    final frei = w - m.padding.horizontal - (_panel != null && w >= 760 ? 400 : 0);
+    final hoehe = math.max(_fabH, m.size.height - m.padding.vertical - 24 - 8 - _fabH - _knopfFest * _fabH);
+    if (_fold) return (spalten: 1, hoehe: hoehe);
+    // links Menü und Notruf, dazwischen bleiben mindestens 240 für die Meldungen
+    final platz = ((frei - 72 - 240) / _fabH).floor().clamp(1, 3);
+    return (spalten: (n / (hoehe / _fabH).floor()).ceil().clamp(1, platz), hoehe: hoehe);
+  }
+
+  /// Breite der Kartenknöpfe samt Rand, damit Meldungen und Hinweise daneben enden
+  double get _knopfBreite => _knopfPlatz(_knoepfe().length).spalten * _fabH + 6;
+
+  List<Widget> _knoepfe() {
     final i = s.inc;
-    final btns = <Widget>[
+    return <Widget>[
       if (i != null) _fab('Kamerafokus', const Icon(Icons.center_focus_strong), () => _upd(() => _camOpen = !_camOpen), active: s.autoView),
       if (i != null) _fab('Einsatzkräfte', const Icon(Icons.groups), () => _togglePanel('people'), count: _pplCount, countCol: const Color(0xFF546E7A), active: _panel == 'people'),
       // ohne Einsatz: Fahrzeuge im selben Fenster (Issue #177)
@@ -267,21 +288,27 @@ extension _IncBar on _IncPageState {
       if (s.hyBtn) _fab('Messstationen', const Text('💧', style: TextStyle(fontSize: 16)), () => _togglePanel('hyd'), active: _panel == 'hyd'),
       if (i != null && s.feat('rd')) _fab('Flussdistanz', const Icon(Icons.straighten), () => _togglePanel('rd'), active: _panel == 'rd'),
     ];
+  }
+
+  Widget _buttons() {
+    final btns = _knoepfe(), platz = _knopfPlatz(btns.length);
     // Ansicht «Anfahrt»: immer sichtbar, auch bei eingeklappten Knöpfen
     final anf = s.anfDa && !s.anfZeigen ? _fab('Ansicht «Anfahrt» öffnen', const Icon(Icons.directions_car_filled), s.anfInGebrauch ? () => s.anfZurKarte(false) : s.anfOeffnen, active: s.anfInGebrauch) : null;
     final foldN = _fold ? _resCount + s.unread : 0;
+    // gleicher Rand wie in KnopfRolle, damit alles in einer Linie steht
+    Widget fest(Widget w) => Padding(padding: const EdgeInsets.only(right: 4), child: w);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
       if (_rot.abs() > .5)
-        _fab('Nach Norden ausrichten', Transform.rotate(angle: deg2rad(_rot), child: const Icon(Icons.navigation, color: accRed)), () {
+        fest(_fab('Nach Norden ausrichten', Transform.rotate(angle: deg2rad(_rot), child: const Icon(Icons.navigation, color: accRed)), () {
           mc.rotate(0);
           _upd(() => _rot = 0);
-        }),
-      ?anf,
-      if (btns.length > 1) _fab(_fold ? 'Kartenknöpfe einblenden' : 'Kartenknöpfe ausblenden', Text(_fold ? '«' : '»', style: const TextStyle(fontSize: 18)), () => _upd(() {
+        })),
+      if (anf != null) fest(anf),
+      if (btns.length > 1) fest(_fab(_fold ? 'Kartenknöpfe einblenden' : 'Kartenknöpfe ausblenden', Text(_fold ? '«' : '»', style: const TextStyle(fontSize: 18)), () => _upd(() {
             _fold = !_fold;
             _camOpen = false;
-          }), count: foldN),
-      if (!_fold || btns.length <= 1) ...btns,
+          }), count: foldN)),
+      if (!_fold || btns.length <= 1) KnopfRolle(hoehe: platz.hoehe, spalten: platz.spalten, knoepfe: btns),
     ]);
   }
 
@@ -299,8 +326,9 @@ extension _IncBar on _IncPageState {
         elevation: 6,
         borderRadius: BorderRadius.circular(10),
         child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            constraints: BoxConstraints(maxWidth: 260, maxHeight: math.max(120, MediaQuery.of(context).size.height - MediaQuery.of(context).padding.vertical - 100)),
+            child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (s.feat('area') && a != null && !a.empty) it('Suchgebiet', () => fitArea()),
               if (parts.length > 1) ...parts.map((p) => it('Suchgebiet «${p.label}»', () => fitArea(p.key))),
               it('Einsatzkräfte', () {
@@ -319,7 +347,7 @@ extension _IncBar on _IncPageState {
                 _autoKey = '';
                 if (on) _autoFit();
               }, on: s.autoView),
-            ])));
+            ]))));
   }
 
   Widget _topBar() {
@@ -347,7 +375,7 @@ extension _IncBar on _IncPageState {
                         decoration: BoxDecoration(
                             color: s.offline ? const Color(0xFF8A6D00) : (k != null ? hexColor(k.color) : appBlue).withValues(alpha: .92), borderRadius: BorderRadius.circular(16)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          Text(t, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                           // Funkloch: vorgemerkte Meldungen gehen hinaus, sobald Netz da ist
                           if (s.ausgangN > 0)
                             Text('${s.ausgangN} Meldungen warten auf Netz',
@@ -371,7 +399,8 @@ extension _IncBar on _IncPageState {
                           onDeleted: _stopFollow)),
                 ?wtSelfChip(s), // eigene Wasserzeit (Issue #241)
               ])),
-              const SizedBox(width: 8),
+              // Platz für weitere Spalten der Kartenknöpfe
+              SizedBox(width: 8 + math.max(0, _knopfBreite - _fabH - 6)),
               _fabOf(heroTag: 'view', tooltip: trn('Ansicht'), backgroundColor: appBlue, onPressed: _viewBox, child: const Icon(Icons.layers)),
             ])));
   }

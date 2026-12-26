@@ -10,8 +10,10 @@ extension _IncInfo on _IncPageState {
     await showModalBottomSheet(
         context: context,
         showDragHandle: true,
+        // im Querformat höher als die halbe Seite, sonst rollt der Inhalt
+        isScrollControlled: true,
         builder: (c) => SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(title, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
@@ -307,7 +309,8 @@ extension _IncInfo on _IncPageState {
     ]);
   }
 
-  Widget? _pinfoLayer() {
+  /// Fenster über dem Marker; [rechts] = Breite des offenen Seitenfensters
+  Widget? _pinfoFenster(double rechts) {
     final it = _pinfo == null ? <(J, bool)>[] : _pinfoItems(_pinfo!);
     if (it.isEmpty) {
       _pinfo = null;
@@ -318,36 +321,38 @@ extension _IncInfo on _IncPageState {
       if (parts.isNotEmpty) parts.add(const Divider(height: 16));
       parts.add(_pinfoOne(x.$1, x.$2));
     }
-    return MarkerLayer(rotate: true, markers: [
-      Marker(
-          point: llOf(it.first.$1)!,
-          width: 290,
-          height: 380,
-          alignment: Alignment.topCenter,
-          child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                  padding: const EdgeInsets.only(bottom: 22),
-                  child: GestureDetector(
-                      onTap: () {}, // Tipps im Fenster gehen nicht an die Karte (würde es schliessen)
+    final m = MediaQuery.of(context), p = llOf(it.first.$1)!;
+    return Positioned(
+        left: 0,
+        top: 0,
+        right: rechts,
+        bottom: 0,
+        child: SafeArea(
+            child: StreamBuilder<MapEvent>(
+                // fährt beim Verschieben und Zoomen der Karte mit
+                stream: mc.mapEventStream,
+                builder: (_, _) {
+                  final o = mc.camera.latLngToScreenOffset(p), g = mc.camera.nonRotatedSize;
+                  if (o.dx < 0 || o.dy < 0 || o.dx > g.width - rechts || o.dy > g.height) return const SizedBox.shrink();
+                  return CustomSingleChildLayout(
+                      delegate: PinfoLage(o - Offset(m.padding.left, m.padding.top)),
                       child: Material(
+                          key: const Key('personeninfo'),
                           elevation: 6,
                           color: Theme.of(context).colorScheme.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(10),
-                          child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 340, maxWidth: 280, minWidth: 200),
-                              child: Stack(children: [
-                                SingleChildScrollView(padding: const EdgeInsets.fromLTRB(10, 8, 34, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: parts)),
-                                Positioned(
-                                    top: 0,
-                                    right: 0,
-                                    child: IconButton(
-                                        tooltip: trn('Infofenster schliessen'),
-                                        icon: const Icon(Icons.close, size: 18),
-                                        visualDensity: Disp.i.kompakt,
-                                        onPressed: () => _upd(() => _pinfo = null))),
-                              ])))))))
-    ]);
+                          child: Stack(children: [
+                            SingleChildScrollView(padding: const EdgeInsets.fromLTRB(10, 8, 40, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: parts)),
+                            Positioned(
+                                top: 0,
+                                right: 0,
+                                child: IconButton(
+                                    tooltip: trn('Infofenster schliessen'),
+                                    icon: const Icon(Icons.close, size: 20),
+                                    visualDensity: Disp.i.kompakt,
+                                    onPressed: () => _upd(() => _pinfo = null))),
+                          ])));
+                })));
   }
 
   // ---------- Ebenen ----------

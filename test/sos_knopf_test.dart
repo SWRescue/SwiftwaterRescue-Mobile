@@ -101,6 +101,24 @@ void main() {
     expect(countdown, findsNothing);
   });
 
+  for (final (name, bild) in [('quer', const Size(844, 390)), ('klein', const Size(360, 640))]) {
+    testWidgets('Countdown $name: «Abbrechen» und «Sofort senden» im Bild', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = bild;
+      addTearDown(t.view.reset);
+      final s = await zeigen(t);
+      await (await halten(t, const Duration(milliseconds: 2400))).up();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+      expect(countdown.hitTestable(), findsOneWidget);
+      final sofort = find.byKey(const Key('sos-sofort'));
+      expect(t.getRect(sofort).bottom, lessThanOrEqualTo(bild.height));
+      await t.tap(sofort);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(s.gesendet, 1);
+    });
+  }
+
   testWidgets('Zu kurz gehalten: Hinweis, kein Countdown', (t) async {
     final s = await zeigen(t);
     await (await halten(t, const Duration(milliseconds: 1200))).up();

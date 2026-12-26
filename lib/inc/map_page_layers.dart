@@ -13,13 +13,13 @@ extension _IncLayers on _IncPageState {
   Marker _dotMk(LatLng p, Widget dot, String? label, VoidCallback onTap, {double w = 120}) => Marker(
       point: p,
       width: w,
-      height: 56,
+      height: 76, // Platz für die Beschriftung unter dem Symbol, auch bei grosser Schrift (SWRescue/SwiftwaterRescue#278)
       alignment: Alignment.center,
       child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.translucent,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
             dot,
             if (label != null && label.isNotEmpty) _label(label),
           ])));
@@ -411,9 +411,6 @@ extension _IncLayers on _IncPageState {
     }
     // Einsatzkräfte und Externe (gruppiert)
     out.add(Builder(builder: _peopleLayer));
-    // Personeninfo (Issue #105) über der Person
-    final pi = _pinfoLayer();
-    if (pi != null) out.add(pi);
     // Helikopter
     if (_airOn && s.vis('air') && _air != null) {
       final now = jn(_air!['now']) ?? s.now;

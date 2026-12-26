@@ -241,11 +241,10 @@ Widget? ccBanner(BuildContext ctx, IncStore s, MapCtl map, String? panel) {
                 Text('${tr(y.why)} · ${y.n} ${tr(y.n == 1 ? 'Element' : 'Elemente')}${l.length > 1 ? ' · ${l.length - 1} ${tr('weitere')}' : ''}',
                     style: const TextStyle(color: Color(0xFFD6C8F5), fontSize: 12)),
                 const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _ccViolet), onPressed: () => ccOpen(s, map, y.cid), child: const Text('Vorschau …'))),
-                  const SizedBox(width: 6),
-                  Expanded(
-                      child: OutlinedButton(
+                // umbrechen statt die Beschriftungen zu zerteilen (SWRescue/SwiftwaterRescue#278)
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  FilledButton(style: FilledButton.styleFrom(backgroundColor: _ccViolet), onPressed: () => ccOpen(s, map, y.cid), child: const Text('Vorschau …')),
+                  OutlinedButton(
                           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                           onPressed: () async {
                             if (await confirmDlg(ctx, '${tr('Einsatzkonzept laden?')}\n\n${tr('Die vorausgewählten Elemente erscheinen für alle auf der Karte.')}', ok: 'Laden') &&
@@ -253,16 +252,14 @@ Widget? ccBanner(BuildContext ctx, IncStore s, MapCtl map, String? panel) {
                               ccLoad(ctx, s, map, y.cid);
                             }
                           },
-                          child: const Text('Laden'))),
-                  const SizedBox(width: 6),
-                  Expanded(
-                      child: OutlinedButton(
+                          child: const Text('Laden')),
+                  OutlinedButton(
                           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                           onPressed: () {
                             x.later.add(y.k);
                             s.ping();
                           },
-                          child: const Text('Später'))),
+                          child: const Text('Später')),
                 ]),
               ]))));
 }

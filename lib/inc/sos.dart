@@ -182,29 +182,39 @@ class _SosCountdownState extends State<_SosCountdown> {
 
   /// «Abbrechen» gross über die ganze Breite zuoberst, «Sofort senden» klein und abgesetzt darunter.
   /// Wer unter Stress abbrechen will, trifft so nicht den Notruf.
+  /// Im Querformat stehen Zahl und Tasten nebeneinander, damit beide Tasten sichtbar sind.
   @override
-  Widget build(BuildContext context) => AlertDialog(
-      backgroundColor: sosRed,
-      title: const Text('Notruf wird gesendet', style: TextStyle(color: Colors.white)),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Semantics(
-            liveRegion: true,
-            child: Text('$_n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w900))),
-        const Text('Einsatzleitung und Einsatzkräfte in der Nähe werden alarmiert.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
-        const SizedBox(height: 20),
-        FilledButton(
-            key: const Key('sos-abbrechen'),
-            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: sosRed, minimumSize: const Size.fromHeight(64)),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
-        const SizedBox(height: 36),
-        Center(
-            child: TextButton(
-                key: const Key('sos-sofort'),
-                style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Sofort senden', style: TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white)))),
-      ]));
+  Widget build(BuildContext context) {
+    final quer = MediaQuery.of(context).size.height < 500;
+    final zahl = [
+      Semantics(
+          liveRegion: true,
+          child: Text('$_n', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: quer ? 48 : 64, fontWeight: FontWeight.w900))),
+      const Text('Einsatzleitung und Einsatzkräfte in der Nähe werden alarmiert.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+    ];
+    final tasten = [
+      FilledButton(
+          key: const Key('sos-abbrechen'),
+          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: sosRed, minimumSize: const Size.fromHeight(64)),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Abbrechen', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+      SizedBox(height: quer ? 24 : 36),
+      Center(
+          child: TextButton(
+              key: const Key('sos-sofort'),
+              style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sofort senden', style: TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white)))),
+    ];
+    Widget spalte(List<Widget> l) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: l);
+    return AlertDialog(
+        scrollable: true,
+        backgroundColor: sosRed,
+        title: const Text('Notruf wird gesendet', style: TextStyle(color: Colors.white)),
+        content: quer
+            ? SizedBox(width: 520, child: Row(children: [Expanded(child: spalte(zahl)), const SizedBox(width: 24), Expanded(child: spalte(tasten))]))
+            : spalte([...zahl, const SizedBox(height: 20), ...tasten]));
+  }
 }
 
 /// rote Leiste oben: je laufendem Notruf «SOS – Name – vor 1 min» mit Zeigen, Navigieren, Quittieren, Beenden.
