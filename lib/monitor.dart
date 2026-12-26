@@ -124,6 +124,18 @@ bool istReservation(String? tag) => tag == 'reservation' || (tag?.startsWith('re
 /// Zählt hoch, wenn sich Reservationen geändert haben (Meldung bei offener App): Offene Ansichten laden neu.
 final reservationStand = ValueNotifier<int>(0);
 
+/// Hinweis auf die Kontakte für Unterstützung (push.dart): Antippen führt zur Seite «Unterstützung».
+bool istNachsorge(String? tag) => tag == 'nachsorge' || (tag?.startsWith('nachsorge:') ?? false);
+
+/// Anfrage einer Partnerorganisation zur Nachsorge (push.dart): Antippen führt zu den eigenen Einsätzen.
+bool istNachsorgeAnfrage(String? tag) => tag == 'nachsorge_anfrage' || (tag?.startsWith('nachsorge_anfrage:') ?? false);
+
+/// Meldung, von der auf dem Gerät nichts bleiben soll: nicht unter den schon gezeigten merken
+bool ohneSpur(String? tag) => istNachsorge(tag) || istNachsorgeAnfrage(tag);
+
+/// Zählt hoch, wenn eine Meldung zur Nachsorge bei offener App kommt: Offene Ansichten laden neu.
+final nachsorgeStand = ValueNotifier<int>(0);
+
 /// Rückzugsalarm über Push bei offener App (Konto, Kennung, Zeit): Die Einsatz-App fragt sofort ab und zeigt das Vollbild.
 final rueckzugStand = ValueNotifier<(String, String, int)?>(null);
 
@@ -216,7 +228,7 @@ bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis 
 /// kind/ksnd: Einsatztyp und Vorgabe des Tons für kritische Alarme (sounds.dart).
 Future<void> report(Account a, String tag, String title, String body, String lvl, {int? kind, String? ksnd, bool hinweis = false, NoteBezug? bezug}) async {
   if (lvl == 'none') return;
-  if (!await markTag(a.id, tag)) return;
+  if (!ohneSpur(tag) && !await markTag(a.id, tag)) return;
   if (!trotzOffenerApp(tag, lvl, hinweis: hinweis) && await isForeground(a.id)) return;
   await showNote(a.id, tag, title, body, lvl, sub: a.label, kind: kind, ksnd: ksnd, bezug: bezug);
 }

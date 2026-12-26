@@ -46,6 +46,7 @@ import 'kartenrahmen.dart';
 import 'meteo.dart';
 import 'menu.dart';
 import 'msgs.dart';
+import 'nachsorge.dart';
 import 'people.dart';
 import 'photos.dart';
 import 'piktogramme.dart';
@@ -118,6 +119,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App «Meine Schichten» bzw. die eigenen Reservationen öffnen soll (Meldung angetippt)
   static final schichtReq = ValueNotifier<String?>(null), reservationReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App «Unterstützung» bzw. die eigenen Einsätze der Nachsorge öffnen soll (Meldung angetippt)
+  static final unterstuetzungReq = ValueNotifier<String?>(null), nachsorgeReq = ValueNotifier<String?>(null);
 
   @override
   State<IncPage> createState() => _IncPageState();
@@ -196,12 +200,16 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.vorwarnReq.addListener(_onVorwarnReq);
     IncPage.schichtReq.addListener(_onSchichtReq);
     IncPage.reservationReq.addListener(_onReservationReq);
+    IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
+    IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAnfragenReq();
       _onVorwarnReq();
       _onSchichtReq();
       _onReservationReq();
+      _onUnterstuetzungReq();
+      _onNachsorgeReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
       if (s.demo && !Demo.i.welcomed && mounted) {
@@ -223,6 +231,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.vorwarnReq.removeListener(_onVorwarnReq);
     IncPage.schichtReq.removeListener(_onSchichtReq);
     IncPage.reservationReq.removeListener(_onReservationReq);
+    IncPage.unterstuetzungReq.removeListener(_onUnterstuetzungReq);
+    IncPage.nachsorgeReq.removeListener(_onNachsorgeReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -596,6 +606,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
 
   void _onSchichtReq() => _seiteAusMeldung(IncPage.schichtReq, MeineSchichtenSeite.offen, schichtStand, () => MeineSchichtenSeite(s: s));
   void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
+  void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
+  void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));
 
   /// Seite nach dem Antippen einer Meldung öffnen bzw. die offene neu laden; steht ein Alarm auf der Karte, hat er Vorrang
   void _seiteAusMeldung(ValueNotifier<String?> req, IncStore? offen, ValueNotifier<int> stand, Widget Function() seite) {

@@ -27,6 +27,7 @@ import 'pois.dart';
 import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
+import 'nachsorge.dart';
 import 'raenge.dart';
 import 'reservationen.dart';
 import 'schichten.dart';
@@ -66,6 +67,7 @@ class _IncMenuState extends State<IncMenu> {
   final _flFocus = FocusNode();
   String? _flSrv;
   final _busy = <String>{};
+  bool _beendenFragt = false; // Rückfrage zum Beenden offen oder in Vorbereitung
   final _jm = TextEditingController(); // gemeinsamer Kanal (Issue #60)
   bool _updLater = true; // Hinweis «Bitte App aktualisieren» bis zur Prüfung von «Später» ausgeblendet (Issue #175)
 
@@ -372,6 +374,7 @@ class _IncMenuState extends State<IncMenu> {
       ?fahrtenKarte(c, s),
       ?reservationenKarte(c, s),
       ?schichtenKarte(c, s),
+      UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
       ?_sched(c),
       ?hydroCard(c, s, map, widget.openPrefs),
       ?_tools(),
@@ -1062,8 +1065,11 @@ class _IncMenuState extends State<IncMenu> {
             onPressed: _busy.contains('end')
                 ? null
                 : () async {
-                    if (!await confirmDlg(c, 'Einsatz für alle beenden?', ok: 'Einsatz beenden', danger: true)) return;
-                    final r = await _run('end', 'incident/end');
+                    if (_beendenFragt) return; // ein Doppeltipp öffnet keine zweite Rückfrage
+                    _beendenFragt = true;
+                    final daten = await beendenFrage(c, s, ji(i['id'])).whenComplete(() => _beendenFragt = false);
+                    if (daten == null || !mounted) return;
+                    final r = await _run('end', 'incident/end', daten);
                     if (r != null) map.closeMenu();
                   },
             child: const Text('Einsatz beenden')),
@@ -1391,6 +1397,7 @@ class _IncMenuState extends State<IncMenu> {
       MCard(title: 'Angaben', children: [
         Mkv([('Im Einsatz', im), if (cm) ('Einsatzleitung', _leadWhy(i, m, joined)), ..._infoRows()])
       ]),
+      UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
     ];
   }
 

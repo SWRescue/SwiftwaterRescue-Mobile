@@ -100,6 +100,25 @@ void main() {
     expect(istVorwarnung(null), isFalse);
   });
 
+  test('Nachsorge: immer leise, auch bei offener App, führt zur richtigen Seite und hinterlässt keine Spur', () {
+    for (final art in ['nachsorge', 'nachsorge_anfrage']) {
+      for (final stufe in ['Leise', 'Kritisch', 'Hoch']) {
+        final d = pushDaten({'art': art, 'mandant': 'dev', 'stufe': stufe, 'titel': 'T', 'text': 'x'});
+        expect((d['silent'], d['crit'], d['stay'], d['hinweis']), ('1', '0', '0', '1'));
+        final eins = pushSchluessel(d, 'm1');
+        expect(eins, isNot(pushSchluessel(d, 'm2')));
+        for (final k in [art, eins]) {
+          expect(istNachsorge(k), art == 'nachsorge', reason: k);
+          expect(istNachsorgeAnfrage(k), art == 'nachsorge_anfrage', reason: k);
+          expect(ohneSpur(k), isTrue);
+          expect(istAnfrage(k), isFalse);
+        }
+      }
+    }
+    expect(ohneSpur('verfuegbarkeit:m1'), isFalse);
+    expect(ohneSpur(null), isFalse);
+  });
+
   test('Hinweis an Verantwortliche ist keine Anfrage', () {
     final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
     expect(istAnfrage(d['tag'] as String), isFalse);
