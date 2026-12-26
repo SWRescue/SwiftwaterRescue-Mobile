@@ -21,6 +21,7 @@ import 'neu/sitzung.dart';
 import 'note_aktion.dart';
 import 'notify.dart';
 import 'reach.dart';
+import 'inc/alarmfrage_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'zustellung.dart';
@@ -105,6 +106,11 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = alarm ? rzTag(b) : rzEndeTag(b);
       r['rz'] = alarm ? '1' : '0';
       r['rzid'] = '$b';
+    case afArt:
+      // Rückfrage zu einem weiteren Alarm: derselbe Schlüssel wie in der App und der Überwachung, damit sie nur einmal klingelt und nach
+      // einer Antwort schweigt; auch bei offener App
+      r['tag'] = afTag(Ids.zahl(d['bezug'] as String?) ?? e ?? 0);
+      r['hinweis'] = '1';
     case 'wasserzeit' || 'durchsage':
       // meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln: nicht jedes Mal doppelt
       r['tag'] = art;

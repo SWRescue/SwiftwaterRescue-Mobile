@@ -154,6 +154,26 @@ J auftraegeAlt(J lage) {
   };
 }
 
+/// Rückfragen zu weiteren Alarmen in der Form der App (inc/alarmfrage_regeln.dart). Die Restzeit kommt vom Server und wird auf die Uhr
+/// dieses Geräts umgerechnet, eine falsche Uhr stört so nicht. done: eigenes, nachtrag oder ausgeloest; null = offen.
+List<J> alarmfragenAlt(Object? l, int jetztMs) => [
+      for (final f in (l is List ? l : const []).whereType<Map>())
+        {
+          'id': Ids.zahl(f['id'] as String),
+          'subject': f['betreff'],
+          'text': f['text'],
+          'ort': ortAlt(f['ort']),
+          'at': sek(f['alarmzeit']),
+          'bis': jetztMs + ((zahl(f['restS']) ?? 0) * 1000).round(),
+          'incs': [
+            for (final e in (f['einsaetze'] as List? ?? const []).whereType<Map>())
+              {'id': Ids.zahl(e['id'] as String), 'kind_name': e['typname'], 'message': e['meldung'], 'at': sek(e['alarmzeit']), 'adr': (e['einsatzort'] as Map?)?['adresse']},
+          ],
+          'done': f['entscheid'],
+          'by': f['entschiedenVon'],
+        },
+    ];
+
 /// Laufender Rückzugsalarm in der Form der App (inc/rueckzug_regeln.dart); null, wenn keiner läuft.
 J? rueckzugAlt(Object? r) {
   if (r is! J) return null;
@@ -2062,6 +2082,7 @@ class Bruecke {
       if (bild['absuche'] is J) 'swept': {'v': (bild['absuche'] as J)['stand'], 'm': (bild['absuche'] as J)['sichtweite'], 'h': (bild['absuche'] as J)['verblassen']},
       ..._sicherheit(sicher, leitung),
       ...rueckzug,
+      if (leitung || (eigener != null && eigener['id'] != einsatz)) 'af': ?await _alarmfragen(),
       ...ortsteil,
       'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
       'now': DateTime.now().millisecondsSinceEpoch ~/ 1000,
@@ -2069,6 +2090,20 @@ class Bruecke {
     };
     st['sources'] = _quellen(inc, (st['rescuees'] as List).cast<J>());
     return st;
+  }
+
+  // ---- Rückfrage bei einem weiteren Alarm ----
+
+  List<J>? _afLetzte;
+
+  /// Offene Fragen dieser Person; null bei einem älteren Server. Eine Störung hält den Stand des Einsatzes nicht auf und lässt eine
+  /// gezeigte Frage nicht verschwinden: Es gelten die letzten.
+  Future<List<J>?> _alarmfragen() async {
+    try {
+      return _afLetzte = alarmfragenAlt(await _get(_t('alarmrueckfragen')), DateTime.now().millisecondsSinceEpoch);
+    } on ApiFehler catch (f) {
+      return f.status == 403 || f.status == 404 ? _afLetzte = null : _afLetzte;
+    }
   }
 
   // ---- Pegel & Abfluss ----
@@ -4037,6 +4072,10 @@ class Bruecke {
     },
     'incident/rz/again': (b, body, _) async {
       await b._post(b._e('rueckzug/${Ids.muss(body['id'])}/erneut'));
+      return _ok;
+    },
+    'incident/af/answer': (b, body, _) async {
+      await b._post(b._t('alarmrueckfragen/${Ids.muss(body['id'])}/antwort'), {'eigenes': wahr(body['own']), 'einsatzId': body['inc'] == null ? null : Ids.muss(body['inc'])});
       return _ok;
     },
     'incident/rz/lift': (b, body, _) async {
