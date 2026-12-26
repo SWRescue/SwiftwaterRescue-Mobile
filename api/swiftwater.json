@@ -952,6 +952,183 @@
         }
       }
     },
+    "/api/t/{mandant}/alarmrueckfragen": {
+      "get": {
+        "tags": [
+          "Kommunikation"
+        ],
+        "summary": "Weitere Alarme, bei denen unklar ist, ob sie zum laufenden Einsatz gehören; leer ohne Leitungsrechte.",
+        "operationId": "AlarmrueckfragenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlarmrueckfrageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/alarmrueckfragen/{id}/antwort": {
+      "post": {
+        "tags": [
+          "Kommunikation"
+        ],
+        "summary": "Eigenes Ereignis (löst sofort aus) oder Nachtrag zu einem laufenden Einsatz; nur Einsatzleitung, die erste Antwort gilt.",
+        "operationId": "AlarmrueckfrageBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/anfahrt": {
       "get": {
         "tags": [
@@ -21571,6 +21748,166 @@
           }
         },
         "description": "Was die Person in der Fahrzeugakte darf."
+      },
+      "AlarmantwortAnfrage": {
+        "required": [
+          "eigenes"
+        ],
+        "type": "object",
+        "properties": {
+          "eigenes": {
+            "type": "boolean",
+            "description": "Eigenes Ereignis: jetzt auslösen. Sonst gehört der Alarm zu einem laufenden Einsatz."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zu welchem Einsatz er gehört; nötig, wenn mehrere laufen.",
+            "format": "uuid"
+          }
+        },
+        "description": "Antwort auf eine Rückfrage; die erste gilt."
+      },
+      "AlarmrueckfrageDto": {
+        "required": [
+          "id",
+          "einsatztypId",
+          "betreff",
+          "text",
+          "ort",
+          "alarmzeit",
+          "frist",
+          "restS",
+          "einsaetze",
+          "entscheid",
+          "entschiedenVon",
+          "einsatzId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung der Rückfrage.",
+            "format": "uuid"
+          },
+          "einsatztypId": {
+            "type": "string",
+            "description": "Einsatztyp des Alarms.",
+            "format": "uuid"
+          },
+          "betreff": {
+            "type": "string",
+            "description": "Betreff der Alarmmeldung."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text der Alarmmeldung, mit Ergänzungen weiterer Alarme."
+          },
+          "ort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Gelesener Einsatzort oder leer.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
+          },
+          "alarmzeit": {
+            "type": "string",
+            "description": "Zeit des Alarms.",
+            "format": "date-time"
+          },
+          "frist": {
+            "type": "string",
+            "description": "Zu dieser Zeit löst er ohne Antwort aus.",
+            "format": "date-time"
+          },
+          "restS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Restzeit in Sekunden nach der Uhr des Servers.",
+            "format": "int32"
+          },
+          "einsaetze": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlarmrueckfrageEinsatzDto"
+            },
+            "description": "Laufende Einsätze, zu denen er gehören kann."
+          },
+          "entscheid": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Leer = offen; eigenes, nachtrag oder ausgeloest (ohne Antwort). Entschiedene bleiben eine Minute sichtbar."
+          },
+          "entschiedenVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Person, die geantwortet hat."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gestarteter Einsatz bzw. jener des Nachtrags.",
+            "format": "uuid"
+          }
+        },
+        "description": "Rückfrage an die Einsatzleitung: Gehört ein weiterer Alarm zum laufenden Einsatz (Issue #286)?"
+      },
+      "AlarmrueckfrageEinsatzDto": {
+        "required": [
+          "id",
+          "typname",
+          "meldung",
+          "alarmzeit",
+          "einsatzort"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Einsatz.",
+            "format": "uuid"
+          },
+          "typname": {
+            "type": "string",
+            "description": "Einsatztyp."
+          },
+          "meldung": {
+            "type": "string",
+            "description": "Meldung."
+          },
+          "alarmzeit": {
+            "type": "string",
+            "description": "Alarmeingang.",
+            "format": "date-time"
+          },
+          "einsatzort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzort oder leer.",
+                "$ref": "#/components/schemas/Einsatzort"
+              }
+            ]
+          }
+        },
+        "description": "Ein laufender Einsatz in der Rückfrage."
       },
       "AnfahrtDto": {
         "required": [
