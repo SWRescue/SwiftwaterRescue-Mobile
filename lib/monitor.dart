@@ -16,6 +16,7 @@ import 'api.dart';
 import 'aufraeumen.dart';
 import 'beacon.dart';
 import 'fahrten.dart';
+import 'inc/alarmfrage_regeln.dart';
 import 'inc/rueckzug_regeln.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
@@ -170,6 +171,27 @@ Future<void> _rueckzug(Account a, Map<String, dynamic> j, Map r, int? inc) async
   j['rz'] = {'id': id, 'um': um};
 }
 
+/// Rückfrage zu einem weiteren Alarm mit Weckton melden, auch bei offener App; je Frage nur einmal, gleich ob Push oder Abfrage schneller war
+Future<void> alarmfrageMelden(Account a, int id) => report(a, afTag(id), afTitel, afMeldung, 'crit', hinweis: true);
+
+/// Entschieden: nicht mehr melden (ein Push kann noch unterwegs sein) und die Meldung schliessen
+Future<void> alarmfrageErledigt(Account a, int id) async {
+  await markTag(a.id, afTag(id));
+  await alarmfrageSchliessen(a.id, id);
+}
+
+/// Überwachung: offene Fragen melden, entschiedene oder verschwundene schliessen. Ohne Angabe (kein Einsatz, keine Leitung) sind alle erledigt.
+Future<void> _alarmfragen(Account a, Map<String, dynamic> j, Object? af) async {
+  final offen = [for (final f in (af is List ? af : const []).whereType<Map>()) if (f['done'] == null) (f['id'] as num).toInt()];
+  for (final id in (j['af'] as List? ?? const []).whereType<num>().map((x) => x.toInt())) {
+    if (!offen.contains(id)) await alarmfrageErledigt(a, id);
+  }
+  for (final id in offen) {
+    await alarmfrageMelden(a, id);
+  }
+  j['af'] = offen;
+}
+
 /// Meldungen, die auch bei offener Einsatz-App erscheinen: Alarme (crit, high) und Hinweise, die nur über Push kommen (hinweis, push.dart).
 bool trotzOffenerApp(String tag, String lvl, {bool hinweis = false}) => hinweis || (RegExp(r'^[itx]:').hasMatch(tag) && (lvl == 'crit' || lvl == 'high')); // t: persönlicher Testalarm (Issue #218), x: Notruf (Issue #240)
 
@@ -227,6 +249,7 @@ Future<AccState> pollOne(Account a) async {
       }
     }
     await _rueckzug(a, j, r, (inc?['id'] as num?)?.toInt());
+    await _alarmfragen(a, j, r['af']);
     final il = r['incidents'] is List ? (r['incidents'] as List).whereType<Map>().toList() : null;
     if (il != null) await _watchAll(a, st, j, il, r['kinds']);
     if (inc != null) {

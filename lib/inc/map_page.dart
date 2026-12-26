@@ -55,6 +55,7 @@ import 'prefs.dart';
 import 'rd.dart';
 import 'material.dart';
 import 'res.dart';
+import 'alarmfrage.dart';
 import 'rueckzug.dart';
 import 'rueckzug_regeln.dart' show rzFehlen;
 import 'reservationen.dart';
@@ -862,6 +863,9 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                 Positioned(left: 10, right: (pw != null && !narrow) ? 412 : 10, top: 0, child: SafeArea(child: Padding(padding: const EdgeInsets.only(top: 64), child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: voiceBar(context, s.vx)))))),
               // Ansicht «Anfahrt» über der Karte, nur der Alarm liegt darüber
               if (s.anfZeigen && !_picking) Positioned.fill(child: AnfahrtAnsicht(key: ValueKey('anf${s.inc?['id']}'), s: s, map: this)),
+              // Rückfrage bei einem weiteren Alarm unten im Bild, der Notruf oben links bleibt frei
+              if (s.alarmfragen.isNotEmpty)
+                Positioned(left: 8, right: 8, top: 150, bottom: 8, child: SafeArea(child: AlarmfrageKarten(key: const Key('alarmfragen'), s: s))),
               if (s.alarm != null) ...[const AlarmMarke(), _alarm(s.alarm!)],
               // Rückzugsalarm zuoberst, bis die Person geantwortet hat
               if (s.rzVollbild) ...[const AlarmMarke(), Positioned.fill(child: RueckzugVollbild(key: ValueKey('rz${s.rz?['id']}'), s: s))],

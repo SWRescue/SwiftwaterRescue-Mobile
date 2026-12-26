@@ -50,6 +50,7 @@ import 'meteo.dart' show mtName, mtWhen;
 import 'raenge.dart';
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
+import 'alarmfrage_regeln.dart';
 import 'rueckzug_regeln.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'status.dart' show stNoPos, stOn, stSysU;
@@ -62,6 +63,7 @@ import 'voice.dart';
 
 part 'store_abfang.dart';
 part 'store_alarm.dart';
+part 'store_alarmfrage.dart';
 part 'store_anfahrt.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
@@ -466,6 +468,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _rzUhr;
   String? rzFehler; // Antwort abgelehnt: Text im Vollbild
   String rzGrund = 'pegel'; // vorgewählter Grund, z. B. aus der Unwetterwarnung geöffnet
+  // Rückfrage bei einem weiteren Alarm (store_alarmfrage.dart): hier gezeigt, hier beantwortet oder geschlossen, klingelt noch
+  final _afGesehen = <int>{}, _afWeg = <int>{}, _afKlingelt = <int>{};
   bool dmMotion = false; // Totmann (Issue #242): ich werde überwacht und der Bewegungssensor ist eingeschaltet
 
   /// notifyListeners für die Extensions in den Teil-Dateien (dort als @protected nicht erlaubt)
@@ -911,6 +915,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         st = nx;
         _anfPruefen();
         _rzPruefen(bekannt: rzStand == _rzGen);
+        _afPruefen();
         _flowNote();
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
@@ -927,6 +932,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         st = nx;
         _anfPruefen();
         _rzPruefen(bekannt: rzStand == _rzGen);
+        _afPruefen();
         unawaited(vx.onState(nx));
         _joinedSeen = null;
         _lastIncId = null;

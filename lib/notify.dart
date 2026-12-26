@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'neu/ids.dart';
 import 'note_aktion.dart';
+import 'inc/alarmfrage_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'sys.dart';
@@ -112,7 +113,7 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// Nachrichten und Einsatzende deshalb doppelt. Ist das Konto für Push angemeldet, meldet im Hintergrund nur noch Push, was der Server
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
-  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|rueckzug|rueckzug_ende):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
+  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|rueckzug|rueckzug_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
   if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return false;
   try {
     final t = await SharedPreferencesAsync().getString('push_$acc'); // gesetzt von syncPush (push.dart): Token = angemeldet
@@ -203,7 +204,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
-  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende';
+  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag';
   final re = inc == null ? RegExp('^([imkvxha]|$push):') : RegExp('^(i:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
@@ -220,6 +221,19 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
   }
   if (stop) await alarmStop();
 }
+
+/// Rückfrage zu einem weiteren Alarm entschieden: Meldung schliessen. Der Weckton endet nur, wenn kein anderer Alarm ansteht: Mit dem
+/// Entscheid kann gerade der neue Einsatz klingeln, den darf das Schliessen nicht zum Schweigen bringen.
+Future<void> alarmfrageSchliessen(String acc, Object id) async {
+  final tag = afTag(id);
+  await notes.cancel(id: noteId(acc, tag), tag: tag);
+  try {
+    if (!andererAlarm([for (final n in await notes.getActiveNotifications()) n.tag ?? ''], tag)) await alarmStop();
+  } catch (_) {} // im Zweifel klingelt es weiter
+}
+
+/// Steht unter den Meldungen ausser [tag] noch ein Alarm (Einsatz, Testalarm, Notruf, Rückzugsalarm, weitere Rückfrage)?
+bool andererAlarm(Iterable<String> tags, String tag) => tags.any((t) => t != tag && RegExp('^(i|t|x|sos|$rzArt|$afArt):').hasMatch(t));
 
 /// Notruf (x:) und Totmann (d:) kommen auch über Push (push.dart): Anfang des Schlüssels dieser zweiten Meldung, sonst null
 String? pushDoppel(String tag) => tag.startsWith('x:') ? 'sos:' : (tag.startsWith('d:') ? 'totmann:' : null);
