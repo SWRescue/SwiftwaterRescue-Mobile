@@ -62,6 +62,7 @@ import 'rueckzug_regeln.dart' show rzFehlen;
 import 'reservationen.dart';
 import 'schichten.dart';
 import 'sos.dart';
+import 'suchangaben.dart';
 import 'swept.dart';
 import 'tasks.dart';
 import 'store.dart';
@@ -732,7 +733,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   Widget build(BuildContext context) {
     if (s.mustChange) return _MustChange(s: s, onLogout: () => _logout(byServer: false));
     final w = MediaQuery.of(context).size.width, narrow = w < 760;
-    final pw = _panelWidget(), note = _note();
+    final pw = _panelWidget(), note = _note(), stufen = _stufenLegende();
     final prov = s.prov;
     // Nachtmodus «nach Sonnenuntergang» am PLS, sonst am eigenen Standort; Bildschirm wach halten, solange ein Einsatz angezeigt wird (Issue #310)
     final il = s.inc?['lat'], io = s.inc?['lon'], dp = s.devPos;
@@ -841,7 +842,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                       _buttons(),
                     ]))),
               // Hinweis zum Suchgebiet unten links, nicht über dem offenen Menü «Kamerafokus»; die Sprechtaste (Funk, Issue #113) steht links darüber, der Hinweis bleibt an seinem Platz
-              if (!_camOpen && (note != null || (pw == null && voiceFab(context, s.vx) != null)))
+              if (!_camOpen && (note != null || stufen != null || (pw == null && voiceFab(context, s.vx) != null)))
                 Positioned(
                     left: 10,
                     right: ((pw != null && !narrow) ? 402 : 0) + ((narrow && pw != null) ? 10 : _knopfBreite + 8),
@@ -849,6 +850,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
                     child: SafeArea(
                         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (pw == null && voiceFab(context, s.vx) != null) ...[voiceFab(context, s.vx)!, const SizedBox(height: 8)],
+                      if (stufen != null) ...[stufen, if (note != null) const SizedBox(height: 6)],
                       if (note != null) Align(alignment: Alignment.bottomLeft, child: note),
                     ]))),
               // Personeninfo über den Kartenknöpfen, ganz im Bild und neben dem Notruf (SWRescue/SwiftwaterRescue#278)

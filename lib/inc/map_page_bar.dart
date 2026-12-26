@@ -443,6 +443,12 @@ extension _IncBar on _IncPageState {
                     ])))));
   }
 
+  /// Legende der Suchqualität, solange die Karte nach Stufen färbt (SWRescue/SwiftwaterRescue#215)
+  Widget? _stufenLegende() {
+    final b = s.swBewertung;
+    return b == null || s.area == null || !s.swOn || !s.vis('sw') || s.swSegs.isEmpty ? null : StufenLegende(b: b);
+  }
+
   Widget? _note() {
     if (_pickHint != null) {
       return Material(

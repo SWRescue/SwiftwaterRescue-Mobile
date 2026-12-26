@@ -151,7 +151,7 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
 
   Future<void> _erledigt(J a) async {
     _letzter = ji(a['id']);
-    if (!s.anfSelbst) return taskDone(context, s, a);
+    if (!s.anfSelbst) return taskDone(context, s, a, angaben: false);
     await _tun(() => s.anfErledigt(a));
   }
 

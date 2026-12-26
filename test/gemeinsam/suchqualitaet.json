@@ -1,0 +1,270 @@
+{
+  "hinweis": "Gemeinsame Testfälle der Suchqualität (SWRescue/SwiftwaterRescue#215) für Server, Web und native App. Die Werte sind erfunden und keine Empfehlung. Zeiten in Minuten ab einem beliebigen Beginn. «marken» sind Meldungen von Hand mit Angaben; ihr Zeitpunkt steht wie jede Marke auch in «zeiten».",
+  "vorgaben": {
+    "richtwerte": [
+      { "methode": "fuss", "sicht": "gut", "tempo": "langsam", "prozent": 60 },
+      { "methode": "fuss", "sicht": "gut", "tempo": "normal", "prozent": 45 },
+      { "methode": "fuss", "sicht": "gut", "tempo": "schnell", "prozent": 30 },
+      {
+        "methode": "fuss",
+        "sicht": "mittel",
+        "tempo": "langsam",
+        "prozent": 40
+      },
+      { "methode": "boot", "sicht": "gut", "tempo": "langsam", "prozent": 62 },
+      { "methode": "boot", "sicht": "gut", "tempo": "normal", "prozent": 50 },
+      { "methode": "boot", "sicht": "gut", "tempo": "schnell", "prozent": 10 }
+    ],
+    "tempi": [{ "methode": "fuss", "langsamBis": 0.5, "schnellAb": 1.2 }],
+    "standard": 20,
+    "stufen": [
+      { "name": "gering", "farbe": "#d62828", "ab": 0 },
+      { "name": "mittel", "farbe": "#e6a100", "ab": 40 },
+      { "name": "hoch", "farbe": "#2a9d5c", "ab": 75 }
+    ],
+    "bestaetigt": null
+  },
+  "durchgang": [
+    {
+      "name": "alle Angaben",
+      "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" },
+      "prozent": 60
+    },
+    { "name": "ohne Angaben", "suche": null, "prozent": 20 },
+    {
+      "name": "nur nicht einsehbare Stellen",
+      "suche": { "eingeschraenkt": true },
+      "prozent": 20
+    },
+    {
+      "name": "Einschränkung rechnet nicht mit",
+      "suche": {
+        "methode": "boot",
+        "sicht": "gut",
+        "tempo": "langsam",
+        "eingeschraenkt": true
+      },
+      "prozent": 62
+    },
+    {
+      "name": "ohne Tempo gilt der tiefste passende Wert",
+      "suche": { "methode": "fuss", "sicht": "gut" },
+      "prozent": 30
+    },
+    {
+      "name": "fehlende Kombination zählt mit dem vorsichtigen Wert",
+      "suche": { "methode": "fuss", "sicht": "mittel" },
+      "prozent": 20
+    },
+    {
+      "name": "tiefster Wert liegt unter dem vorsichtigen",
+      "suche": { "methode": "boot", "sicht": "gut" },
+      "prozent": 10
+    },
+    {
+      "name": "Methode ohne Richtwerte",
+      "suche": { "methode": "drohne", "sicht": "gut", "tempo": "normal" },
+      "prozent": 20
+    }
+  ],
+  "gesamt": [
+    { "name": "kein Durchgang", "durchgaenge": [], "prozent": 0, "stufe": 0 },
+    {
+      "name": "60 % und 62 %",
+      "durchgaenge": [60, 62],
+      "prozent": 85,
+      "stufe": 2
+    },
+    {
+      "name": "halbe Prozente aufrunden",
+      "durchgaenge": [50, 75],
+      "prozent": 88,
+      "stufe": 2
+    },
+    {
+      "name": "Grenze gehört zur oberen Stufe",
+      "durchgaenge": [40],
+      "prozent": 40,
+      "stufe": 1
+    },
+    {
+      "name": "knapp unter der Grenze",
+      "durchgaenge": [20, 20],
+      "prozent": 36,
+      "stufe": 0
+    },
+    {
+      "name": "sicher gefunden",
+      "durchgaenge": [100, 20],
+      "prozent": 100,
+      "stufe": 2
+    }
+  ],
+  "abschnitt": [
+    {
+      "name": "nichts",
+      "auftraege": [],
+      "zeiten": [],
+      "zurueckgesetzt": null,
+      "durchgaenge": []
+    },
+    {
+      "name": "Spur ohne Auftrag zählt vorsichtig",
+      "auftraege": [],
+      "zeiten": [10, 12, 40],
+      "zurueckgesetzt": null,
+      "durchgaenge": [20]
+    },
+    {
+      "name": "mehr als 30 Minuten Pause trennt Durchgänge",
+      "auftraege": [],
+      "zeiten": [71, 10, 40],
+      "zurueckgesetzt": null,
+      "durchgaenge": [20, 20]
+    },
+    {
+      "name": "Spur während des Auftrags zählt nicht doppelt",
+      "auftraege": [
+        {
+          "von": 0,
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [0, 30, 90],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60]
+    },
+    {
+      "name": "spätere Spur ist ein weiterer Durchgang",
+      "auftraege": [
+        {
+          "von": 0,
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [30, 91],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60, 20]
+    },
+    {
+      "name": "zwei Teams gleichzeitig sind zwei Durchgänge",
+      "auftraege": [
+        {
+          "von": 0,
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        },
+        {
+          "von": 10,
+          "zeit": 50,
+          "suche": { "methode": "boot", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [20],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60, 62]
+    },
+    {
+      "name": "Zurücksetzen löscht frühere Durchgänge",
+      "auftraege": [
+        {
+          "von": 0,
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        },
+        { "von": 110, "zeit": 150, "suche": null }
+      ],
+      "zeiten": [70, 200],
+      "zurueckgesetzt": 100,
+      "durchgaenge": [20, 20]
+    },
+    {
+      "name": "Meldung von Hand mit Angaben zählt mit ihrem Wert, die Spur davor nicht doppelt",
+      "auftraege": [],
+      "marken": [
+        {
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [30, 60, 90],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60]
+    },
+    {
+      "name": "Spur lange vor oder nach der Meldung ist ein weiterer Durchgang",
+      "auftraege": [],
+      "marken": [
+        {
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [29, 60, 91],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60, 20, 20]
+    },
+    {
+      "name": "zwei Meldungen mit Angaben sind zwei Durchgänge, auch kurz nacheinander",
+      "auftraege": [],
+      "marken": [
+        {
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        },
+        {
+          "zeit": 65,
+          "suche": { "methode": "boot", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [65],
+      "zurueckgesetzt": null,
+      "durchgaenge": [60, 62]
+    },
+    {
+      "name": "Meldung vor dem Zurücksetzen zählt nicht mehr",
+      "auftraege": [],
+      "marken": [
+        {
+          "zeit": 60,
+          "suche": { "methode": "fuss", "sicht": "gut", "tempo": "langsam" }
+        }
+      ],
+      "zeiten": [60, 120],
+      "zurueckgesetzt": 100,
+      "durchgaenge": [20]
+    }
+  ],
+  "tempo": [
+    {
+      "name": "bis zur Grenze langsam",
+      "methode": "fuss",
+      "meter": 500,
+      "sekunden": 1000,
+      "tempo": "langsam"
+    },
+    {
+      "name": "dazwischen normal",
+      "methode": "fuss",
+      "meter": 1000,
+      "sekunden": 1000,
+      "tempo": "normal"
+    },
+    {
+      "name": "ab der Grenze schnell",
+      "methode": "fuss",
+      "meter": 1200,
+      "sekunden": 1000,
+      "tempo": "schnell"
+    },
+    {
+      "name": "ohne Grenzen kein Vorschlag",
+      "methode": "boot",
+      "meter": 1200,
+      "sekunden": 1000,
+      "tempo": null
+    }
+  ]
+}

@@ -117,7 +117,8 @@ void main() {
       expect(f('UebergabevorschlagDto'), containsAll(['kontoId', 'name', 'schicht']));
       expect(f('GesamtleitungDto'), containsAll(['organisation', 'name']));
       expect(f('UebergabeAnbietenAnfrage'), unorderedEquals(['anKontoId', 'hinweis', 'fassung', 'geraet', 'rangBestaetigt', 'ausbildungBestaetigt']));
-      expect(f('UebergabeGeraetDto'), unorderedEquals(['suchgebietMeter', 'absucheLinks', 'absucheRechts', 'abfangUnbesetzt', 'abfangZuSpaet']));
+      // sucheGering (schwächste Abschnitte der Suchqualität) ist freiwillig, die App sendet es noch nicht
+      expect(f('UebergabeGeraetDto'), unorderedEquals(['suchgebietMeter', 'absucheLinks', 'absucheRechts', 'abfangUnbesetzt', 'abfangZuSpaet', 'sucheGering']));
       expect(f('UebergabeAntwortAnfrage'), unorderedEquals(['aktion', 'grund']));
       expect(f('FuehrungUebernehmenAnfrage'), unorderedEquals(['fassung', 'notfall', 'rangBestaetigt', 'ausbildungBestaetigt']));
       expect(f('StellvertretungAnfrage'), unorderedEquals(['kontoId', 'rangBestaetigt', 'ausbildungBestaetigt']));

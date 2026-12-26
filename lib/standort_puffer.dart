@@ -40,6 +40,9 @@ class StandortPuffer {
 
   Future<int> anzahl() async => (await _lesen()).length;
 
+  /// Gemerkte Punkte, die der Server noch nicht kennt (t = Gerätezeit in ms), z. B. für das Tempo aus der eigenen Spur im Funkloch
+  Future<List<Map<String, dynamic>>> punkte() => _lesen();
+
   /// Punkt merken (Zeit = jetzt, sonst die der Ortung); zu dichte Punkte und solche über dem Höchstwert fallen weg (die ältesten zuerst).
   Future<void> merken(double lat, double lon, double? genauigkeit, [DateTime? zeit]) async {
     final t = (zeit ?? _uhr()).millisecondsSinceEpoch, grenze = _uhr().subtract(pufferMaxAlter).millisecondsSinceEpoch;

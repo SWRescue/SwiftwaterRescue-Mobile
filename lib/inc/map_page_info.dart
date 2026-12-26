@@ -122,7 +122,10 @@ extension _IncInfo on _IncPageState {
       t,
       for (final u in swSides) sideTxt(u),
       '${swKm(seg.len)}${run ? ' · zusammenhängend ${g.on ? 'abgesucht' : 'nicht abgesucht'}: ${swKm(g.len)}' : ''}',
-    ], actions: !s.canManage
+    ], extra: (c) => [
+          if (s.swBewertung case final b?) if (s.swQual?[k] case final q? when q.values.any((x) => x.stufe != null)) ...stufenJeSeite(b, q),
+        ],
+        actions: !s.canManage
         ? null
         : (c) => [
               if (seg.at != null)
