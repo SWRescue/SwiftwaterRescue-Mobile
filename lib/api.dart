@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'demo.dart';
+import 'neu/ausbildungsmangel.dart';
 import 'neu/bruecke.dart';
 import 'neu/sitzung.dart';
 import 'version.dart';
@@ -14,7 +15,7 @@ import 'i18n.dart';
 const appUa = 'SwiftwaterRescueApp/$appVersion';
 
 class ApiError implements Exception {
-  ApiError(this.message, [this.status = 0, this.data, this.code]);
+  ApiError(this.message, [this.status = 0, this.data, this.code, this.mangel]);
   final String message;
   final int status;
 
@@ -23,6 +24,9 @@ class ApiError implements Exception {
 
   /// Stabiler Fehlercode des neuen Servers, z. B. fahrt.ausbildung
   final String? code;
+
+  /// Fehlende Ausbildungen zu [code], mit dem nötigen Rang, wenn auch er fehlt
+  final Ausbildungsmangel? mangel;
   bool get unauth => status == 401;
   bool get offline => status == 0;
   @override

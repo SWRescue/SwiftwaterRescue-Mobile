@@ -5,17 +5,22 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'ausbildungsmangel.dart';
+
 /// Fehler der API: HTTP-Status und Fehlercode («bereich.fall»), Übersetzungsschlüssel `fehler.<code>`.
 class ApiFehler implements Exception {
-  ApiFehler(this.status, this.code, [this.titel, this.rang]);
+  ApiFehler(this.status, this.code, [this.titel, this.rang, this.mangel]);
 
   /// 0 = keine Verbindung.
   final int status;
   final String code;
   final String? titel;
 
-  /// Nötiger Rang bei rang.bestaetigen
+  /// Nötiger Rang bei rang.bestaetigen und ausbildung.bestaetigen
   final String? rang;
+
+  /// Fehlende Ausbildungen, wenn der Server sie nennt
+  final Ausbildungsmangel? mangel;
 
   String get schluessel => 'fehler.$code';
 
@@ -471,7 +476,7 @@ class NeueApi {
       if (j is Map<String, dynamic>) {
         final code = j['code'];
         if (code is String && _code.hasMatch(code)) {
-          return ApiFehler(r.statusCode, code, j['title'] as String?, j['rang'] is String ? j['rang'] as String : null);
+          return ApiFehler(r.statusCode, code, j['title'] as String?, j['rang'] is String ? j['rang'] as String : null, Ausbildungsmangel.ausJson(j));
         }
       }
     } on FormatException {

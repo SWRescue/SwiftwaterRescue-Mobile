@@ -14,9 +14,11 @@ import '../beacon.dart';
 import '../fahrten.dart';
 import '../fahrtwache.dart';
 import '../i18n.dart';
+import '../neu/ausbildungsmangel.dart';
 import '../sys.dart';
 import 'ctx.dart';
 import 'mein_material.dart' show MatQrScannen, matIso, matZeit;
+import 'ausbildungen.dart';
 import 'raenge.dart';
 import 'schaden.dart';
 import 'store.dart';
@@ -207,20 +209,19 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
     if (mounted) setState(() => (_andere = null, _gefragte = []));
   }
 
-  /// Fahrt starten; fehlt die Ausbildung, fragt die App nach. Ohne Netz beginnt sie auf dem Gerät.
-  Future<void> _starten(J f, {String? kennung, bool trotzdem = false}) => _tun(() async {
-        final fehlt = f['ausbildungFehlt'] == true;
-        if (fehlt && !trotzdem) {
-          if (!await confirmDlg(context, 'Dir fehlt die nötige Ausbildung für dieses Fahrzeug.', ok: 'Trotzdem losfahren')) return;
-        }
+  /// Fahrt starten. Fehlt die Ausbildung (und allenfalls der Rang), nennt der Server, was fehlt, und die App fragt einmal nach. Ohne Netz
+  /// beginnt die Fahrt auf dem Gerät.
+  Future<void> _starten(J f, {String? kennung, bool trotzdem = false, bool rang = false}) => _tun(() async {
+        Future<bool> trotz([Ausbildungsmangel? m]) => confirmDlg(context, m?.frage ?? 'Dir fehlt die nötige Ausbildung für dieses Fahrzeug.', ok: 'Trotzdem losfahren');
         try {
-          await api.call('trips/start', body: {'fahrzeugId': kennung == null ? f['id'] : null, 'kennung': kennung, 'staende': null, 'ohneAusbildung': fehlt || trotzdem});
+          await api.call('trips/start', body: {'fahrzeugId': kennung == null ? f['id'] : null, 'kennung': kennung, 'staende': null, 'ohneAusbildung': trotzdem, if (rang) 'rangBestaetigt': true});
         } on ApiError catch (e) {
           if (e.code == codeAusbildung && mounted) {
-            if (await confirmDlg(context, 'Dir fehlt die nötige Ausbildung für dieses Fahrzeug.', ok: 'Trotzdem losfahren')) return _starten(f, kennung: kennung, trotzdem: true);
+            if (await trotz(e.mangel)) return _starten(f, kennung: kennung, trotzdem: true, rang: e.mangel?.rang != null);
             return;
           }
           if (!voruebergehend(e)) rethrow;
+          if (f['ausbildungFehlt'] == true && !trotzdem && (!mounted || !await trotz())) return;
           await puffer.lokalStarten(f, _ich);
         }
         if (mounted) hinweis(context, 'Fahrt gestartet. Gute Fahrt!');
@@ -389,7 +390,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
                       await puffer.bestaetigen(e);
                       await _laden();
                     }),
-            child: Text(wartendeFrage(e.code) != null ? 'Trotzdem speichern' : 'Nochmals senden')),
+            child: Text(wartendeFrage(e.code, e.mangel) != null ? 'Trotzdem speichern' : 'Nochmals senden')),
         if (e.art == 'fahrt') OutlinedButton(onPressed: _busy ? null : () => _formular(eintrag: e), child: const Text('Ändern')),
       ],
       OutlinedButton(
@@ -406,7 +407,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
       if (e.fehler == null)
         const Mut('Wartet auf Netz und geht dann von selbst hinaus.')
       else
-        Text(wartendeFrage(e.code) ?? e.fehler!, style: const TextStyle(color: accRed)),
+        Text(wartendeFrage(e.code, e.mangel) ?? e.fehler!, style: const TextStyle(color: accRed)),
     ]);
   }
 
@@ -419,6 +420,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
       if (istKorrektur(f)) const Align(alignment: Alignment.centerLeft, child: Chip2('Korrektur')),
       m.Text('${matZeit(f['beginn'])} · ${tr(fahrtZwecke[f['zweck']] ?? js(f['zweck']))}${was.isEmpty ? '' : ' · $was'}', style: const TextStyle(fontSize: 13)),
       if (rangLuecke(f['rang']) case final t?) RangHinweis(t),
+      if (ausbildungLuecke(f['ausbildung']) case final t?) RangHinweis(t),
     ]);
   }
 
@@ -512,6 +514,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
   bool? _inOrdnung;
   final _codes = <String>{};
   String? _frage, _fehler;
+  Ausbildungsmangel? _mangel; // zur Rückfrage
 
   bool get _korrigieren => widget.fahrt?['status'] == 'bestaetigt';
   J? get _wagen => _wahl.where((w) => w['id'] == _fahrzeugId).firstOrNull;
@@ -645,7 +648,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
     // Ohne Netz sähe man den Fehler des Servers erst später
     if (_zaehler.any((z) => z['pflicht'] == true && _staende[js(z['schluessel'])]?.ende == null)) return setState(() => _fehler = 'Der Zählerstand am Ende fehlt.');
     // Jede Rückfrage gilt für sich: Wer den Stand bestätigt, wird nach der Ausbildung trotzdem gefragt
-    if (_frage != null) _codes.add(_frage!);
+    if (_frage != null) _codes.addAll(bestaetigteCodes(_frage!, _mangel));
     setState(() => (_busy = true, _fehler = null));
     final alt = widget.eintrag, lokal = widget.fahrt?['lokal'] == true;
     final fahrtId = alt != null ? alt.fahrtId : (lokal ? null : widget.fahrt?['id'] as String?);
@@ -662,6 +665,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
       setState(() {
         _busy = false;
         _frage = fahrtRueckfragen.containsKey(code) ? code : null;
+        _mangel = x is ApiError ? x.mangel : null;
         _fehler = _frage == null ? fehlerText(x) : null;
       });
     }
@@ -728,7 +732,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
               ChoiceChip(label: const Text('⚠ Schaden melden'), selected: _inOrdnung == false, onSelected: (_) => setState(() => _inOrdnung = false)),
             ]),
           ],
-          if (_fehler ?? fahrtRueckfragen[_frage] case final t?) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(t, style: const TextStyle(color: accRed, fontSize: 16))),
+          if (_fehler ?? fahrtFrage(_frage, _mangel) case final t?) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(t, style: const TextStyle(color: accRed, fontSize: 16))),
           const SizedBox(height: 8),
           FilledButton(onPressed: _busy || _fahrzeugId == null ? null : _speichern, child: Text(_frage != null ? 'Trotzdem speichern' : 'Fahrt speichern')),
         ]));

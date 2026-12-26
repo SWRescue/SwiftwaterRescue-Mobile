@@ -8,10 +8,12 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../api.dart';
 import 'ctx.dart';
 import 'material.dart';
+import 'ausbildungen.dart';
 import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../neu/ausbildungsmangel.dart';
 
 /// Status einer Reservation
 const matStatus = {'angefragt': 'angefragt', 'bestaetigt': 'bestätigt', 'abgelehnt': 'abgelehnt', 'storniert': 'storniert', 'abgeholt': 'abgeholt'};
@@ -293,13 +295,16 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
                 Text('${matZeit(r['von'])} – ${matZeit(r['bis'])} · ${tr(matStatus[st] ?? st)}'),
                 Text('$pos${_s(r['antwort']).isEmpty ? '' : ' · ${_s(r['antwort'])}'}', style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 13)),
                 if (rangLuecke(r['rang']) case final l?) RangHinweis(l),
+                if (ausbildungLuecke(r['ausbildung']) case final l?) RangHinweis(l),
               ])),
               if (st == 'angefragt' || st == 'bestaetigt') smallBtn('Stornieren', () => _stornieren(r), color: accRed),
             ])));
   }
 
   Widget _artikel(J a) {
-    final t = Theme.of(context), frei = _n(a['frei']), verf = _n(a['verfuegbar']), fehlt = a['faehigkeitFehlt'] == true;
+    final t = Theme.of(context), frei = _n(a['frei']), verf = _n(a['verfuegbar']), mangel = Ausbildungsmangel.ausJson(a['mangel']);
+    // Ohne Angaben (älterer Server) gibt es keine Ausnahme
+    final fehlt = a['faehigkeitFehlt'] == true && mangel == null;
     final info = [
       tr('{0} verfügbar').replaceAll('{0}', '$verf'),
       if (frei > verf) tr('mit Freigabe {0}').replaceAll('{0}', '$frei'),
@@ -314,8 +319,9 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
           Text(info, style: TextStyle(color: fehlt ? accRed : t.colorScheme.onSurfaceVariant, fontSize: 13)),
           if (widget.raenge case final x?)
             if (x.fehlt(widget.ich, x.rang(a['mindestrangId'])) case final r?) RangHinweis(rangFreigabe(r)),
+          if (mangel != null) RangHinweis(ausbildungReservation(mangel), farbe: accRed),
         ]),
-        trailing: !fehlt && frei > 0 ? smallBtn('Hinzufügen', () => setState(() => _korb.add(MatWunsch(a)))) : null);
+        trailing: !fehlt && mangel?.keineAusnahme != true && frei > 0 ? smallBtn('Hinzufügen', () => setState(() => _korb.add(MatWunsch(a)))) : null);
   }
 
   Widget _wunsch(int i) {
@@ -486,7 +492,10 @@ class _MatScanSeiteState extends State<MatScanSeite> {
                       },
                       child: const Text('Zurückgeben')))
             else if (g['ausleihbar'] == true || g['rangAusnahme'] == true) ...[
-              if (g['rangAusnahme'] == true) const Mut('⚠ Dein Rang genügt nicht. Als zuständige Person kannst du die Ausnahme selbst bestätigen.'),
+              if (g['rangAusnahme'] == true)
+                Mut(g['grund'] == 'faehigkeit'
+                    ? '⚠ Dir fehlt die nötige Ausbildung. Als zuständige Person kannst du die Ausnahme selbst bestätigen.'
+                    : '⚠ Dein Rang genügt nicht. Als zuständige Person kannst du die Ausnahme selbst bestätigen.'),
               matZeitFeld(context, 'Zurück bis', _bis, (d) => setState(() => _bis = d)),
               if (g['maxTage'] != null) Mut(tr('Höchstens {0} Tage.').replaceAll('{0}', '${_n(g['maxTage'])}')),
               Padding(

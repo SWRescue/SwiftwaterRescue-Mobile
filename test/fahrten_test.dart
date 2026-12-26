@@ -9,6 +9,7 @@ import 'package:swiftwater_rescue/ausgang.dart';
 import 'package:swiftwater_rescue/fahrten.dart';
 import 'package:swiftwater_rescue/inc/fahrten.dart';
 import 'package:swiftwater_rescue/inc/schaden.dart';
+import 'package:swiftwater_rescue/neu/ausbildungsmangel.dart';
 
 class _Speicher implements AusgangSpeicher {
   final werte = <String, String>{};
@@ -285,6 +286,30 @@ void main() {
       await t.tap(find.text('Nachfragen'));
       await t.pumpAndSettle();
       expect(api.zu('trips/answer').single, {'id': fahrt, 'art': 'andere', 'personIds': [andere]});
+    });
+
+    testWidgets('Starten ohne Ausbildung und Rang: eine Frage nennt beides', (t) async {
+      final mangel = Ausbildungsmangel.ausJson({'ausbildungen': [{'name': 'Fahrkurs Bus', 'gueltigBis': null}], 'rang': 'Offizier'});
+      final api = _Api({
+        'trips/mine': (_) => _meine(),
+        'trips/start': (b) => b!['ohneAusbildung'] == true && b['rangBestaetigt'] == true ? {'id': fahrt} : throw ApiError('x', 409, null, codeAusbildung, mangel),
+      });
+      await zeigen(t, api);
+      Future<void> los(String antwort) async {
+        await t.tap(find.text('Fahrt starten').first);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Losfahren'));
+        await t.pumpAndSettle();
+        expect(find.text(mangel!.frage), findsOneWidget);
+        await t.tap(find.text(antwort));
+        await t.pumpAndSettle();
+      }
+
+      await los('Abbrechen');
+      expect(api.zu('trips/start'), hasLength(1));
+      await los('Trotzdem losfahren');
+      expect(api.zu('trips/start'), hasLength(3));
+      expect(find.text('Fahrt gestartet. Gute Fahrt!'), findsOneWidget);
     });
 
     testWidgets('ohne Netz: starten, abschliessen, wartet auf dem Gerät', (t) async {

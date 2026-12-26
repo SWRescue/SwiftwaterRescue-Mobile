@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import 'ctx.dart';
+import 'ausbildungen.dart';
 import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
@@ -209,7 +210,7 @@ class _AblPanelState extends State<AblPanel> {
                     dense: true,
                     value: pid,
                     title: Text(s.mitRang(pid, js(p['name']))),
-                    subtitle: _grund(p).isEmpty ? null : Text(_grund(p))),
+                    subtitle: switch ([_grund(p), ...s.ausbildungen.von(pid)].where((x) => x.isNotEmpty)) { final l when l.isEmpty => null, final l => Text(l.join(' · ')) }),
           ])),
       if (andere.isNotEmpty)
         InputDecorator(
@@ -227,6 +228,7 @@ class _AblPanelState extends State<AblPanel> {
                     onChanged: (x) => setState(() => _durch = x)))),
       if (_durch != null)
         if (s.raenge.fehltFuer('spezialrolle', k['role_id'], _durch, s.inc?['kind_id']) case final r?) RangHinweis(rangNoetig(r)),
+      if (s.ausbildungHinweis('spezialrolle', k['role_id'], _durch, s.inc?['kind_id']) case final t?) RangHinweis(t),
       if (s.taskOn)
         CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -289,6 +291,7 @@ class _AblPanelState extends State<AblPanel> {
                 ]))),
                 if (!leitung) smallBtn('Ablösen …', _busy ? null : () => _waehlen(k)),
               ]),
+              ...ausbildungZeilen(k),
               if (a?['wish'] != null) _warn('✋ ${tr('Bittet seit ${_hm(a!['wish'])} um Ablösung')}'),
               Mut(stand == null ? 'Ohne Richtwert' : [tr(stand), if (a!['since'] != null) tr('im Dienst seit ${_hm(a['since'])}')].join(' · ')),
               if (leitung) const Mut('Einsatzleitung bitte übergeben.'),

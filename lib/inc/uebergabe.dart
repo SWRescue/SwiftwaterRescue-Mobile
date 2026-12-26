@@ -130,6 +130,9 @@ String _gesamt(J f) => f['ext'] is Map ? [js(jm(f['ext'])['org']), js(jm(f['ext'
 /// Nötiger Rang zum Führen dieses Einsatztyps, wenn die Person ihn nicht erreicht
 Rang? _zuTief(IncStore s, Object? person) => person == null ? null : s.raenge.fehltFuer('fuehrung', s.inc?['kind_id'], person);
 
+/// Fehlende Ausbildung zum Führen dieses Einsatztyps
+String? _ohneAusbildung(IncStore s, Object? person) => s.ausbildungHinweis('fuehrung', s.inc?['kind_id'], person);
+
 /// [kurz]: Kürzel statt Name des Rangs
 List<(String, String)> _wer(IncStore s, J f, {bool kurz = false}) => [
       (tr('Führt'), f['id'] == null ? tr('Niemand führt') : '${js(f['name'])}${switch (s.raenge.von(f['id'])) { final r? => ' (${kurz ? r.kuerzel : r.name})', _ => '' }}'),
@@ -420,6 +423,7 @@ class _FuePanelState extends State<FuePanel> {
       else ...[
         if (l.isEmpty) const Mut('Ausser dir nimmt niemand mit Leitungsrechten teil.') else _auswahl(const Key('fue-an'), 'An', ji(g?['id']), l, (x) => setState(() => _an = x)),
         if (_zuTief(s, g?['id']) case final r?) RangHinweis(rangNoetig(r)),
+        if (_ohneAusbildung(s, g?['id']) case final t?) RangHinweis(t),
         if (jb(g?['drives'])) Mut('${js(g!['name'])} fährt gerade und kann erst nach der Fahrt übernehmen.'),
         const SizedBox(height: 8),
         Row(children: [
@@ -451,6 +455,8 @@ class _FuePanelState extends State<FuePanel> {
       if (jb(f['may']))
         if (_zuTief(s, s.uid) case final r?)
           if (niemand || stv) RangHinweis(rangNoetig(r)),
+      if (jb(f['may']) && (niemand || stv))
+        if (_ohneAusbildung(s, s.uid) case final t?) RangHinweis(t),
       if (jb(f['may']) && (niemand || stv)) ...[
         Mut(niemand ? 'Niemand führt den Einsatz. Wer übernimmt, führt sofort.' : 'Als Stellvertretung kannst du ohne Bestätigung übernehmen. Alle erfahren es.'),
         _gross('Leitung übernehmen', () => _uebernehmen(false), key: const Key('fue-uebernehmen')),

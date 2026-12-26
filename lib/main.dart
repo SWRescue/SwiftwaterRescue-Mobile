@@ -26,6 +26,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'inc/ctx.dart' show confirmDlg;
 import 'inc/raenge.dart' show rangFrageText;
+import 'neu/ausbildungsmangel.dart';
 import 'neu/rangfrage.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -139,6 +140,7 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     rangFrage = _rangFrage;
+    ausbildungFrage = _ausbildungFrage;
     I18n.changed.addListener(() { if (mounted) setState(() {}); });
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _boot());
@@ -148,6 +150,12 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
   Future<bool> _rangFrage(String rang) async {
     final c = navKey.currentContext;
     return c != null && await confirmDlg(c, rangFrageText(rang), ok: 'Ausnahme bestätigen');
+  }
+
+  /// Eine Ausbildung fehlt (und allenfalls der Rang): eine Frage für alles
+  Future<bool> _ausbildungFrage(Ausbildungsmangel mangel) async {
+    final c = navKey.currentContext;
+    return c != null && await confirmDlg(c, mangel.frage, ok: 'Ausnahme bestätigen');
   }
 
   Future<void> _boot() async {

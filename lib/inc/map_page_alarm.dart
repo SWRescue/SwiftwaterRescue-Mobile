@@ -49,7 +49,7 @@ extension _IncAlarm on _IncPageState {
 
   /// Taste einer Einrückoption mit Zähler, wie viele schon mit ihr kommen
   Widget _alarmOpt(AlarmItem a, J x, double h, double fs, {BuildContext? sheet}) {
-    final n = s.modeCount(js(x['code'])), ab = s.mindestrang('einrueckoption', x), zu = s.gesperrt('einrueckoption', x) != null;
+    final n = s.modeCount(js(x['code'])), ab = s.voraussetzung('einrueckoption', x), zu = s.wahlGesperrt('einrueckoption', x);
     return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: FilledButton(
@@ -66,7 +66,7 @@ extension _IncAlarm on _IncPageState {
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Annehmen: ${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}',
                     textAlign: TextAlign.center, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w600)),
-                if (ab != null) m.Text('${zu ? '🔒 ' : ''}${rangAb(ab)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
+                if (ab.isNotEmpty) m.Text('${zu ? '🔒 ' : ''}$ab', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
               ])),
               if (n > 0) ...[
                 const SizedBox(width: 8),

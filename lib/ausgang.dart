@@ -35,7 +35,7 @@ class AusgangEintrag {
   final int erfasst;
   final String? schluessel;
 
-  /// Wartet auf die Antwort der Person zu einer Rangausnahme. Nicht gespeichert: Nach einem Neustart fragt der Server erneut.
+  /// Wartet auf die Antwort der Person zu einer Ausnahme (Rang, Ausbildung). Nicht gespeichert: Nach einem Neustart fragt der Server erneut.
   bool frage = false;
 
   bool get notruf => art == 'sos';
@@ -47,7 +47,7 @@ class AusgangEintrag {
 }
 
 /// Ergebnis eines Durchgangs: gesendete und abgelehnte Einträge (mit dem Text des Servers) und solche, zu denen der Server eine
-/// Rangausnahme bestätigt haben will. Diese bleiben vorgemerkt, bis der Aufrufer die Person gefragt und sie gestrichen hat.
+/// Ausnahme bestätigt haben will. Diese bleiben vorgemerkt, bis der Aufrufer die Person gefragt und sie gestrichen hat.
 class AusgangErgebnis {
   final gesendet = <AusgangEintrag>[];
   final abgelehnt = <(AusgangEintrag, String)>[];
@@ -153,7 +153,7 @@ class Ausgang {
           r.gesendet.add(e);
         } catch (f) {
           if (voruebergehend(f)) break;
-          if (f is ApiError && f.code == codeRangBestaetigen) {
+          if (f is ApiError && ausnahmeNoetig(f.code)) {
             e.frage = true;
             r.rueckfragen.add(e);
             continue;
