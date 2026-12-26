@@ -1543,6 +1543,67 @@
         }
       }
     },
+    "/api/t/{mandant}/ausbildungen": {
+      "get": {
+        "tags": [
+          "Ausbildungen"
+        ],
+        "summary": "Ausbildungen, eigener Stand, gültige je Person (nur mit «im Einsatz anzeigen») und nötige je Funktion; leer, solange ausgeschaltet.",
+        "operationId": "AusbildungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusbildungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/belegungsplan": {
       "get": {
         "tags": [
@@ -20778,7 +20839,7 @@
             "items": {
               "$ref": "#/components/schemas/FaehigkeitDokumentDto"
             },
-            "description": "Fähigkeiten der Ausbildung für die Lesebestätigung; nur für die Redaktion."
+            "description": "Ausbildungen für Lesezugriff und Lesebestätigung; nur für die Redaktion, ausgeschaltet leer."
           },
           "eintraegeJeAbschnitt": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -20808,6 +20869,60 @@
         },
         "description": "Die Ablage aus Sicht der Person: sichtbare Ordner und Einträge (DO-01, DO-09)."
       },
+      "AblauffolgeDto": {
+        "required": [
+          "faehigkeitId",
+          "gueltigBis",
+          "funktionen"
+        ],
+        "type": "object",
+        "properties": {
+          "faehigkeitId": {
+            "type": "string",
+            "description": "Ausbildung.",
+            "format": "uuid"
+          },
+          "gueltigBis": {
+            "type": "string",
+            "description": "Letzter gültiger Tag.",
+            "format": "date"
+          },
+          "funktionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AblauffunktionDto"
+            },
+            "description": "Funktionen, für die sie danach fehlt."
+          }
+        },
+        "description": "Was mit dem Ablauf einer Ausbildung wegfällt (Issue #261)."
+      },
+      "AblauffunktionDto": {
+        "required": [
+          "art",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "Art der Funktion, siehe Bedarfsarten."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name, bei Geplantem mit Anlass."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei Schichten, Reservationen und Ausleihen der Beginn.",
+            "format": "date-time"
+          }
+        },
+        "description": "Funktion, die mit einem Ablauf wegfällt."
+      },
       "AbloesungAnfrage": {
         "required": [
           "durchKontoId",
@@ -20832,6 +20947,11 @@
           "rangBestaetigt": {
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261).",
             "default": false
           }
         },
@@ -22251,6 +22371,11 @@
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261).",
+            "default": false
           }
         },
         "description": "Annehmen mit einer Einrückoption (EI-04); bei Teilnahme an einem anderen Einsatz nur mit Wechseln (EI-36)."
@@ -23472,7 +23597,7 @@
           },
           "faehigkeitId": {
             "type": "string",
-            "description": "Fähigkeit.",
+            "description": "Ausbildung.",
             "format": "uuid"
           },
           "datum": {
@@ -23495,6 +23620,35 @@
             "type": "string",
             "description": "Zeitpunkt der Erfassung.",
             "format": "date-time"
+          },
+          "gueltigBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Abweichendes Ende laut Ausweis; leer = nach der Regel der Ausbildung.",
+            "format": "date"
+          },
+          "ablauf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gültig bis und mit; leer = unbegrenzt.",
+            "format": "date"
+          },
+          "bestaetigt": {
+            "type": "boolean",
+            "description": "Unbestätigte zählen nicht.",
+            "default": true
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer sie erfasst hat.",
+            "format": "uuid"
           }
         },
         "description": "Erfasste Ausbildung (AU-02)."
@@ -23509,7 +23663,7 @@
         "properties": {
           "faehigkeitId": {
             "type": "string",
-            "description": "Fähigkeit.",
+            "description": "Ausbildung.",
             "format": "uuid"
           },
           "datum": {
@@ -23523,9 +23677,202 @@
               "string"
             ],
             "description": "Bemerkung, höchstens 500 Zeichen."
+          },
+          "gueltigBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Abweichendes Ende, wenn auf dem Ausweis ein anderes Datum steht.",
+            "format": "date"
           }
         },
         "description": "Ausbildung erfassen."
+      },
+      "AusbildungenDto": {
+        "required": [
+          "an",
+          "ausbildungen",
+          "personen",
+          "eigene",
+          "bedarfe"
+        ],
+        "type": "object",
+        "properties": {
+          "an": {
+            "type": "boolean",
+            "description": "Ob «Ausbildungen verwenden» eingeschaltet ist."
+          },
+          "ausbildungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaehigkeitKurz"
+            },
+            "description": "Aktive Ausbildungen."
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusbildungenPersonDto"
+            },
+            "description": "Gültige Ausbildungen je Person, nur Namen und nur solche mit «im Einsatz anzeigen»."
+          },
+          "eigene": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EigeneAusbildungDto"
+            },
+            "description": "Eigene bestätigte Ausbildungen, auch abgelaufene."
+          },
+          "bedarfe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BedarfDto"
+            },
+            "description": "Funktionen mit nötigen Ausbildungen."
+          }
+        },
+        "description": "Ausbildungen für die Oberfläche; ausgeschaltet sind alle Listen leer."
+      },
+      "AusbildungenPersonDto": {
+        "required": [
+          "kontoId",
+          "faehigkeiten"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "faehigkeiten": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "description": "Gültige Ausbildungen einer Person."
+      },
+      "AusbildungsausnahmeDto": {
+        "required": [
+          "fehlte",
+          "von"
+        ],
+        "type": "object",
+        "properties": {
+          "fehlte": {
+            "type": "string",
+            "description": "Fehlende Ausbildungen."
+          },
+          "von": {
+            "type": "string",
+            "description": "Name der Person, die sie bestätigt hat."
+          }
+        },
+        "description": "Bestätigte Ausnahme von den nötigen Ausbildungen (Issue #261)."
+      },
+      "Ausbildungsbedarf": {
+        "required": [
+          "faehigkeiten"
+        ],
+        "type": "object",
+        "properties": {
+          "faehigkeiten": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Ausbildungen; leer = offen für alle."
+          },
+          "eineGenuegt": {
+            "type": "boolean",
+            "description": "Eine der Ausbildungen genügt; sonst braucht es alle.",
+            "default": false
+          }
+        },
+        "description": "Nötige Ausbildungen einer Funktion (Issue #261, ADR 0080): eine Liste mit «alle nötig» oder «eine genügt». Derselbe Wert\nan allen Stellen; verschachtelte Bedingungen gibt es bewusst nicht."
+      },
+      "AusbildungslueckeDto": {
+        "required": [
+          "person",
+          "fehlt",
+          "bestaetigtVon"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "Person, der sie fehlt."
+          },
+          "fehlt": {
+            "type": "string",
+            "description": "Namen der fehlenden Ausbildungen."
+          },
+          "bestaetigtVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer die Ausnahme bestätigt hat; leer = noch offen."
+          },
+          "bestaetigungNoetig": {
+            "type": "boolean",
+            "description": "War bestätigt, die Ausbildung reicht aber nicht mehr: Das Reservierte gilt als frei.",
+            "default": false
+          },
+          "keineAusnahme": {
+            "type": "boolean",
+            "description": "Lässt sich nicht als Ausnahme freigeben.",
+            "default": false
+          },
+          "ausbildungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FehlendeAusbildung"
+            },
+            "description": "Was jetzt fehlt, mit dem Ablaufdatum."
+          }
+        },
+        "description": "Fehlende Ausbildung an einer Reservation oder Fahrt (Issue #261)."
+      },
+      "Ausbildungsmangel": {
+        "required": [
+          "fehlend",
+          "eineGenuegt",
+          "keineAusnahme"
+        ],
+        "type": "object",
+        "properties": {
+          "fehlend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FehlendeAusbildung"
+            },
+            "description": "Fehlende Ausbildungen; bei «eine genügt» alle möglichen."
+          },
+          "eineGenuegt": {
+            "type": "boolean",
+            "description": "Eine davon würde genügen."
+          },
+          "keineAusnahme": {
+            "type": "boolean",
+            "description": "Bei Planung, Reservation und Ausleihe lässt sich keine Ausnahme bestätigen."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Namen für Protokoll, Einsatzlog und Meldungen."
+          }
+        },
+        "description": "Was einer Person für eine Funktion fehlt."
       },
       "AusleiheDto": {
         "required": [
@@ -23783,6 +24130,43 @@
         },
         "description": "Ein gesehenes Beacon (FZ-04, FZ-15)."
       },
+      "BedarfDto": {
+        "required": [
+          "art",
+          "id",
+          "bedarf"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "Art, z. B. «fuehrung» (Id = Einsatztyp), «spezialrolle» oder «fahrzeug»."
+          },
+          "id": {
+            "type": "string",
+            "description": "Kennung der Funktion.",
+            "format": "uuid"
+          },
+          "bedarf": {
+            "description": "Nötige Ausbildungen.",
+            "$ref": "#/components/schemas/Ausbildungsbedarf"
+          },
+          "nurAbloesung": {
+            "type": "boolean",
+            "description": "Gilt nur für Vorschläge bei der Ablösung.",
+            "default": false
+          },
+          "einsatztypId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei Spezialrollen und Einrückoptionen: Einsatztyp, für den die Vorgabe gilt.",
+            "format": "uuid"
+          }
+        },
+        "description": "Nötige Ausbildungen einer Funktion."
+      },
       "BelegungDto": {
         "required": [
           "id",
@@ -23887,6 +24271,17 @@
               {
                 "description": "Zu tiefer Rang der Person (Issue #257).",
                 "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
+          },
+          "ausbildung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fehlende Ausbildung der Person (Issue #261).",
+                "$ref": "#/components/schemas/AusbildungslueckeDto"
               }
             ]
           }
@@ -24434,6 +24829,34 @@
           }
         },
         "description": "Eine Durchsage (FK-07)."
+      },
+      "EigeneAusbildungDto": {
+        "required": [
+          "faehigkeitId",
+          "gueltig",
+          "gueltigBis"
+        ],
+        "type": "object",
+        "properties": {
+          "faehigkeitId": {
+            "type": "string",
+            "description": "Ausbildung.",
+            "format": "uuid"
+          },
+          "gueltig": {
+            "type": "boolean",
+            "description": "Gilt heute."
+          },
+          "gueltigBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letzter gültiger Tag; leer = unbegrenzt.",
+            "format": "date"
+          }
+        },
+        "description": "Eigene Ausbildung."
       },
       "EinrueckoptionDto": {
         "required": [
@@ -25210,6 +25633,27 @@
         },
         "description": "Warnungen, die einen Einsatz betreffen (UW-04)."
       },
+      "EinsatzausbildungDto": {
+        "required": [
+          "name",
+          "kuerzel"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel für enge Stellen oder leer."
+          }
+        },
+        "description": "Gültige Ausbildung einer Einsatzkraft (Issue #261)."
+      },
       "EinsatzeinstellungenDto": {
         "required": [
           "standardTon",
@@ -25689,6 +26133,23 @@
                 "$ref": "#/components/schemas/AbloesungstandDto"
               }
             ]
+          },
+          "ausbildungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EinsatzausbildungDto"
+            },
+            "description": "Heute gültige Ausbildungen, die im Einsatz angezeigt werden (Issue #261)."
+          },
+          "ausbildungFehlt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was für die aktuelle Funktion fehlt oder unterdessen abgelaufen ist; nur für die Einsatzleitung."
           }
         },
         "description": "Teilnehmende Einsatzkraft (EK-02)."
@@ -26489,6 +26950,33 @@
                 "$ref": "#/components/schemas/RangausnahmeDto"
               }
             ]
+          },
+          "ausbildungsausnahme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bestätigte Ausnahme von den nötigen Ausbildungen (Issue #261).",
+                "$ref": "#/components/schemas/AusbildungsausnahmeDto"
+              }
+            ]
+          },
+          "ausbildungFehlt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Was für die ganze Schicht fehlt, auch mit bestätigter Ausnahme.",
+                "$ref": "#/components/schemas/Ausbildungsmangel"
+              }
+            ]
+          },
+          "bestaetigungNoetig": {
+            "type": "boolean",
+            "description": "Die Ausbildung reicht nachträglich nicht mehr: Der Platz gilt als offen, bis die Leitung die Person erneut einteilt oder die Ausbildung erneuert ist.",
+            "default": false
           }
         },
         "description": "Person auf einem Posten."
@@ -27286,9 +27774,109 @@
             ],
             "description": "Erfasste Ausbildungen.",
             "format": "int32"
+          },
+          "kuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel für enge Stellen."
+          },
+          "keineAusnahme": {
+            "type": "boolean",
+            "description": "Fehlt sie, gibt es bei Planung, Reservation und Ausleihe keine Ausnahme.",
+            "default": false
+          },
+          "selbsterfassung": {
+            "type": "string",
+            "description": "«nein», «bestaetigung» (zählt erst nach der Bestätigung) oder «sofort».",
+            "default": "nein"
+          },
+          "imEinsatz": {
+            "type": "boolean",
+            "description": "Steht im Einsatz bei der Person.",
+            "default": true
+          },
+          "gueltige": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Aktive Personen, bei denen sie heute gilt.",
+            "format": "int32",
+            "default": 0
+          },
+          "laufenAb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Davon solche, bei denen sie bald abläuft.",
+            "format": "int32",
+            "default": 0
+          },
+          "verlangt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Funktionen, die sie verlangen.",
+            "format": "int32",
+            "default": 0
           }
         },
-        "description": "Fähigkeit im Katalog (AU-01)."
+        "description": "Ausbildung im Katalog (AU-01)."
+      },
+      "FaehigkeitKurz": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "kuerzel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel für enge Stellen oder leer."
+          },
+          "keineAusnahme": {
+            "type": "boolean",
+            "description": "Ohne sie gibt es bei Planung, Reservation und Ausleihe keine Ausnahme.",
+            "default": false
+          },
+          "imEinsatz": {
+            "type": "boolean",
+            "description": "Steht im Einsatz bei der Person.",
+            "default": true
+          },
+          "aktiv": {
+            "type": "boolean",
+            "description": "Deaktivierte verlangt niemand mehr.",
+            "default": true
+          },
+          "kategorie": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kategorie oder leer."
+          }
+        },
+        "description": "Ausbildung in Kurzform."
       },
       "FahrpersonDto": {
         "required": [
@@ -27628,6 +28216,17 @@
               {
                 "description": "Fahrt unter dem Mindestrang (Issue #257).",
                 "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
+          },
+          "ausbildung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fahrt ohne nötige Ausbildung (Issue #261).",
+                "$ref": "#/components/schemas/AusbildungslueckeDto"
               }
             ]
           }
@@ -27984,9 +28583,19 @@
                 "$ref": "#/components/schemas/FahrzeugreservierungDto"
               }
             ]
+          },
+          "ausbildung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Ausbildungsbedarf"
+              }
+            ]
           }
         },
-        "description": "Fahrzeug anlegen oder ändern; ohne Verantwortliche bleiben sie, das Kontrollschild und die nötige Ausbildung unverändert."
+        "description": "Fahrzeug anlegen oder ändern; ohne Verantwortliche bleiben sie und das Kontrollschild unverändert, ohne `Ausbildung` auch die nötigen Ausbildungen (Issue #261)."
       },
       "FahrzeugBeaconAnfrage": {
         "required": [
@@ -28933,6 +29542,11 @@
             "type": "boolean",
             "description": "Verantwortliche bestätigen die Ausnahme vom Mindestrang (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Verantwortliche bestätigen die Ausnahme von der nötigen Ausbildung (Issue #261).",
+            "default": false
           }
         },
         "description": "Fahrzeuge reservieren bzw. beantragen (Issue #224)."
@@ -29078,6 +29692,17 @@
               {
                 "description": "Zu tiefer Rang der Person, die fährt (Issue #257).",
                 "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
+          },
+          "ausbildung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fehlende Ausbildung der Person, die fährt (Issue #261).",
+                "$ref": "#/components/schemas/AusbildungslueckeDto"
               }
             ]
           }
@@ -29298,7 +29923,7 @@
             "items": {
               "$ref": "#/components/schemas/MaterialwahlDto"
             },
-            "description": "Fähigkeiten der Ausbildung zur Auswahl."
+            "description": "Ausbildungen zur Auswahl; ausgeschaltet leer."
           }
         },
         "description": "Fahrzeuge, Arten und Einstellungen für die Verwaltung."
@@ -29394,6 +30019,34 @@
           }
         },
         "description": "Fahrzeug für Auswahl und Erfassung."
+      },
+      "FehlendeAusbildung": {
+        "required": [
+          "id",
+          "name",
+          "gueltigBis"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "gueltigBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letzter gültiger Tag, wenn sie abgelaufen ist oder im Zeitraum abläuft; leer = nie gehabt.",
+            "format": "date"
+          }
+        },
+        "description": "Eine fehlende Ausbildung."
       },
       "FehlgrundDto": {
         "required": [
@@ -30603,6 +31256,13 @@
             ],
             "description": "Mindestrang (Issue #257) oder leer.",
             "format": "uuid"
+          },
+          "ausbildungFehlt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Welche Ausbildungen einem selbst während der Schicht fehlen."
           }
         },
         "description": "Posten aus der Sicht eines Mitglieds, ohne Namen."
@@ -30617,6 +31277,11 @@
             "type": "string",
             "description": "Neue Frist.",
             "format": "date-time"
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Verlängerung trotz Ausbildung, die vorher abläuft, bestätigt (Issue #261).",
+            "default": false
           }
         },
         "description": "Frist einer Ausleihe ändern."
@@ -30744,6 +31409,11 @@
           "rangBestaetigt": {
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257); im Notfall nicht nötig.",
+            "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261); im Notfall nicht nötig.",
             "default": false
           }
         },
@@ -31851,7 +32521,7 @@
           },
           "faehigkeitFehlt": {
             "type": "boolean",
-            "description": "Der anfragenden Person fehlt die nötige Fähigkeit."
+            "description": "Der anfragenden Person fehlt im Zeitraum die nötige Ausbildung."
           },
           "verfuegbar": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -31890,6 +32560,17 @@
             ],
             "description": "Mindestrang für die Ausleihe (Issue #257).",
             "format": "uuid"
+          },
+          "mangel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Was im Zeitraum fehlt und ob eine Ausnahme möglich ist (Issue #261).",
+                "$ref": "#/components/schemas/Ausbildungsmangel"
+              }
+            ]
           }
         },
         "description": "Artikel im Katalog für Mitglieder."
@@ -31970,7 +32651,7 @@
           },
           "ausbildungFehlt": {
             "type": "boolean",
-            "description": "Mir fehlt sie am Tag der Reservation."
+            "description": "Mir fehlt sie an einem Tag der Reservation."
           },
           "verbund": {
             "type": "array",
@@ -31987,6 +32668,17 @@
             ],
             "description": "Mindestrang der Person, die fährt (Issue #257).",
             "format": "uuid"
+          },
+          "mangel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Was mir im Zeitraum fehlt und ob eine Ausnahme möglich ist (Issue #261).",
+                "$ref": "#/components/schemas/Ausbildungsmangel"
+              }
+            ]
           }
         },
         "description": "Ein Fahrzeug zum Reservieren."
@@ -32032,7 +32724,7 @@
         "properties": {
           "art": {
             "type": "string",
-            "description": "offen, bestaetigen, antwort, warnung, treffpunkt, melden oder keine_schicht."
+            "description": "offen, bestaetigen, antwort, ausbildung (Bestätigung nötig, Issue #261), warnung, treffpunkt, melden oder keine_schicht."
           },
           "schichtId": {
             "type": [
@@ -33174,6 +33866,13 @@
               "$ref": "#/components/schemas/PlanungsmarkierungDto"
             },
             "description": "Markierungen und eigene Standorte der Planung."
+          },
+          "ausbildungFehlt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Die Ausbildung reicht nicht mehr und der Platz gilt als offen, bis die Leitung ihn bestätigt (Issue #261): was fehlt."
           }
         },
         "description": "Eigener Dienst mit allem, was die Person braucht."
@@ -33288,14 +33987,14 @@
             "items": {
               "$ref": "#/components/schemas/FaehigkeitDto"
             },
-            "description": "Aktive Fähigkeiten, die für die Person gelten."
+            "description": "Aktive Ausbildungen, die für die Person gelten."
           },
           "person": {
             "description": "Stand und Einträge.",
             "$ref": "#/components/schemas/PersonAusbildungDto"
           }
         },
-        "description": "Eigene Ausbildungen mit den Fähigkeiten."
+        "description": "Eigene Ausbildungen mit den Ausbildungen."
       },
       "MeineChecklistenDto": {
         "required": [
@@ -33569,6 +34268,13 @@
               "boolean"
             ],
             "description": "Wahr, wenn das Rangsystem eingeschaltet ist (Issue #257), sonst leer."
+          },
+          "ausbildungen": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Wahr, wenn die Ausbildungen eingeschaltet sind (Issue #261), sonst leer."
           }
         },
         "description": "Rechte des angemeldeten Kontos in einer Organisation; die Oberfläche blendet danach aus (BE-08)."
@@ -34012,6 +34718,11 @@
             ],
             "description": "Eigener Platz auf der Warteliste.",
             "format": "int32"
+          },
+          "bestaetigungNoetig": {
+            "type": "boolean",
+            "description": "Die eigene Ausbildung reicht nicht mehr, der Platz gilt als offen (Issue #261).",
+            "default": false
           }
         },
         "description": "Schicht aus der Sicht eines Mitglieds."
@@ -35490,7 +36201,7 @@
             "items": {
               "$ref": "#/components/schemas/StandDto"
             },
-            "description": "Stand je Fähigkeit, die für die Person gilt."
+            "description": "Stand je Ausbildung, die für die Person gilt."
           },
           "eintraege": {
             "type": "array",
@@ -35498,6 +36209,16 @@
               "$ref": "#/components/schemas/AusbildungDto"
             },
             "description": "Alle Einträge, neuste zuerst."
+          },
+          "folgen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AblauffolgeDto"
+            },
+            "description": "Was mit dem Ablauf abgelaufener und bald ablaufender Ausbildungen wegfällt."
           }
         },
         "description": "Ausbildungen einer Person (AU-04)."
@@ -35852,6 +36573,11 @@
           "rangBestaetigt": {
             "type": "boolean",
             "description": "Die Übungsleitung gilt trotz zu tiefem Rang, Ausnahme bestätigt (Issue #257).",
+            "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Die Übungsleitung gilt trotz fehlender Ausbildung, Ausnahme bestätigt (Issue #261).",
             "default": false
           },
           "einsatzort": {
@@ -36758,7 +37484,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Nötige Ausbildungen (höchstens 10); wer den Posten übernimmt, braucht alle. Leer = keine."
+            "description": "Nötige Ausbildungen (höchstens 10); wer den Posten übernimmt, braucht alle, ausser es gilt EineGenuegt. Leer = keine."
           },
           "anmeldbar": {
             "type": "boolean",
@@ -36785,6 +37511,13 @@
             ],
             "description": "Mindestrang am Tag der Schicht (Issue #257); leer = offen für alle. Ohne eingeschaltetes Rangsystem ohne Wirkung.",
             "format": "uuid"
+          },
+          "eineGenuegt": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Eine der Ausbildungen genügt (Issue #261); leer = unverändert."
           }
         },
         "description": "Posten mit seinem Bedarf."
@@ -37581,6 +38314,11 @@
             "type": "boolean",
             "description": "Zuständige bestätigen die Ausnahme vom Mindestrang (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Zuständige bestätigen die Ausnahme von der nötigen Ausbildung (Issue #261).",
+            "default": false
           }
         },
         "description": "Material reservieren bzw. beantragen."
@@ -37706,6 +38444,17 @@
               {
                 "description": "Zu tiefer Rang der Person (Issue #257).",
                 "$ref": "#/components/schemas/RanglueckeDto"
+              }
+            ]
+          },
+          "ausbildung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fehlende Ausbildung der Person (Issue #261).",
+                "$ref": "#/components/schemas/AusbildungslueckeDto"
               }
             ]
           }
@@ -39378,6 +40127,11 @@
             "type": "boolean",
             "description": "Zuständige bestätigen für sich die Ausnahme vom Mindestrang (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Zuständige bestätigen die Ausnahme von der nötigen Ausbildung (Issue #261).",
+            "default": false
           }
         },
         "description": "Selbst ausleihen nach einem Scan."
@@ -39600,6 +40354,11 @@
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261).",
+            "default": false
           }
         },
         "description": "Spezialrolle setzen (leer = keine)."
@@ -39674,14 +40433,6 @@
             ],
             "description": "Mindestdauer einer Pause in Minuten; leer = jede Pause genügt.",
             "format": "int32"
-          },
-          "abloesungFaehigkeitId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Fähigkeit der Ausbildung, mit der jemand die Rolle übernehmen kann, oder leer.",
-            "format": "uuid"
           }
         },
         "description": "Spezialrolle im Einsatz (EI-09, KO-11)."
@@ -39739,7 +40490,7 @@
         "properties": {
           "faehigkeitId": {
             "type": "string",
-            "description": "Fähigkeit.",
+            "description": "Ausbildung.",
             "format": "uuid"
           },
           "stand": {
@@ -39765,9 +40516,14 @@
             ],
             "description": "Gültig bis und mit; leer = unbegrenzt bzw. nie erfasst.",
             "format": "date"
+          },
+          "zuBestaetigen": {
+            "type": "boolean",
+            "description": "Ein selbst erfasster Eintrag wartet auf die Bestätigung.",
+            "default": false
           }
         },
-        "description": "Stand einer Person in einer Fähigkeit (AU-03)."
+        "description": "Stand einer Person in einer Ausbildung (AU-03)."
       },
       "StandortAnfrage": {
         "required": [
@@ -40369,6 +41125,11 @@
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
             "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261).",
+            "default": false
           }
         },
         "description": "Stellvertretung benennen."
@@ -40825,6 +41586,11 @@
           "rangBestaetigt": {
             "type": "boolean",
             "description": "Ausnahme vom Mindestrang bestätigt (Issue #257).",
+            "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausnahme von der nötigen Ausbildung bestätigt (Issue #261).",
             "default": false
           }
         },
@@ -42656,6 +43422,17 @@
             ],
             "description": "Personen, die heute mindestens diesen Rang haben (Issue #257).",
             "format": "uuid"
+          },
+          "ausbildungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Personen, die eine dieser Ausbildungen haben oder hatten (Issue #261); wirkt nur beim Lesen. Leer = unverändert."
           }
         },
         "description": "Wer liest, redigiert oder vorschlägt (DO-03)."
@@ -42864,6 +43641,9 @@
     },
     {
       "name": "Raenge"
+    },
+    {
+      "name": "Ausbildungen"
     },
     {
       "name": "Einsatzkonfiguration"
