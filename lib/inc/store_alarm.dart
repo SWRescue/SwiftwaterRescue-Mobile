@@ -40,7 +40,7 @@ extension IncAlarm on IncStore {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.mediumImpact();
     } else if (up || (a.lvl != 'none' && !_visible)) {
-      showNote(acc.id, a.key, demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd);
+      showNote(acc.id, noteSchluessel(a.key), demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd);
     }
     if (a.lvl == 'crit' && Platform.isIOS) HapticFeedback.heavyImpact();
     _changed();
@@ -52,11 +52,12 @@ extension IncAlarm on IncStore {
     if (a == null) return;
     final sid = int.tryParse(RegExp(r'^x:(\d+)$').firstMatch(a.key)?.group(1) ?? '');
     if (sid != null) unawaited(act('incident/sos/ack', {'id': sid})); // Notruf (Issue #240) quittieren, im Funkloch vorgemerkt
+    if (istPk(a.key)) unawaited(pkOk()); // Postenkontrolle: Quittieren = «Alles in Ordnung», im Funkloch vorgemerkt
     if (RegExp(r'^d:\d+$').hasMatch(a.key)) unawaited(dmOk()); // Totmann (Issue #242): Quittieren der Rückfrage = «Alles in Ordnung»
     _ack(a.key);
     alarm = null;
     alarmFehler = null;
-    await cancelNote(acc.id, a.key);
+    await cancelNote(acc.id, noteSchluessel(a.key));
     await _tonAus();
     _showAlarm();
     _changed();
@@ -227,7 +228,9 @@ extension IncAlarm on IncStore {
       await ausgang.vormerken(AusgangEintrag(art.$1, route, ausgangBody(route, _pinnen(art.$1, body ?? {}), t, wtSkew), t.millisecondsSinceEpoch, art.$2));
       vorgemerkt = true;
       await _ausgangStand();
-      if (art.$1 == 'sos') {
+      if (art.$1 == 'ernstfall') {
+        _ernstfallWarnen();
+      } else if (art.$1 == 'sos') {
         _sosWarnen();
       } else if (!still) {
         toast('Kein Netz: wird gesendet, sobald die Verbindung zurück ist.', 'info');
@@ -245,10 +248,11 @@ extension IncAlarm on IncStore {
       if (sosWartet || ausgangN != 0) await _ausgangStand();
       return;
     }
-    if (ausgang.notrufWartet && _visible) _sosWarnen(still: true);
+    if ((ausgang.notrufWartet || ernstfallWartet) && _visible) _sosWarnen(still: true);
     final r = await ausgang.abarbeiten((e) => api.call(e.route, body: e.body).then((_) {}));
     for (final e in r.gesendet) {
       if (e.notruf && e.body['on'] == 1) toast('Notruf gesendet', 'ok');
+      if (e.art == 'ernstfall') toast('Ernstfall gesendet', 'ok');
       if (e.art == rzArt) unawaited(RzMerker.erledigt(acc.id, '${e.body['id']}', '${e.body['answer']}'));
       if (e.art == 'join') {
         alarmFehler = null;
@@ -266,7 +270,7 @@ extension IncAlarm on IncStore {
         toast('Deine Antwort zum Auftrag gilt nicht mehr: $m', 'err');
         anfVorlesen('${tr('Deine Antwort zum Auftrag gilt nicht mehr.')} ${tr(m)}');
       } else {
-        toast('${e.notruf ? 'Notruf' : 'Vorgemerkte Meldung'} abgelehnt: $m', 'err');
+        toast(e.art == 'ernstfall' ? 'Ernstfall NICHT ausgelöst, sofort funken: $m' : '${e.notruf ? 'Notruf' : 'Vorgemerkte Meldung'} abgelehnt: $m', 'err');
       }
     }
     for (final e in r.rueckfragen) {
@@ -318,6 +322,12 @@ extension IncAlarm on IncStore {
     _changed();
   }
 
+  void _ernstfallWarnen() {
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.alert);
+    toast('Ernstfall NICHT gesendet, kein Netz: Sofort funken! Er wird wiederholt, bis er durch ist.', 'err');
+  }
+
   /// Notruf noch nicht beim Server: deutlich spürbar und hörbar, die Anzeige macht sos.dart
   void _sosWarnen({bool still = false}) {
     HapticFeedback.heavyImpact();
@@ -341,6 +351,12 @@ extension IncAlarm on IncStore {
       'incident/task/status' when const {'uebernehmen', 'erledigen', 'zurueck'}.contains(body?['action']) => ('auftrag', 'auftrag:${body?['id']}'),
       'incident/message' => ('nachricht', null),
       'incident/sos/ack' => ('ack', 'ack:${body?['id']}'),
+      // Sicherungsdienst: Mehrfach ausgelöst bleibt es ein Ernstfall, die eigene Kontrolle und der eigene Posten haben nur einen Stand.
+      // Was die Leitung für andere meldet, zeigt den Fehler.
+      'incident/dienst/ernstfall' => ('ernstfall', 'ernstfall:${body?['inc']}'),
+      'incident/dienst/kontrolle' when body?['user_id'] == null => (pkArt, '$pkArt:${body?['inc']}'),
+      'incident/dienst/posten' when body?['user_id'] == null && body?['frei'] == null => ('posten', 'posten:${body?['inc']}'),
+      'incident/dienst/hilfe' => ('hilfe', null),
       _ => null,
     };
 
@@ -348,5 +364,5 @@ extension IncAlarm on IncStore {
 /// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
-      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
+      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

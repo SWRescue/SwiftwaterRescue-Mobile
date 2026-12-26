@@ -40,8 +40,8 @@ class AusgangEintrag {
 
   bool get notruf => art == 'sos';
 
-  /// Der Notruf geht immer zuerst, dann die Antwort auf einen Rückzugsalarm
-  int get rang => notruf ? 0 : (art == 'rueckzug' ? 1 : 2);
+  /// Notruf und Ernstfall gehen immer zuerst, dann die Antwort auf einen Rückzugsalarm
+  int get rang => notruf || art == 'ernstfall' ? 0 : (art == 'rueckzug' ? 1 : 2);
 
   Map<String, dynamic> toJson() => {'art': art, 'route': route, 'body': body, 'erfasst': erfasst, 'k': ?schluessel};
 }

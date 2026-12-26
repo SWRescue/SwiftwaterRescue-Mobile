@@ -55,6 +55,8 @@ import 'rd.dart';
 import 'material.dart';
 import 'res.dart';
 import 'alarmfrage.dart';
+import 'dienst.dart';
+import 'dienst_regeln.dart';
 import 'rueckzug.dart';
 import 'rueckzug_regeln.dart' show rzFehlen;
 import 'reservationen.dart';

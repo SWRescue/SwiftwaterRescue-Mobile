@@ -22,6 +22,7 @@ import 'note_aktion.dart';
 import 'notify.dart';
 import 'reach.dart';
 import 'inc/alarmfrage_regeln.dart';
+import 'inc/dienst_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'zustellung.dart';
@@ -111,6 +112,10 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       // einer Antwort schweigt; auch bei offener App
       r['tag'] = afTag(Ids.zahl(d['bezug'] as String?) ?? e ?? 0);
       r['hinweis'] = '1';
+    case pkArt:
+      // Postenkontrolle «Alles in Ordnung?»: je Dienst eine Meldung, die jede Nachfrage neu zeigt; die offene App fragt selbst im Vollbild
+      r['tag'] = pkTag(e ?? 0);
+      r['rep'] = '1';
     case 'wasserzeit' || 'durchsage':
       // meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln: nicht jedes Mal doppelt
       r['tag'] = art;
@@ -176,6 +181,10 @@ Future<void> _show(RemoteMessage m) async {
     await rueckzugZeigen(a, rz, '${d['t'] ?? ''}', '${d['b'] ?? ''}', push: true);
     return _zugestellt(a, m.data);
   }
+  if (rz != null && rz.art == pkArt) {
+    if (!await isForeground(a.id)) await showNote(a.id, pkTag(Ids.zahl(rz.einsatz) ?? 0), '${d['t'] ?? ''}', '${d['b'] ?? ''}', 'high', sub: a.label, bezug: rz);
+    return;
+  }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
       kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
@@ -193,7 +202,8 @@ bool _rzAlarm(Map<String, dynamic> d) => d['schluessel'] != 'rueckzug_aufgehoben
 
 NoteBezug? pushBezug(Map<String, dynamic> d) {
   final e = d['einsatzId'], b = d['bezug'], art = d['art'];
-  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht && art != rzArt)) return null;
+  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht && art != rzArt && art != pkArt)) return null;
+  if (art == pkArt) return NoteBezug(e, pkArt, b);
   if (art == rzArt) return _rzAlarm(d) ? NoteBezug(e, rzArt, b) : null;
   final s = d['schluessel'];
   return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: s is String ? _offeneAuftraege.contains(s) : _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
@@ -233,7 +243,7 @@ Future<({String titel, String text})?> pushAktion(String aktion, Map<String, dyn
 /// Push erhalten: «zugestellt» melden, sofern die Organisation das nutzt. Der Server übernimmt nur, was an die Person geht.
 Future<void> _zugestellt(Account a, Map<String, dynamic> d) async {
   final b = pushBezug(d);
-  if (b == null || !a.api.neu) return;
+  if (b == null || b.art == pkArt || !a.api.neu) return;
   if (b.art == rzArt) return rueckzugEmpfang(a, b); // immer, die Einsatzleitung muss wissen, wer keinen Empfang hat
   if (!(await NoteVorgabe.laden(a.id)).zugestellt) return;
   await zustellungMelden(a.api, [ZuEintrag(b.art, b.id, zugestellt: serverzeit(DateTime.now()))], einsatz: b.einsatz);

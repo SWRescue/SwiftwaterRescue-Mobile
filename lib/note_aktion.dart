@@ -12,16 +12,17 @@ import 'accounts.dart';
 import 'api.dart';
 import 'ausgang.dart';
 import 'i18n.dart';
+import 'inc/dienst_regeln.dart';
 import 'notify.dart';
 import 'rueckzug_merker.dart';
 import 'zustellung.dart';
 
 export 'rueckzug_merker.dart' show noteAusgangKonto;
 
-const aktUebernehmen = 'uebernehmen', aktKannNicht = 'kann_nicht', aktVerstanden = 'verstanden';
-const aktName = {aktUebernehmen: 'Auftrag übernehmen', aktKannNicht: 'Kann nicht', aktVerstanden: 'Verstanden', rzSicher: 'Ich bin sicher', rzGesehen: 'Gesehen'};
+const aktUebernehmen = 'uebernehmen', aktKannNicht = 'kann_nicht', aktVerstanden = 'verstanden', aktOk = 'ok';
+const aktName = {aktUebernehmen: 'Auftrag übernehmen', aktKannNicht: 'Kann nicht', aktVerstanden: 'Verstanden', rzSicher: 'Ich bin sicher', rzGesehen: 'Gesehen', aktOk: 'Alles in Ordnung'};
 
-/// Auftrag, Nachricht oder Rückzugsalarm zu einer Meldung (Kennungen des Servers); offen = der Auftrag lässt sich noch übernehmen
+/// Auftrag, Nachricht, Rückzugsalarm oder Postenkontrolle zu einer Meldung (Kennungen des Servers); offen = der Auftrag lässt sich noch übernehmen
 class NoteBezug {
   const NoteBezug(this.einsatz, this.art, this.id, {this.offen = true, this.text = ''});
 
@@ -52,12 +53,13 @@ List<String> noteKnoepfe(NoteBezug? b, List<String> erlaubt) => switch (b?.art) 
       zuAuftrag when b!.offen => [aktUebernehmen, aktKannNicht].where(erlaubt.contains).toList(),
       zuNachricht => [aktVerstanden].where(erlaubt.contains).toList(),
       rzArt => const [rzSicher, rzGesehen], // nie gesperrt, weder durch die Organisation noch am Steuer
+      pkArt => const [aktOk], // ebenso die Postenkontrolle: Ohne Antwort sucht die Leitung die Person
       _ => const [],
     };
 
 /// Kategorien für iOS: Dort stehen die Knöpfe vor der Meldung fest. Push-Nachrichten zeigt das System selbst; der Server nennt dafür die
 /// Kategorie mit [pushVorsatz]. push: false = am Steuer unter einer strengeren Regel, dann bleiben auch sie ohne Knöpfe,
-/// ausser beim Rückzugsalarm.
+/// ausser beim Rückzugsalarm und bei der Postenkontrolle.
 const pushVorsatz = 'push_';
 String noteKategorie(List<String> k) => k.join('_');
 
@@ -70,6 +72,7 @@ List<DarwinNotificationCategory> noteKategorien({bool push = true}) => [
         ])
           _kategorie('$v${noteKategorie(k)}', k),
       for (final v in const ['', pushVorsatz]) _kategorie('$v${noteKategorie(const [rzSicher, rzGesehen])}', const [rzSicher, rzGesehen]),
+      for (final v in const ['', pushVorsatz]) _kategorie('$v${noteKategorie(const [aktOk])}', const [aktOk]),
     ];
 
 DarwinNotificationCategory _kategorie(String k, List<String> knoepfe) =>
@@ -123,6 +126,7 @@ AusgangEintrag? noteEintrag(String aktion, NoteBezug b, DateTime t) {
   final um = serverzeit(t), ms = t.millisecondsSinceEpoch;
   return switch (aktion) {
     rzSicher || rzGesehen when b.art == rzArt => rzEintrag(b.einsatz, b.id, aktion, um, ms),
+    aktOk when b.art == pkArt => AusgangEintrag(pkArt, 'incident/dienst/kontrolle', {'inc': b.einsatz}, ms, '$pkArt:${b.einsatz}'),
     aktUebernehmen || aktKannNicht => AusgangEintrag('auftrag', 'incident/task/status',
         {'id': b.id, 'inc': b.einsatz, 'action': aktion == aktUebernehmen ? 'uebernehmen' : 'zurueck', 'erfasst_um': um}, ms, 'auftrag:${b.id}'),
     aktVerstanden => AusgangEintrag('nachricht', 'incident/message', {'text': verstandenText(b.text), 'to': const <int>[], 'lead': 1, 'inc': b.einsatz, 'erfasst_um': um}, ms),
@@ -150,7 +154,7 @@ Future<bool> noteAktion(NotificationResponse r) async {
   if (m == null) {
     await cancelNote(a.id, p.tag ?? '');
   } else {
-    await showNote(a.id, 'antwort:${b.id}', m.titel, m.text, rueckzug ? 'high' : 'low', sub: a.label);
+    await showNote(a.id, 'antwort:${b.id}', m.titel, m.text, rueckzug || b.art == pkArt ? 'high' : 'low', sub: a.label);
   }
   return true;
 }
@@ -167,6 +171,7 @@ Future<({String titel, String text})?> noteAntworten(Account a, NoteBezug b, Aus
     await Ausgang(noteAusgangKonto(a.id)).vormerken(e);
     return (titel: 'Antwort', text: 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.');
   }
+  if (b.art == pkArt) return null;
   if (rueckzug) {
     await RzMerker.erledigt(a.id, b.id, '${e.body['answer']}');
     return null;

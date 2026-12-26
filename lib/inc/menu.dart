@@ -789,7 +789,7 @@ class _IncMenuState extends State<IncMenu> {
   Future<void> _join(J x) async {
     // Parallele Einsätze (Issue #167): man nimmt höchstens an einem teil, der Server verlässt den anderen
     final o = s.myInc, i = s.inc;
-    if (o != null && i != null && ji(o['id']) != ji(i['id']) &&
+    if (o != null && i != null && ji(o['id']) != ji(i['id']) && !s.dienstVerbund(s.incOf(ji(o['id'])), i) &&
         !await confirmDlg(context, 'Du nimmst an «${js(o['kind_name'])}: ${js(o['message'])}» teil. Diesen Einsatz annehmen und den anderen verlassen?', ok: 'Annehmen')) {
       return;
     }
