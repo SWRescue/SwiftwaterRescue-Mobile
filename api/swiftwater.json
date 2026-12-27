@@ -6,6 +6,111 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/geodaten/seen": {
+      "get": {
+        "tags": [
+          "Geodaten"
+        ],
+        "summary": "Seen im Rechteck als Flächen, für Suchkreis, Wasserzeit und Fahrten am See (Issue #288); Flussflächen gelten nicht als See.",
+        "operationId": "SeeflaechenAbfragen",
+        "parameters": [
+          {
+            "name": "sued",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "west",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "nord",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "ost",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeeflaechenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/konto/abmelden": {
       "post": {
         "tags": [
@@ -5115,7 +5220,7 @@
         "tags": [
           "Lage"
         ],
-        "summary": "Abschnitte des Gewässernetzes («Weg:Index») als abgesucht bzw. nicht abgesucht markieren (SG-22); nur Einsatzleitung.",
+        "summary": "Abschnitte des Gewässernetzes («Weg:Index») oder Suchfelder am See («f:Zeile:Spalte») als abgesucht bzw. nicht abgesucht markieren (SG-22); nur Einsatzleitung.",
         "operationId": "AbschnitteMarkieren",
         "parameters": [
           {
@@ -6160,6 +6265,99 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/einstellungen": {
+      "put": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Funktionen, Windstation, Windeinheit und Wassergebiet im laufenden Dienst ändern; nur Einsatzleitung (Issue #288).",
+        "operationId": "DiensteinstellungenSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiensteinstellungenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/dienst/ernstfall": {
       "post": {
         "tags": [
@@ -6807,6 +7005,99 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/messungen": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Wind, Wasser, Wellen, Sicht oder Sturmwarnleuchte von Hand erfassen; alle im Dienst, jede Angabe freiwillig (Issue #288).",
+        "operationId": "DienstMessungErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/dienst/posten": {
       "post": {
         "tags": [
@@ -6900,6 +7191,285 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/raeumung": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "«Teilnehmende ans Ufer» mit Grund auslösen; nur Einsatzleitung. Alarmiert alle im Dienst kritisch mit dem Auftrag ihres Postens (Issue #288).",
+        "operationId": "DienstRaeumungAusloesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaeumungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/raeumung/ende": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Räumung beenden; nur Einsatzleitung, mit Bestätigung, solange die Zahl offen ist oder Zonen nicht leer sind (Issue #288).",
+        "operationId": "DienstRaeumungBeenden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaeumungEndeAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/raeumung/leer": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Während der Räumung «Meine Zone ist leer» melden oder zurücknehmen; alle im Dienst (Issue #288).",
+        "operationId": "DienstZoneLeerMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneLeerAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/dienst/rueckkehr": {
       "post": {
         "tags": [
@@ -6926,6 +7496,192 @@
             }
           }
         ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/zaehlung": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Laufende Zählung: gestartet, im Ziel, abgemeldet, ins Boot genommen oder am Ufer abgegeben, ohne Namen und Startnummern; alle im Dienst (Issue #288).",
+        "operationId": "DienstZaehlen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZaehlenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/dienst/zaehlung/klaerung": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Offene Zahl im Wasser als geklärt vermerken; nur Einsatzleitung (Issue #288).",
+        "operationId": "DienstZaehlungKlaeren",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZaehlungKlaerenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "404": {
             "description": "Not Found",
@@ -12307,6 +13063,99 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/peilungen": {
+      "post": {
+        "tags": [
+          "Sicherungsdienst"
+        ],
+        "summary": "Richtung zur letzten Sichtung senden; alle im Einsatz und im Dienst. Ändert die LS nie (Issue #288).",
+        "operationId": "RichtungZeigen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeilungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/pls": {
       "put": {
         "tags": [
@@ -14047,6 +14896,99 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/suchradius": {
+      "put": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Radius des Suchkreises am See in Metern setzen oder entfernen; nur Einsatzleitung (Issue #288).",
+        "operationId": "SuchradiusSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuchradiusAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -22080,6 +23022,116 @@
         }
       }
     },
+    "/api/t/{mandant}/umwelt/windstationen": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Nächste Messstationen von MeteoSchweiz mit Wind, Distanz und letztem Wert; leer ohne Antwort der Quelle (Issue #288).",
+        "operationId": "WindstationenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breite",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "laenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WindstationDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/unterstuetzung": {
       "get": {
         "tags": [
@@ -24259,6 +25311,88 @@
         },
         "description": "Einstellungen der Organisation zur Ansicht «Anfahrt» (Issue #238)."
       },
+      "AnlassartwahlDto": {
+        "required": [
+          "id",
+          "vorgabe",
+          "name",
+          "gewaesser",
+          "funktionen",
+          "zaehlt",
+          "kontrolleBooteMin",
+          "boeen",
+          "mittelwind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "vorgabe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Schlüssel der mitgelieferten Art; leer bei einer eigenen."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigener Name; leer = übersetzter Name der mitgelieferten Art."
+          },
+          "gewaesser": {
+            "type": "string",
+            "description": "fluss oder see."
+          },
+          "funktionen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Eingeschaltete Funktionen."
+          },
+          "zaehlt": {
+            "type": "string",
+            "description": "personen oder boote."
+          },
+          "kontrolleBooteMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Postenkontrolle auf Booten in Minuten, 0 = aus.",
+            "format": "int32"
+          },
+          "boeen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Grenzwert für Böen in m/s oder leer.",
+                "$ref": "#/components/schemas/Grenzwert"
+              }
+            ]
+          },
+          "mittelwind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Grenzwert für den Mittelwind in m/s oder leer.",
+                "$ref": "#/components/schemas/Grenzwert"
+              }
+            ]
+          }
+        },
+        "description": "Art des Anlasses mit ihren Vorgaben; die Planung speichert Name und Schalter selbst (Issue #288)."
+      },
       "AnmeldenAnfrage": {
         "required": [
           "anmeldename",
@@ -26094,6 +27228,45 @@
         },
         "description": "Eine Ausleihe bzw. persönliche Zuteilung."
       },
+      "Ausstiegsstelle": {
+        "required": [
+          "id",
+          "name",
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung; leer beim Anlegen.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name (1–50 Zeichen)."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          }
+        },
+        "description": "Stelle, an der Teilnehmende ans Ufer kommen."
+      },
       "BeaconkonfigurationDto": {
         "required": [
           "uuids",
@@ -26669,6 +27842,83 @@
         },
         "description": "Beendeter Einsatz, auf den sich ein Folgeeinsatz beziehen kann (EI-28)."
       },
+      "BootsstandDto": {
+        "required": [
+          "art",
+          "zone",
+          "fahrzeug",
+          "plaetze",
+          "lage",
+          "aussenSeit",
+          "kontrolle"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "boot oder begleitung."
+          },
+          "zone": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Zone als Ring aus [Breite, Länge]; leer bei der Begleitung."
+          },
+          "fahrzeug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name des Fahrzeugs oder leer."
+          },
+          "plaetze": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Freie Plätze für die Aufnahme oder leer.",
+            "format": "int32"
+          },
+          "lage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "innen, aussen oder unbekannt; leer bei der Begleitung."
+          },
+          "aussenSeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ausserhalb der Zone seit.",
+            "format": "date-time"
+          },
+          "kontrolle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Postenkontrolle auf dem Boot oder leer.",
+            "format": "date-time"
+          }
+        },
+        "description": "Posten auf dem Wasser (Issue #288)."
+      },
       "ChecklisteErledigtAnfrage": {
         "required": [
           "erledigt"
@@ -26902,7 +28152,7 @@
             "description": "Funkkanäle und Rufnamen."
           },
           "betrieb": {
-            "description": "Betriebszustand.",
+            "description": "Betriebszustand; gilt nur mit der Funktion «betrieb».",
             "$ref": "#/components/schemas/BetriebDto"
           },
           "posten": {
@@ -26947,7 +28197,7 @@
               "integer",
               "string"
             ],
-            "description": "Abstand der Postenkontrolle in Minuten; 0 = aus.",
+            "description": "Abstand der Postenkontrolle am Ufer in Minuten; 0 = aus.",
             "format": "int32"
           },
           "hilfearten": {
@@ -26992,6 +28242,86 @@
               "$ref": "#/components/schemas/PostenpersonDto"
             },
             "description": "Personen im Dienst ohne Posten, unterwegs oder in der Reserve."
+          },
+          "gewaesser": {
+            "type": "string",
+            "description": "fluss oder see (Issue #288).",
+            "default": "fluss"
+          },
+          "art": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Art des Anlasses oder leer.",
+                "$ref": "#/components/schemas/Dienstart"
+              }
+            ]
+          },
+          "funktionen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Eingeschaltete Funktionen; ausgeschaltete erscheinen nirgends."
+          },
+          "karte": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Strecke, Fahrrinnen, Ausstiegsstellen und Wassergebiet.",
+                "$ref": "#/components/schemas/DienstkarteDto"
+              }
+            ]
+          },
+          "wind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wind und Sturmwarnleuchte; leer ohne «Wind und Wetter» und «Messungen».",
+                "$ref": "#/components/schemas/WindstandDto"
+              }
+            ]
+          },
+          "messungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MesseintragDto"
+            },
+            "description": "Messungen seit Dienstbeginn nach Zeit."
+          },
+          "zaehlung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Laufende Zählung oder leer.",
+                "$ref": "#/components/schemas/LaufendeZaehlungDto"
+              }
+            ]
+          },
+          "raeumung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Laufende Räumung oder leer.",
+                "$ref": "#/components/schemas/RaeumungDto"
+              }
+            ]
           }
         },
         "description": "Stand eines Sicherungsdienstes (Issue #251), im Dienst und im verknüpften Ernstfall gleich."
@@ -27054,6 +28384,91 @@
           }
         },
         "description": "Anlass, den ein Sicherungsdienst sichert (Issue #251); alles freiwillig."
+      },
+      "Dienstart": {
+        "required": [
+          "id",
+          "name",
+          "vorgabe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Anlassart der Verwaltung; die Planung liest daraus nichts mehr.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigener Name; leer = übersetzter Name der mitgelieferten Art."
+          },
+          "vorgabe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Schlüssel der mitgelieferten Art, z. B. seeueberquerung."
+          }
+        },
+        "description": "Art des Anlasses, wie sie bei der Wahl galt; spätere Änderungen in der Verwaltung ändern sie nicht (Issue #288)."
+      },
+      "DiensteinstellungenAnfrage": {
+        "type": "object",
+        "properties": {
+          "funktionen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Eingeschaltete Funktionen; erfasste Daten bleiben beim Ausschalten erhalten."
+          },
+          "windstation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Messstation für den Wind; eine leere Kennung entfernt sie.",
+                "$ref": "#/components/schemas/Windstation"
+              }
+            ]
+          },
+          "windeinheit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "kmh, kn oder ms."
+          },
+          "wassergebiet": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Von Hand gezeichnete Wasserfläche; eine leere Liste entfernt sie."
+          }
+        },
+        "description": "Dienst im laufenden Einsatz anpassen (nur Leitung); fehlende Angaben bleiben unverändert."
       },
       "DienstgrenzwertDto": {
         "required": [
@@ -27186,6 +28601,79 @@
         },
         "description": "Grenzwerte im Dienst."
       },
+      "DienstkarteDto": {
+        "required": [
+          "strecke",
+          "streckeM",
+          "fahrrinnen",
+          "ausstiegsstellen",
+          "wassergebiet"
+        ],
+        "type": "object",
+        "properties": {
+          "strecke": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Strecke vom Start zum Ziel als [Breite, Länge]."
+          },
+          "streckeM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Länge der Strecke in Metern.",
+            "format": "int32"
+          },
+          "fahrrinnen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fahrrinne"
+            },
+            "description": "Fahrrinnen und Kursschiffe; ihre Uhrzeiten stehen im Zeitplan."
+          },
+          "ausstiegsstellen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ausstiegsstelle"
+            },
+            "description": "Ausstiegsstellen."
+          },
+          "wassergebiet": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Von Hand gezeichnete Wasserfläche; geht geladenen Seeflächen vor."
+          }
+        },
+        "description": "Karte des Anlasses (Issue #288); ausgeschaltete Teile sind leer."
+      },
       "Dienstplan": {
         "required": [
           "anlass",
@@ -27264,6 +28752,125 @@
               "type": "string"
             },
             "description": "Einsatzszenarien: Arten von Hilfeleistungen zur Wahl am Posten (höchstens 20 zu je 40 Zeichen)."
+          },
+          "gewaesser": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "fluss oder see (Issue #288); leer = nicht gewählt, es gilt Fluss."
+          },
+          "art": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Art des Anlasses; leer = «Eigene».",
+                "$ref": "#/components/schemas/Dienstart"
+              }
+            ]
+          },
+          "funktionen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Eingeschaltete Funktionen, siehe Dienstfunktionen; leer = jene aus Issue #251."
+          },
+          "zaehlt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was die laufende Zählung zählt: personen oder boote."
+          },
+          "strecke": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Strecke vom Start zum Ziel als [Breite, Länge]; am Fluss flussabwärts."
+          },
+          "fahrrinnen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Fahrrinne"
+            },
+            "description": "Fahrrinnen und Kursschiffe."
+          },
+          "ausstiegsstellen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Ausstiegsstelle"
+            },
+            "description": "Ausstiegsstellen."
+          },
+          "wassergebiet": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Von Hand gezeichnete Wasserfläche als Ring; geht geladenen Seeflächen vor."
+          },
+          "windstation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Messstation für den Wind oder leer.",
+                "$ref": "#/components/schemas/Windstation"
+              }
+            ]
+          },
+          "windeinheit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "kmh, kn oder ms; leer = km/h."
+          },
+          "kontrolleBooteMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Postenkontrolle für Boote und Begleitung in Minuten (15–60), 0 = aus, leer = 30.",
+            "format": "int32"
           }
         },
         "description": "Angaben eines Sicherungsdienstes (Issue #251): Anlass, Zeitplan, Grenzwerte und Posten. Beim Start der Planung werden sie\nin den Einsatz kopiert, damit spätere Änderungen an der Planung den Dienst nicht verändern."
@@ -27374,6 +28981,56 @@
               "string"
             ],
             "description": "Auftrag (höchstens 500 Zeichen)."
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ufer, boot oder begleitung (Issue #288); leer = ufer."
+          },
+          "zone": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Zone eines Boots als Ring aus [Breite, Länge]; Breite und Länge des Postens sind dann ihre Mitte."
+          },
+          "fahrzeugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrzeug des Boots aus der Reservation.",
+            "format": "uuid"
+          },
+          "fahrzeug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name des Fahrzeugs."
+          },
+          "plaetze": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Freie Plätze für die Aufnahme (0–99).",
+            "format": "int32"
           }
         },
         "description": "Posten eines Sicherungsdienstes auf der Karte; der Schichtplan verweist darauf."
@@ -28163,6 +29820,16 @@
                 "$ref": "#/components/schemas/FuehrungslageDto"
               }
             ]
+          },
+          "peilungen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PeilungDto"
+            },
+            "description": "Gezeigte Richtungen zur letzten Sichtung (Issue #288), nur für Teilnehmende und die Leitung."
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -30732,6 +32399,41 @@
           }
         },
         "description": "Person zur Auswahl als Fahrerin oder Fahrer."
+      },
+      "Fahrrinne": {
+        "required": [
+          "id",
+          "name",
+          "linie"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung; leer beim Anlegen.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name (1–50 Zeichen)."
+          },
+          "linie": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Punkte als [Breite, Länge]."
+          }
+        },
+        "description": "Fahrrinne oder Weg eines Kursschiffs; die Uhrzeiten stehen im Zeitplan."
       },
       "FahrtAnfrage": {
         "required": [
@@ -34982,7 +36684,7 @@
         "properties": {
           "art": {
             "type": "string",
-            "description": "abfluss (m³/s), pegel (m ü. M.), anstieg (cm), gefahrenstufe, wassertemperatur (°C, darunter) oder unwetter (Stufe)."
+            "description": "abfluss (m³/s), pegel (m ü. M.), anstieg (cm), gefahrenstufe, wassertemperatur (°C, darunter), unwetter (Stufe), boeen und mittelwind (m/s), wellen (m) oder sturmwarnleuchte (1 = Starkwind, 2 = Sturm)."
           },
           "einschraenken": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
@@ -35912,7 +37614,7 @@
         "properties": {
           "art": {
             "type": "string",
-            "description": "offen, bestaetigen, antwort, ausbildung (Bestätigung nötig, Issue #261), warnung, treffpunkt, melden oder keine_schicht; beim Sicherungsdienst (Issue #251) auch posten_ohne_ort, keine_station, grenzwert, reserve_ausbildung, rotation, bewilligung und ernstfall_typ."
+            "description": "offen, bestaetigen, antwort, ausbildung (Bestätigung nötig, Issue #261), warnung, treffpunkt, melden oder keine_schicht; beim Sicherungsdienst (Issue #251) auch posten_ohne_ort, keine_station, grenzwert, reserve_ausbildung, rotation, bewilligung und ernstfall_typ, seit Issue #288 gewaesser_offen, pegel_aus, boot_ohne_fahrzeug, zonenluecke, ausstieg_ohne_strecke, wind_vorgabe, kontrolle_boote_aus und kontrolle_schlaeft."
           },
           "schichtId": {
             "type": [
@@ -35936,7 +37638,7 @@
               "integer",
               "string"
             ],
-            "description": "Anzahl Plätze oder Personen.",
+            "description": "Anzahl Plätze oder Personen; bei zonenluecke Meter.",
             "format": "int32"
           }
         },
@@ -36336,6 +38038,16 @@
                 "$ref": "#/components/schemas/FliessbereichDto"
               }
             ]
+          },
+          "suchradius": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Radius des Suchkreises am See in Metern, von der Leitung gesetzt (Issue #288).",
+            "format": "int32"
           }
         },
         "description": "Lage eines Einsatzes für die Karte; Teile ausgeschalteter Funktionen fehlen (FU-02)."
@@ -36645,6 +38357,54 @@
           }
         },
         "description": "Laufende Vorwarnung für die eigene Person."
+      },
+      "LaufendeZaehlungDto": {
+        "required": [
+          "zaehlt",
+          "stand",
+          "imWasser",
+          "anBord",
+          "offen",
+          "geklaert"
+        ],
+        "type": "object",
+        "properties": {
+          "zaehlt": {
+            "type": "string",
+            "description": "personen oder boote."
+          },
+          "stand": {
+            "description": "Summen aller Posten.",
+            "$ref": "#/components/schemas/ZaehlstandDto"
+          },
+          "imWasser": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gestartet minus im Ziel minus abgemeldet minus ins Boot genommen.",
+            "format": "int32"
+          },
+          "anBord": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Aufgenommen und noch nicht am Ufer abgegeben.",
+            "format": "int32"
+          },
+          "offen": {
+            "type": "boolean",
+            "description": "Die Zahl stimmt nicht: negativ oder am Ende noch jemand im Wasser. Bleibt, bis die Leitung sie klärt."
+          },
+          "geklaert": {
+            "type": "boolean",
+            "description": "Die Leitung hat die Zahl geklärt."
+          }
+        },
+        "description": "Laufende Zählung des ganzen Dienstes."
       },
       "LaufpunktDto": {
         "required": [
@@ -37477,6 +39237,11 @@
           "imErnstfall": {
             "type": "boolean",
             "description": "Die Person ist im Ernstfall."
+          },
+          "aufWasser": {
+            "type": "boolean",
+            "description": "Auf einem Boot oder als Begleitung: Die Kontrolle läuft weiter, bis die Person den Posten verlässt (Issue #288).",
+            "default": false
           }
         },
         "description": "Eigener Posten am Handy."
@@ -37891,6 +39656,45 @@
         },
         "description": "Material auf einem Fahrzeug, für eine Meldung im Einsatz."
       },
+      "MesseintragDto": {
+        "required": [
+          "id",
+          "quelle",
+          "postenId",
+          "zeit",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "quelle": {
+            "type": "string",
+            "description": "hand oder station."
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten oder leer.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt der Messung.",
+            "format": "date-time"
+          },
+          "werte": {
+            "description": "Werte.",
+            "$ref": "#/components/schemas/MesswerteDto"
+          }
+        },
+        "description": "Festgehaltene Messung."
+      },
       "MessstationDto": {
         "required": [
           "id",
@@ -38098,6 +39902,127 @@
           }
         },
         "description": "Alle Messstationen (Karte, Auswahl der persönlichen Stationen)."
+      },
+      "MessungAnfrage": {
+        "required": [
+          "id",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät.",
+            "format": "uuid"
+          },
+          "werte": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Werte in SI-Einheiten, mindestens einer.",
+                "$ref": "#/components/schemas/MesswerteDto"
+              }
+            ]
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Messung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Messung von Hand erfassen; alle im Dienst."
+      },
+      "MesswerteDto": {
+        "type": "object",
+        "properties": {
+          "mittelwind": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Mittelwind in m/s.",
+            "format": "double"
+          },
+          "boeen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Böen in m/s.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Richtung, aus der der Wind kommt, in Grad.",
+            "format": "double"
+          },
+          "wassertemperatur": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "°C.",
+            "format": "double"
+          },
+          "wellen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Wellenhöhe in Metern; 0 = glatt.",
+            "format": "double"
+          },
+          "sicht": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Sichttiefe im Wasser in Metern.",
+            "format": "double"
+          },
+          "leuchte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Sturmwarnleuchte: 0 = aus, 1 = rund 40, 2 = rund 90 Blitze in der Minute.",
+            "format": "int32"
+          }
+        },
+        "description": "Messung in SI-Einheiten; jede Angabe ist freiwillig."
       },
       "MindestrangDto": {
         "required": [
@@ -39949,6 +41874,174 @@
         },
         "description": "Warnung bei steigendem Pegel oder Abfluss (PA-18)."
       },
+      "PeilungAnfrage": {
+        "required": [
+          "id",
+          "breite",
+          "laenge",
+          "genauigkeit",
+          "richtung",
+          "entfernung",
+          "zeit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät, damit eine Wiederholung aus der Warteschlange nichts verdoppelt.",
+            "format": "uuid"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Eigener Standort.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Eigener Standort.",
+            "format": "double"
+          },
+          "genauigkeit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Genauigkeit in Metern.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Grad gegen Norden (0–360).",
+            "format": "double"
+          },
+          "entfernung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Geschätzte Entfernung in Metern oder leer.",
+            "format": "int32"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Erfassung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Peilung melden."
+      },
+      "PeilungDto": {
+        "required": [
+          "id",
+          "name",
+          "posten",
+          "breite",
+          "laenge",
+          "genauigkeit",
+          "richtung",
+          "entfernung",
+          "zeit",
+          "eigene"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Wer gepeilt hat."
+          },
+          "posten": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten oder leer."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Standort der meldenden Person.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Standort der meldenden Person.",
+            "format": "double"
+          },
+          "genauigkeit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Genauigkeit des Standorts in Metern.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Grad gegen Norden.",
+            "format": "double"
+          },
+          "entfernung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Geschätzte Entfernung in Metern oder leer.",
+            "format": "int32"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "eigene": {
+            "type": "boolean",
+            "description": "Selbst gemeldet."
+          }
+        },
+        "description": "Richtung, in der jemand eine Person zuletzt gesehen hat (Issue #288); den Schnittpunkt rechnet das Gerät."
+      },
       "PendenzDto": {
         "required": [
           "id",
@@ -41686,7 +43779,7 @@
           },
           "stand": {
             "type": "string",
-            "description": "keine_antwort, unbesetzt, unterbesetzt, unbekannt, besetzt, geraeumt, reserve oder aus (in dieser Schicht nicht vorgesehen)."
+            "description": "keine_antwort, unbesetzt, ausserhalb (Boot ausserhalb seiner Zone), unterbesetzt, unbekannt, besetzt, geraeumt, reserve oder aus (in dieser Schicht nicht vorgesehen)."
           },
           "anwesend": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -41734,6 +43827,28 @@
               "string"
             ],
             "description": "Auftrag des Postens."
+          },
+          "boot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Zone, Fahrzeug und Stand auf dem Wasser; leer an Land (Issue #288).",
+                "$ref": "#/components/schemas/BootsstandDto"
+              }
+            ]
+          },
+          "zahlen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Was dieser Posten gezählt hat; leer ohne Zählung.",
+                "$ref": "#/components/schemas/ZaehlstandDto"
+              }
+            ]
           }
         },
         "description": "Stand eines Postens."
@@ -42098,6 +44213,154 @@
           }
         },
         "description": "Ränge für die Oberfläche; ausgeschaltet sind alle Listen leer."
+      },
+      "RaeumungAnfrage": {
+        "required": [
+          "id",
+          "grund"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät.",
+            "format": "uuid"
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund (1–200 Zeichen)."
+          }
+        },
+        "description": "Räumung auslösen (nur Leitung). Der Betrieb wird dabei «gesperrt», sofern der Betriebszustand eingeschaltet ist."
+      },
+      "RaeumungDto": {
+        "required": [
+          "id",
+          "grund",
+          "beginn",
+          "von",
+          "rest",
+          "posten"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grund."
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Ausgelöst um.",
+            "format": "date-time"
+          },
+          "von": {
+            "type": "string",
+            "description": "Ausgelöst durch."
+          },
+          "rest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Zahl im Wasser; leer ohne Zählung.",
+            "format": "int32"
+          },
+          "posten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaeumungspostenDto"
+            },
+            "description": "Aufträge der Posten."
+          }
+        },
+        "description": "Laufende Räumung «Teilnehmende ans Ufer» (Issue #288)."
+      },
+      "RaeumungEndeAnfrage": {
+        "type": "object",
+        "properties": {
+          "bestaetigt": {
+            "type": "boolean",
+            "description": "Trotz Personen im Wasser oder nicht leer gemeldeter Zonen beenden.",
+            "default": false
+          }
+        },
+        "description": "Räumung beenden (nur Leitung)."
+      },
+      "RaeumungspostenDto": {
+        "required": [
+          "postenId",
+          "name",
+          "auftrag",
+          "leer",
+          "ausstieg",
+          "ausstiegM",
+          "obenOffen"
+        ],
+        "type": "object",
+        "properties": {
+          "postenId": {
+            "type": "string",
+            "description": "Posten.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung."
+          },
+          "auftrag": {
+            "type": "string",
+            "description": "start («Niemand mehr ins Wasser»), zone («Zone räumen») oder aufnehmen (aufnehmen, was kommt)."
+          },
+          "leer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zone leer gemeldet um oder leer.",
+            "format": "date-time"
+          },
+          "ausstieg": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Ausstiegsstelle, am Fluss flussabwärts, oder leer."
+          },
+          "ausstiegM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Entfernung dorthin in Metern.",
+            "format": "int32"
+          },
+          "obenOffen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Posten oberhalb, die noch nicht leer sind: Es kann noch jemand kommen. Nur am Fluss."
+          }
+        },
+        "description": "Auftrag eines Postens während der Räumung."
       },
       "RangKurz": {
         "required": [
@@ -44374,6 +46637,72 @@
         },
         "description": "Schwallbetrieb im Umkreis eines PLS (PA-20)."
       },
+      "SeeflaecheDto": {
+        "required": [
+          "id",
+          "name",
+          "ringe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung bei der Quelle."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name oder leer."
+          },
+          "ringe": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "format": "double"
+                }
+              }
+            },
+            "description": "Ringe aus [Breite, Länge]: der erste ist das Ufer, weitere sind Inseln."
+          }
+        },
+        "description": "See als Fläche (Issue #288)."
+      },
+      "SeeflaechenDto": {
+        "required": [
+          "seen",
+          "quelle",
+          "veraltet"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeeflaecheDto"
+            },
+            "description": "Seen, die den Ausschnitt berühren, je als ganze Fläche."
+          },
+          "quelle": {
+            "type": "string",
+            "description": "overpass oder bafu."
+          },
+          "veraltet": {
+            "type": "boolean",
+            "description": "Keine Quelle hat geantwortet, die Daten sind älter als üblich."
+          }
+        },
+        "description": "Seen eines Ausschnitts."
+      },
       "SelbstausleiheAnfrage": {
         "required": [
           "kennung",
@@ -44524,6 +46853,11 @@
                 "$ref": "#/components/schemas/RueckzugDto"
               }
             ]
+          },
+          "amSee": {
+            "type": "boolean",
+            "description": "Am See gibt es keine Messstation: Ohne Messung von Hand gibt es keinen Richtwert nach Temperatur (Issue #288).",
+            "default": false
           }
         },
         "description": "Sicherheit im Einsatz für die Einsatz-App: Notrufe, Wasserzeit, Totmann und Hinweise."
@@ -44561,6 +46895,16 @@
           "gewaesserAn": {
             "type": "boolean",
             "description": "Das Modul «Gewässer &amp; Wetter» ist verfügbar."
+          },
+          "anlassarten": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AnlassartwahlDto"
+            },
+            "description": "Arten des Anlasses zur Wahl, ohne ausgeblendete (Issue #288)."
           }
         },
         "description": "Was die Planungsseite für einen Sicherungsdienst braucht (Issue #251)."
@@ -45618,6 +47962,25 @@
         },
         "description": "Durchgang mit Angaben, von Hand am Abschnitt gemeldet (Issue #215)."
       },
+      "SuchradiusAnfrage": {
+        "required": [
+          "meter"
+        ],
+        "type": "object",
+        "properties": {
+          "meter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "10 bis 10 000 m; leer entfernt den Kreis.",
+            "format": "int32"
+          }
+        },
+        "description": "Radius des Suchkreises am See."
+      },
       "Suchrichtwert": {
         "required": [
           "methode",
@@ -46372,6 +48735,26 @@
               "$ref": "#/components/schemas/UebergabeSucheDto"
             },
             "description": "Schwächste Abschnitte der Suchqualität (Issue #215), höchstens fünf; ohne Bewertung ohne Wirkung."
+          },
+          "suchfelderAbgesucht": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Abgesuchte Suchfelder am See (Issue #288).",
+            "format": "int32"
+          },
+          "suchfelderGesamt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Alle Suchfelder am See.",
+            "format": "int32"
           }
         },
         "description": "Kennzahlen, die das Gerät der bisherigen Leitung rechnet; leer = nicht bekannt."
@@ -47873,7 +50256,7 @@
           },
           "quelle": {
             "type": "string",
-            "description": "«manuell» oder «station»."
+            "description": "«manuell» (von der Leitung gesetzt), «station» oder «messung» (im Dienst von Hand gemessen)."
           },
           "station": {
             "type": [
@@ -48010,6 +50393,296 @@
         },
         "description": "Zehn einmal gültige Wiederherstellungscodes; werden nur jetzt angezeigt."
       },
+      "WindstandDto": {
+        "required": [
+          "einheit",
+          "station",
+          "mittel",
+          "boeen",
+          "richtung",
+          "zurStrecke",
+          "zeit",
+          "leuchte",
+          "leuchteZeit"
+        ],
+        "type": "object",
+        "properties": {
+          "einheit": {
+            "type": "string",
+            "description": "kmh, kn oder ms für die Anzeige; alle Werte sind in m/s."
+          },
+          "station": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Gewählte Messstation oder leer.",
+                "$ref": "#/components/schemas/Windstation"
+              }
+            ]
+          },
+          "mittel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Mittelwind; leer = kein aktueller Wert.",
+            "format": "double"
+          },
+          "boeen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Böen; leer = kein aktueller Wert.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Richtung des neusten aktuellen Werts.",
+            "format": "double"
+          },
+          "zurStrecke": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "quer, mit, gegen oder leer."
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des neusten Werts, auch wenn er veraltet ist.",
+            "format": "date-time"
+          },
+          "leuchte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Letzte Meldung zur Sturmwarnleuchte: 0, 1, 2 oder leer; nur am See.",
+            "format": "int32"
+          },
+          "leuchteZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit dieser Meldung.",
+            "format": "date-time"
+          }
+        },
+        "description": "Wind im Dienst: je Wert gilt der höhere aktuelle."
+      },
+      "Windstation": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kürzel der Station."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Station."
+          }
+        },
+        "description": "Gewählte Messstation für den Wind; die Leitung wählt sie, weil die nächste hinter einem Berg stehen kann."
+      },
+      "WindstationDto": {
+        "required": [
+          "id",
+          "name",
+          "breite",
+          "laenge",
+          "hoeheM",
+          "distanzM",
+          "wert"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kürzel bei MeteoSchweiz."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "hoeheM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Höhe in Metern über Meer.",
+            "format": "double"
+          },
+          "distanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Luftlinie zum angefragten Punkt in Metern.",
+            "format": "double"
+          },
+          "wert": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Letzter Wert oder leer.",
+                "$ref": "#/components/schemas/Windwert"
+              }
+            ]
+          }
+        },
+        "description": "Messstation für den Wind mit Lage und letztem Wert."
+      },
+      "Windwert": {
+        "required": [
+          "stationId",
+          "zeit",
+          "mittel",
+          "boeen",
+          "richtung"
+        ],
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": "string",
+            "description": "Kürzel bei MeteoSchweiz, z. B. «LUZ»."
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "mittel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Mittelwind über zehn Minuten.",
+            "format": "double"
+          },
+          "boeen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Böenspitze.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Richtung, aus der der Wind kommt, in Grad.",
+            "format": "double"
+          }
+        },
+        "description": "Wind einer Messstation in m/s."
+      },
+      "ZaehlenAnfrage": {
+        "required": [
+          "id",
+          "art",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "gestartet, im_ziel, abgemeldet, aufgenommen oder abgegeben."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Änderung; negativ bei einer Korrektur.",
+            "format": "int32"
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Erfassung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Zählen; alle im Dienst. Gemeldet wird die Änderung, nicht der Stand."
+      },
       "ZaehlerDto": {
         "required": [
           "schluessel",
@@ -48113,6 +50786,64 @@
         },
         "description": "Zählkontrolle erfassen (nur Leitung)."
       },
+      "ZaehlstandDto": {
+        "required": [
+          "gestartet",
+          "imZiel",
+          "abgemeldet",
+          "aufgenommen",
+          "abgegeben"
+        ],
+        "type": "object",
+        "properties": {
+          "gestartet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gestartet.",
+            "format": "int32"
+          },
+          "imZiel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Im Ziel.",
+            "format": "int32"
+          },
+          "abgemeldet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Abgemeldet.",
+            "format": "int32"
+          },
+          "aufgenommen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ins Boot genommen.",
+            "format": "int32"
+          },
+          "abgegeben": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Am Ufer abgegeben.",
+            "format": "int32"
+          }
+        },
+        "description": "Zahlen der laufenden Zählung (Issue #288), ohne Namen und Startnummern."
+      },
       "ZaehlungDto": {
         "required": [
           "gestartet",
@@ -48172,6 +50903,24 @@
         },
         "description": "Zählkontrolle."
       },
+      "ZaehlungKlaerenAnfrage": {
+        "required": [
+          "imWasser"
+        ],
+        "type": "object",
+        "properties": {
+          "imWasser": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl, die geklärt ist; hat sie sich inzwischen geändert, bleibt sie offen.",
+            "format": "int32"
+          }
+        },
+        "description": "Offene Zahl klären (nur Leitung)."
+      },
       "ZeitplanstandDto": {
         "required": [
           "id",
@@ -48210,6 +50959,14 @@
                 "$ref": "#/components/schemas/ZaehlungDto"
               }
             ]
+          },
+          "fahrrinneId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fahrrinne, zu der die Uhrzeit gehört, z. B. ein Kursschiff (Issue #288).",
+            "format": "uuid"
           }
         },
         "description": "Zeile des Zeitplans mit ihrer Zählkontrolle."
@@ -48250,6 +51007,14 @@
             "type": "boolean",
             "description": "Verlangt eine Zählkontrolle: gestartet, im Ziel, abgemeldet.",
             "default": false
+          },
+          "fahrrinneId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Uhrzeit einer Fahrrinne, z. B. das Kursschiff (Issue #288).",
+            "format": "uuid"
           }
         },
         "description": "Zeile im Zeitplan des Anlasses."
@@ -48314,6 +51079,33 @@
           }
         },
         "description": "Neues Ziel (ST-08): Einsatzleitung für alle, die Person selbst nur «punkt» (Navigation) und «keins»."
+      },
+      "ZoneLeerAnfrage": {
+        "type": "object",
+        "properties": {
+          "leer": {
+            "type": "boolean",
+            "description": "Leer; false nimmt die Meldung zurück.",
+            "default": true
+          },
+          "postenId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Posten; leer = der eigene.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Erfassung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "«Meine Zone ist leer»."
       },
       "ZugriffDto": {
         "required": [
@@ -48578,6 +51370,9 @@
     },
     {
       "name": "Einsatz"
+    },
+    {
+      "name": "Geodaten"
     },
     {
       "name": "Lage"

@@ -1,0 +1,607 @@
+{
+  "id": "zuerich-seeueberquerung",
+  "name": "Sicherungsdienst: Seeüberquerung (Übung)",
+  "ort": "Zürich",
+  "land": "CH",
+  "gewaesser": "Zürichsee",
+  "sprache": "de",
+  "typ": "uebung",
+  "beschreibung": "Sicherungsdienst am See: Boote in ihren Zonen, laufende Zählung, auffrischender Wind und die Räumung «Teilnehmende ans Ufer». Mit «Ernstfall» lässt sich jederzeit eine Suche auf dem See starten.",
+  "meldung": "Sicherungsdienst Seeüberquerung (Demo)",
+  "pls": [47.3519, 8.547],
+  "personen": [
+    {
+      "id": "el",
+      "name": "Sandra Meier",
+      "gruppe": 1
+    },
+    {
+      "id": "eins",
+      "name": "Tim Graf",
+      "gruppe": 1
+    },
+    {
+      "id": "zwei",
+      "name": "Lea Brunner",
+      "gruppe": 1
+    },
+    {
+      "id": "drei",
+      "name": "Marco Weber",
+      "gruppe": 1
+    },
+    {
+      "id": "vier",
+      "name": "Nina Keller",
+      "gruppe": 1
+    },
+    {
+      "id": "fuenf",
+      "name": "Jonas Frei",
+      "gruppe": 1
+    },
+    {
+      "id": "sechs",
+      "name": "Mia Huber",
+      "gruppe": 1
+    }
+  ],
+  "standorte": [
+    {
+      "name": "Depot Wasserrettung (Demo)",
+      "kuerzel": "DEP",
+      "art": "depot",
+      "ort": [47.35375, 8.5354]
+    },
+    {
+      "name": "Bootsrampe Mythenquai (Demo)",
+      "kuerzel": "BR1",
+      "art": "einwasserstelle",
+      "ort": [47.35372, 8.53598]
+    }
+  ],
+  "stationen": [
+    {
+      "id": "demo-station-zuerichsee",
+      "name": "Zürichsee, Zürich (Demo)",
+      "gewaesser": "Zürichsee",
+      "see": true,
+      "ort": [47.3545, 8.5367],
+      "pegel": 405.92,
+      "temperatur": 21.4
+    }
+  ],
+  "wege": {
+    "boot1": [
+      [47.3529, 8.5426],
+      [47.35375, 8.54207],
+      [47.3541, 8.5408],
+      [47.35375, 8.53953],
+      [47.3529, 8.539],
+      [47.35205, 8.53953],
+      [47.3517, 8.5408],
+      [47.35205, 8.54207],
+      [47.3529, 8.5426]
+    ],
+    "boot2": [
+      [47.3519, 8.5489],
+      [47.35261, 8.54834],
+      [47.3529, 8.547],
+      [47.35261, 8.54566],
+      [47.3519, 8.5451],
+      [47.35119, 8.54566],
+      [47.3509, 8.547],
+      [47.35119, 8.54834],
+      [47.3519, 8.5489]
+    ],
+    "boot3": [
+      [47.3511, 8.5551],
+      [47.35167, 8.55457],
+      [47.3519, 8.5533],
+      [47.35167, 8.55203],
+      [47.3511, 8.5515],
+      [47.35053, 8.55203],
+      [47.3503, 8.5533],
+      [47.35053, 8.55457],
+      [47.3511, 8.5551]
+    ],
+    "sup": [
+      [47.3533, 8.5385],
+      [47.3528, 8.5415],
+      [47.35235, 8.5444],
+      [47.3519, 8.5484],
+      [47.3516, 8.5512]
+    ]
+  },
+  "ablauf": [
+    {
+      "t": 3,
+      "art": "annahme",
+      "p": "el",
+      "option": "leitung",
+      "rolle": "leitung",
+      "leitung": true,
+      "start": [47.35382, 8.53578],
+      "weg": [
+        {
+          "punkte": [
+            [47.35382, 8.53578],
+            [47.35378, 8.53588]
+          ],
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 5,
+      "art": "annahme",
+      "p": "fuenf",
+      "option": "ort",
+      "start": [47.3534, 8.5356],
+      "weg": [
+        {
+          "punkte": [[47.35372, 8.5359]],
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 6,
+      "art": "annahme",
+      "p": "eins",
+      "option": "ort",
+      "rolle": "wasser",
+      "start": [47.3533, 8.5379],
+      "weg": [
+        {
+          "weg": "boot1",
+          "tempo": "boot"
+        },
+        {
+          "weg": "boot1",
+          "tempo": "boot"
+        }
+      ]
+    },
+    {
+      "t": 8,
+      "art": "annahme",
+      "p": "zwei",
+      "option": "ort",
+      "rolle": "wasser",
+      "start": [47.3524, 8.5444],
+      "weg": [
+        {
+          "weg": "boot2",
+          "tempo": "boot"
+        },
+        {
+          "weg": "boot2",
+          "tempo": "boot"
+        }
+      ]
+    },
+    {
+      "t": 9,
+      "art": "annahme",
+      "p": "sechs",
+      "option": "ort",
+      "start": [47.3521, 8.5583],
+      "weg": [
+        {
+          "punkte": [[47.35172, 8.55803]],
+          "tempo": "fuss"
+        }
+      ]
+    },
+    {
+      "t": 11,
+      "art": "annahme",
+      "p": "drei",
+      "option": "ort",
+      "rolle": "wasser",
+      "start": [47.3517, 8.5554],
+      "weg": [
+        {
+          "weg": "boot3",
+          "tempo": "boot"
+        }
+      ]
+    },
+    {
+      "t": 14,
+      "art": "annahme",
+      "p": "vier",
+      "option": "ort",
+      "rolle": "wasser",
+      "start": [47.3535, 8.5368],
+      "weg": [
+        {
+          "weg": "sup",
+          "tempo": "schwimm"
+        }
+      ]
+    },
+    {
+      "t": 20,
+      "art": "pls",
+      "p": "el"
+    },
+    {
+      "t": 25,
+      "art": "nachricht",
+      "p": "el",
+      "text": "Alle an die Posten. Start in gut einer halben Minute, Funk Kanal 4."
+    },
+    {
+      "t": 62,
+      "art": "nachricht",
+      "p": "fuenf",
+      "text": "Start erfolgt, 180 im Wasser."
+    },
+    {
+      "t": 150,
+      "art": "nachricht",
+      "p": "zwei",
+      "text": "Feld ist auseinandergezogen, Wellen nehmen zu."
+    },
+    {
+      "t": 200,
+      "art": "rettling",
+      "p": "drei",
+      "beschreibung": "Schwimmerin erschöpft, hält sich an der Boje"
+    },
+    {
+      "t": 204,
+      "art": "fundort",
+      "p": "drei",
+      "id": "fund",
+      "ort": [47.3515, 8.5525]
+    },
+    {
+      "t": 206,
+      "art": "gehe",
+      "p": "drei",
+      "id": "hin",
+      "weg": [
+        {
+          "punkte": [[47.3515, 8.5525]],
+          "tempo": "boot"
+        }
+      ]
+    },
+    {
+      "t": 212,
+      "art": "nachricht",
+      "p": "drei",
+      "text": "Schwimmerin erschöpft in Zone C, wir nehmen sie an Bord."
+    },
+    {
+      "t": 280,
+      "art": "gerettet",
+      "p": "drei",
+      "id": "gerettet"
+    },
+    {
+      "t": 290,
+      "art": "nachricht",
+      "p": "drei",
+      "text": "Schwimmerin an Bord, ansprechbar. Noch 3 Plätze frei.",
+      "wenn": {
+        "nach": ["gerettet"]
+      },
+      "spaetestens": 320
+    },
+    {
+      "t": 330,
+      "art": "nachricht",
+      "p": "el",
+      "text": "Böen über der Starkwindgrenze. Alle Boote: bereit für die Räumung."
+    },
+    {
+      "t": 400,
+      "art": "nachricht",
+      "p": "sechs",
+      "text": "Letzte Schwimmer kommen ins Ziel."
+    }
+  ],
+  "dienst": {
+    "funk": "Kanal 4, Leitung «See 1»",
+    "gewaesser": "see",
+    "art": "seeueberquerung",
+    "funktionen": [
+      "zonen",
+      "strecke",
+      "wetter",
+      "messung",
+      "zaehlung",
+      "raeumung",
+      "ausstieg",
+      "betrieb"
+    ],
+    "anlass": {
+      "veranstalter": "Schwimmverein (Demo)",
+      "kontakt": "Petra Beispiel",
+      "telefon": "",
+      "personen": 180,
+      "sanitaet": "Sanitätsposten beim Ziel"
+    },
+    "zeitplan": [
+      {
+        "t": 60,
+        "text": "Start 1,6 km"
+      },
+      {
+        "t": 540,
+        "text": "Kursschiff kreuzt die Strecke",
+        "fahrrinne": "Kursschiff"
+      },
+      {
+        "t": 1500,
+        "text": "Letzte Schwimmer im Ziel",
+        "zaehlkontrolle": true
+      }
+    ],
+    "grenzwerte": [
+      {
+        "art": "boeen",
+        "einschraenken": 12.86,
+        "sperren": 16.98
+      },
+      {
+        "art": "wassertemperatur",
+        "einschraenken": 16,
+        "sperren": 14
+      },
+      {
+        "art": "sturmwarnleuchte",
+        "einschraenken": 1,
+        "sperren": 2
+      }
+    ],
+    "hilfearten": [
+      "Krampf",
+      "Erschöpfung",
+      "Unterkühlung",
+      "Material geborgen"
+    ],
+    "karte": {
+      "strecke": [
+        [47.3536, 8.53665],
+        [47.3524, 8.544],
+        [47.3517, 8.55],
+        [47.3512, 8.5576]
+      ],
+      "fahrrinnen": [
+        {
+          "name": "Kursschiff",
+          "linie": [
+            [47.364, 8.542],
+            [47.356, 8.5445],
+            [47.343, 8.552]
+          ]
+        }
+      ],
+      "ausstiegsstellen": [
+        {
+          "name": "Start Mythenquai",
+          "ort": [47.35372, 8.53598]
+        },
+        {
+          "name": "Ziel Tiefenbrunnen",
+          "ort": [47.3517, 8.55795]
+        },
+        {
+          "name": "Steg Hafen Enge",
+          "ort": [47.3573, 8.53675]
+        }
+      ],
+      "wassergebiet": [
+        [47.36693, 8.54404],
+        [47.3654, 8.5448],
+        [47.36288, 8.54644],
+        [47.36178, 8.54729],
+        [47.36022, 8.54736],
+        [47.35785, 8.54715],
+        [47.35781, 8.54775],
+        [47.35672, 8.54865],
+        [47.35576, 8.54922],
+        [47.35531, 8.5499],
+        [47.35442, 8.5506],
+        [47.35419, 8.55065],
+        [47.3534, 8.55024],
+        [47.35284, 8.55056],
+        [47.35271, 8.55111],
+        [47.35256, 8.5541],
+        [47.3524, 8.55475],
+        [47.35245, 8.55558],
+        [47.3516, 8.55788],
+        [47.35174, 8.55824],
+        [47.35164, 8.55884],
+        [47.35132, 8.55935],
+        [47.35007, 8.56063],
+        [47.34908, 8.56089],
+        [47.34728, 8.56209],
+        [47.34602, 8.56346],
+        [47.34481, 8.56544],
+        [47.34291, 8.56647],
+        [47.34044, 8.56694],
+        [47.339, 8.56741],
+        [47.339, 8.53946],
+        [47.34054, 8.53868],
+        [47.34106, 8.53767],
+        [47.34252, 8.53676],
+        [47.3442, 8.53695],
+        [47.34536, 8.53668],
+        [47.34689, 8.536],
+        [47.34698, 8.53681],
+        [47.34709, 8.53527],
+        [47.34869, 8.53494],
+        [47.34901, 8.53624],
+        [47.34986, 8.53566],
+        [47.35372, 8.536],
+        [47.35517, 8.53589],
+        [47.35608, 8.53664],
+        [47.3573, 8.53675],
+        [47.3586, 8.53593],
+        [47.35925, 8.53721],
+        [47.3612, 8.53601],
+        [47.36238, 8.53704],
+        [47.36366, 8.53703],
+        [47.3641, 8.53736],
+        [47.3655, 8.53996],
+        [47.366, 8.54126],
+        [47.36666, 8.54243]
+      ]
+    },
+    "wind": {
+      "station": "Zürich / Fluntern (Demo)",
+      "verlauf": [
+        {
+          "t": 0,
+          "mittel": 4.1,
+          "boeen": 7.2,
+          "richtung": 250
+        },
+        {
+          "t": 120,
+          "mittel": 6.4,
+          "boeen": 10.9,
+          "richtung": 255
+        },
+        {
+          "t": 240,
+          "mittel": 8.3,
+          "boeen": 13.6,
+          "richtung": 260
+        },
+        {
+          "t": 420,
+          "mittel": 9.1,
+          "boeen": 15.2,
+          "richtung": 265
+        }
+      ]
+    },
+    "zaehlung": [
+      {
+        "t": 60,
+        "posten": 5,
+        "art": "gestartet",
+        "anzahl": 180
+      },
+      {
+        "t": 70,
+        "posten": 5,
+        "art": "abgemeldet",
+        "anzahl": 2
+      },
+      {
+        "t": 215,
+        "posten": 3,
+        "art": "aufgenommen",
+        "anzahl": 1
+      },
+      {
+        "t": 240,
+        "posten": 6,
+        "art": "im_ziel",
+        "anzahl": 12
+      },
+      {
+        "t": 270,
+        "posten": 6,
+        "art": "im_ziel",
+        "anzahl": 25
+      },
+      {
+        "t": 300,
+        "posten": 6,
+        "art": "im_ziel",
+        "anzahl": 31
+      },
+      {
+        "t": 340,
+        "posten": 6,
+        "art": "im_ziel",
+        "anzahl": 38
+      }
+    ],
+    "posten": [
+      {
+        "nummer": 1,
+        "name": "Boot Zone A",
+        "art": "boot",
+        "ort": [47.3529, 8.5408],
+        "zone": [
+          [47.3548, 8.5375],
+          [47.3548, 8.5438],
+          [47.3508, 8.5438],
+          [47.3508, 8.5375]
+        ],
+        "fahrzeug": "Boot 1 (Demo)",
+        "plaetze": 4,
+        "auftrag": "Feld nach dem Start begleiten",
+        "personen": ["eins"]
+      },
+      {
+        "nummer": 2,
+        "name": "Boot Zone B",
+        "art": "boot",
+        "ort": [47.3519, 8.547],
+        "zone": [
+          [47.3538, 8.5438],
+          [47.3532, 8.55],
+          [47.35, 8.55],
+          [47.3505, 8.5438]
+        ],
+        "fahrzeug": "Boot 2 (Demo)",
+        "plaetze": 4,
+        "auftrag": "Kursschiff beachten",
+        "personen": ["zwei"]
+      },
+      {
+        "nummer": 3,
+        "name": "Boot Zone C",
+        "art": "boot",
+        "ort": [47.3511, 8.5533],
+        "zone": [
+          [47.3524, 8.55],
+          [47.352, 8.5562],
+          [47.3496, 8.5562],
+          [47.3498, 8.55]
+        ],
+        "fahrzeug": "Boot 3 (Demo)",
+        "plaetze": 4,
+        "auftrag": "Erschöpfte aufnehmen",
+        "personen": ["drei"]
+      },
+      {
+        "nummer": 4,
+        "name": "Begleitung Schluss",
+        "art": "begleitung",
+        "auftrag": "Hinter dem letzten Schwimmer bleiben",
+        "personen": ["vier"]
+      },
+      {
+        "nummer": 5,
+        "name": "Start",
+        "ort": [47.35372, 8.5359],
+        "auftrag": "Gestartete zählen",
+        "personen": ["fuenf"]
+      },
+      {
+        "nummer": 6,
+        "name": "Ziel",
+        "ort": [47.35172, 8.55803],
+        "auftrag": "Im Ziel zählen",
+        "personen": ["sechs"]
+      },
+      {
+        "nummer": 0,
+        "name": "Reserve",
+        "personen": ["el"]
+      }
+    ]
+  }
+}
