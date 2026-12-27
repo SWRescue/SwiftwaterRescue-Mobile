@@ -2,12 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swiftwater_rescue/api.dart';
+import 'package:swiftwater_rescue/demo.dart' show demoAccount;
 import 'package:swiftwater_rescue/inc/material_basis.dart';
 import 'package:swiftwater_rescue/inc/material_inventur.dart';
 import 'package:swiftwater_rescue/inc/material_ort.dart';
 import 'package:swiftwater_rescue/inc/material_tags.dart';
 import 'package:swiftwater_rescue/inc/materialverwaltung.dart';
 import 'package:swiftwater_rescue/inc/mein_material.dart';
+import 'package:swiftwater_rescue/inc/store.dart';
 import 'package:swiftwater_rescue/nfc.dart';
 
 import 'gemeinsam/nfc_attrappe.dart';
@@ -292,6 +294,24 @@ void main() {
       expect(find.text('Fertig'), findsOneWidget);
       expect(api.letzter('material/nfc'), {'id': 'o1', 'ort': true, 'ersetzt': null});
     });
+  });
+
+  testWidgets('Ein Alarm schliesst alle Materialseiten samt Dialog und beendet das Lesen', (t) async {
+    final api = _Api((r, _) => switch (r) { 'material/short' => _kurz, 'material/people' => {'personen': <J>[]}, _ => null });
+    final s = IncStore(demoAccount());
+    await zeigen(t, MatAlarmschutz(s: s, child: MatTagsSeite(z: zugang(api))));
+    t.state<NavigatorState>(find.byType(Navigator)).push(MaterialPageRoute<void>(builder: (_) => MatAusgabeSeite(z: zugang(api))));
+    await t.pumpAndSettle();
+    await tippen(t, _tag('q/K1')); // ungespeicherte Liste: Der Alarm fragt nicht nach
+    await t.tap(find.byIcon(Icons.keyboard));
+    await t.pumpAndSettle();
+    expect(nfc.liest, isTrue);
+    s.alarm = AlarmItem('Alarm', '', 'i:1', 'crit');
+    s.notifyListeners();
+    await t.pumpAndSettle();
+    expect(find.text('los'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(nfc.liest, isFalse);
   });
 
   testWidgets('Karte «Materialverwaltung»: Knöpfe je Recht', (t) async {
