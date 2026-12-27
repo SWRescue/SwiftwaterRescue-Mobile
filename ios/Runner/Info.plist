@@ -33,6 +33,24 @@
 	<string>Damit die Einsatzleitung deinen Standort im Einsatz auch bei gesperrtem Bildschirm sieht. Geteilt wird nur, solange du an einem Einsatz teilnimmst. Stimmst du der Erkennung von Fahrten zu, misst die App ausserdem die Strecke, wenn du in einem Fahrzeug deiner Organisation fährst; dein Weg wird nicht gespeichert.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Für Profilbilder, Bilder im After Action Review, Fotos von Schäden und zum Scannen von QR-Codes deiner Organisation, ihrer Fahrzeuge und ihres Materials.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>Zum Lesen und Beschreiben der NFC-Tags am Material deiner Organisation.</string>
+	<!-- Link «In der App öffnen» der Web-App; die App wertet ihn selbst aus (SceneDelegate), nicht als Flutter-Route -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>ch.swiftwaterrescue.app.material</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>swiftwaterrescue</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Für Profilbilder, Bilder im After Action Review und Fotos von Schäden.</string>
 	<key>UIBackgroundModes</key>

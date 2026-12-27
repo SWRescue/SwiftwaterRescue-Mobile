@@ -12,6 +12,11 @@
 	<!-- Zeitkritische Hinweise (Alarmstufe «hoch», durchbrechen einen Fokus). -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- NFC-Tags am Material lesen und beschreiben. Das Provisioning-Profil muss «NFC Tag Reading» enthalten, sonst scheitert der Build. -->
+	<key>com.apple.developer.nfc.readersession.formats</key>
+	<array>
+		<string>TAG</string>
+	</array>
 	<!-- Push to Talk (com.apple.developer.push-to-talk) erst eintragen, wenn das PushToTalk-Framework eingebaut ist (Issue #113, offen). -->
 </dict>
 </plist>

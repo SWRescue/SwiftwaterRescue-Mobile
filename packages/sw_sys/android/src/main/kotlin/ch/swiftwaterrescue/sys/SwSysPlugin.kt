@@ -37,6 +37,7 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
     private lateinit var ctx: Context
     private var channel: MethodChannel? = null
     private var heading: EventChannel? = null
+    private var material: MethodChannel? = null
     private var activity: Activity? = null
     private var binding: ActivityPluginBinding? = null
     private val locResults = mutableListOf<MethodChannel.Result>()
@@ -131,9 +132,15 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
         ctx = b.applicationContext
         channel = MethodChannel(b.binaryMessenger, "ch.swiftwaterrescue/sys").also { it.setMethodCallHandler { call, result -> handle(call, result) } }
         heading = EventChannel(b.binaryMessenger, "ch.swiftwaterrescue/heading").also { it.setStreamHandler(Heading(ctx)) } // Richtungskegel (Issue #317)
+        // Material aus NFC-Tag oder Link (MaterialLink.kt); «da» geht nur an die Engine mit der Oberfläche
+        material = MethodChannel(b.binaryMessenger, "ch.swiftwaterrescue/material").also {
+            it.setMethodCallHandler { call, result -> if (call.method == "holen") result.success(MaterialLink.holen()) else result.notImplemented() }
+        }
     }
 
     override fun onDetachedFromEngine(b: FlutterPlugin.FlutterPluginBinding) {
+        material?.setMethodCallHandler(null)
+        material = null
         channel?.setMethodCallHandler(null)
         channel = null
         heading?.setStreamHandler(null)
@@ -144,12 +151,14 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
         activity = b.activity
         binding = b
         b.addRequestPermissionsResultListener(this)
+        MaterialLink.melden = { material?.invokeMethod("da", null) }
     }
 
     override fun onDetachedFromActivity() {
         binding?.removeRequestPermissionsResultListener(this)
         binding = null
         activity = null
+        MaterialLink.melden = null
         finishLoc()
     }
 
@@ -262,6 +271,10 @@ class SwSysPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissi
             "requestBackgroundLocation" -> {
                 if (!hasLoc() || hasBg()) result.success(locLevel())
                 else askLoc(result, arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 4712)
+            }
+            "nfcSettings" -> {
+                start(Intent(Settings.ACTION_NFC_SETTINGS))
+                result.success(null)
             }
             "appSettings" -> {
                 start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))

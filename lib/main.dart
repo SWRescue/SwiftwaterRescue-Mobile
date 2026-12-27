@@ -15,6 +15,7 @@ import 'sounds.dart';
 import 'sys.dart';
 import 'inc/map_page.dart';
 import 'inc/store.dart' show IncStore;
+import 'materialstart.dart';
 import 'accounts.dart';
 import 'sperre.dart';
 import 'beacon.dart';
@@ -172,8 +173,12 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
     final l = await Accounts.load();
     final p = _pendingOpen;
     _pendingOpen = null;
+    final material = await materialAbholen(); // NFC-Tag oder Link bei geschlossener App
+    materialHoeren();
     if (p != null && p.isNotEmpty) {
       await _openNote(p);
+    } else if (material != null) {
+      await openMaterial(material);
     } else {
       // zuletzt verwendetes Backend (Issue #166), sonst bei nur einem Konto dieses; abgemeldete führen zur Kontenliste
       final last = await prefs.getString('last_acc');
