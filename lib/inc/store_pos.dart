@@ -46,7 +46,7 @@ extension IncPos on IncStore {
     area = searchArea(jl(st?['sources']), nets, jd(i['flow_ms']), now, posts, (s, r) => overpassNet(api, {'around': [r, s.latitude, s.longitude]}), () {
       _calcArea();
       _changed();
-    }, rescuees, jl(st?['stops']), far, st?['flow_area'] is Map ? (st!['flow_area'] as Map).cast<String, dynamic>() : null); // Flusssperren (Issue #182), Geschwindigkeit je Abschnitt
+    }, rescuees, jl(st?['stops']), far, st?['flow_area'] is Map ? (st!['flow_area'] as Map).cast<String, dynamic>() : null, seeBei, seeRadius); // Flusssperren (Issue #182), Geschwindigkeit je Abschnitt
     _calcSwept(); // abgesuchte Strecken (Issue #243)
   }
 

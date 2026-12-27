@@ -4,23 +4,26 @@ import 'dart:math';
 import 'package:flutter/material.dart' show Color;
 
 import 'util.dart';
+import 'wasser_regeln.dart' show istRaeum, leuchteText, windText;
 
 /// Farbe und Zeichen je Stand eines Postens: Der Stand ist auch ohne Farbe erkennbar, «unbekannt» sieht nie aus wie besetzt.
 const dStandFarbe = {
   'keine_antwort': Color(0xFFC62828),
   'unbesetzt': Color(0xFFC62828),
   'unterbesetzt': Color(0xFFA85F00),
+  'ausserhalb': Color(0xFFA85F00),
   'unbekannt': Color(0xFF757575),
   'besetzt': Color(0xFF2E7D32),
   'geraeumt': Color(0xFF5E35B1),
   'reserve': Color(0xFF1565C0),
   'aus': Color(0xFF757575),
 };
-const dStandZeichen = {'keine_antwort': '!', 'unbesetzt': '✕', 'unterbesetzt': '◐', 'unbekannt': '?', 'besetzt': '✓', 'geraeumt': '⇤', 'reserve': 'R', 'aus': '–'};
+const dStandZeichen = {'keine_antwort': '!', 'unbesetzt': '✕', 'unterbesetzt': '◐', 'ausserhalb': '↗', 'unbekannt': '?', 'besetzt': '✓', 'geraeumt': '⇤', 'reserve': 'R', 'aus': '–'};
 const dStandName = {
   'keine_antwort': 'keine Antwort',
   'unbesetzt': 'unbesetzt',
   'unterbesetzt': 'unterbesetzt',
+  'ausserhalb': 'ausserhalb der Zone',
   'unbekannt': 'unbekannt',
   'besetzt': 'besetzt',
   'geraeumt': 'geräumt',
@@ -38,6 +41,10 @@ const dWertName = {
   'gefahrenstufe': 'Gefahrenstufe',
   'wassertemperatur': 'Wassertemperatur unter',
   'unwetter': 'Unwetterwarnung ab Stufe',
+  'boeen': 'Böen',
+  'mittelwind': 'Mittelwind',
+  'wellen': 'Wellen',
+  'sturmwarnleuchte': 'Sturmwarnleuchte',
 };
 
 /// Offene Postenkontrolle: Schlüssel des Alarms (je Frage einer) und der Meldung des Geräts (je Dienst eine, damit App, Überwachung und
@@ -46,7 +53,7 @@ const pkArt = 'kontrolle';
 String pkTag(int dienst) => 'pk:$dienst';
 String pkSchluessel(int dienst, num seit) => 'pk:$dienst:${seit.toInt()}';
 bool istPk(String tag) => tag.startsWith('pk:');
-String noteSchluessel(String key) => istPk(key) ? key.split(':').take(2).join(':') : key;
+String noteSchluessel(String key) => istPk(key) || istRaeum(key) ? key.split(':').take(2).join(':') : key;
 
 /// Offene Frage «Alles in Ordnung?» an die eigene Person: Schlüssel des Alarms und Text
 (String, String)? pkOffen(Object? dienst) {
@@ -59,7 +66,7 @@ String noteSchluessel(String key) => istPk(key) ? key.split(':').take(2).join(':
 String dPosten(J p) => (ji(p['nr']) ?? 0) == 0 ? js(p['name']) : '${ji(p['nr'])} ${js(p['name'])}';
 
 /// Posten, die Aufmerksamkeit brauchen
-int dOffen(J? d) => jl(d?['posten']).where((p) => const {'keine_antwort', 'unbesetzt', 'unterbesetzt', 'unbekannt'}.contains(p['st'])).length;
+int dOffen(J? d) => jl(d?['posten']).where((p) => const {'keine_antwort', 'unbesetzt', 'unterbesetzt', 'ausserhalb', 'unbekannt'}.contains(p['st'])).length;
 
 /// Der neuste laufende Ernstfall
 J? dErnstfall(J? d) => jl(d?['ef']).where((e) => jb(e['run'])).firstOrNull;
@@ -95,13 +102,16 @@ List<({int id, String name, String posten})> dKraefte(J d) {
 /// Nächste Zeilen des Zeitplans ab jetzt
 List<J> dNaechste(J d, num jetzt, int anzahl) => jl(d['plan']).where((z) => (jn(z['at']) ?? 0) >= jetzt).take(anzahl).toList();
 
-/// Messwert mit Einheit
-String dWert(String art, num? w) => w == null
+/// Messwert mit Einheit; [einheit] gilt für den Wind
+String dWert(String art, num? w, [String? einheit]) => w == null
     ? '–'
     : switch (art) {
         'abfluss' => '${w.toStringAsFixed(w < 10 ? 2 : 1)} m³/s',
         'pegel' => '${w.toStringAsFixed(2)} m ü. M.',
         'anstieg' => '${w > 0 ? '+' : ''}${w.toStringAsFixed(0)} cm',
+        'boeen' || 'mittelwind' => windText(w, einheit),
+        'wellen' => '${(w * 100).round()} cm',
+        'sturmwarnleuchte' => leuchteText(w),
         'wassertemperatur' => '${w.toStringAsFixed(1)} °C',
         _ => w.toStringAsFixed(0),
       };

@@ -177,12 +177,14 @@ extension _IncLayers on _IncPageState {
                     point: x.c, radius: x.r, useRadiusInMeter: true, color: accRed.withValues(alpha: .12), borderColor: accRed, borderStrokeWidth: 2))
                 .toList()));
       }
-      if (a.polys.isNotEmpty) {
+      final fluss = [for (final p in a.parts) if (!p.amSee) ...p.polys]; // die Suchkreise am See zeichnet seeLayers
+      if (fluss.isNotEmpty) {
         out.add(PolygonLayer(
-            polygons: a.polys.map((pl) => Polygon(points: pl, color: accRed.withValues(alpha: .28), borderColor: accRed, borderStrokeWidth: 1)).toList()));
+            polygons: fluss.map((pl) => Polygon(points: pl, color: accRed.withValues(alpha: .28), borderColor: accRed, borderStrokeWidth: 1)).toList()));
       }
       if (a.lines.isNotEmpty) out.add(PolylineLayer(polylines: a.lines.map((l) => Polyline(points: l, color: accRed, strokeWidth: 3)).toList()));
     }
+    out.addAll(seeLayers(s));
     // abgesuchte Strecken (Issue #243): grün = abgesucht (verblasst über st.swept.h Stunden), grau gestrichelt = nie bzw. zurückgesetzt; Antippen in _onTap
     // Mit Bewertung des Servers gilt die Farbe der Stufe, ohne Verblassen (SWRescue/SwiftwaterRescue#215)
     if (a != null && s.swOn && s.vis('sw') && s.swSegs.isNotEmpty) {
@@ -463,6 +465,7 @@ extension _IncLayers on _IncPageState {
       out.add(CircleLayer(circles: _drawPts.map((p) => CircleMarker(point: p, radius: 6, color: _drawCol, borderColor: Colors.white, borderStrokeWidth: 2)).toList()));
     }
     out.addAll(dienstLayers(s, this));
+    out.addAll(peilungLayers(s));
     _selfLayer(out);
     final dm = dmLayer(s); // Totmann (Issue #242)
     if (dm != null) out.add(dm);

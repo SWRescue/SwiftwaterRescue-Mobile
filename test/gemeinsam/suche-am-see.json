@@ -1,0 +1,96 @@
+{
+  "hinweis": "Gemeinsame Testfälle der Suche am See für Web und native App. Standorte in Metern [Ost, Nord] um den Bezugspunkt, Richtungen in Grad ab Norden. «toleranz» ist der höchste erlaubte Abstand des Punkts in Metern.",
+  "bezug": { "breite": 47.2205, "laenge": 8.805 },
+  "peilungen": [
+    { "name": "ohne Peilung", "peilungen": [], "art": null },
+    {
+      "name": "eine Richtung reicht nicht",
+      "peilungen": [{ "von": [0, 0], "richtung": 45 }],
+      "art": "eine"
+    },
+    {
+      "name": "eine Richtung mit geschätzter Entfernung",
+      "peilungen": [{ "von": [0, 0], "richtung": 90, "entfernung": 200 }],
+      "art": "geschaetzt",
+      "punkt": [200, 0],
+      "toleranz": 2,
+      "genau": 60
+    },
+    {
+      "name": "zwei Richtungen im rechten Winkel",
+      "peilungen": [
+        { "von": [0, 0], "richtung": 45 },
+        { "von": [400, 0], "richtung": 315 }
+      ],
+      "art": "punkt",
+      "punkt": [200, 200],
+      "toleranz": 1,
+      "genau": 30
+    },
+    {
+      "name": "fast parallel fragt nach einer weiteren",
+      "peilungen": [
+        { "von": [0, 0], "richtung": 0 },
+        { "von": [30, 0], "richtung": 355 }
+      ],
+      "art": "parallel"
+    },
+    {
+      "name": "einander gegenüber ist auch parallel",
+      "peilungen": [
+        { "von": [0, 0], "richtung": 0 },
+        { "von": [0, 600], "richtung": 180 }
+      ],
+      "art": "parallel"
+    },
+    {
+      "name": "fast parallel mit einer Entfernung",
+      "peilungen": [
+        { "von": [0, 0], "richtung": 0, "entfernung": 300 },
+        { "von": [30, 0], "richtung": 354 }
+      ],
+      "art": "geschaetzt",
+      "punkt": [2, 292],
+      "toleranz": 12
+    },
+    {
+      "name": "Schnittpunkt hinter dem Rücken gilt nicht",
+      "peilungen": [
+        { "von": [0, 0], "richtung": 225 },
+        { "von": [400, 0], "richtung": 315 }
+      ],
+      "art": "kein_schnitt"
+    },
+    {
+      "name": "drei Richtungen, die nähere zählt mehr",
+      "peilungen": [
+        { "von": [0, -100], "richtung": 0 },
+        { "von": [-1000, 0], "richtung": 90 },
+        { "von": [-1000, 30], "richtung": 90 }
+      ],
+      "art": "punkt",
+      "punkt": [0, 15],
+      "toleranz": 3
+    },
+    {
+      "name": "dieselbe Person am selben Ort: nur die neuere Richtung",
+      "peilungen": [
+        { "wer": "A", "von": [0, 0], "richtung": 80, "zeit": 100 },
+        { "wer": "A", "von": [5, 0], "richtung": 45, "zeit": 200 },
+        { "wer": "B", "von": [400, 0], "richtung": 315, "zeit": 150 }
+      ],
+      "art": "punkt",
+      "punkt": [202, 198],
+      "toleranz": 3,
+      "anzahl": 2
+    }
+  ],
+  "felder": {
+    "hinweis": "Raster von 50 m: Zeile = abgerundet(Breite / dB) mit dB = 50 / 111320; Spalte = abgerundet(Länge / dL) mit dL = 50 / (111320 · cos(Mitte der Zeile)).",
+    "schluessel": [
+      { "breite": 47.2205, "laenge": 8.805, "schluessel": "f:105131:13314" },
+      { "breite": 47.221, "laenge": 8.8057, "schluessel": "f:105132:13315" },
+      { "breite": -0.0001, "laenge": -0.0001, "schluessel": "f:-1:-1" }
+    ]
+  }
+}

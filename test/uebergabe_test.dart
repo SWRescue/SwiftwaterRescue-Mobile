@@ -14,6 +14,7 @@ import 'package:swiftwater_rescue/inc/abfang_calc.dart';
 import 'package:swiftwater_rescue/inc/ctx.dart';
 import 'package:swiftwater_rescue/inc/msgs.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
+import 'package:swiftwater_rescue/inc/see.dart' show Suchfeld;
 import 'package:swiftwater_rescue/inc/swept.dart';
 import 'package:swiftwater_rescue/inc/uebergabe.dart';
 import 'package:swiftwater_rescue/inc/uebergabe_regeln.dart';
@@ -117,7 +118,7 @@ void main() {
       expect(f('UebergabevorschlagDto'), containsAll(['kontoId', 'name', 'schicht']));
       expect(f('GesamtleitungDto'), containsAll(['organisation', 'name']));
       expect(f('UebergabeAnbietenAnfrage'), unorderedEquals(['anKontoId', 'hinweis', 'fassung', 'geraet', 'rangBestaetigt', 'ausbildungBestaetigt']));
-      // sucheGering (schwächste Abschnitte der Suchqualität) und die Suchfelder am See sind freiwillig, die App sendet sie noch nicht
+      // sucheGering (schwächste Abschnitte der Suchqualität) ist freiwillig, die App sendet es noch nicht
       expect(f('UebergabeGeraetDto'), unorderedEquals(['suchgebietMeter', 'absucheLinks', 'absucheRechts', 'abfangUnbesetzt', 'abfangZuSpaet', 'sucheGering', 'suchfelderAbgesucht', 'suchfelderGesamt']));
       expect(f('UebergabeAntwortAnfrage'), unorderedEquals(['aktion', 'grund']));
       expect(f('FuehrungUebernehmenAnfrage'), unorderedEquals(['fassung', 'notfall', 'rangBestaetigt', 'ausbildungBestaetigt']));
@@ -155,6 +156,9 @@ void main() {
       expect(ueGeraetPunkte(g).map((p) => uePunktText(p, 'ms')),
           ['Suchgebiet 0.4 km', 'Abgesucht: linkes Ufer 100 %, rechtes Ufer 75 %', 'Abfangplan: 1 Stellen ohne Auftrag', 'Abfangplan: 1 Stellen zu spät besetzt']);
       expect(ueGeraetPunkte(ueGeraet(const [], null)), isEmpty);
+      const p = LatLng(47.35, 8.54);
+      final am = ueGeraet(const [], null, [Suchfeld('a', p, const [])..at = t0, Suchfeld('b', p, const []), Suchfeld('c', p, const [])]);
+      expect(ueGeraetPunkte(am).map((p) => uePunktText(p, 'ms')), ['Suchfelder am See: 1 von 3 abgesucht']);
     });
 
     test('Punkte als Text: Einheit, Uhrzeit, Personenstand und unbekannte Art', () {
@@ -171,7 +175,7 @@ void main() {
 
     test('Jede Art des Servers hat einen Text', () {
       for (final art in [
-        'vermisst', 'vermisst_unbekannt', 'standort_bekannt', 'standort_bekannt_unbekannt', 'gerettet', 'sichtung', 'fliess', 'suchgebiet', 'absuche', 'auftrag_offen', 'auftrag_offen_bis', //
+        'vermisst', 'vermisst_unbekannt', 'standort_bekannt', 'standort_bekannt_unbekannt', 'gerettet', 'sichtung', 'fliess', 'suchgebiet', 'absuche', 'suchfelder', 'auftrag_offen', 'auftrag_offen_bis', //
         'auftrag_uebernommen', 'auftrag_uebernommen_bis', 'auftraege_weitere', 'abfang_unbesetzt', 'abfang_zu_spaet', 'nachricht', 'nachrichten_weitere', 'vor_ort', 'unterwegs', 'unvollstaendig',
         'notruf', 'notruf_quittiert', 'totmann_stillstand', 'totmann_verloren', 'wasserzeit', 'wasserzeit_lang', 'abfluss', 'pegel', 'pegelwarnung', 'unwetter', 'unwetter_bis',
         'fahrzeuge_bereit', 'fahrzeug_eingeschraenkt', 'fahrzeug_nicht_einsatzbereit', 'material_fehlt', 'material_ausgeliehen', 'schicht', 'rapport', 'notiz', 'notiz_bis', 'notizen_weitere',

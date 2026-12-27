@@ -357,6 +357,11 @@ extension IncAlarm on IncStore {
       'incident/dienst/kontrolle' when body?['user_id'] == null => (pkArt, '$pkArt:${body?['inc']}'),
       'incident/dienst/posten' when body?['user_id'] == null && body?['frei'] == null => ('posten', 'posten:${body?['inc']}'),
       'incident/dienst/hilfe' => ('hilfe', null),
+      // Zählen und Messen: jede Zeile zählt; von der eigenen Zone gilt der letzte Stand. Räumung auslösen und beenden wartet nie
+      'incident/dienst/zahl' => ('zahl', null),
+      'incident/dienst/messung' => ('messung', null),
+      'incident/dienst/raeumung/leer' when body?['posten'] == null => ('leer', 'leer:${body?['inc']}'),
+      'incident/peilung' => ('peilung', null),
       _ => null,
     };
 
@@ -364,5 +369,7 @@ extension IncAlarm on IncStore {
 /// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
-      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
+      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe', //
+            'incident/dienst/zahl', 'incident/dienst/messung', 'incident/dienst/raeumung/leer', 'incident/peilung'}
+          .contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

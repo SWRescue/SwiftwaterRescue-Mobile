@@ -238,11 +238,86 @@ J? dienstAlt(Object? d) {
     'ka': an(x['keineAntwort']),
     'kon': sek(x['kontrolle']),
   };
+  List<Object?> punkte(Object? v) => [
+    for (final p in (v as List? ?? const []).whereType<List>())
+      if (p.length > 1) [zahl(p[0]), zahl(p[1])],
+  ];
+  J staende(Object? z) => {
+    for (final (neu, alt) in const [('gestartet', 'start'), ('imZiel', 'ziel'), ('abgemeldet', 'ab'), ('aufgenommen', 'auf'), ('abgegeben', 'weg')]) alt: zahl((z as J? ?? const {})[neu])?.toInt() ?? 0,
+  };
   final b = d['betrieb'] as J? ?? const {}, m = d['mein'], g = d['grenzwerte'], a = d['anlass'];
+  final karte = d['karte'], wind = d['wind'], zaehlung = d['zaehlung'], raeumung = d['raeumung'];
   return {
     'inc': Ids.zahl(d['einsatzId'] as String?),
     'g': d['einsatzId'],
     'titel': d['titel'],
+    // Ein älterer Server kennt weder Gewässer noch Funktionen
+    'gew': d['gewaesser'] ?? 'fluss',
+    'vorgabe': (d['art'] as J?)?['vorgabe'],
+    'fkt': [for (final x in (d['funktionen'] as List? ?? const ['pegel', 'wetter', 'betrieb'])) '$x'],
+    'komin': zahl(d['kontrolleMin'])?.toInt(),
+    'karte': karte is J
+        ? {
+            'strecke': punkte(karte['strecke']),
+            'm': zahl(karte['streckeM'])?.toInt(),
+            'rinnen': [
+              for (final r in l(karte['fahrrinnen'])) {'id': r['id'], 'name': r['name'], 'pts': punkte(r['linie'])},
+            ],
+            'aus': [
+              for (final x in l(karte['ausstiegsstellen'])) {'id': x['id'], 'name': x['name'], 'lat': zahl(x['breite']), 'lon': zahl(x['laenge'])},
+            ],
+            'gebiet': punkte(karte['wassergebiet']),
+          }
+        : null,
+    'wind': wind is J
+        ? {
+            'einheit': wind['einheit'],
+            'station': (wind['station'] as J?)?['name'] ?? (wind['station'] as J?)?['id'],
+            'sid': (wind['station'] as J?)?['id'],
+            'mittel': zahl(wind['mittel']),
+            'boeen': zahl(wind['boeen']),
+            'r': zahl(wind['richtung']),
+            'zur': wind['zurStrecke'],
+            'at': sek(wind['zeit']),
+            'leuchte': zahl(wind['leuchte'])?.toInt(),
+            'leuchte_at': sek(wind['leuchteZeit']),
+          }
+        : null,
+    'mess': [
+      for (final x in l(d['messungen']))
+        {'id': x['id'], 'q': x['quelle'], 'posten': x['postenId'], 'at': sek(x['zeit']), 'w': {for (final e in (x['werte'] as J? ?? const {}).entries) if (e.value != null) e.key: zahl(e.value)}},
+    ],
+    'zahl': zaehlung is J
+        ? {
+            'was': zaehlung['zaehlt'],
+            ...staende(zaehlung['stand']),
+            'wasser': zahl(zaehlung['imWasser'])?.toInt() ?? 0,
+            'bord': zahl(zaehlung['anBord'])?.toInt() ?? 0,
+            'offen': an(zaehlung['offen']),
+            'klar': an(zaehlung['geklaert']),
+          }
+        : null,
+    'raeum': raeumung is J
+        ? {
+            'id': raeumung['id'],
+            'grund': raeumung['grund'],
+            'at': sek(raeumung['beginn']),
+            'von': raeumung['von'],
+            'rest': zahl(raeumung['rest'])?.toInt(),
+            'posten': [
+              for (final x in l(raeumung['posten']))
+                {
+                  'id': x['postenId'],
+                  'name': x['name'],
+                  'auf': x['auftrag'],
+                  'leer': sek(x['leer']),
+                  'aus': x['ausstieg'],
+                  'aus_m': zahl(x['ausstiegM'])?.toInt(),
+                  'oben': [for (final o in (x['obenOffen'] as List? ?? const [])) '$o'],
+                },
+            ],
+          }
+        : null,
     'dabei': an(d['imDienst']),
     'lead': an(d['leitung']),
     'fue': d['gefuehrtVon'],
@@ -266,6 +341,18 @@ J? dienstAlt(Object? d) {
           ],
           'wechsel': sek(p['naechsterWechsel']),
           'auftrag': p['auftrag'],
+          'boot': p['boot'] is J
+              ? {
+                  'art': (p['boot'] as J)['art'],
+                  'zone': punkte((p['boot'] as J)['zone']),
+                  'fz': (p['boot'] as J)['fahrzeug'],
+                  'plaetze': zahl((p['boot'] as J)['plaetze'])?.toInt(),
+                  'lage': (p['boot'] as J)['lage'],
+                  'aussen': sek((p['boot'] as J)['aussenSeit']),
+                  'kon': sek((p['boot'] as J)['kontrolle']),
+                }
+              : null,
+          'zahlen': p['zahlen'] is J ? staende(p['zahlen']) : null,
         },
     ],
     'me': m is J
@@ -280,6 +367,7 @@ J? dienstAlt(Object? d) {
             'auftrag': m['auftrag'],
             'ko': sek(m['kontrolleOffen']),
             'ku': sek(m['kontrolleUm']),
+            'wasser': an(m['aufWasser']),
             'ef': an(m['imErnstfall']),
           }
         : null,
@@ -290,6 +378,7 @@ J? dienstAlt(Object? d) {
           'at': sek(z['zeit']),
           'text': z['text'],
           'zk': an(z['zaehlkontrolle']),
+          'rinne': z['fahrrinneId'],
           'z': z['zaehlung'] is J
               ? {
                   'start': zahl((z['zaehlung'] as J)['gestartet'])?.toInt() ?? 0,
@@ -2335,6 +2424,11 @@ class Bruecke {
       ..._sicherheit(sicher, leitung),
       ...rueckzug,
       'dienst': dienst,
+      'see_r': zahl(bild['suchradius'])?.toInt(),
+      'peil': [
+        for (final p in (lage['peilungen'] as List? ?? const []).cast<J>())
+          {'id': p['id'], 'name': p['name'], 'posten': p['posten'], 'lat': zahl(p['breite']), 'lon': zahl(p['laenge']), 'acc': zahl(p['genauigkeit']), 'r': zahl(p['richtung']), 'd': zahl(p['entfernung']), 'at': sek(p['zeit']), 'mine': wahr(p['eigene']) ? 1 : 0},
+      ],
       if (leitung || (eigener != null && eigener['id'] != einsatz)) 'af': ?await _alarmfragen(),
       ...ortsteil,
       'docs': F['docs'] == 1 ? await _dokumenteEinsatz(ein['einsatztypId'] as String?, [for (final p in (ortsteil['places'] as List? ?? [])) (p as J)['id']]) : {'on': 0, 'list': <J>[], 'ext': null},
@@ -3593,7 +3687,7 @@ class Bruecke {
         'anKontoId': Ids.muss(body['to']),
         'hinweis': body['note'],
         'fassung': body['ver'],
-        'geraet': {'suchgebietMeter': g['m'], 'absucheLinks': g['l'], 'absucheRechts': g['r'], 'abfangUnbesetzt': g['free'], 'abfangZuSpaet': g['late']},
+        'geraet': {'suchgebietMeter': g['m'], 'absucheLinks': g['l'], 'absucheRechts': g['r'], 'abfangUnbesetzt': g['free'], 'abfangZuSpaet': g['late'], 'suchfelderAbgesucht': ?g['sf'], 'suchfelderGesamt': ?g['sfa']},
       });
       return _ok;
     },
@@ -4251,6 +4345,7 @@ class Bruecke {
         'abschnitte': [for (final k in body['keys'] as List? ?? []) '$k'],
         'abgesucht': wahr(body['v']),
         'laengeMeter': zahl(body['len']),
+        'suche': ?body['suche'],
       });
       return _ok;
     },
@@ -4432,6 +4527,52 @@ class Bruecke {
           {'gestartet': body['start'], 'imZiel': body['ziel'], 'abgemeldet': body['ab'], 'geklaert': wahr(body['ok'])});
       return _ok;
     },
+    'incident/dienst/messung': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/messungen'), {'id': body['id'], 'werte': body['werte'], 'postenId': body['posten'], 'zeit': body['erfasst_um']});
+      return _ok;
+    },
+    'incident/dienst/zahl': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/zaehlung'), {'id': body['id'], 'art': body['art'], 'anzahl': body['n'], 'postenId': body['posten'], 'zeit': body['erfasst_um']});
+      return _ok;
+    },
+    'incident/dienst/zahl/klaeren': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/zaehlung/klaerung'), {'imWasser': body['wasser']});
+      return _ok;
+    },
+    'incident/dienst/raeumung': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/raeumung'), {'id': body['id'], 'grund': body['grund']});
+      return _ok;
+    },
+    'incident/dienst/raeumung/leer': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/raeumung/leer'), {'leer': wahr(body['leer']), 'postenId': body['posten'], 'zeit': body['erfasst_um']});
+      return _ok;
+    },
+    'incident/dienst/raeumung/ende': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/raeumung/ende'), {'bestaetigt': wahr(body['ok'])});
+      return _ok;
+    },
+    'incident/dienst/einstellungen': (b, body, _) async {
+      await b._put(b._t('einsaetze/${Ids.muss(body['inc'])}/dienst/einstellungen'),
+          {'funktionen': body['fkt'], 'windstation': body['station'], 'windeinheit': body['einheit'], 'wassergebiet': body['gebiet']});
+      return _ok;
+    },
+    'incident/dienst/windstationen': (b, body, _) async => {
+      'list': [
+        for (final x in (await b._get(b._t('umwelt/windstationen?breite=${zahl(body['lat'])}&laenge=${zahl(body['lon'])}')) as List).cast<J>())
+          {'id': x['id'], 'name': x['name'], 'd': zahl(x['distanzM']), 'w': (x['wert'] as J?)?['mittel'] == null ? null : zahl((x['wert'] as J)['mittel'])},
+      ],
+    },
+    // Suche am See: Richtung zur letzten Sichtung, Suchradius der Leitung und Seeflächen
+    'incident/peilung': (b, body, _) async {
+      await b._post(b._t('einsaetze/${Ids.muss(body['inc'])}/peilungen'),
+          {'id': body['id'], 'breite': body['lat'], 'laenge': body['lon'], 'genauigkeit': body['acc'], 'richtung': body['r'], 'entfernung': body['d'], 'zeit': body['erfasst_um']});
+      return _ok;
+    },
+    'incident/suchradius': (b, body, _) async {
+      await b._put(b._e('suchradius'), {'meter': body['m']});
+      return _ok;
+    },
+    'geo/seen': (b, body, _) async => await b._get('api/geodaten/seen?sued=${zahl(body['s'])}&west=${zahl(body['w'])}&nord=${zahl(body['n'])}&ost=${zahl(body['o'])}') as J,
     'incident/wtime/start': (b, body, _) async {
       await b._post(b._e('wasserzeit/start'), {'kontoId': Ids.guid(body['user_id']), 'kaelteschutz': body['suit']});
       return _ok;

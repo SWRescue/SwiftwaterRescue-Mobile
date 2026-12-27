@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../api.dart';
+import 'see.dart';
 import 'util.dart';
 
 const bankM = 30.0; // Ufergebiet je Seite
@@ -463,6 +464,13 @@ class AreaPart {
   final LatLng at;
   final polys = <List<LatLng>>[];
   final circles = <({LatLng c, double r})>[];
+
+  /// Am See: Suchkreis mit dem Radius der Leitung (0 = noch keiner) auf der Wasserfläche, je Fläche das Ufer und die Inseln darin.
+  /// Er wächst nie von selbst. null = Suchgebiet am Fluss
+  double? radius;
+  List<List<List<LatLng>>> see = const [];
+  List<Seeflaeche>? flaechen;
+  bool get amSee => radius != null;
   String get label => names.isEmpty ? '{LS} des Einsatzes' : names.join(', ');
 }
 
@@ -511,7 +519,8 @@ class SearchArea {
 
 /// srcs = sources des Servers ([{lat,lon,at,own,names}]), nets je PLS, get lädt das Netz, redraw nach dem Laden; rs = Rettlinge
 SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num now, List<({LatLng p, String name})> posts,
-    Future<J> Function(LatLng s, int r) get, void Function() redraw, List<J> rs, [List<J> stops = const [], List<({LatLng p, double max})> far = const [], J? fa]) {
+    Future<J> Function(LatLng s, int r) get, void Function() redraw, List<J> rs, [List<J> stops = const [], List<({LatLng p, double max})> far = const [], J? fa,
+    Seestand? Function(LatLng q)? see, double? radius]) {
   final r = SearchArea();
   if (srcs.isEmpty) {
     final miss = rs.where((x) => x['rescued_at'] == null && x['lat'] == null).toList();
@@ -522,10 +531,17 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
             : 'Suchgebiet: Alle Rettlinge gefunden.');
     return r;
   }
-  if (flow == null || flow == 0) {
+  // Neben dem See kann ein Fluss liegen: Mit Fliessgeschwindigkeit geht er vor, ausser die {LS} liegt auf dem See
+  final fliesst = flow != null && flow > 0;
+  final amSee = {
+    for (final s in srcs)
+      s: switch (see?.call(LatLng(jd(s['lat'])!, jd(s['lon'])!))) { final q? when !fliesst || q.drin => q, _ => null },
+  };
+  if (!fliesst && amSee.values.every((q) => q == null)) {
     r.info.add('Suchgebiet: Fliessgeschwindigkeit fehlt.');
     return r;
   }
+  flow = fliesst ? flow : 1;
   // fa = flow_area des Servers: pct = Zuschlag auf die Driftdistanz in %, reaches = Geschwindigkeit je Abschnitt (flow = Grundgeschwindigkeit)
   final pc = math.max(-90.0, jd(fa?['pct']) ?? 0), fz = 1 + pc / 100;
   var mx = 1.0;
@@ -539,6 +555,26 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
     final names = (s['names'] is List ? (s['names'] as List).map((e) => '$e').toList() : <String>[]);
     final who = names.isNotEmpty ? ' «${names.join('», «')}»' : '';
     final lbl = srcs.length > 1 || who.isNotEmpty ? 'Suchgebiet ab {LS}$who (${fmtDT(at)}): ' : 'Suchgebiet: ';
+    void seeteil(Seestand q) {
+      final c = LatLng(lat, lon), p = AreaPart('${partKey(lat, lon, at)}@see', names, c, t: at, ids: [for (final x in (s['ids'] is List ? s['ids'] as List : const [])) '$x']);
+      p.radius = radius ?? 0;
+      p.flaechen = q.flaechen;
+      if (p.radius! > 0) p.see = kreisAufWasser(c, p.radius!, q.flaechen);
+      final aussen = [for (final f in p.see) f.first];
+      p.polys.addAll(aussen);
+      r.polys.addAll(aussen);
+      r.parts.add(p);
+      r.info.add(p.radius! > 0 ? '${lbl}Suchkreis ${p.radius!.round()} m am See' : '${lbl}am See, die Leitung setzt den Radius');
+    }
+
+    if (amSee[s] case final q?) {
+      seeteil(q);
+      continue;
+    }
+    if (!fliesst) {
+      r.info.add('${lbl}Fliessgeschwindigkeit fehlt.');
+      continue;
+    }
     if (d <= 0) {
       r.info.add('${lbl}Der Zeitpunkt der {LS} liegt in der Zukunft.');
       continue;
@@ -575,6 +611,11 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
     }
     final rel = relCtx(n.net!, fa, flow), a = riverArea(n.net!, c, d, posts, stops, rel, r.cov);
     if (a == null) {
+      if (see?.call(c) case final q?) {
+        r.parts.remove(p);
+        seeteil(q);
+        continue;
+      }
       circle('Kein Gewässer nahe der {LS}.');
       continue;
     }
@@ -587,8 +628,8 @@ SearchArea searchArea(List<J> srcs, Map<String, NetSlot> nets, double? flow, num
     r.info.add('$lbl${(a.maxLen / 1000).toStringAsFixed(1)} km Flusslauf ab {LS} (Driftdistanz ${d.round()} m${pc != 0 ? ', Zuschlag ${pc > 0 ? '+' : ''}${pc.round()} %' : ''}${rel != null ? ', mit Geschwindigkeit je Abschnitt' : ''}), Ufergebiet ${bankM.round()} m je Seite${a.cutBy != null ? ', endet ${a.cutBy}.' : '.'}');
   }
   if (srcs.length > 1) {
-    final riv = r.parts.where((p) => p.polys.isNotEmpty).length, circ = r.parts.length - riv, none = srcs.length - r.parts.length;
-    r.short = 'Suchgebiet aus ${srcs.length} {LS}: $riv entlang Gewässer${circ > 0 ? ', $circ als Kreis' : ''}${none > 0 ? ', $none ohne Gebiet' : ''}';
+    final sn = r.parts.where((p) => p.amSee).length, riv = r.parts.where((p) => !p.amSee && p.polys.isNotEmpty).length, circ = r.parts.length - riv - sn, none = srcs.length - r.parts.length;
+    r.short = 'Suchgebiet aus ${srcs.length} {LS}: $riv entlang Gewässer${sn > 0 ? ', $sn am See' : ''}${circ > 0 ? ', $circ als Kreis' : ''}${none > 0 ? ', $none ohne Gebiet' : ''}';
   }
   r._flow = flow;
   r._posts = posts;

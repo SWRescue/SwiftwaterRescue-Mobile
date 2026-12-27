@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 import '../i18n.dart';
 import 'abfang_calc.dart' show AbfZeile;
-import 'dienst_regeln.dart' show dStandName;
+import 'dienst_regeln.dart' show dStandName, dWertName;
 import 'suchstrecken.dart';
 import 'swept.dart';
 import 'tasks.dart' show taskLine, taskRuns;
@@ -118,6 +118,10 @@ String pendTitel(Pendenz p) {
     'uebergabe' => '$name hat die Übergabe noch nicht bestätigt',
     'niemand_fuehrt' => 'Niemand führt den Einsatz',
     'posten' => 'Posten $name',
+    'kursschiff' => 'Kursschiff kreuzt die Strecke',
+    'messung' => 'Nächste Messung',
+    'zaehlkontrolle' => 'Zählkontrolle',
+    'zaehlung_offen' => 'Zählung geht nicht auf: Differenz $n',
     'abfang_offen' => 'Abfangstellen ohne Auftrag: $n',
     'abfang_zu_spaet' => 'Abfangstellen, Team zu spät: $n',
     'ufer_ohne_auftrag' => 'Uferabschnitte ohne Auftrag: $n',
@@ -137,6 +141,10 @@ String pendDetail(Pendenz p) {
     'antwort' || 'an_leitung' => '«${p.w('text')}»',
     'fahrzeug' => p.w('text'),
     'posten' => tr(dStandName[p.w('stand')] ?? ''),
+    'kursschiff' || 'zaehlkontrolle' => [if (p.faellig != null) fmtHM(p.faellig), p.w('text'), p.w('name')].where((x) => x.isNotEmpty).join(' · '),
+    'zaehlung_offen' => p.w('text'),
+    // Werte, die bald niemand mehr kennt; als Grenzwert heisst die Wassertemperatur «… unter»
+    'messung' => [for (final a in p.w('arten').split(',')) if (a.isNotEmpty) tr(a == 'wassertemperatur' ? 'Wassertemperatur' : dWertName[a] ?? a)].join(' · '),
     'notiz' => [if (p.faellig != null) fmtHM(p.faellig), p.w('name')].where((x) => x.isNotEmpty).join(' · '),
     'abfang_offen' || 'abfang_zu_spaet' => p.w('namen'),
     'ufer_ohne_auftrag' || 'suche_gering' => tr('zusammen ${p.w('m')} m'),
@@ -169,7 +177,7 @@ String pendMarke(Pendenz p, num jetzt) {
       'abfang_offen' || 'abfang_zu_spaet' => ('abf', 'Abfangplan'),
       'abloesung' => ('abl', 'Ablösungen'),
       'uebergabe' || 'schicht_uebergabe' || 'niemand_fuehrt' => ('fue', 'Einsatzleitung'),
-      'posten' => ('dienst', 'Posten'),
+      'posten' || 'kursschiff' || 'messung' || 'zaehlkontrolle' || 'zaehlung_offen' => ('dienst', 'Posten'),
       _ => null,
     };
 

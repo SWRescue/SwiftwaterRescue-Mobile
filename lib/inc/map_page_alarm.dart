@@ -175,7 +175,9 @@ extension _IncAlarm on _IncPageState {
 
   Widget _alarm(AlarmItem a) {
     final ms = _alarmOrder(_alarmModes(a)), reply = ms.isNotEmpty && s.canReply, rs = ms.isEmpty ? null : s.replies;
-    final fill = FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16));
+    // Räumung: Gelb mit schwarzer Schrift, damit sie niemand mit dem roten Rückzugsalarm verwechselt
+    final rm = istRaeum(a.key), fg = rm ? Colors.black : Colors.white;
+    final fill = FilledButton.styleFrom(backgroundColor: rm ? Colors.black : Colors.white, foregroundColor: rm ? raeumGelb : Colors.black, padding: const EdgeInsets.symmetric(vertical: 16));
     final kopf = <Widget>[
       // «Nur quittieren» als kleiner Link im Kopf (Issue #180): Ton aus, Entscheid später im Menü
       if (ms.isNotEmpty)
@@ -192,13 +194,13 @@ extension _IncAlarm on _IncPageState {
                       },
                 icon: const Icon(Icons.volume_off),
                 label: const Text('Ton aus, später entscheiden'))),
-      Icon(Icons.notifications_active, size: ms.isEmpty ? 72 : 48, color: Colors.white),
+      Icon(rm ? Icons.pool : Icons.notifications_active, size: ms.isEmpty ? 72 : 48, color: fg),
       SizedBox(height: ms.isEmpty ? 16 : 8),
-      Text(a.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+      Text(a.title, textAlign: TextAlign.center, style: TextStyle(color: fg, fontSize: 30, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12),
-      Text(a.body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20)),
+      Text(a.body, textAlign: TextAlign.center, style: TextStyle(color: fg, fontSize: 20)),
       const SizedBox(height: 8),
-      Text(widget.account.label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+      Text(widget.account.label, textAlign: TextAlign.center, style: TextStyle(color: fg.withValues(alpha: .7))),
       if (dmAskInfo(s, a.key) case final t?) ...[
         const SizedBox(height: 12),
         Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
@@ -267,6 +269,7 @@ extension _IncAlarm on _IncPageState {
               onPressed: () async {
                 await s.ackAlarm();
                 if (s.alarm == null && a.key.startsWith('i:')) _sk.currentState?.openDrawer();
+                if (s.alarm == null && rm && mounted) openPanel('dienst'); // dort steht der eigene Auftrag
               },
               // eigene Totmann-Rückfrage (Issue #242): Quittieren = «OK» an den Server
               child: Text(a.key.startsWith('d:') || istPk(a.key) ? 'OK – alles in Ordnung' : 'Quittieren', style: const TextStyle(fontSize: 20))),
@@ -279,7 +282,7 @@ extension _IncAlarm on _IncPageState {
     final g = MediaQuery.of(context).size, quer = g.width > g.height && g.height < 500;
     return Positioned.fill(
         child: Material(
-            color: a.lvl == 'high' ? const Color(0xF0E65100) : const Color(0xF0B71C1C), // rot, nur «hoch» orange (Issue #226: alle Stufen)
+            color: rm ? raeumGelb : a.lvl == 'high' ? const Color(0xF0E65100) : const Color(0xF0B71C1C), // rot, nur «hoch» orange (Issue #226: alle Stufen)
             child: SafeArea(
                 child: Padding(
                     padding: EdgeInsets.all(quer ? 16 : 24),

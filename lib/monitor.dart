@@ -19,6 +19,7 @@ import 'fahrten.dart';
 import 'inc/alarmfrage_regeln.dart';
 import 'inc/dienst_regeln.dart';
 import 'inc/rueckzug_regeln.dart';
+import 'inc/wasser_regeln.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
 import 'notify.dart';
@@ -198,6 +199,24 @@ Future<void> _postenkontrolle(Account a, Map<String, dynamic> j, Object? dienst)
   }
 }
 
+/// Räumung «Teilnehmende ans Ufer» melden, je Räumung einmal mit der Glocke; danach ihr Ende
+Future<void> _raeumungMelden(Account a, Map<String, dynamic> j, Object? dienst) async {
+  final d = dienst is Map ? Map<String, dynamic>.from(dienst) : null, r = raeumungFuer(d);
+  final alt = j['raeum'] is List && (j['raeum'] as List).length == 2 ? ((j['raeum'][0] as num).toInt(), '${j['raeum'][1]}') : null;
+  if (alt != null && r != alt) {
+    await cancelNote(a.id, raeumTag(alt.$1));
+    if (d?['inc'] == alt.$1 && dRaeumung(d) == null && await markTag(a.id, '${raeumEndeTag(alt.$1)}:${alt.$2}') && !await isForeground(a.id)) {
+      await showNote(a.id, raeumEndeTag(alt.$1), raeumEndeTitel, raeumEndeText, 'high', sub: a.label);
+    }
+  }
+  if (r == null) {
+    j.remove('raeum');
+    return;
+  }
+  j['raeum'] = [r.$1, r.$2];
+  if (await markTag(a.id, '${raeumTag(r.$1)}:${r.$2}') && !await isForeground(a.id)) await showNote(a.id, raeumTag(r.$1), raeumTitel, raeumText(d!), 'crit', sub: a.label);
+}
+
 /// Rückfrage zu einem weiteren Alarm mit Weckton melden, auch bei offener App; je Frage nur einmal, gleich ob Push oder Abfrage schneller war
 Future<void> alarmfrageMelden(Account a, int id) => report(a, afTag(id), afTitel, afMeldung, 'crit', hinweis: true);
 
@@ -278,6 +297,7 @@ Future<AccState> pollOne(Account a) async {
     await _rueckzug(a, j, r, (inc?['id'] as num?)?.toInt());
     await _alarmfragen(a, j, r['af']);
     await _postenkontrolle(a, j, r['dienst']);
+    await _raeumungMelden(a, j, r['dienst']);
     final il = r['incidents'] is List ? (r['incidents'] as List).whereType<Map>().toList() : null;
     if (il != null) await _watchAll(a, st, j, il, r['kinds']);
     if (inc != null) {
