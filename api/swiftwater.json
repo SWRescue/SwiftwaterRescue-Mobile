@@ -8703,6 +8703,190 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/notizen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Eigene Pendenz notieren, mit oder ohne Termin; gemeinsam für alle mit Leitungsrechten (Issue #213).",
+        "operationId": "FuehrungsnotizErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuehrungsnotizAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/notizen/{notizId}": {
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Eigene Pendenz erledigen oder ihren Termin verschieben; nur Einsatzleitung (Issue #213).",
+        "operationId": "FuehrungsnotizAendern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "notizId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuehrungsnotizAendernAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/fuehrung/stellvertretung": {
       "post": {
         "tags": [
@@ -8826,6 +9010,98 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/FuehrungUebernehmenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/fuehrung/uhr": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Führungsuhr ein- oder ausschalten und den nächsten Lagerapport verschieben; nur Einsatzleitung (Issue #213).",
+        "operationId": "FuehrungsuhrStellen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuehrungsuhrAnfrage"
               }
             }
           }
@@ -10503,6 +10779,105 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/lagerapporte": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Lagerapport im Einsatzlog speichern, auf Wunsch auch als Nachricht an alle, und den nächsten festlegen; nur Einsatzleitung (Issue #213).",
+        "operationId": "LagerapportSpeichern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LagerapportAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LagerapportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/markierungen": {
       "post": {
         "tags": [
@@ -11155,6 +11530,148 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/nachrichten/{nachrichtId}/antwort": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Nachricht nochmals an die Personen melden, deren verlangte Antwort fehlt; nur Einsatzleitung (Issue #213).",
+        "operationId": "NachrichtErinnern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "nachrichtId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Nicht mehr auf Antworten warten, z. B. nach einem Funkspruch; nur Einsatzleitung (Issue #213).",
+        "operationId": "NachrichtAntwortGenuegt",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "nachrichtId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -27635,6 +28152,17 @@
                 "$ref": "#/components/schemas/DienstDto"
               }
             ]
+          },
+          "fuehrungslage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Führungsuhr und Pendenzen (Issue #213), nur für die Einsatzleitung; Bildschirme ohne Anmeldung zeigen nur die Uhr.",
+                "$ref": "#/components/schemas/FuehrungslageDto"
+              }
+            ]
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
@@ -33753,6 +34281,159 @@
         },
         "description": "Einsatzleitung ohne Bestätigung übernehmen."
       },
+      "FuehrungslageDto": {
+        "required": [
+          "uhr",
+          "pendenzen",
+          "felder"
+        ],
+        "type": "object",
+        "properties": {
+          "uhr": {
+            "description": "Führungsuhr.",
+            "$ref": "#/components/schemas/FuehrungsuhrDto"
+          },
+          "pendenzen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PendenzDto"
+            },
+            "description": "Was der Server berechnet, das Dringendste zuoberst; Abfangstellen, Uferseiten und Suchqualität ergänzt das Gerät. Leer (null) auf Bildschirmen ohne Anmeldung."
+          },
+          "felder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rapportfeld"
+            },
+            "description": "Felder des Lagerapports; leer auf Bildschirmen ohne Anmeldung."
+          }
+        },
+        "description": "Führungsuhr und Pendenzen, nur für die Einsatzleitung im laufenden Einsatz (Issue #213)."
+      },
+      "FuehrungsnotizAendernAnfrage": {
+        "required": [
+          "aktion"
+        ],
+        "type": "object",
+        "properties": {
+          "aktion": {
+            "type": "string",
+            "description": "erledigt oder verschieben."
+          },
+          "faellig": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Neuer Termin beim Verschieben; leer = ohne Termin.",
+            "format": "date-time"
+          }
+        },
+        "description": "Eigene Pendenz ändern."
+      },
+      "FuehrungsnotizAnfrage": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text."
+          },
+          "faellig": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Termin oder leer.",
+            "format": "date-time"
+          }
+        },
+        "description": "Pendenz notieren."
+      },
+      "FuehrungsuhrAnfrage": {
+        "required": [
+          "aktion"
+        ],
+        "type": "object",
+        "properties": {
+          "aktion": {
+            "type": "string",
+            "description": "an, aus oder verschieben."
+          },
+          "minuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Bei «an» der Takt (leer = jener der Organisation), bei «verschieben» die Minuten.",
+            "format": "int32"
+          }
+        },
+        "description": "Führungsuhr stellen."
+      },
+      "FuehrungsuhrDto": {
+        "required": [
+          "an",
+          "naechster",
+          "alleMin",
+          "ruht",
+          "rapporte",
+          "letzter"
+        ],
+        "type": "object",
+        "properties": {
+          "an": {
+            "type": "boolean",
+            "description": "Eingeschaltet."
+          },
+          "naechster": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächster Lagerapport; leer, wenn die Uhr aus ist oder ruht. Liegt er zurück, ist der Rapport überfällig.",
+            "format": "date-time"
+          },
+          "alleMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Geltender Takt in Minuten, auch als Vorschlag, wenn die Uhr aus ist.",
+            "format": "int32"
+          },
+          "ruht": {
+            "type": "boolean",
+            "description": "Der Einsatz ist zwischen zwei Schichten unterbrochen."
+          },
+          "rapporte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Lagerapporte.",
+            "format": "int32"
+          },
+          "letzter": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des letzten Lagerapports.",
+            "format": "date-time"
+          }
+        },
+        "description": "Stand der Führungsuhr."
+      },
       "FunkDto": {
         "required": [
           "an",
@@ -35758,6 +36439,110 @@
         ],
         "description": "Form einer Markierung oder eines festen Standorts."
       },
+      "LagerapportAnfrage": {
+        "required": [
+          "felder"
+        ],
+        "type": "object",
+        "properties": {
+          "felder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LagerapportFeldDto"
+            },
+            "description": "Felder; «naechster» füllt der Server aus."
+          },
+          "naechsterMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Nächster Rapport in so vielen Minuten; 0 = keiner (Uhr aus), leer = nach dem Takt.",
+            "format": "int32"
+          },
+          "alsNachricht": {
+            "type": "boolean",
+            "description": "Zusätzlich als Nachricht an alle Teilnehmenden.",
+            "default": false
+          },
+          "titel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Überschrift der Nachricht in der Sprache der Leitung mit dem Platzhalter {nummer}; leer = deutsch."
+          }
+        },
+        "description": "Lagerapport speichern."
+      },
+      "LagerapportDto": {
+        "required": [
+          "id",
+          "nummer",
+          "zeit",
+          "name",
+          "felder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Fortlaufende Nummer im Einsatz.",
+            "format": "int32"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "description": "Wer ihn erfasst hat."
+          },
+          "felder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LagerapportFeldDto"
+            },
+            "description": "Felder."
+          }
+        },
+        "description": "Gespeicherter Lagerapport."
+      },
+      "LagerapportFeldDto": {
+        "required": [
+          "id",
+          "name",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung aus den Einstellungen."
+          },
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung in der Sprache der Leitung."
+          },
+          "text": {
+            "type": "string",
+            "description": "Inhalt."
+          }
+        },
+        "description": "Feld eines Lagerapports."
+      },
       "LagewandvorgabenDto": {
         "required": [
           "links",
@@ -37685,6 +38470,11 @@
             ],
             "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz). Eine zweite Sendung mit gleicher Zeit und gleichem Text legt keine neue Nachricht an.",
             "format": "date-time"
+          },
+          "antwortVerlangt": {
+            "type": "boolean",
+            "description": "Antwort verlangt (Issue #213); gilt nur von der Einsatzleitung.",
+            "default": false
           }
         },
         "description": "Nachricht senden."
@@ -37808,6 +38598,11 @@
               "$ref": "#/components/schemas/ZustellungDto"
             },
             "description": "Stand je Person bei den letzten Nachrichten der Einsatzleitung; nur für die Einsatzleitung im laufenden Einsatz."
+          },
+          "antwortVerlangt": {
+            "type": "boolean",
+            "description": "Die Einsatzleitung wartet auf eine Antwort (Issue #213).",
+            "default": false
           }
         },
         "description": "Nachricht (NA-01)."
@@ -39153,6 +39948,98 @@
           }
         },
         "description": "Warnung bei steigendem Pegel oder Abfluss (PA-18)."
+      },
+      "PendenzDto": {
+        "required": [
+          "id",
+          "art",
+          "stufe",
+          "seit",
+          "faellig",
+          "bezugId",
+          "personen",
+          "werte"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung, gleich auf allen Geräten."
+          },
+          "art": {
+            "type": "string",
+            "description": "Siehe Pendenzarten."
+          },
+          "stufe": {
+            "type": "string",
+            "description": "dringend, faellig oder hinweis."
+          },
+          "seit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Seit wann, für «6 min».",
+            "format": "date-time"
+          },
+          "faellig": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Frist oder Termin.",
+            "format": "date-time"
+          },
+          "bezugId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Auftrag, Nachricht, Schicht, Fahrzeug, Posten oder Notiz.",
+            "format": "uuid"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendenzpersonDto"
+            },
+            "description": "Personen, um die es geht, z. B. zum Anrufen."
+          },
+          "werte": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Werte für den Text, z. B. kuerzel, titel, name, text."
+          }
+        },
+        "description": "Etwas, das liegen geblieben ist; verschwindet von selbst, sobald es erledigt ist."
+      },
+      "PendenzpersonDto": {
+        "required": [
+          "kontoId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "stand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "gesehen, zugestellt, offen oder unbekannt; leer ohne Zustellung."
+          }
+        },
+        "description": "Person einer Pendenz."
       },
       "PersonAusbildungDto": {
         "required": [
@@ -41328,6 +42215,26 @@
           }
         },
         "description": "Zu tiefer Rang (Issue #257)."
+      },
+      "Rapportfeld": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "lage, absicht, auftraege, mittel, naechster oder eine eigene Kennung."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigene Bezeichnung; leer = übersetzte Vorgabe."
+          }
+        },
+        "description": "Feld des Lagerapports."
       },
       "RechtsverweisDto": {
         "required": [
