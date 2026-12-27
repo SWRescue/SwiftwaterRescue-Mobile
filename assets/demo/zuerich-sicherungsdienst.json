@@ -246,6 +246,17 @@
   ],
   "dienst": {
     "funk": "Kanal 3, Leitung «Limmat 1»",
+    "gewaesser": "fluss",
+    "art": "flussschwimmen",
+    "funktionen": [
+      "strecke",
+      "pegel",
+      "wetter",
+      "zaehlung",
+      "raeumung",
+      "ausstieg",
+      "betrieb"
+    ],
     "anlass": {
       "veranstalter": "Schwimmverein (Demo)",
       "kontakt": "Petra Beispiel",
@@ -316,6 +327,53 @@
         "nummer": 0,
         "name": "Reserve",
         "personen": ["el"]
+      }
+    ],
+    "karte": {
+      "strecke": [
+        [47.37716, 8.54333],
+        [47.37879, 8.54248],
+        [47.37968, 8.54209],
+        [47.38065, 8.54148],
+        [47.38139, 8.54093],
+        [47.38232, 8.54014],
+        [47.38273, 8.53991]
+      ],
+      "ausstiegsstellen": [
+        {
+          "name": "Kiesbank",
+          "ort": [47.38139, 8.54093]
+        },
+        {
+          "name": "Ausstieg Ziel",
+          "ort": [47.38273, 8.53991]
+        }
+      ]
+    },
+    "zaehlung": [
+      {
+        "t": 130,
+        "posten": 1,
+        "art": "gestartet",
+        "anzahl": 120
+      },
+      {
+        "t": 220,
+        "posten": 4,
+        "art": "im_ziel",
+        "anzahl": 35
+      },
+      {
+        "t": 230,
+        "posten": 3,
+        "art": "abgemeldet",
+        "anzahl": 1
+      },
+      {
+        "t": 300,
+        "posten": 4,
+        "art": "im_ziel",
+        "anzahl": 52
       }
     ]
   }
