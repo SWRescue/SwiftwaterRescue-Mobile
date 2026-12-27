@@ -10,16 +10,24 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:latlong2/latlong.dart' show LatLng;
+
 import 'accounts.dart';
 import 'api.dart';
 import 'demo_szenario.dart';
+import 'inc/hochwasser_regeln.dart';
+import 'inc/kontrolle_regeln.dart';
 import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
+import 'inc/stellen_regeln.dart';
+import 'inc/store.dart' show neueKennung;
 import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
-import 'inc/util.dart' show parseC;
+import 'inc/util.dart' show inPoly, parseC;
 import 'monitor.dart' show prefs;
+import 'neu/ids.dart';
 import 'inc/dienst_regeln.dart' show dBetriebName;
 
 part 'demo_dienst.dart';
+part 'demo_hochwasser.dart';
 
 typedef _J = Map<String, dynamic>;
 typedef _P = List<double>; // [lat, lon]
@@ -359,6 +367,7 @@ class _Inc {
   final notizen = <_J>[];
   // Rückzugsalarm: {id, art, grund, text, at, by, done, a: Person → {seen, safe, water, by}}
   _J? rz;
+  _J? hw; // Hochwasser (demo_hochwasser.dart); null = in diesem Einsatz nicht vorhanden
   // Fotos (Issue #305, wie web/demo.js): Angaben je Foto, Bilddaten in Demo._phM (Base64)
   final photos = <_J>[];
 }
@@ -1094,8 +1103,16 @@ class Demo {
       'hat den Einsatz gestartet (${z.uebung ? 'Übung' : 'Einsatz'}${z.d['helikopter'] != null ? ', mit Helikoptern' : ''}): ${_inc!.message}',
       t0,
     );
+    if (_hwSzenario) {
+      _inc!.hw = DemoHochwasser._hwNeu();
+      _inc!.ort = {'adr': _hwAdressen.firstWhere((a) => a.strasse == 'Musterweg').adresse, 'lat': _hwAdressen[8].lat, 'lon': _hwAdressen[8].lon, 'obj': null, 'zus': null};
+    }
+    // Einsatz ohne LS: Sie kommt erst mit dem Schritt «pls»
+    if (_plsSpaeter) _inc!.lat = _inc!.lon = null;
     _simRun(_now(), init: true);
   }
+
+  bool get _plsSpaeter => sz?.ablauf.any((x) => x['art'] == 'pls' && x['jetzt'] == true) ?? false;
 
   /// Schritte und Wege des Szenarios aus dem Ablaufplan (Issue #135); Wege als [s, lat, lon, Fahrt 0/1]
   late final List<_Step> _bsp = sz == null
@@ -1128,6 +1145,17 @@ class Demo {
       case 'status':
         final p = _part(uid);
         if (p != null) _stSetD(p, tx('status'), uid);
+      case 'hochwasser':
+        _hwSchritt(i, x, uid, t);
+      case 'auftrag':
+        _hwAuftrag(i, x);
+      case 'pls':
+        if (!_plsSpaeter || i.lat != null) return;
+        i
+          ..lat = z.pls[0]
+          ..lon = z.pls[1]
+          ..plsAt = t;
+        _logev(uid, 'pls', 'setzt den LS (${_f5(z.pls[0])}, ${_f5(z.pls[1])})', t);
       case 'rettling':
         _addRes(uid, x['name'] != null ? tx('name') : 'Unbekannter Rettling', tx('beschreibung'), t);
       case 'fliess':
@@ -1560,6 +1588,7 @@ class Demo {
             neu('abloesung', p['user_id'] as int, a['st'] == 'faellig' ? 'dringend' : 'faellig',
                 since: (a['st'] == 'faellig' ? a['due'] : a['wish']) as num?, wer: [p['user_id'] as int], v: {'name': _uname(p['user_id'] as int)}),
         ],
+        ..._hwPendenzen(i, t),
         if (i.fueId == null) neu('niemand_fuehrt', i.id, 'dringend'),
         for (final n in i.notizen)
           neu('notiz', n['id'] as int, n['due'] != null && (n['due'] as num) <= t ? 'faellig' : 'hinweis', since: n['at'] as num, due: n['due'] as num?, v: {'text': n['text'], 'name': _uname(_meId)}),
@@ -2364,6 +2393,7 @@ class Demo {
           : [],
       'sos_cfg': _featOf(_kindOf(i))['sos'] == 1 ? {'hold': 2, 'countdown': 5, 'conf': 1, 'radius_km': 2, 'to': 'near'} : null,
       'rz': _rzOut(i, t), // Rückzugsalarm
+      'hw': ?_hwOut(i, t), // Hochwasser (SWRescue/SwiftwaterRescue#248)
       ..._dienstStand(t), // Sicherungsdienst
       'swept': _swOut(i),
       'photos': _phOut(i),
@@ -2560,6 +2590,8 @@ class Demo {
         return {'ok': true};
       case final String x when x.startsWith('incident/rz/'):
         return _rzRoute(x, b, t);
+      case final String x when x.startsWith('incident/hw/'):
+        return _hwRoute(x, b, t);
       case final String x when x.startsWith('incident/dienst/'):
         return _dienstRoute(x, b, t);
       case final String x when x.startsWith('incident/cmd/'):
@@ -3003,12 +3035,13 @@ class Demo {
         return {
           'p': p == null ? null : {'lat': p.latitude, 'lon': p.longitude},
           'list': [
-            if (p == null) {'adr': _demoAdr, 'str': 'Demoweg 1', 'ort': '0000 Musterdorf', 'nr': 1, 'lat': _pls[0], 'lon': _pls[1], 'off': 0, 'own': 1},
+            if (p == null && _inc?.hw != null) ..._hwSuchen('${b['text'] ?? ''}') else if (p == null) {'adr': _demoAdr, 'str': 'Demoweg 1', 'ort': '0000 Musterdorf', 'nr': 1, 'lat': _pls[0], 'lon': _pls[1], 'off': 0, 'own': 1},
           ],
           'reg': ['Demo'],
           'load': <String>[],
         };
       case 'adresse/naechste':
+        if (_inc?.hw != null) return _hwNaechste(_d(b['lat']), _d(b['lon']));
         return {'adr': _demoAdr, 'm': _hav(_pls[0], _pls[1], _d(b['lat']), _d(b['lon'])).round()};
       case 'incident/record':
         final i = _needLead('Nur die Einsatzleitung kann die Aufzeichnung steuern');
