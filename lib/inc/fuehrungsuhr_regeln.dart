@@ -127,6 +127,11 @@ String pendTitel(Pendenz p) {
     'ufer_ohne_auftrag' => 'Uferabschnitte ohne Auftrag: $n',
     'suche_gering' => 'Suche nochmals prüfen: $n Abschnitte',
     'notiz' => p.w('text'),
+    // Hochwasser (SWRescue/SwiftwaterRescue#248)
+    'stelle_sofort' => 'Einsatzstelle ${p.w('kuerzel')}: sofort, ohne Auftrag',
+    'nachfragen' => 'Einsatzstelle ${p.w('kuerzel')}: Nachfragen bei «will bleiben» fällig',
+    'kontrolle_nochmals' => 'Kontrollgebiet ${p.w('kuerzel')}, nochmals hin: $n',
+    'pegel_ablesung' => 'Pegelpunkt ${p.w('kuerzel')}: Ablesung überfällig',
     // Neuerer Server: nie verschweigen, dass etwas offen ist
     _ => 'Weitere Pendenz: bitte in der Web-App ansehen.',
   };
@@ -146,6 +151,7 @@ String pendDetail(Pendenz p) {
     // Werte, die bald niemand mehr kennt; als Grenzwert heisst die Wassertemperatur «… unter»
     'messung' => [for (final a in p.w('arten').split(',')) if (a.isNotEmpty) tr(a == 'wassertemperatur' ? 'Wassertemperatur' : dWertName[a] ?? a)].join(' · '),
     'notiz' => [if (p.faellig != null) fmtHM(p.faellig), p.w('name')].where((x) => x.isNotEmpty).join(' · '),
+    'pegel_ablesung' => p.w('name'),
     'abfang_offen' || 'abfang_zu_spaet' => p.w('namen'),
     'ufer_ohne_auftrag' || 'suche_gering' => tr('zusammen ${p.w('m')} m'),
     _ => '',
@@ -155,7 +161,7 @@ String pendDetail(Pendenz p) {
 const _stand = {'gesehen': 'gesehen', 'zugestellt': 'zugestellt', 'offen': 'noch nicht zugestellt', 'unbekannt': 'Zustellung unbekannt', 'zurueck': 'Kann nicht', 'uebernommen': 'übernommen'};
 
 /// Personen mit Stand der Zustellung, schon übersetzt. Bei Pendenzen zu einer einzelnen Person steht der Name schon im Titel.
-String pendPersonen(Pendenz p) => const {'auftrag_offen', 'bereit_bis', 'antwort', 'schicht_fehlt', 'posten'}.contains(p.art)
+String pendPersonen(Pendenz p) => const {'auftrag_offen', 'bereit_bis', 'antwort', 'schicht_fehlt', 'posten', 'pegel_ablesung'}.contains(p.art)
     ? p.personen.map((x) => _stand[x['st']] == null ? js(x['name']) : '${js(x['name'])} (${tr(_stand[x['st']]!)})').join(' · ')
     : '';
 
@@ -177,6 +183,9 @@ String pendMarke(Pendenz p, num jetzt) {
       'abfang_offen' || 'abfang_zu_spaet' => ('abf', 'Abfangplan'),
       'abloesung' => ('abl', 'Ablösungen'),
       'uebergabe' || 'schicht_uebergabe' || 'niemand_fuehrt' => ('fue', 'Einsatzleitung'),
+      'stelle_sofort' || 'nachfragen' => ('stellen', 'Einsatzstelle'),
+      'kontrolle_nochmals' => ('stellen', 'Kontrolle'),
+      'pegel_ablesung' => ('hw', 'Pegel'),
       'posten' || 'kursschiff' || 'messung' || 'zaehlkontrolle' || 'zaehlung_offen' => ('dienst', 'Posten'),
       _ => null,
     };

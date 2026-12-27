@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 
 import 'ctx.dart';
+import 'gefahren.dart' show schmutzVerlassen;
 import 'store.dart';
 import 'raenge.dart';
 import 'uebergabe_regeln.dart';
@@ -157,8 +158,9 @@ Widget? fueKarte(IncStore s, MapCtl map) {
   ]);
 }
 
-/// Vor dem Verlassen: Wer führt und nicht allein ist, wird zuerst nach der Übergabe gefragt. true = verlassen.
+/// Vor dem Verlassen: zuerst die Erinnerung an die Reinigung nach Schmutzwasser. Wer führt und nicht allein ist, wird zuerst nach der Übergabe gefragt. true = verlassen.
 Future<bool> fueVerlassen(BuildContext c, IncStore s, MapCtl map) async {
+  if (!await schmutzVerlassen(c, s) || !c.mounted) return false;
   final andere = s.participants.any((p) => p['left_at'] == null && p['mode'] != 'declined' && ji(p['user_id']) != s.uid);
   if (!fueIch(s) || !andere) return true;
   final r = await showDialog<bool>(

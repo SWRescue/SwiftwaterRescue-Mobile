@@ -225,6 +225,12 @@ String navApp(IncStore s) {
 /// Ziel direkt an die Navigations-App übergeben (navGo). melden: false, wenn der Ort schon das eigene Ziel ist;
 /// daneben: im geteilten Bildschirm öffnen, wenn das Gerät es kann (Ansicht «Anfahrt»), sonst wie gewohnt.
 Future<void> navGo(IncStore s, double lat, double lon, String name, {bool melden = true, bool daneben = false}) async {
+  // Sperre auf dem Weg (SWRescue/SwiftwaterRescue#248): zuerst fragen, auf Wunsch zu einem Treffpunkt ausserhalb
+  if (s.naviFrage case final frage?) {
+    final z = await frage((p: LatLng(lat, lon), name: name));
+    if (z == null) return;
+    (lat, lon, name) = (z.p.latitude, z.p.longitude, z.name);
+  }
   name = I18n.ls(name); // Platzhalter {LS} geht so nicht an Server und Navigations-App (Issue #129)
   if (melden) stNav(s, lat, lon, name); // Ziel für die Statusmeldungen (Issue #306)
   final ll = '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}', q = Uri.encodeComponent(name.isEmpty ? 'Ziel' : name);

@@ -47,6 +47,73 @@ void main() {
     expect((await c('me'))['me']['perms'], contains('inc_lead'));
   });
 
+  Map<String, dynamic> stelle(Map st, String k) => (st['hw']['lage']['stellen'] as List).cast<Map<String, dynamic>>().firstWhere((s) => s['kuerzel'] == k);
+
+  test('Hochwasser: Das Szenario beginnt ohne LS mit Einsatzstellen, Fläche und Sperre', () async {
+    Demo.restart('bsp', szenario: 'sarnen-hochwasser', vorlauf: 70);
+    final st = await c('incident/state');
+    expect(st['incident']['lat'], null);
+    expect(st['incident']['ort']['adr'], contains('Musterweg'));
+    expect(stelle(st, 'E1')['stand'], 'zugeteilt');
+    expect(stelle(st, 'E2')['stand'], 'offen');
+    expect(st['hw']['lage']['bilanz'], containsPair('gemeldet', 8));
+    expect(st['hw']['karte']['sperren'], hasLength(1));
+    expect((st['hw']['flut']['staende'] as List).single['hektaren'], greaterThan(1));
+    expect((st['hw']['lage']['betroffen'] as List).map((b) => b['name']), contains('E1'));
+  });
+
+  test('Hochwasser: Kontrolle, Bilanz, Pegelpunkt und LS im Lauf des Szenarios', () async {
+    Demo.restart('bsp', szenario: 'sarnen-hochwasser', vorlauf: 345);
+    await c('incident/join', {'mode': 'direct'}); // das Log sehen nur Teilnehmende
+    final st = await c('incident/state'), hw = st['hw'] as Map;
+    expect(st['incident']['lat'], isNotNull);
+    expect(st['rescuees'], hasLength(1));
+    expect(stelle(st, 'E1')['stand'], 'erledigt');
+    expect(stelle(st, 'E1')['personenstand']['verbleib'].single['name'], 'Turnhalle');
+    final g = (hw['lage']['kontrollgebiete'] as List).single as Map;
+    expect(g['haeuser'], 8);
+    expect(g['zahlen'], containsPair('personen', 1));
+    expect(hw['lage']['bilanz'], containsPair('bleibt', 1));
+    final p = (hw['pegel']['punkte'] as List).single as Map;
+    expect(p['zentimeter'], 38);
+    expect(p['warnung'], 'schwelle');
+    expect(st['log'].toString(), contains('hat Kontrollgebiet K1 gezeichnet (Häuser: 8)'));
+    expect(hw['schmutz']['kontakte'], isEmpty);
+  });
+
+  test('Hochwasser: Selbst melden, zählen, erledigen, sperren und ablesen', () async {
+    Demo.restart('bsp', szenario: 'sarnen-hochwasser', vorlauf: 90);
+    expect(await err('incident/hw/stelle', {'anfrage': {}}), isNotEmpty); // noch nicht angenommen
+    await c('incident/join', {'mode': 'direct'});
+    final adr = ((await c('adresse/suchen', {'text': 'musterstrasse 2'}))['list'] as List).first as Map;
+    expect(adr['adr'], 'Musterstrasse 2, 0000 Musterort');
+    expect((await c('adresse/naechste', {'lat': adr['lat'], 'lon': adr['lon']}))['m'], 0);
+    await c('incident/lead/take', {'ver': (await c('incident/state'))['fue']['ver'], 'emergency': 1});
+    final a = {'id': '00000000-0000-4000-8000-0000000000aa', 'adresse': 'Musterstrasse 2, 0000 Musterort', 'breite': 46.8976, 'laenge': 8.2405, 'art': 'personen', 'personen': 3, 'tiere': null, 'bedarf': [], 'dringlichkeit': 'sofort'};
+    await c('incident/hw/stelle', {'anfrage': a});
+    await c('incident/hw/stelle', {'anfrage': a}); // nochmals gesendet
+    var st = await c('incident/state');
+    expect(st['hw']['lage']['stellen'], hasLength(4));
+    final id = stelle(st, 'E4')['id'];
+    await c('incident/hw/personen', {'stelle': id, 'anfrage': {'id': '00000000-0000-4000-8000-0000000000ab', 'nach': 'sicher', 'anzahl': 2, 'verbleib': 'angehoerige'}});
+    expect(await err('incident/hw/erledigen', {'stelle': id, 'berichtigen': 0}), contains('noch nicht alle'));
+    await c('incident/hw/erledigen', {'stelle': id, 'berichtigen': 1});
+    await c('incident/hw/sperre/weg', {'sperre': (st['hw']['karte']['sperren'] as List).single['id']});
+    await c('incident/hw/ablesung', {'punkt': (st['hw']['pegel']['punkte'] as List).single['id'], 'anfrage': {'id': '00000000-0000-4000-8000-0000000000ac', 'zentimeter': 50}});
+    await c('incident/hw/schmutz', {});
+    st = await c('incident/state');
+    expect(stelle(st, 'E4')['stand'], 'erledigt');
+    expect(stelle(st, 'E4')['personen'], 2);
+    expect(st['hw']['karte']['sperren'], isEmpty);
+    expect((st['hw']['pegel']['punkte'] as List).single['warnung'], 'schwelle');
+    expect((st['hw']['schmutz']['kontakte'] as List).single['offen'], true);
+  });
+
+  test('Hochwasser: Andere Einsätze des Demos kennen keine Einsatzstellen', () async {
+    Demo.restart('bsp', vorlauf: 150);
+    expect((await c('incident/state'))['hw'], null);
+  });
+
   test('Fahrzeuge: Bus mit Anhänger und Boot, Verladen von Hand mit Prüfung (Issue #177)', () async {
     Demo.restart('bsp', vorlauf: 150);
     var st = await c('incident/state');

@@ -56,6 +56,7 @@ extension _IncLayers on _IncPageState {
     Widget? placeMks; // Marker der festen Standorte, erst nach den Fahrzeugen eingefügt (sonst verdeckt)
     // Unwetterwarnungen (Issue #247): Warngebiete zuunterst, ⚠ öffnet die Warnungen des Gebiets
     out.addAll(meteoLayers(s, (name, ws) => _sheet(name, const [mtSrc], extra: (c) => ws.map((w) => mtRow(s, w)).toList())));
+    if (i != null) out.addAll(flutEbene(s)); // SWRescue/SwiftwaterRescue#248
     // feste Standorte
     if (s.vis('place')) {
       final pl = s.places.where((p) => placeShown(s, p) && !s.poiHide.contains('f${p['id']}')).toList();
@@ -423,6 +424,7 @@ extension _IncLayers on _IncPageState {
                           child: const Text('✉', style: TextStyle(color: Colors.white))))))
               .toList()));
     }
+    if (_mapReady) out.addAll([...sperrenEbene(s, this), ...kontrolleEbene(s, this, mc.camera), ...pegelEbene(s, this), ...gefahrenEbene(s, this, mc.camera), ...stellenEbene(s, this, mc.camera)]); // SWRescue/SwiftwaterRescue#248
     // Einsatzkräfte und Externe (gruppiert)
     out.add(Builder(builder: _peopleLayer));
     // Helikopter

@@ -362,6 +362,7 @@ extension IncAlarm on IncStore {
       'incident/dienst/messung' => ('messung', null),
       'incident/dienst/raeumung/leer' when body?['posten'] == null => ('leer', 'leer:${body?['inc']}'),
       'incident/peilung' => ('peilung', null),
+      _ when hwAusgang.contains(route) => ('hw', null), // Hochwasser: nichts ersetzt etwas Älteres
       _ => null,
     };
 
@@ -371,5 +372,5 @@ J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
       if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe', //
             'incident/dienst/zahl', 'incident/dienst/messung', 'incident/dienst/raeumung/leer', 'incident/peilung'}
-          .contains(route)) 'erfasst_um': serverzeit(t, skew),
+          .contains(route) || hwAusgang.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

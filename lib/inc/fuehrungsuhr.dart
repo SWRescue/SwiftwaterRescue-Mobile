@@ -10,6 +10,9 @@ import '../i18n.dart';
 import 'anfahrt_regeln.dart' show treffVorschlaege;
 import 'ctx.dart';
 import 'fuehrungsuhr_regeln.dart';
+import 'stellen_regeln.dart' show kennung;
+import 'stellen.dart' show stelleOeffnen;
+import 'kontrolle.dart' show kontrolleOeffnen;
 import 'pois.dart';
 import 'store.dart';
 import 'suchqualitaet.dart' show Suchqualitaet;
@@ -296,6 +299,22 @@ class _FuehrungPanelState extends State<FuehrungPanel> {
     map.openPanel('msgs');
   }
 
+  /// Fenster einer Pendenz öffnen, beim Hochwasser gleich bei der Stelle, dem Gebiet oder dem Pegelpunkt
+  void _oeffnen(Pendenz p, String fenster) {
+    J? mit(List<J> l) => l.where((x) => p.bezug != null && kennung(x['id']) == p.bezug).firstOrNull;
+    switch (p.art) {
+      case 'stelle_sofort' || 'nachfragen':
+        if (mit(s.stellen) case final x?) return stelleOeffnen(s, map, js(x['id']));
+      case 'kontrolle_nochmals':
+        if (mit(s.kontrollgebiete) case final x?) return kontrolleOeffnen(s, map, js(x['id']));
+      case 'pegel_ablesung':
+        s.hwWahl
+          ..hw = 'pegel'
+          ..punkt = mit(s.pegelpunkte)?['id'] as String?;
+    }
+    map.openPanel(fenster);
+  }
+
   List<Widget> _knoepfe(Pendenz p) {
     final auftrag = p.bezug == null ? null : s.tasks.where((a) => ji(a['id']) == p.bezug).firstOrNull;
     void umteilen(J a) => unawaited(taskEdit(context, s, map, a));
@@ -333,7 +352,7 @@ class _FuehrungPanelState extends State<FuehrungPanel> {
         k('auftrag', x.stufe == null ? 'Auftrag: Suche' : 'Auftrag: Zweitsuche', () => unawaited(taskEdit(context, s, map, null, streckenAuftrag(s, x), 'cmd'))),
         k('zeigen', 'Zeigen', () => _zeigen(streckenlinie(x.segs).linie)),
       ],
-      if (fenster != null) k('fenster', fenster.$2, () => map.openPanel(fenster.$1)),
+      if (fenster != null) k('fenster', fenster.$2, () => _oeffnen(p, fenster.$1)),
     ];
   }
 
