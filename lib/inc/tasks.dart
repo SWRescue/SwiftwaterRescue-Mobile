@@ -218,8 +218,8 @@ class _Draft {
 
 /// Auftrag erteilen (a == null) bzw. ändern; nur die Einsatzleitung. Für den Abschnitt schliesst das Formular, bis Anfang
 /// und Ende auf der Karte gewählt sind, und öffnet danach wieder mit denselben Angaben.
-/// pre: vorbereiteter Entwurf eines neuen Auftrags (Abfangplan)
-Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) async {
+/// pre: vorbereiteter Entwurf eines neuen Auftrags (Abfangplan, Pendenzen); zurueck: Fenster nach dem Abbrechen eines solchen Entwurfs
+Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre, String zurueck = 'abf']) async {
   final d = _Draft(a ?? pre);
   final ppl = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && ji(p['user_id']) != null).toList();
   final pois = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true).toList();
@@ -383,7 +383,7 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre]) as
     }
     if (ok && ji(d.id) != null) s.taskReadyOwn(ji(d.id)!, d.ready);
     if (ok) await s.act('incident/task/save', d.body(), a == null ? 'Auftrag erteilt.' : null);
-    map.openPanel(!ok && pre != null ? 'abf' : 'task');
+    map.openPanel(!ok && pre != null ? zurueck : 'task');
     return;
   }
 }

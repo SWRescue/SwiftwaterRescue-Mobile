@@ -275,6 +275,7 @@ extension _IncBar on _IncPageState {
       if (i == null && vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
       if (i != null && s.feat('res')) _fab('Rettlinge', const Text('R', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), () => _togglePanel('res'), count: _resCount, active: _panel == 'res'),
       if (s.taskOn) _fab('Aufträge', const Icon(Icons.assignment_turned_in), () => _togglePanel('task'), count: taskMineOpen(s.tasks).length, active: _panel == 'task'), // SWRescue/SwiftwaterRescue#117
+      if (fuhrVon(s) != null) _fab('Führung', const Icon(Icons.fact_check), () => _togglePanel('cmd'), count: fuhrPendenzen(s).length, active: _panel == 'cmd'), // SWRescue/SwiftwaterRescue#213
       if (s.dienst != null) _fab('Posten', const Icon(Icons.shield), () => _togglePanel('dienst'), count: dOffen(s.dienst), active: _panel == 'dienst'), // Sicherungsdienst
       if (s.rzLeitung) _fab('Rückzug', const Icon(Icons.logout), () => _togglePanel('rz'), count: s.rz == null ? null : rzFehlen(s.rz!), active: _panel == 'rz'),
       if (s.abf != null) _fab('Abfangplan', const Icon(Icons.timer_outlined), () => _togglePanel('abf'), active: _panel == 'abf'), // SWRescue/SwiftwaterRescue#212
@@ -483,6 +484,7 @@ extension _IncBar on _IncPageState {
         'msgs' => MsgsPanel(s: s, map: this),
         'res' => ResPanel(s: s, map: this),
         'task' => s.taskOn ? TaskPanel(s: s, map: this) : null,
+        'cmd' => fuhrVon(s) != null ? FuehrungPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#213
         'abf' => s.abf != null ? AbfangPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#212
         'fue' => fueFenster(s) ? FuePanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#217
         'dienst' => s.dienst != null ? DienstPanel(s: s, map: this) : null,
