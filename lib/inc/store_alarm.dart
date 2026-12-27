@@ -357,6 +357,7 @@ extension IncAlarm on IncStore {
       'incident/dienst/kontrolle' when body?['user_id'] == null => (pkArt, '$pkArt:${body?['inc']}'),
       'incident/dienst/posten' when body?['user_id'] == null && body?['frei'] == null => ('posten', 'posten:${body?['inc']}'),
       'incident/dienst/hilfe' => ('hilfe', null),
+      _ when hwAusgang.contains(route) => ('hw', null), // Hochwasser: nichts ersetzt etwas Älteres
       _ => null,
     };
 
@@ -364,5 +365,5 @@ extension IncAlarm on IncStore {
 /// damit er beim Nachsenden keine neuere Änderung der Einsatzleitung überschreibt.
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
-      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe'}.contains(route)) 'erfasst_um': serverzeit(t, skew),
+      if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe'}.contains(route) || hwAusgang.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

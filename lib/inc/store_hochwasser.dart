@@ -1,0 +1,148 @@
+// Zustand der nativen Einsatz-App: Hochwasser (SWRescue/SwiftwaterRescue#248). Einsatzstellen, Kontrolle von Gebäuden, überflutete
+// Fläche, Sperren, Gefahren, Pegelpunkte und Schmutzwasser. Teil von store.dart (Extension auf IncStore; Felder bleiben in der Klasse).
+//
+// st['hw'] trägt die Antworten des Servers unverändert: lage (Einsatzstellen), karte (Sperren, Gefahren), flut, haeuser, pegel, schmutz.
+// Was fehlt, kennt der Server nicht, ist beim Einsatztyp aus oder darf die Person nicht sehen.
+part of 'store.dart';
+
+/// Meldungen, die im Funkloch warten. Jede trägt eine eigene Kennung, damit nochmaliges Senden nichts verdoppelt.
+const hwAusgang = {
+  'incident/hw/stelle', 'incident/hw/erledigen', 'incident/hw/personen', 'incident/hw/haus', 'incident/hw/ergebnis', //
+  'incident/hw/sperre', 'incident/hw/gefahr', 'incident/hw/pegelpunkt', 'incident/hw/ablesung', 'incident/hw/schmutz',
+};
+
+/// Neue Kennung (GUID v4) für eine Meldung dieses Geräts
+String neueKennung() {
+  final r = math.Random.secure(), b = List.generate(16, (_) => r.nextInt(256));
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+/// Was in den Fenstern gewählt ist; bleibt stehen, während sie für die Karte schliessen
+class HwWahl {
+  Object? einsatz;
+  String reiter = 'stellen', filter = 'laufend';
+  String? stelle, gebiet, haus;
+  List<String>? gewaehlt; // Stellen für einen gemeinsamen Auftrag, in der Reihenfolge der Wahl
+  Verbleib? verbleib; // bleibt für die nächste Stelle stehen
+
+  /// Erfasste Häuser und Ergebnisse, sofort gezeigt, bis sie der Server liefert: (Gebiet oder null, Haus, Anfrage, Zeit)
+  final kontrolle = <({Object? gebiet, Object? haus, J a, String zeit})>[];
+  List<J>? _haeuser; // Zwischenstand von haeuser: Die Karte fragt bei jeder Bewegung
+  Object? _haeuserAus;
+}
+
+extension IncHochwasser on IncStore {
+  J? _hw(String k) {
+    final h = st?['hw'];
+    return inc != null && h is Map && h[k] is Map ? jm(h[k]) : null;
+  }
+
+  /// Auswahl in den Fenstern; mit einem anderen Einsatz beginnt sie neu
+  HwWahl get hwWahl {
+    if (_hwWahl.einsatz != inc?['id']) _hwWahl = HwWahl()..einsatz = inc?['id'];
+    return _hwWahl;
+  }
+
+  bool get stellenOn => _hw('lage') != null;
+  J get stellenLage => _hw('lage') ?? const {};
+
+  /// Melden und bearbeiten: im laufenden Einsatz, Teilnehmende und Einsatzleitung
+  bool get hwOffen => inc != null && inc!['ended_at'] == null && (joined || canManage);
+
+  /// Wartende Aktionen einer Route zu diesem Einsatz, älteste zuerst; zeit in Serverzeit (ISO 8601)
+  List<({J b, String zeit})> hwWartet(String route) {
+    final id = Ids.guid(inc?['id']);
+    return [
+      for (final e in ausgang.eintraege)
+        if (e.route == route && e.body['inc'] == id) (b: e.body, zeit: js(e.body['erfasst_um'])),
+    ];
+  }
+
+  /// Aktion senden, ohne Netz vormerken; true = angekommen oder vorgemerkt. Der Einsatz steht im Inhalt, falls inzwischen ein anderer gezeigt wird.
+  Future<bool> hwAct(String route, J body, [String? ok]) async => await act(route, {'inc': ?Ids.guid(inc?['id']), ...body}, ok) != null || vorgemerkt;
+
+  /// Einsatzstellen; Zählungen, die noch auf das Netz warten, sind mitgerechnet
+  List<J> get stellen {
+    final w = hwWartet('incident/hw/personen');
+    return [
+      for (final s in jl(stellenLage['stellen']))
+        mitWartenden(s, [for (final x in w) if (x.b['stelle'] == s['id']) jm(x.b['anfrage'])]),
+    ];
+  }
+
+  /// Noch nicht gesendete Meldungen dieses Geräts; das Kürzel vergibt der Server
+  List<J> get stellenWartend => [for (final x in hwWartet('incident/hw/stelle')) jm(x.b['anfrage'])];
+
+  // ---------- Kontrolle von Gebäuden ----------
+
+  List<J> get kontrollgebiete => jl(stellenLage['kontrollgebiete']);
+
+  /// Gewähltes Gebiet, sonst das eigene, sonst das erste
+  J? get kontrollgebiet {
+    final l = kontrollgebiete;
+    return l.where((g) => g['id'] == hwWahl.gebiet).firstOrNull ?? l.where((g) => jb(g['meine'])).firstOrNull ?? l.firstOrNull;
+  }
+
+  bool kontrollierbar(J g) => hwOffen && (canManage || jb(g['meine']));
+
+  /// Häuser aller Gebiete samt dem, was noch nicht gesendet oder noch nicht vom Server bestätigt ist
+  List<J> get haeuser {
+    final w = hwWahl, h = _hwListe('haeuser'), aus = (st?['hw'], w.kontrolle.length, ausgang.anzahl);
+    if (w._haeuser != null && w._haeuserAus == aus) return w._haeuser!;
+    final gebiete = {for (final g in kontrollgebiete) g['id']}, m = {for (final x in h) x['id']: x};
+    void ein(Object? gebiet, Object? haus, J a, String zeit) {
+      if (gebiet != null) {
+        m[a['id']] ??= neuesHaus(gebiet, a);
+      } else if (m[haus] case final x?) {
+        m[haus] = mitErgebnis(x, a, zeit);
+      }
+    }
+
+    for (final x in hwWartet('incident/hw/haus')) {
+      ein(x.b['gebiet'], null, jm(x.b['anfrage']), x.zeit);
+    }
+    for (final x in hwWartet('incident/hw/ergebnis')) {
+      ein(null, x.b['haus'], jm(x.b['anfrage']), x.zeit);
+    }
+    for (final x in w.kontrolle) {
+      ein(x.gebiet, x.haus, x.a, x.zeit);
+    }
+    w._haeuserAus = aus;
+    return w._haeuser = [for (final x in m.values) if (gebiete.contains(x['gebietId'])) x];
+  }
+
+  List<J> haeuserIn(Object? gebiet) => [for (final h in haeuser) if (h['gebietId'] == gebiet) h];
+
+  int get kontrolleWartend => hwWartet('incident/hw/ergebnis').length + hwWartet('incident/hw/haus').length;
+
+  /// Ergebnis erfassen: sofort sichtbar, das Senden läuft weiter; false = der Server hat abgelehnt
+  Future<bool> kontrollieren(Object? haus, J anfrage) => _kontrolle((gebiet: null, haus: haus, a: anfrage, zeit: _jetztIso), 'incident/hw/ergebnis', {'haus': haus, 'anfrage': anfrage});
+
+  Future<bool> hausErgaenzen(Object? gebiet, J anfrage) => _kontrolle((gebiet: gebiet, haus: null, a: anfrage, zeit: _jetztIso), 'incident/hw/haus', {'gebiet': gebiet, 'anfrage': anfrage});
+
+  String get _jetztIso => tsDate(now).toUtc().toIso8601String();
+
+  Future<bool> _kontrolle(({Object? gebiet, Object? haus, J a, String zeit}) x, String route, J body) async {
+    final w = hwWahl;
+    w.kontrolle.add(x);
+    ping();
+    if (await hwAct(route, body)) return true;
+    w.kontrolle.remove(x);
+    ping();
+    return false;
+  }
+
+  List<J> _hwListe(String k) {
+    final h = st?['hw'];
+    return inc != null && h is Map && h[k] is List ? jl(h[k]) : const [];
+  }
+
+  /// Zugeteiltes Team oder Einsatzleitung
+  bool stelleBearbeitbar(J s) => hwOffen && (canManage || jb(s['meine']));
+
+  /// Ändern darf auch, wer sie gemeldet hat
+  bool stelleAenderbar(J s) => stelleBearbeitbar(s) || (hwOffen && kennung(jm(s['gemeldetVon'])['kontoId']) == uid);
+}

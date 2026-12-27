@@ -18,6 +18,8 @@ import 'ids.dart';
 import 'rangfrage.dart';
 import 'sitzung.dart';
 
+part 'bruecke_hochwasser.dart';
+
 typedef J = Map<String, dynamic>;
 
 /// Kennung dieser Installation für die Erreichbarkeit (bleibt bis zur Neuinstallation gleich).
@@ -138,6 +140,8 @@ J auftraegeAlt(J lage) {
           'closed_by': person(a['abgeschlossenVon']),
           'closed_at': sek(a['abgeschlossen']),
           'result': a['ergebnis'],
+          'sites': [...?(a['stellen'] as List?)], // Einsatzstellen (SWRescue/SwiftwaterRescue#248), GUIDs
+          'area': a['kontrollgebietId'],
           'reply': a['rueckmeldung'],
           'reminded_at': sek(a['erinnert']),
           'mine': wahr(a['meiner']) ? 1 : 0,
@@ -648,7 +652,7 @@ J anfahrtAlt(J a) {
 /// Auftrag der App (incident/task/save) als Anfrage des Servers; unbekannte Kennungen fallen weg. Die Frist «Bereit bis»
 /// (ready, Sekunden) geht nur mit, wenn sie geändert wurde: Ohne Angabe behält der Server sie und rechnet sie weiter nach.
 J auftragAnfrage(J body) {
-  final ort = switch (body['place']) { 'abschnitt' => 'abschnitt', 'markierung' => 'markierung', _ => 'ohne' };
+  final ort = switch (body['place']) { 'abschnitt' || 'markierung' || 'stellen' || 'kontrolle' => '${body['place']}', _ => 'ohne' };
   List<String> ids(Object? l) => [for (final x in (l as List? ?? const [])) ?Ids.guid(x)];
   final frist = zahl(body['ready']), abf = body['abf'], stelle = abf is Map ? Ids.guid(abf['sid']) : null;
   return {
@@ -661,6 +665,8 @@ J auftragAnfrage(J body) {
     'laengeMeter': ort == 'abschnitt' ? zahl(body['len']) : null,
     'seite': ort == 'abschnitt' ? body['side'] ?? 'beide' : null,
     'absucheMarkieren': ort == 'abschnitt' && wahr(body['sweep']),
+    if (ort == 'stellen') 'stellen': ids(body['sites']),
+    if (ort == 'kontrolle') 'kontrollgebietId': body['area'],
     'personen': ids(body['users']),
     'rollen': ids(body['roles']),
     'fahrzeuge': ids(body['vehs']),
@@ -765,6 +771,7 @@ class Bruecke {
   }
 
   // Zwischenspeicher für selten geänderte Daten
+  _HwStand _hw = _HwStand(null);
   J? _konfig;
   DateTime _konfigZeit = DateTime(2000);
   J? _ich;
@@ -2067,12 +2074,14 @@ class Bruecke {
       if (f.status != 403 && f.status != 404) rethrow;
     }
     J sicher = {};
+    Object? schmutz; // SWRescue/SwiftwaterRescue#248
     // Rückzugsalarm: bei jedem Einsatztyp, für die Einsatzleitung auch ohne Teilnahme. Fehlt der Schlüssel «rz», kennt ihn der Server nicht.
     final rueckzug = <String, dynamic>{};
     if (teilnehmendVorab(lage) || wahr(ich['leitung'])) {
       try {
         final s = await _get(_e('sicherheit')) as J;
         if (s.containsKey('rueckzug')) rueckzug['rz'] = rueckzugAlt(s['rueckzug']);
+        schmutz = s['schmutzwasser'];
         if (teilnehmendVorab(lage) && (F['sos'] == 1 || F['wtime'] == 1 || F['dman'] == 1)) sicher = s;
       } on ApiFehler catch (f) {
         if (f.status != 403 && f.status != 404) rethrow;
@@ -2311,6 +2320,7 @@ class Bruecke {
       'alarm': wahr(e['aufgeboten']),
       ...rueckmeldungAlt(lage, _optionCode),
       if (F['task'] == 1) ...auftraegeAlt(lage),
+      'hw': await _hochwasser(lage, bild, pegel: F['gauge'] == 1, schmutz: schmutz),
       ...await _abwesenheitJetzt(),
       'air_inc': await _helikopterSchalter(F['air'] == 1),
       ...await _uebungEinsatz(),
@@ -3523,6 +3533,7 @@ class Bruecke {
   // ---------- Routen ----------
 
   static final Map<String, Future<J> Function(Bruecke b, J body, Map<String, String> q)> _routen = {
+    ..._hochwasserRouten,
     'me': (b, _, _) => b._me(),
     'roles': (b, _, _) async {
       final k = await b._konfiguration();

@@ -10,6 +10,7 @@ import 'anfahrt_regeln.dart';
 import 'ctx.dart';
 import 'pois.dart';
 import 'rd.dart';
+import 'stellen_regeln.dart';
 import 'store.dart';
 import 'suchangaben.dart';
 import 'suchqualitaet.dart';
@@ -120,9 +121,24 @@ List<LatLng> _poiLl(J p) {
   return ll != null ? [ll] : poiPts(p);
 }
 
+/// Einsatzstellen des Auftrags in der Reihenfolge der Abarbeitung (SWRescue/SwiftwaterRescue#248)
+List<J> taskStellen(IncStore s, J a) {
+  final alle = s.stellen;
+  return [for (final id in (a['sites'] as List? ?? const [])) ?alle.where((x) => x['id'] == id).firstOrNull];
+}
+
+/// Kontrollgebiet des Auftrags
+J? taskGebiet(IncStore s, J a) => a['area'] == null ? null : s.kontrollgebiete.where((g) => g['id'] == a['area']).firstOrNull;
+
 /// Punkte des Orts eines Auftrags: Abschnitt bzw. Markierung, leer ohne Ort
 List<LatLng> taskPts(IncStore s, J a) {
   if (a['place'] == 'abschnitt') return taskLine(a);
+  if (a['place'] == 'kontrolle') return punkteVon(taskGebiet(s, a)?['flaeche']);
+  if (a['place'] == 'stellen') {
+    // Erledigte Stellen fallen weg: Die Navigation führt zur nächsten offenen
+    final l = taskStellen(s, a), offen = l.where(stelleLaeuft);
+    return [for (final x in offen.isEmpty ? l : offen) ?punktVon(x)];
+  }
   final p = a['place'] == 'markierung' ? _poiOf(s, a['poi_id']) : null;
   return p == null ? const [] : _poiLl(p);
 }
@@ -145,6 +161,11 @@ String taskPlaceTxt(IncStore s, J a) {
     final p = _poiOf(s, a['poi_id']);
     return p == null ? 'Markierung' : '${poiKindName(p)} «${js(p['name'])}»';
   }
+  if (a['place'] == 'kontrolle') {
+    final g = taskGebiet(s, a);
+    return g == null ? 'Kontrollgebiet' : [js(g['kuerzel']), js(g['name'])].where((x) => x.isNotEmpty).join(' ');
+  }
+  if (a['place'] == 'stellen') return [for (final x in taskStellen(s, a)) '${js(x['kuerzel'])} ${stellenName(x, s.csys)}'].join(' → ');
   return '';
 }
 
@@ -161,6 +182,8 @@ class _Draft {
         side = js(a?['side']).isEmpty ? 'beide' : js(a!['side']),
         sweep = a == null || a['place'] != 'abschnitt' || jb(a['sweep']),
         poi = ji(a?['poi_id']),
+        area = a?['area'] as String?,
+        sites = [for (final x in (a?['sites'] as List? ?? const [])) '$x'],
         ready = jn(a?['ready']),
         ready0 = a?['id'] == null ? null : jn(a?['ready']),
         abf = a?['abf'] is Map ? jm(a!['abf']) : null,
@@ -177,6 +200,8 @@ class _Draft {
   double? len;
   bool sweep;
   int? poi;
+  String? area; // Kontrollgebiet
+  final List<String> sites; // Einsatzstellen in der Reihenfolge der Abarbeitung
   num? ready; // Bereit bis (Sekunden), null = ohne Frist
   J? abf; // Verknüpfung mit dem Abfangplan; von Hand geändert gilt sie nicht mehr
   LatLng? meet; // Treffpunkt: dorthin führt die Navigation, null = zum Ort des Auftrags
@@ -193,7 +218,11 @@ class _Draft {
               ? 'Wähle Anfang und Ende des Abschnitts auf der Karte.'
               : place == 'markierung' && poi == null
                   ? 'Wähle eine Markierung.'
-                  : null;
+                  : place == 'stellen' && sites.isEmpty
+                      ? 'Wähle mindestens eine Einsatzstelle.'
+                      : place == 'kontrolle' && area == null
+                          ? 'Wähle ein Kontrollgebiet.'
+                          : null;
 
   J body() => {
         'id': ?id,
@@ -202,6 +231,8 @@ class _Draft {
         'color': color,
         'place': place,
         'poi_id': place == 'markierung' ? poi : null,
+        if (place == 'stellen') 'sites': sites,
+        if (place == 'kontrolle') 'area': area,
         'line': place == 'abschnitt' ? [for (final p in line) [double.parse(p.latitude.toStringAsFixed(7)), double.parse(p.longitude.toStringAsFixed(7))]] : null,
         'len': place == 'abschnitt' ? len : null,
         'side': place == 'abschnitt' ? side : null,
@@ -223,6 +254,8 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre, Str
   final d = _Draft(a ?? pre);
   final ppl = s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && ji(p['user_id']) != null).toList();
   final pois = s.pois.where((p) => p['removed'] != 1 && p['removed'] != true).toList();
+  final stellen = s.stellen.where((x) => stelleLaeuft(x) || d.sites.contains(x['id'])).toList();
+  final gebiete = s.kontrollgebiete;
   if (d.poi != null && !pois.any((p) => ji(p['id']) == d.poi)) d.poi = null;
   Widget chips(Iterable<(int, String)> all, Set<int> sel, StateSetter ss) => Wrap(spacing: 6, runSpacing: 2, children: [
         for (final (id, name) in all)
@@ -236,7 +269,7 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre, Str
     final treff = treffVorschlaege([
       for (final f in s.places)
         for (final n in placeNav(f)) (name: [js(f['name']), n.note].where((x) => x.isNotEmpty).join(', '), p: LatLng(n.lat, n.lon)),
-    ], d.place == 'abschnitt' ? d.line : taskPts(s, {'place': d.place, 'poi_id': d.poi}));
+    ], d.place == 'abschnitt' ? d.line : taskPts(s, {'place': d.place, 'poi_id': d.poi, 'sites': d.sites, 'area': d.area}));
     final ok = await formDlg(
         c,
         a == null ? 'Neuer Auftrag' : 'Auftrag ${js(a['code'])} ändern',
@@ -284,7 +317,7 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre, Str
                     child: Mut('Bei Spezialrollen und Fahrzeugen sehen alle den Auftrag, die dazugehören. Sobald jemand übernimmt, gilt er als übernommen.', size: 12)),
               head('Ort'),
               Wrap(spacing: 6, runSpacing: 2, children: [
-                for (final (k, n) in [('ohne', 'Ohne Ort'), ('abschnitt', 'Abschnitt am Gewässer'), if (pois.isNotEmpty) ('markierung', 'Markierung')])
+                for (final (k, n) in [('ohne', 'Ohne Ort'), ('abschnitt', 'Abschnitt am Gewässer'), if (pois.isNotEmpty) ('markierung', 'Markierung'), if (stellen.isNotEmpty) ('stellen', 'Einsatzstellen'), if (gebiete.isNotEmpty) ('kontrolle', 'Kontrollgebiet')])
                   ChoiceChip(label: Text(n), selected: d.place == k, onSelected: (_) => ss(() => d.place = k)),
               ]),
               if (d.place == 'abschnitt') ...[
@@ -323,6 +356,22 @@ Future<void> taskEdit(BuildContext c, IncStore s, MapCtl map, [J? a, J? pre, Str
                               DropdownMenuItem(value: ji(p['id']), child: Text('${tr(poiKindName(p))}: ${js(p['name'])}', overflow: TextOverflow.ellipsis)),
                         ],
                         onChanged: (v) => ss(() => d.poi = v))),
+              if (d.place == 'kontrolle')
+                Wrap(spacing: 6, runSpacing: 2, children: [
+                  for (final g in gebiete)
+                    ChoiceChip(label: Text([js(g['kuerzel']), js(g['name'])].where((x) => x.isNotEmpty).join(' ')), selected: d.area == g['id'], onSelected: (_) => ss(() => d.area = js(g['id']))),
+                ]),
+              if (d.place == 'stellen') ...[
+                Wrap(spacing: 6, runSpacing: 2, children: [
+                  for (final x in stellen)
+                    FilterChip(
+                        label: Text('${js(x['kuerzel'])} ${stellenName(x, s.csys)}'),
+                        selected: d.sites.contains(x['id']),
+                        onSelected: (v) => ss(() => v ? d.sites.add(js(x['id'])) : d.sites.remove(x['id']))),
+                ]),
+                if (d.sites.length > 1)
+                  Mut('${tr('Reihenfolge')}: ${[for (final id in d.sites) js(stellen.where((x) => x['id'] == id).firstOrNull?['kuerzel'])].join(' → ')}', size: 12),
+              ],
               if (s.anf != null) ...[
                 head('Treffpunkt'),
                 const Mut('Freiwillig. Die Navigation führt dorthin statt zum Ort des Auftrags.', size: 12),

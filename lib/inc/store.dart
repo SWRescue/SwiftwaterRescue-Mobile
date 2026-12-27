@@ -49,6 +49,7 @@ import 'docs.dart';
 import 'einsatzort_regeln.dart' show Ort;
 import 'heading.dart' show headingWatch;
 import 'hydro.dart' show hyRise;
+import 'kontrolle_regeln.dart';
 import 'meteo.dart' show mtName, mtWhen;
 import 'raenge.dart';
 import 'pois.dart' show poiPts, placePts, placeEff;
@@ -57,6 +58,7 @@ import 'alarmfrage_regeln.dart';
 import 'dienst_regeln.dart';
 import 'rueckzug_regeln.dart';
 import 'sos.dart' show sosList, sosDist;
+import 'stellen_regeln.dart';
 import 'status.dart' show stNoPos, stOn, stSysU;
 import 'suchqualitaet.dart';
 import 'swept.dart';
@@ -71,6 +73,7 @@ part 'store_alarm.dart';
 part 'store_alarmfrage.dart';
 part 'store_anfahrt.dart';
 part 'store_dienst.dart';
+part 'store_hochwasser.dart';
 part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
@@ -89,6 +92,7 @@ const viewCatsAll = [
   ('place', 'Feste Standorte', 'place'),
   ('area', 'Suchgebiet', 'area'),
   ('sw', 'Abgesuchte Strecken', 'swept'), // Issue #243
+  ('stellen', 'Einsatzstellen', 'esite'), // SWRescue/SwiftwaterRescue#248
   ('posten', 'Posten des Sicherungsdienstes', ''),
   ('task', 'Aufträge', 'task'), // SWRescue/SwiftwaterRescue#117
   ('pt', 'Markierungen', 'poi'),
@@ -658,7 +662,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<(String, String, String)> viewCats() =>
-      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'posten' ? dienst != null : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'stellen' ? stellenOn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'posten' ? dienst != null : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
 
   /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
   List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();
@@ -670,6 +674,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _sp?.setStringList('view_open', viewOpen.toList());
     notifyListeners();
   }
+
+  HwWahl _hwWahl = HwWahl(); // SWRescue/SwiftwaterRescue#248, siehe hwWahl
 
   /// ausgeblendete Gefahrentypen der Unwetterwarnungen, pro Gerät (mt_off; nur Kartenebene)
   Set<String> mtOff = {};
