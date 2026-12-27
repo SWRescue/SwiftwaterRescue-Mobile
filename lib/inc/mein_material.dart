@@ -8,12 +8,18 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../api.dart';
 import 'ctx.dart';
 import 'material.dart';
+import 'material_basis.dart';
+import 'material_ort.dart';
+import 'material_tags.dart';
+import 'materialverwaltung.dart';
 import 'ausbildungen.dart';
 import 'raenge.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
+import '../materiallink.dart';
 import '../neu/ausbildungsmangel.dart';
+import '../nfc.dart';
 
 /// Status einer Reservation
 const matStatus = {'angefragt': 'angefragt', 'bestaetigt': 'bestätigt', 'abgelehnt': 'abgelehnt', 'storniert': 'storniert', 'abgeholt': 'abgeholt'};
@@ -34,11 +40,17 @@ const matGruende = {
   'rang': 'Dein Rang genügt nicht. Reserviere es, damit die Zuständigen die Ausnahme freigeben.',
 };
 
+/// Seite hinter einem Tag, QR-Code oder einer Inventar-Nr.: Lagerort oder Gegenstand
+Widget matSeite(MatZugang z, String roh) {
+  final l = materialLinkAus(roh);
+  return l?.ziel == MatZiel.ort ? MatOrtSeite(z: z, kennung: l!.kennung) : MatScanSeite(api: z.api, kennung: roh, zugang: z);
+}
+
 /// Karte im Menü (ohne Einsatz): nur neuer Server mit dem Modul «Material», nicht im Demo
 Widget? matCard(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('material')
     ? null
     : MCard(title: 'Mein Material', buttons: [
-        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeinMaterialSeite(api: s.api, raenge: s.raenge, ich: s.uid))), child: const Text('📦 Mein Material öffnen')),
+        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MatAlarmschutz(s: s, child: MeinMaterialSeite(api: s.api, raenge: s.raenge, ich: s.uid, zugang: MatZugang.von(s))))), child: const Text('📦 Mein Material öffnen')),
       ], children: const [
         Mut('Ausgeliehenes Material, Reservationen, Katalog und QR-Code eines Gegenstands.'),
       ]);
@@ -114,22 +126,6 @@ Widget matZeitFeld(BuildContext c, String label, DateTime v, ValueChanged<DateTi
             },
             child: Row(children: [Expanded(child: Text(matZeit(matIso(v)))), const Icon(Icons.edit_calendar, size: 18)]))));
 
-void _hinweis(BuildContext c, String text, {bool fehler = false}) {
-  ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(text), backgroundColor: fehler ? accRed : null));
-}
-
-/// Aufruf mit Hinweis bei Erfolg bzw. Fehler; null bei Fehler
-Future<J?> _aufruf(BuildContext c, Api api, String route, {J? body, Map<String, String>? query, String? ok}) async {
-  try {
-    final r = await api.call(route, body: body, query: query);
-    if (ok != null && c.mounted) _hinweis(c, tr(ok));
-    return r;
-  } catch (e) {
-    if (c.mounted) _hinweis(c, e is ApiError ? e.message : tr('Unerwarteter Fehler'), fehler: true);
-    return null;
-  }
-}
-
 /// Rückgabe: Zustand, Beschreibung (bei Mangel oder Verlust) und «stark belastet» bei Einzelstücken; true = zurückgegeben
 Future<bool> matZurueckgeben(BuildContext c, Api api, String ausleiheId, String titel, {required bool einzel}) async {
   var zustand = 'ok', belastet = false;
@@ -162,12 +158,15 @@ Future<bool> matZurueckgeben(BuildContext c, Api api, String ausleiheId, String 
       ok: 'Zurückgeben',
       valid: () => zustand == 'ok' || text.text.trim().isNotEmpty);
   if (!ok || !c.mounted) return false;
-  final r = await _aufruf(c, api, 'material/return', body: {'id': ausleiheId, 'zustand': zustand, 'text': zustand == 'ok' ? null : text.text.trim(), 'belastet': belastet}, ok: 'Zurückgegeben.');
+  final r = await matAufruf(c, api, 'material/return', body: {'id': ausleiheId, 'zustand': zustand, 'text': zustand == 'ok' ? null : text.text.trim(), 'belastet': belastet}, ok: 'Zurückgegeben.');
   return r != null;
 }
 
 class MeinMaterialSeite extends StatefulWidget {
-  const MeinMaterialSeite({super.key, required this.api, this.raenge, this.ich});
+  const MeinMaterialSeite({super.key, required this.api, this.raenge, this.ich, this.zugang});
+
+  /// Rechte und Organisation; ohne sie gibt es keine Materialverwaltung
+  final MatZugang? zugang;
 
   /// Rangsystem und eigene Kennung, für den nötigen Rang im Katalog
   final Raenge? raenge;
@@ -179,6 +178,8 @@ class MeinMaterialSeite extends StatefulWidget {
 
 class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
   Api get api => widget.api;
+  late final MatZugang z = widget.zugang ?? MatZugang(widget.api);
+  NfcStand _nfc = NfcStand.fehlt;
   J? _meins, _katalog;
   String? _err;
   final _scan = TextEditingController();
@@ -191,6 +192,9 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
   void initState() {
     super.initState();
     _laden();
+    Nfc.i.stand().then((s) {
+      if (mounted) setState(() => _nfc = s);
+    });
   }
 
   @override
@@ -217,13 +221,13 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
       final k = await api.call('material/catalog', query: {'von': matIso(_von), 'bis': matIso(_bis)});
       if (mounted) setState(() => _katalog = k);
     } catch (e) {
-      if (mounted) _hinweis(context, e is ApiError ? e.message : tr('Unerwarteter Fehler'), fehler: true);
+      if (mounted) matHinweis(context, e is ApiError ? e.message : tr('Unerwarteter Fehler'), fehler: true);
     }
   }
 
   Future<void> _oeffnen(String roh) async {
     if (roh.trim().isEmpty) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatScanSeite(api: api, kennung: roh.trim())));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => matSeite(z, roh.trim())));
     if (mounted) await _laden();
   }
 
@@ -232,25 +236,33 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
     if (roh != null) await _oeffnen(roh);
   }
 
+  Future<void> _tag() async {
+    final a = await matTagLesen(context);
+    if (a == null || !mounted) return;
+    final l = materialLinkAus(a);
+    if (l != null && !z.eigen(l)) return matHinweis(context, 'Dieser Tag gehört zu einer anderen Organisation.', fehler: true);
+    await _oeffnen(a);
+  }
+
   Future<void> _verlaengern(J a) async {
     final bis = matVerlaengert(a['bis']);
     if (bis == null) return;
-    if (await _aufruf(context, api, 'material/extend', body: {'id': a['id'], 'bis': bis}, ok: 'Verlängert.') != null) await _laden();
+    if (await matAufruf(context, api, 'material/extend', body: {'id': a['id'], 'bis': bis}, ok: 'Verlängert.') != null) await _laden();
   }
 
   Future<void> _stornieren(J r) async {
     if (!await confirmDlg(context, tr('Reservation vom {0} stornieren?').replaceAll('{0}', matZeit(r['von'])), ok: 'Stornieren', cancel: 'Zurück', danger: true)) return;
     if (!mounted) return;
-    if (await _aufruf(context, api, 'material/reservation/cancel', body: {'id': r['id']}, ok: 'Reservation storniert.') != null) await _laden();
+    if (await matAufruf(context, api, 'material/reservation/cancel', body: {'id': r['id']}, ok: 'Reservation storniert.') != null) await _laden();
   }
 
   Future<void> _reservieren() async {
     setState(() => _busy = true);
-    final r = await _aufruf(context, api, 'material/reserve', body: matReservation(_von, _bis, _zweck.text, _privat, _korb));
+    final r = await matAufruf(context, api, 'material/reserve', body: matReservation(_von, _bis, _zweck.text, _privat, _korb));
     if (!mounted) return;
     setState(() => _busy = false);
     if (r == null) return;
-    _hinweis(context, tr(r['status'] == 'angefragt' ? 'Anfrage gesendet; die Zuständigen entscheiden.' : 'Reserviert.'));
+    matHinweis(context, tr(r['status'] == 'angefragt' ? 'Anfrage gesendet; die Zuständigen entscheiden.' : 'Reserviert.'));
     setState(_korb.clear);
     await _laden();
   }
@@ -398,8 +410,10 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
                 const SizedBox(width: 6),
                 smallBtn('Öffnen', () => _oeffnen(_scan.text)),
                 IconButton(onPressed: _kamera, icon: const Icon(Icons.qr_code_scanner), tooltip: trn('QR-Code scannen')),
+                if (_nfc != NfcStand.fehlt) IconButton(onPressed: _tag, icon: const Icon(Icons.contactless, color: matBlau), tooltip: trn('NFC-Tag lesen')),
               ]),
               const Padding(padding: EdgeInsets.only(top: 4), child: Mut('QR-Code mit der Kamera scannen oder die Inventar-Nr. eingeben.')),
+              ?matVerwaltungKarte(context, z, _laden, nfc: _nfc != NfcStand.fehlt),
               if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: const TextStyle(color: accRed))),
               if (m == null && _err == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
               if (m != null) ...[
@@ -420,7 +434,8 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
 
 /// Gegenstand nach einem Scan: was es ist, wo es hingehört, Sperren und Ausleihe; selbst ausleihen oder zurückgeben
 class MatScanSeite extends StatefulWidget {
-  const MatScanSeite({super.key, required this.api, required this.kennung});
+  const MatScanSeite({super.key, required this.api, required this.kennung, this.zugang});
+  final MatZugang? zugang;
   final Api api;
   final String kennung;
   @override
@@ -429,6 +444,8 @@ class MatScanSeite extends StatefulWidget {
 
 class _MatScanSeiteState extends State<MatScanSeite> {
   Api get api => widget.api;
+  late final MatZugang z = widget.zugang ?? MatZugang(widget.api);
+  bool _nfc = false;
   J? _g;
   String? _err;
   bool _busy = false;
@@ -439,6 +456,9 @@ class _MatScanSeiteState extends State<MatScanSeite> {
   void initState() {
     super.initState();
     _laden();
+    Nfc.i.stand().then((s) {
+      if (mounted) setState(() => _nfc = s != NfcStand.fehlt);
+    });
   }
 
   @override
@@ -456,9 +476,37 @@ class _MatScanSeiteState extends State<MatScanSeite> {
     }
   }
 
+  Future<void> _zu(Widget seite) async {
+    await Navigator.of(context).push<Object?>(MaterialPageRoute(builder: (_) => seite));
+    if (mounted) await _laden();
+  }
+
+  /// Der Scan nennt die Kennung nicht, wenn die Person die Inventar-Nr. eingab: Die Kurzliste hat sie
+  Future<void> _beschreiben() async {
+    try {
+      final l = await MatListe.laden(api);
+      final g = l.stuecke.where((x) => x['id'] == _g?['gegenstandId']).firstOrNull;
+      if (g != null && mounted) await _zu(MatTagSchreiben(z: z, ziel: MatTagZiel.stueck(g), liste: l));
+    } catch (e) {
+      if (mounted) matHinweis(context, matFehler(e), fehler: true);
+    }
+  }
+
+  Widget _verwaltung(J g) {
+    final id = _s(g['gegenstandId']);
+    return MCard(title: 'Materialverwaltung', buttons: [
+      if (z.ausgeben && _s(g['ausleiheId']).isEmpty)
+        OutlinedButton.icon(onPressed: () => _zu(MatAusgabeSeite(z: z, kennung: id)), icon: const Icon(Icons.logout, size: 18), label: const Text('Ausgeben')),
+      if (z.pruefen) OutlinedButton.icon(onPressed: () => _zu(MatPruefSeite(z: z, kennung: id)), icon: const Icon(Icons.fact_check, size: 18), label: const Text('Prüfung eintragen')),
+      if (_nfc)
+        OutlinedButton.icon(
+            onPressed: _beschreiben, icon: const Icon(Icons.contactless, size: 18), label: Text(g['nfcTagAm'] == null ? 'NFC-Tag beschreiben' : 'NFC-Tag neu beschreiben')),
+    ]);
+  }
+
   Future<void> _ausleihen() async {
     setState(() => _busy = true);
-    final r = await _aufruf(context, api, 'material/borrow', body: {'kennung': widget.kennung, 'bis': matIso(_bis), 'zweck': _zweck.text.trim().isEmpty ? null : _zweck.text.trim(), 'privat': false}, ok: 'Ausgeliehen.');
+    final r = await matAufruf(context, api, 'material/borrow', body: {'kennung': widget.kennung, 'bis': matIso(_bis), 'zweck': _zweck.text.trim().isEmpty ? null : _zweck.text.trim(), 'privat': false}, ok: 'Ausgeliehen.');
     if (!mounted) return;
     setState(() => _busy = false);
     if (r != null) await _laden();
@@ -479,6 +527,7 @@ class _MatScanSeiteState extends State<MatScanSeite> {
               (tr('Lagerort'), _s(g['lagerort']).isEmpty ? '–' : _s(g['lagerort'])),
               (tr('Nächste Prüfung'), matZeit(g['naechstePruefung'], zeit: false)),
               (tr('Gesperrt, weil'), sperren),
+              if (z.einRecht && g['nfcTagAm'] != null) (tr('NFC-Tag'), matT('beschrieben am {0}', [matZeit(g['nfcTagAm'], zeit: false)])),
               if (_s(g['ausleiheId']).isNotEmpty)
                 (tr('Ausgeliehen'), '${tr(g['meine'] == true ? 'bei dir' : 'bei einer anderen Person')}${_s(g['bis']).isEmpty ? '' : ' · ${tr('bis')} ${matZeit(g['bis'])}'}'),
             ]),
@@ -508,6 +557,7 @@ class _MatScanSeiteState extends State<MatScanSeite> {
               Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: _busy ? null : _ausleihen, child: const Text('Jetzt ausleihen'))),
             ] else if (_s(g['grund']).isNotEmpty && _s(g['ausleiheId']).isEmpty)
               Text(tr(matGruende[g['grund']] ?? _s(g['grund'])), style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
+            if (z.einRecht) _verwaltung(g),
           ],
         ]));
   }

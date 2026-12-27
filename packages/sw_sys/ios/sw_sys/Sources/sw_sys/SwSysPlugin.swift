@@ -45,6 +45,24 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
         // Richtungskegel (Issue #317): Kompass als Ereigniskanal, die Instanz bleibt beim Plugin
         let hd = FlutterEventChannel(name: "ch.swiftwaterrescue/heading", binaryMessenger: registrar.messenger())
         hd.setStreamHandler(i.heading)
+        // Material aus einem Link der Web-App (SceneDelegate ruft materialDa auf)
+        let mat = FlutterMethodChannel(name: "ch.swiftwaterrescue/material", binaryMessenger: registrar.messenger())
+        mat.setMethodCallHandler { call, result in
+            guard call.method == "holen" else { return result(FlutterMethodNotImplemented) }
+            result(materialOffen)
+            materialOffen = nil
+        }
+        material = mat
+    }
+
+    private static var material: FlutterMethodChannel?
+    private static var materialOffen: String?
+
+    /// Link `swiftwaterrescue://material?adresse=…`: wartet, bis die App ihn abholt (beim Start läuft Dart noch nicht). Geprüft wird er dort.
+    public static func materialDa(_ url: URL) {
+        guard url.scheme == "swiftwaterrescue", url.host == "material", url.absoluteString.count <= 2000 else { return }
+        materialOffen = url.absoluteString
+        material?.invokeMethod("da", arguments: nil)
     }
 
     override init() {

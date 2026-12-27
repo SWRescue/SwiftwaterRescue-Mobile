@@ -22870,6 +22870,95 @@
         }
       }
     },
+    "/api/t/{mandant}/material/orte/{kennung}": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Lagerort zum QR-Code oder NFC-Tag mit Mengen, Einzelstücken, Fächern und Soll, ohne Preise und Personen (Issue #297).",
+        "operationId": "LagerortinhaltAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kennung",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LagerortinhaltDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/material/reservationen": {
       "get": {
         "tags": [
@@ -26321,6 +26410,1350 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/ausgabe": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Laufende Ausleihen und offene Reservationen.",
+        "operationId": "AusgabeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusgabeuebersichtDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Material an eine Person, Planung oder Partnerorganisation ausgeben bzw. persönlich zuteilen.",
+        "operationId": "MaterialAusgeben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AusgabeAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AusleiheDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/ausleihen/{id}/rueckgabe": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Rücknahme mit Zustand, Mangel, Verlust oder Belastung.",
+        "operationId": "MaterialZuruecknehmen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckgabeAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/buchungen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Menge buchen: Zugang, Abgang, Verbrauch oder Umbuchen.",
+        "operationId": "MengeBuchen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuchungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/gegenstaende/{id}/nfc": {
+      "put": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Melden, dass der NFC-Tag des Gegenstands beschrieben ist; ein überschriebener Tag fehlt danach am anderen Stück.",
+        "operationId": "NfcTagBeschrieben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NfcTagAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Angabe zum NFC-Tag entfernen, z. B. nach einem Verlust.",
+        "operationId": "NfcTagEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/gegenstaende/{id}/pruefungen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Prüfung mit Ergebnis eintragen; plant die nächste und hebt eine Belastung auf.",
+        "operationId": "PruefungEintragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruefungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefungDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/inventuren": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Inventur eines Lagerorts starten (oder die offene fortsetzen).",
+        "operationId": "InventurStarten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventurAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventurDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/inventuren/{id}": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Inventur mit erwarteten und gezählten Positionen.",
+        "operationId": "InventurAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventurDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/inventuren/{id}/abschluss": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Abschliessen: Mengen buchen, Gefundenes hierher legen, Fehlendes auf Wunsch als verloren.",
+        "operationId": "InventurAbschliessen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventurAbschlussAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventurDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/inventuren/{id}/zaehlungen": {
+      "post": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Scan oder Menge zählen.",
+        "operationId": "InventurZaehlen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZaehlungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventurDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/kurzliste": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Einzelstücke und Lagerorte für die App, ohne Preise, Lieferanten und Personen (Issue #297).",
+        "operationId": "MaterialkurzlisteAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialkurzlisteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/lagerorte/{id}/nfc": {
+      "put": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Melden, dass der NFC-Tag des Standorts, Fahrzeugs oder Fachs beschrieben ist; ein überschriebener Tag fehlt danach am anderen Stück oder Lagerort.",
+        "operationId": "LagerortNfcBeschrieben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NfcTagAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Angabe zum NFC-Tag eines Lagerorts entfernen.",
+        "operationId": "LagerortNfcEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/verwaltung/material/personen": {
+      "get": {
+        "tags": [
+          "Material"
+        ],
+        "summary": "Aktive Mitglieder als Auswahl für die Ausgabe (Issue #297).",
+        "operationId": "MaterialpersonenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialwahlDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -29884,6 +31317,162 @@
         },
         "description": "Was einer Person für eine Funktion fehlt."
       },
+      "AusgabeAnfrage": {
+        "required": [
+          "kontoId",
+          "planungId",
+          "partnerId",
+          "reservationId",
+          "bis",
+          "zweck",
+          "positionen"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "planungId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Planung (Übung).",
+            "format": "uuid"
+          },
+          "partnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Partnerorganisation.",
+            "format": "uuid"
+          },
+          "reservationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bestätigte Reservation, die abgeholt wird.",
+            "format": "uuid"
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zurück bis; leer = persönliche Zuteilung (nur Personen).",
+            "format": "date-time"
+          },
+          "zweck": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zweck bis 200 Zeichen."
+          },
+          "positionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusgabepositionAnfrage"
+            },
+            "description": "Was ausgegeben wird."
+          },
+          "unterschreiten": {
+            "type": "boolean",
+            "description": "Einsatzreserve bzw. Soll-Beladung bewusst unterschreiten (nur mit «Material verwalten» und Zuständigkeit).",
+            "default": false
+          },
+          "ausbildungBestaetigt": {
+            "type": "boolean",
+            "description": "Ausgabe trotz fehlender Ausbildung bestätigt (Issue #261).",
+            "default": false
+          }
+        },
+        "description": "Material ausgeben: an eine Person, eine Planung oder eine Partnerorganisation."
+      },
+      "AusgabepositionAnfrage": {
+        "required": [
+          "gegenstandId",
+          "artikelId",
+          "menge",
+          "lagerortId"
+        ],
+        "type": "object",
+        "properties": {
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einzelstück oder Set.",
+            "format": "uuid"
+          },
+          "artikelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gezählter Artikel (ohne Gegenstand).",
+            "format": "uuid"
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge (bei Gegenständen 1).",
+            "format": "int32"
+          },
+          "lagerortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lagerort der Menge.",
+            "format": "uuid"
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person, wenn die Ausgabe an mehrere geht; leer = Person der Ausgabe.",
+            "format": "uuid"
+          }
+        },
+        "description": "Position einer Ausgabe: ein Gegenstand oder eine Menge von einem Lagerort."
+      },
+      "AusgabeuebersichtDto": {
+        "required": [
+          "ausleihen",
+          "reservationen"
+        ],
+        "type": "object",
+        "properties": {
+          "ausleihen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AusleiheDto"
+            },
+            "description": "Laufende Ausleihen und Zuteilungen."
+          },
+          "reservationen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservationDto"
+            },
+            "description": "Angefragte und bestätigte Reservationen."
+          }
+        },
+        "description": "Übersicht für die Ausgabe: laufende Ausleihen und offene Reservationen."
+      },
       "AusleiheDto": {
         "required": [
           "id",
@@ -30771,6 +32360,79 @@
           }
         },
         "description": "Posten auf dem Wasser (Issue #288)."
+      },
+      "BuchungAnfrage": {
+        "required": [
+          "artikelId",
+          "lagerortId",
+          "delta",
+          "nachLagerortId",
+          "art",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Gezählter Artikel.",
+            "format": "uuid"
+          },
+          "lagerortId": {
+            "type": "string",
+            "description": "Lagerort.",
+            "format": "uuid"
+          },
+          "delta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge; beim Umbuchen positiv.",
+            "format": "int32"
+          },
+          "nachLagerortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ziel beim Umbuchen.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "zugang, abgang, verbrauch oder umbuchen."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung bis 300 Zeichen."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einsatz, in dem verbraucht wurde.",
+            "format": "uuid"
+          },
+          "betrag": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Bei einem Zugang: bezahlter Betrag; leer = Menge mal Stückpreis, 0 = kein Kauf.",
+            "format": "double"
+          }
+        },
+        "description": "Menge buchen: Zugang (Delta positiv), Abgang oder Verbrauch (negativ), Umbuchen (mit NachLagerortId)."
       },
       "ChecklisteErledigtAnfrage": {
         "required": [
@@ -35572,6 +37234,16 @@
             "description": "Funktionen, die sie verlangen.",
             "format": "int32",
             "default": 0
+          },
+          "kurskosten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Kosten eines Kurses je Person, für das Budget.",
+            "format": "double"
           }
         },
         "description": "Ausbildung im Katalog (AU-01)."
@@ -40738,6 +42410,151 @@
         },
         "description": "Die eigene Lage im Einsatz."
       },
+      "InventurAbschlussAnfrage": {
+        "required": [
+          "fehlendeVerloren"
+        ],
+        "type": "object",
+        "properties": {
+          "fehlendeVerloren": {
+            "type": "boolean",
+            "description": "Nicht gefundene Einzelstücke als verloren markieren."
+          }
+        },
+        "description": "Inventur abschliessen."
+      },
+      "InventurAnfrage": {
+        "required": [
+          "lagerortId"
+        ],
+        "type": "object",
+        "properties": {
+          "lagerortId": {
+            "type": "string",
+            "description": "Lagerort.",
+            "format": "uuid"
+          }
+        },
+        "description": "Inventur starten."
+      },
+      "InventurDto": {
+        "required": [
+          "id",
+          "lagerortId",
+          "lagerort",
+          "gestartet",
+          "abgeschlossen",
+          "positionen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "lagerortId": {
+            "type": "string",
+            "description": "Lagerort (mit allem darunter).",
+            "format": "uuid"
+          },
+          "lagerort": {
+            "type": "string",
+            "description": "Pfad."
+          },
+          "gestartet": {
+            "type": "string",
+            "description": "Gestartet.",
+            "format": "date-time"
+          },
+          "abgeschlossen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Abgeschlossen.",
+            "format": "date-time"
+          },
+          "positionen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventurpositionDto"
+            },
+            "description": "Erwartet und gezählt je Gegenstand bzw. Artikel."
+          }
+        },
+        "description": "Inventur eines Lagerorts."
+      },
+      "InventurpositionDto": {
+        "required": [
+          "artikelId",
+          "artikel",
+          "gegenstandId",
+          "nummer",
+          "lagerort",
+          "erwartet",
+          "gezaehlt",
+          "ausgeliehen"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gegenstand (Einzelstücke) oder leer (Mengen).",
+            "format": "uuid"
+          },
+          "nummer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Inventar-Nr."
+          },
+          "lagerort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pfad, an dem er erwartet wird."
+          },
+          "erwartet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Erwartet (Einzelstück 1 oder 0, wenn er anderswo hingehört).",
+            "format": "int32"
+          },
+          "gezaehlt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Gezählt; leer = noch nicht.",
+            "format": "int32"
+          },
+          "ausgeliehen": {
+            "type": "boolean",
+            "description": "Ausgeliehen (wird nicht erwartet)."
+          }
+        },
+        "description": "Position einer Inventur."
+      },
       "KaelteschutzAnfrage": {
         "required": [
           "kontoId",
@@ -41914,6 +43731,142 @@
         },
         "description": "Kräfte zwischen Dienst und Ernstfall verteilen (nur Leitung)."
       },
+      "KurzgegenstandDto": {
+        "required": [
+          "id",
+          "kennung",
+          "nummer",
+          "artikel",
+          "groesse",
+          "lagerortId",
+          "sperren",
+          "letztePruefung",
+          "naechstePruefung",
+          "pruefArt",
+          "ausleiheId",
+          "nfcTagAm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung in der Datenbank.",
+            "format": "uuid"
+          },
+          "kennung": {
+            "type": "string",
+            "description": "Zufällige Kennung im QR-Code und auf dem NFC-Tag."
+          },
+          "nummer": {
+            "type": "string",
+            "description": "Inventar-Nr."
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grösse."
+          },
+          "lagerortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lagerort.",
+            "format": "uuid"
+          },
+          "sperren": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Gründe, warum der Gegenstand nicht verwendet werden darf; auch «verloren» und «ausgemustert»."
+          },
+          "letztePruefung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letzte Prüfung.",
+            "format": "date"
+          },
+          "naechstePruefung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nächste Prüfung.",
+            "format": "date"
+          },
+          "pruefArt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Art der Prüfung nach dem Artikel."
+          },
+          "ausleiheId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Laufende Ausleihe.",
+            "format": "uuid"
+          },
+          "nfcTagAm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann der NFC-Tag beschrieben wurde; leer = kein Tag.",
+            "format": "date-time"
+          }
+        },
+        "description": "Einzelstück oder Set in der Kurzliste."
+      },
+      "KurzlagerortDto": {
+        "required": [
+          "id",
+          "name",
+          "art",
+          "kennung",
+          "nfcTagAm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Pfad, z. B. «MTF › Fach links»."
+          },
+          "art": {
+            "type": "string",
+            "description": "standort, fahrzeug, fach oder set; ein Set trägt den Tag als Gegenstand."
+          },
+          "kennung": {
+            "type": "string",
+            "description": "Inhalt von QR-Code und NFC-Tag."
+          },
+          "nfcTagAm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann der NFC-Tag beschrieben wurde; leer = kein Tag.",
+            "format": "date-time"
+          }
+        },
+        "description": "Lagerort in der Kurzliste."
+      },
       "LagebildDto": {
         "required": [
           "einsatzId",
@@ -42238,6 +44191,81 @@
           }
         },
         "description": "Feld eines Lagerapports."
+      },
+      "LagerortinhaltDto": {
+        "required": [
+          "id",
+          "name",
+          "art",
+          "pfad",
+          "kennung",
+          "nfcTagAm",
+          "mengen",
+          "stuecke",
+          "faecher",
+          "soll"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Lagerort.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "art": {
+            "type": "string",
+            "description": "standort, fahrzeug, fach oder set."
+          },
+          "pfad": {
+            "type": "string",
+            "description": "Pfad, z. B. «MTF › Fach links»."
+          },
+          "kennung": {
+            "type": "string",
+            "description": "Inhalt von QR-Code und NFC-Tag."
+          },
+          "nfcTagAm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann der NFC-Tag beschrieben wurde; leer = kein Tag.",
+            "format": "date-time"
+          },
+          "mengen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrtmengeDto"
+            },
+            "description": "Gezählte Artikel direkt an diesem Ort, auch solche der Soll-Beladung mit Menge 0."
+          },
+          "stuecke": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrtstueckDto"
+            },
+            "description": "Einzelstücke und Sets direkt an diesem Ort, auch ausgeliehene."
+          },
+          "faecher": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrtfachDto"
+            },
+            "description": "Fächer und Inhalte von Sets direkt darunter."
+          },
+          "soll": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrtsollDto"
+            },
+            "description": "Soll-Beladung mit Ist, das auch alles darunter zählt."
+          }
+        },
+        "description": "Inhalt eines Lagerorts hinter QR-Code oder NFC-Tag (Issue #297): ohne Preise und ohne Personen."
       },
       "LagewandvorgabenDto": {
         "required": [
@@ -42800,6 +44828,30 @@
           }
         },
         "description": "Katalog für einen Zeitraum."
+      },
+      "MaterialkurzlisteDto": {
+        "required": [
+          "gegenstaende",
+          "lagerorte"
+        ],
+        "type": "object",
+        "properties": {
+          "gegenstaende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzgegenstandDto"
+            },
+            "description": "Einzelstücke und Sets, nach Inventar-Nr. sortiert."
+          },
+          "lagerorte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzlagerortDto"
+            },
+            "description": "Lagerorte, nach Pfad sortiert."
+          }
+        },
+        "description": "Kurzliste für die Materialverwaltung in der App (Issue #297): alle Einzelstücke und Sets, ohne Preise, Lieferanten\nund Personen."
       },
       "MaterialwahlDto": {
         "required": [
@@ -44894,6 +46946,19 @@
         },
         "description": "Navigationspunkt (MB-15)."
       },
+      "NfcTagAnfrage": {
+        "type": "object",
+        "properties": {
+          "ersetzt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung, die vorher auf dem Tag stand: Jenes Stück bzw. jener Lagerort hat danach keinen Tag mehr."
+          }
+        },
+        "description": "Ein NFC-Tag wurde beschrieben (Issue #297)."
+      },
       "NotrufAnfrage": {
         "required": [
           "breite",
@@ -45254,6 +47319,146 @@
           }
         },
         "description": "Ort setzen oder löschen."
+      },
+      "OrtfachDto": {
+        "required": [
+          "kennung",
+          "name",
+          "art"
+        ],
+        "type": "object",
+        "properties": {
+          "kennung": {
+            "type": "string",
+            "description": "Kennung für die Seite dieses Orts."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "art": {
+            "type": "string",
+            "description": "fach oder set."
+          }
+        },
+        "description": "Fach oder Set im Inhalt eines Lagerorts."
+      },
+      "OrtmengeDto": {
+        "required": [
+          "artikelId",
+          "artikel",
+          "art",
+          "menge"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name."
+          },
+          "art": {
+            "type": "string",
+            "description": "menge oder verbrauch."
+          },
+          "menge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Menge an diesem Ort.",
+            "format": "int32"
+          }
+        },
+        "description": "Menge eines gezählten Artikels im Inhalt eines Lagerorts."
+      },
+      "OrtsollDto": {
+        "required": [
+          "artikelId",
+          "artikel",
+          "anzahl",
+          "ist"
+        ],
+        "type": "object",
+        "properties": {
+          "artikelId": {
+            "type": "string",
+            "description": "Artikel.",
+            "format": "uuid"
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Soll.",
+            "format": "int32"
+          },
+          "ist": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Vorhanden und verwendbar, auch darunter.",
+            "format": "int32"
+          }
+        },
+        "description": "Position der Soll-Beladung im Inhalt eines Lagerorts."
+      },
+      "OrtstueckDto": {
+        "required": [
+          "kennung",
+          "artikel",
+          "nummer",
+          "groesse",
+          "sperren",
+          "ausgeliehen"
+        ],
+        "type": "object",
+        "properties": {
+          "kennung": {
+            "type": "string",
+            "description": "Kennung für die Scan-Seite."
+          },
+          "artikel": {
+            "type": "string",
+            "description": "Name des Artikels."
+          },
+          "nummer": {
+            "type": "string",
+            "description": "Inventar-Nr."
+          },
+          "groesse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Grösse."
+          },
+          "sperren": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Gründe der Sperre (Codes); leer = verwendbar."
+          },
+          "ausgeliehen": {
+            "type": "boolean",
+            "description": "Gerade ausgeliehen; an wen, steht hier nie."
+          }
+        },
+        "description": "Einzelstück im Inhalt eines Lagerorts."
       },
       "PartnerAuswahl": {
         "required": [
@@ -48725,6 +50930,93 @@
         },
         "description": "Profilbild setzen oder entfernen (KO-11)."
       },
+      "PruefungAnfrage": {
+        "required": [
+          "datum",
+          "art",
+          "ergebnis",
+          "bemerkung"
+        ],
+        "type": "object",
+        "properties": {
+          "datum": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Datum; leer = heute.",
+            "format": "date"
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Art, leer = Prüfart des Artikels."
+          },
+          "ergebnis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "bestanden, auflage oder nicht."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung bis 500 Zeichen."
+          }
+        },
+        "description": "Prüfung eintragen."
+      },
+      "PruefungDto": {
+        "required": [
+          "id",
+          "datum",
+          "art",
+          "ergebnis",
+          "bemerkung",
+          "durch"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "datum": {
+            "type": "string",
+            "description": "Datum.",
+            "format": "date"
+          },
+          "art": {
+            "type": "string",
+            "description": "Art."
+          },
+          "ergebnis": {
+            "type": "string",
+            "description": "bestanden, auflage oder nicht."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bemerkung."
+          },
+          "durch": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer geprüft hat."
+          }
+        },
+        "description": "Prüfung eines Gegenstands."
+      },
       "PunktmessungDto": {
         "required": [
           "breite",
@@ -50712,6 +53004,14 @@
             "type": "boolean",
             "description": "Bei Grund «rang»: Die Person ist zuständig und kann die Ausnahme selbst bestätigen (Issue #257).",
             "default": false
+          },
+          "nfcTagAm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann der NFC-Tag beschrieben wurde; leer = kein Tag (Issue #297).",
+            "format": "date-time"
           }
         },
         "description": "Ergebnis eines Scans (QR-Code eines Gegenstands)."
@@ -56056,6 +58356,50 @@
           }
         },
         "description": "Zahlen der laufenden Zählung (Issue #288), ohne Namen und Startnummern."
+      },
+      "ZaehlungAnfrage": {
+        "required": [
+          "kennung",
+          "gegenstandId",
+          "artikelId",
+          "gezaehlt"
+        ],
+        "type": "object",
+        "properties": {
+          "kennung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung aus dem QR-Code oder Inventar-Nr."
+          },
+          "gegenstandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gegenstand.",
+            "format": "uuid"
+          },
+          "artikelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Artikel bei Mengen.",
+            "format": "uuid"
+          },
+          "gezaehlt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gezählte Menge bzw. 1 (gefunden) oder 0 (fehlt).",
+            "format": "int32"
+          }
+        },
+        "description": "Zählen: Scan einer Kennung, ein Gegenstand oder die Menge eines Artikels."
       },
       "ZaehlungDto": {
         "required": [

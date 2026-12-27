@@ -802,6 +802,17 @@ String materialKennung(Object? text) {
   return k;
 }
 
+/// Menge am Lagerort buchen: zugang, abgang, verbrauch oder umbuchen (mit Ziel); die Menge ist immer positiv, die Richtung sagt die Art.
+J materialBuchung(J body) => {
+      'artikelId': materialGuid(body['artikelId']),
+      'lagerortId': materialGuid(body['lagerortId']),
+      'delta': zahl(body['anzahl'])?.toInt() ?? 0,
+      'nachLagerortId': body['art'] == 'umbuchen' ? materialGuid(body['nach']) : null,
+      'art': body['art'],
+      'text': _leer(body['text']),
+      'einsatzId': null,
+    };
+
 /// Meldung zu Verlust, Schaden oder Verbrauch im Einsatz als Anfrage des Servers: Einzelstück oder Menge an einem Lagerort.
 J materialMeldung(J body) {
   final g = body['gegenstandId'] is String ? materialGuid(body['gegenstandId']) : null;
@@ -4081,6 +4092,47 @@ class Bruecke {
         'einsatzId': null,
         'lagerortId': null,
       });
+      return _ok;
+    },
+    // Materialverwaltung in der App (NFC-Tags, SWRescue/SwiftwaterRescue#297): Rechte prüft der Server
+    'material/place': (b, _, q) async => await b._get(b._t('material/orte/${Uri.encodeComponent(q['kennung'] ?? '')}')) as J,
+    'material/short': (b, _, _) async => await b._get(b._t('verwaltung/material/kurzliste')) as J,
+    'material/people': (b, _, _) async => {'personen': await b._get(b._t('verwaltung/material/personen'))},
+    'material/loans': (b, _, _) async => await b._get(b._t('verwaltung/material/ausgabe')) as J,
+    'material/issue': (b, body, _) async => {'ausleihen': await b._post(b._t('verwaltung/material/ausgabe'), body)},
+    'material/takeback': (b, body, _) async {
+      await b._post(b._t('verwaltung/material/ausleihen/${materialGuid(body['id'])}/rueckgabe'), {
+        'zustand': body['zustand'] ?? 'ok',
+        'text': _leer(body['text']),
+        'belastet': wahr(body['belastet']),
+        'einsatzId': null,
+        'lagerortId': null,
+      });
+      return _ok;
+    },
+    'material/check': (b, body, _) async => await b._post(b._t('verwaltung/material/gegenstaende/${materialGuid(body['id'])}/pruefungen'), {
+          'datum': body['datum'],
+          'art': _leer(body['art']),
+          'ergebnis': body['ergebnis'],
+          'bemerkung': _leer(body['bemerkung']),
+        }) as J,
+    'material/book': (b, body, _) async {
+      await b._post(b._t('verwaltung/material/buchungen'), materialBuchung(body));
+      return _ok;
+    },
+    'material/stocktake': (b, body, _) async => await b._post(b._t('verwaltung/material/inventuren'), {'lagerortId': materialGuid(body['lagerortId'])}) as J,
+    'material/stocktake/count': (b, body, _) async => await b._post(b._t('verwaltung/material/inventuren/${materialGuid(body['id'])}/zaehlungen'), {
+          'kennung': null,
+          'gegenstandId': body['gegenstandId'] == null ? null : materialGuid(body['gegenstandId']),
+          'artikelId': body['artikelId'] == null ? null : materialGuid(body['artikelId']),
+          'gezaehlt': body['gezaehlt'],
+        }) as J,
+    'material/stocktake/finish': (b, body, _) async =>
+        await b._post(b._t('verwaltung/material/inventuren/${materialGuid(body['id'])}/abschluss'), {'fehlendeVerloren': wahr(body['fehlendeVerloren'])}) as J,
+    // Tag beschrieben; «ersetzt» ist die Kennung, die vorher darauf stand
+    'material/nfc': (b, body, _) async {
+      final id = materialGuid(body['id']), daten = {'ersetzt': _leer(body['ersetzt'])};
+      wahr(body['ort']) ? await b._put(b._t('verwaltung/material/lagerorte/$id/nfc'), daten) : await b._put(b._t('verwaltung/material/gegenstaende/$id/nfc'), daten);
       return _ok;
     },
     // Fahrten und Schäden der Fahrzeuge: nur neuer Server, Antworten wie beim Material in der Form der neuen API

@@ -62,6 +62,8 @@ dependencies:
   sensors_plus: ^7.1.1 # Totmann (Issue #242): Bewegungssensor als zusätzlicher Hinweis
   battery_plus: ^7.1.2
   mobile_scanner: ^7.5.1 # Einladung der Organisation (Issue #179): QR-Code mit Server und Organisation scannen
+  nfc_manager: ^4.4.0 # NFC-Tags am Material lesen, beschreiben und sperren
+  nfc_manager_ndef: ^1.1.0
   speech_to_text: ^7.5.0 # Ansicht «Anfahrt»: Spracheingabe, gesendet wird nur der Text
   flutter_tts: ^4.2.5 # Ansicht «Anfahrt»: Vorlesen mit Stimmen auf dem Gerät
 

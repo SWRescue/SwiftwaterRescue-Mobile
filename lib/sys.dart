@@ -24,6 +24,9 @@ Future<bool> geraetGesperrt() async => (await _call<bool>('locked')) ?? false;
 /// Das System um das Entsperren bitten (PIN, Muster, Fingerabdruck).
 Future<void> geraetEntsperren() => _call<void>('unlock');
 
+/// NFC-Einstellungen des Geräts öffnen (Android)
+Future<void> nfcEinstellungen() => _call<void>('nfcSettings');
+
 /// Weckton kritischer Alarme (Android): Alarm-Lautstärke, Wiedergabe als Wecker. Wecker kommen bei «Nicht stören» standardmässig
 /// durch und klingeln auch im Lautlos-Modus, anders als der Ton einer Benachrichtigung. Endet nach 5 min von selbst.
 /// path: gewählter Ton (sounds.dart, Issue #171), null = Weckton des Systems.

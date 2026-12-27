@@ -57,6 +57,9 @@ import 'pois.dart';
 import 'prefs.dart';
 import 'rd.dart';
 import 'material.dart';
+import 'material_basis.dart';
+import 'mein_material.dart' show matSeite;
+import '../materiallink.dart';
 import 'res.dart';
 import 'alarmfrage.dart';
 import 'dienst.dart';
@@ -131,6 +134,12 @@ class IncPage extends StatefulWidget {
   /// Konto, dessen Einsatz-App «Unterstützung» bzw. die eigenen Einsätze der Nachsorge öffnen soll (Meldung angetippt)
   static final unterstuetzungReq = ValueNotifier<String?>(null), nachsorgeReq = ValueNotifier<String?>(null);
 
+  /// Konto und Material, das die Einsatz-App öffnen soll (NFC-Tag oder Link aus dem Browser)
+  static final materialReq = ValueNotifier<(String, MaterialLink)?>(null);
+
+  /// Stand der offenen Einsatz-App: läuft ein Alarm oder nimmt die Person an einem Einsatz teil?
+  static IncStore? offen;
+
   @override
   State<IncPage> createState() => _IncPageState();
 }
@@ -182,6 +191,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     super.initState();
     s.naviFrage = (z) async => mounted ? sperrenFrage(context, s, z) : z;
     IncPage.openId = widget.account.id;
+    IncPage.offen = s;
     _homeAt = DateTime.now().millisecondsSinceEpoch;
     _tSub = s.toasts.stream.listen((t) {
       if (!mounted) return;
@@ -211,6 +221,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.reservationReq.addListener(_onReservationReq);
     IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
+    IncPage.materialReq.addListener(_onMaterialReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAnfragenReq();
@@ -219,6 +230,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
       _onReservationReq();
       _onUnterstuetzungReq();
       _onNachsorgeReq();
+      _onMaterialReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
       if (s.demo && !Demo.i.welcomed && mounted) {
@@ -235,6 +247,8 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   @override
   void dispose() {
     if (IncPage.openId == widget.account.id) IncPage.openId = null;
+    if (identical(IncPage.offen, s)) IncPage.offen = null;
+    IncPage.materialReq.removeListener(_onMaterialReq);
     IncPage.focusReq.removeListener(_onFocusReq);
     IncPage.anfragenReq.removeListener(_onAnfragenReq);
     IncPage.vorwarnReq.removeListener(_onVorwarnReq);
@@ -617,6 +631,24 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
   void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
   void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));
+
+  /// Material aus Tag oder Link: Erst wenn der Stand da ist, steht fest, ob die Person im Einsatz ist. Dann fragt die App zuerst.
+  Future<void> _onMaterialReq() async {
+    final r = IncPage.materialReq.value;
+    if (!mounted || r == null || r.$1 != widget.account.id) return;
+    IncPage.materialReq.value = null;
+    for (var i = 0; i < 50 && mounted && s.st == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (!mounted || s.alarm != null || s.rzVollbild) return;
+    if (s.inc != null && s.joined) {
+      if (!await confirmDlg(context, 'Du bist im Einsatz. Der Einsatz läuft weiter, während du das Material ansiehst.', title: 'Material öffnen?', ok: 'Material öffnen', cancel: 'Im Einsatz bleiben')) return;
+      if (!mounted || s.alarm != null || s.rzVollbild) return;
+    }
+    closeMenu();
+    if (!s.modul('material')) return matHinweis(context, 'Deine Organisation nutzt die Materialverwaltung nicht.', fehler: true);
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatAlarmschutz(s: s, child: matSeite(MatZugang.von(s), r.$2.adresse))));
+  }
 
   /// Seite nach dem Antippen einer Meldung öffnen bzw. die offene neu laden; steht ein Alarm auf der Karte, hat er Vorrang
   void _seiteAusMeldung(ValueNotifier<String?> req, IncStore? offen, ValueNotifier<int> stand, Widget Function() seite) {
