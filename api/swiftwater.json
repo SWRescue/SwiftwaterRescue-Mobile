@@ -10999,6 +10999,198 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/gefahren": {
+      "post": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Gefahr melden (Issue #248); alle Teilnehmenden. Geht als Meldung an die Einsatzkräfte im Umkreis. Mit gleicher Kennung kommt sie nur einmal an.",
+        "operationId": "GefahrMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GefahrAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GefahrDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/gefahren/{gefahrId}": {
+      "delete": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Gefahr aufheben; nur Einsatzleitung.",
+        "operationId": "GefahrAufheben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gefahrId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/gemeinsam/lage": {
       "get": {
         "tags": [
@@ -11441,6 +11633,600 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/kontrollgebiete": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Kontrollgebiet zeichnen; die Häuser kommen aus dem Adressverzeichnis; nur Einsatzleitung (Issue #248).",
+        "operationId": "KontrollgebietZeichnen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontrollgebietAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontrollgebietDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/kontrollgebiete/{gebietId}": {
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Kontrollgebiet umbenennen; die Fläche bleibt; nur Einsatzleitung (Issue #248).",
+        "operationId": "KontrollgebietUmbenennen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gebietId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontrollgebietAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontrollgebietDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Kontrollgebiet ohne Ergebnisse und laufenden Auftrag entfernen; nur Einsatzleitung (Issue #248).",
+        "operationId": "KontrollgebietEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gebietId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/kontrollgebiete/{gebietId}/haeuser": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Gebäude von Hand ergänzen: zugeteiltes Team und Einsatzleitung (Issue #248).",
+        "operationId": "KontrollhausErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gebietId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontrollhausAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontrollhausDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/kontrollhaeuser": {
+      "get": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Häuser der Kontrollgebiete mit ihren Ergebnissen, mit «seit» nur die geänderten; nur für Teilnehmende (Issue #248).",
+        "operationId": "KontrollhaeuserAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "seit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontrollhaeuserDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/kontrollhaeuser/{hausId}/ergebnis": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Ergebnis der Kontrolle eines Hauses oder einer Wohnung: zugeteiltes Team und Einsatzleitung (Issue #248).",
+        "operationId": "KontrollergebnisErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hausId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontrollergebnisAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontrollhausDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -13063,6 +13849,610 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/pegelpunkte": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Eigene Pegelpunkte des Einsatzes mit Ablesungen, dazu feste Pegelpunkte in der Nähe als Vorschlag.",
+        "operationId": "PegelpunkteAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PegelpunkteDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Pegelpunkt setzen, erste Ablesung = 0; alle Teilnehmenden. Dieselbe Kennung setzt ihn nur einmal.",
+        "operationId": "PegelpunktSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PegelpunktAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PegelpunktDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/pegelpunkte/{punktId}": {
+      "put": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Name, Schwellen, Intervall und Zuständigkeit ändern; Einsatzleitung und wer den Punkt gesetzt hat.",
+        "operationId": "PegelpunktAendern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "punktId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PegelangabenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PegelpunktDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Pegelpunkt entfernen; Einsatzleitung und wer ihn gesetzt hat.",
+        "operationId": "PegelpunktEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "punktId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/pegelpunkte/{punktId}/ablesungen": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Ablesung in cm gegenüber der ersten; alle Teilnehmenden. Eine erreichte Schwelle warnt alle Einsatzkräfte.",
+        "operationId": "PegelAblesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "punktId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PegelablesungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PegelpunktDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/pegelpunkte/{punktId}/ablesungen/{ablesungId}": {
+      "delete": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Falsche Ablesung entfernen; Einsatzleitung und wer sie erfasst hat. Die erste bleibt.",
+        "operationId": "PegelablesungEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "punktId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ablesungId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PegelpunktDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/peilungen": {
       "post": {
         "tags": [
@@ -14635,6 +16025,283 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/schmutzwasser": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Kontakt mit verschmutztem Wasser melden (Issue #248): für sich selbst, als Einsatzleitung auch für andere.",
+        "operationId": "SchmutzwasserMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchmutzwasserAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/schmutzwasser/{kontoId}": {
+      "delete": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Irrtümlich gemeldeten Kontakt entfernen; die Person selbst oder die Einsatzleitung.",
+        "operationId": "SchmutzwasserEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/schmutzwasser/{kontoId}/bestaetigen": {
+      "post": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Reinigung nach dem Kontakt bestätigen; die Person selbst oder die Einsatzleitung.",
+        "operationId": "SchmutzwasserBestaetigen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kontoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/sicherheit": {
       "get": {
         "tags": [
@@ -14817,6 +16484,198 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/sperren": {
+      "post": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Gesperrte Stelle oder Strecke melden (Issue #248); alle Teilnehmenden. Mit gleicher Kennung kommt sie nur einmal an.",
+        "operationId": "SperreMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SperreAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SperreDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/sperren/{sperreId}": {
+      "delete": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Sperre aufheben; nur Einsatzleitung.",
+        "operationId": "SperreAufheben",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sperreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/status": {
       "put": {
         "tags": [
@@ -14889,6 +16748,432 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/stellen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Einsatzstelle bei Hochwasser melden oder eine bestehende ergänzen; alle Teilnehmenden (Issue #248).",
+        "operationId": "EinsatzstelleMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinsatzstelleAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinsatzstelleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/stellen/{stelleId}": {
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Einsatzstelle ändern: wer sie gemeldet hat, das zugeteilte Team und die Einsatzleitung; die Dringlichkeit nur die Einsatzleitung (Issue #248).",
+        "operationId": "EinsatzstelleAendern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stelleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinsatzstelleAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinsatzstelleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/stellen/{stelleId}/personen": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Personen oder Tiere an einer Einsatzstelle zählen, ohne Namen: zugeteiltes Team und Einsatzleitung (Issue #248).",
+        "operationId": "PersonenZaehlen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stelleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonenbewegungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinsatzstelleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/stellen/{stelleId}/status": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Einsatzstelle erledigen (zugeteiltes Team und Einsatzleitung), zurückstellen oder wieder öffnen (Einsatzleitung) (Issue #248).",
+        "operationId": "EinsatzstelleStatus",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stelleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinsatzstelleStatusAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinsatzstelleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15038,6 +17323,286 @@
           },
           "required": true
         },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/ueberflutung": {
+      "get": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Alle Stände der überfluteten Fläche, beobachtet und erwartet, mit den Tiefenklassen; neu laden, wenn sich im Lagebild «flaechenstand» ändert.",
+        "operationId": "UeberflutungAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UeberflutungDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Neuer Stand der überfluteten Fläche, beobachtet oder als Annahme erwartet; der alte bleibt. Nur Einsatzleitung.",
+        "operationId": "UeberflutungZeichnen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UeberflutungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UeberflutungsstandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/ueberflutung/{standId}": {
+      "delete": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Falsch gezeichneten Stand entfernen; nur Einsatzleitung.",
+        "operationId": "UeberflutungEntfernen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "standId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "404": {
             "description": "Not Found",
@@ -26246,7 +28811,7 @@
           },
           "ort": {
             "type": "string",
-            "description": "ohne, abschnitt oder markierung."
+            "description": "ohne, abschnitt, markierung, stellen (Einsatzstellen) oder kontrolle (Kontrollgebiet, Issue #248)."
           },
           "markierungId": {
             "type": [
@@ -26367,6 +28932,25 @@
             "type": "boolean",
             "description": "Beim Ändern den Treffpunkt entfernen.",
             "default": false
+          },
+          "stellen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Einsatzstellen in der Reihenfolge der Abarbeitung bei «stellen», höchstens 30; leer = beim Ändern unverändert (Issue #248)."
+          },
+          "kontrollgebietId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kontrollgebiet bei «kontrolle»; leer = beim Ändern unverändert (Issue #248).",
+            "format": "uuid"
           }
         },
         "description": "Auftrag erteilen oder ändern; nur die Einsatzleitung."
@@ -26462,7 +29046,7 @@
           },
           "ort": {
             "type": "string",
-            "description": "ohne, abschnitt oder markierung."
+            "description": "ohne, abschnitt, markierung, stellen (Einsatzstellen) oder kontrolle (Kontrollgebiet, Issue #248)."
           },
           "markierungId": {
             "type": [
@@ -26669,6 +29253,25 @@
                 "$ref": "#/components/schemas/Suchangaben"
               }
             ]
+          },
+          "stellen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Einsatzstellen in der Reihenfolge der Abarbeitung bei «stellen» (Issue #248); sonst leer."
+          },
+          "kontrollgebietId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kontrollgebiet bei «kontrolle» (Issue #248).",
+            "format": "uuid"
           }
         },
         "description": "Auftrag der Einsatzleitung (Issue #117)."
@@ -27800,6 +30403,61 @@
           }
         },
         "description": "Betriebszustand des Anlasses."
+      },
+      "BetroffenDto": {
+        "required": [
+          "art",
+          "id",
+          "name",
+          "tiefe",
+          "rang",
+          "stroemung",
+          "erwartet"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "stelle, gebiet, sammelstelle, treffpunkt oder einsatzort."
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einsatzstelle, Kontrollgebiet, Markierung oder Auftrag des Treffpunkts; leer beim Einsatzort.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kürzel oder Bezeichnung, nie eine Adresse; leer beim Einsatzort."
+          },
+          "tiefe": {
+            "type": "string",
+            "description": "Tiefste Klasse an diesem Ort."
+          },
+          "rang": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Reihenfolge der Klasse, 0 = flachste.",
+            "format": "int32"
+          },
+          "stroemung": {
+            "type": "boolean",
+            "description": "Mit Strömung."
+          },
+          "erwartet": {
+            "type": "boolean",
+            "description": "Liegt erst in der erwarteten Fläche, noch nicht in der beobachteten."
+          }
+        },
+        "description": "Was in der überfluteten Fläche liegt (Issue #248)."
       },
       "BezugDto": {
         "required": [
@@ -29810,6 +32468,22 @@
               }
             ]
           },
+          "lsAmEinsatzort": {
+            "type": "boolean",
+            "description": "Vorgabe des Einsatztyps: Die LS folgt dem Einsatzort, sonst beginnt der Einsatz ohne LS (Issue #248).",
+            "default": true
+          },
+          "hochwasser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einsatzstellen und weitere Angaben bei Hochwasser (Issue #248), nur für Teilnehmende; leer, wenn die Funktionen aus sind, und in der öffentlichen Ansicht.",
+                "$ref": "#/components/schemas/HochwasserDto"
+              }
+            ]
+          },
           "fuehrungslage": {
             "oneOf": [
               {
@@ -30544,6 +33218,11 @@
               "string"
             ],
             "description": "Was für die aktuelle Funktion fehlt oder unterdessen abgelaufen ist; nur für die Einsatzleitung."
+          },
+          "etaOhneSperren": {
+            "type": "boolean",
+            "description": "Es gibt Sperren, die das berechnete Eintreffen nicht berücksichtigt (Issue #248).",
+            "default": false
           }
         },
         "description": "Teilnehmende Einsatzkraft (EK-02)."
@@ -30908,6 +33587,360 @@
         },
         "description": "Einsatzplan für die Teilnehmenden eines aus einer Planung gestarteten Einsatzes (EI-31)."
       },
+      "EinsatzstelleAnfrage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beim Melden vom Gerät vergeben, damit eine nachgesendete Meldung nicht zweimal ankommt; leer = vom Server.",
+            "format": "uuid"
+          },
+          "zuStelleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Meldung gehört zu dieser bestehenden Stelle.",
+            "format": "uuid"
+          },
+          "adresse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse oder Freitext, höchstens 200 Zeichen."
+          },
+          "objekt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Objekt, höchstens 100 Zeichen."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "zusatz": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Stockwerk und Zugang, höchstens 200 Zeichen."
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "personen (Vorgabe), kontrolle, tiere, gemischt (Personen und Tiere) oder anderes."
+          },
+          "dringlichkeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "sofort, dringend (Vorgabe) oder normal; beim Ändern nur für die Einsatzleitung, sonst ohne Wirkung."
+          },
+          "personen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl; leer = unbekannt.",
+            "format": "int32"
+          },
+          "tiere": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Tiere.",
+            "format": "int32"
+          },
+          "bedarf": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "tragen, kinder, sanitaet, medizingeraet."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freitext, höchstens 500 Zeichen."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz); leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Einsatzstelle melden oder ändern. Pflicht ist nur der Ort: Adresse, Objekt oder Punkt."
+      },
+      "EinsatzstelleDto": {
+        "required": [
+          "id",
+          "nummer",
+          "kuerzel",
+          "adresse",
+          "objekt",
+          "breite",
+          "laenge",
+          "zusatz",
+          "art",
+          "dringlichkeit",
+          "hervorhebenAb",
+          "personen",
+          "tiere",
+          "bedarf",
+          "bemerkung",
+          "stand",
+          "auftraege",
+          "meine",
+          "gemeldetVon",
+          "gemeldet",
+          "meldungen",
+          "abgeschlossen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "nummer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Laufnummer je Einsatz.",
+            "format": "int32"
+          },
+          "kuerzel": {
+            "type": "string",
+            "description": "Kürzel für den Funk, z. B. «E4»."
+          },
+          "adresse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse oder Freitext."
+          },
+          "objekt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Objekt, z. B. «Schulhaus»."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "zusatz": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Stockwerk und Zugang."
+          },
+          "art": {
+            "type": "string",
+            "description": "personen, kontrolle, tiere, gemischt (Personen und Tiere) oder anderes."
+          },
+          "dringlichkeit": {
+            "type": "string",
+            "description": "sofort, dringend oder normal."
+          },
+          "hervorhebenAb": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ab dann ist die Stelle hervorzuheben, solange sie «sofort» und ohne Auftrag ist.",
+            "format": "date-time"
+          },
+          "personen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Gemeldete Personen; leer = unbekannt.",
+            "format": "int32"
+          },
+          "tiere": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Gemeldete Tiere; nie in der Personenbilanz.",
+            "format": "int32"
+          },
+          "bedarf": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "tragen, kinder, sanitaet, medizingeraet."
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freitext."
+          },
+          "stand": {
+            "type": "string",
+            "description": "offen, zugeteilt, vor_ort, erledigt oder zurueckgestellt; folgt den laufenden Aufträgen."
+          },
+          "auftraege": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Laufende Aufträge, die die Stelle enthalten."
+          },
+          "meine": {
+            "type": "boolean",
+            "description": "Die lesende Person ist über einen dieser Aufträge zugeteilt."
+          },
+          "gemeldetVon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Wer gemeldet hat; leer = Partnerorganisation oder System.",
+                "$ref": "#/components/schemas/AuftragPersonDto"
+              }
+            ]
+          },
+          "gemeldet": {
+            "type": "string",
+            "description": "Zeit der Meldung.",
+            "format": "date-time"
+          },
+          "meldungen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Meldungen zu dieser Stelle.",
+            "format": "int32"
+          },
+          "abgeschlossen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit von «erledigt».",
+            "format": "date-time"
+          },
+          "partner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Partnerorganisation, die die Stelle übernommen hat."
+          },
+          "personenstand": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Gezählte Personen und ihr Verbleib.",
+                "$ref": "#/components/schemas/PersonenstandDto"
+              }
+            ]
+          }
+        },
+        "description": "Einsatzstelle bei einem Hochwasser (Issue #248); nur für Teilnehmende."
+      },
+      "EinsatzstelleStatusAnfrage": {
+        "required": [
+          "aktion"
+        ],
+        "type": "object",
+        "properties": {
+          "aktion": {
+            "type": "string",
+            "description": "erledigen (zugeteiltes Team und Einsatzleitung), zurueckstellen oder oeffnen (nur Einsatzleitung)."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz); leer = jetzt.",
+            "format": "date-time"
+          },
+          "berichtigen": {
+            "type": "boolean",
+            "description": "Beim Erledigen mit noch offenen Personen: Die gezählte Zahl gilt. Ohne diese Angabe verlangt der Server einen Entscheid (stelle.personen_offen).",
+            "default": false
+          }
+        },
+        "description": "Stand einer Einsatzstelle ändern."
+      },
       "EinsatzsymbolDto": {
         "required": [
           "schluessel",
@@ -31155,6 +34188,11 @@
             "type": "boolean",
             "description": "Issue #251: Sicherungsdienst mit Posten, Betriebszustand und Ernstfall (nur Sekundäreinsatz).",
             "default": false
+          },
+          "lsAmEinsatzort": {
+            "type": "boolean",
+            "description": "Issue #248: Vorgabe der LS beim Start; ja = am Einsatzort, nein = keine.",
+            "default": true
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -32970,6 +36008,11 @@
             ],
             "description": "Fahrzeit laut Routingdienst.",
             "format": "double"
+          },
+          "ohneSperren": {
+            "type": "boolean",
+            "description": "Es gibt Sperren, die die Fahrzeit nicht berücksichtigt (Issue #248).",
+            "default": false
           }
         },
         "description": "Fahrzeit einer Einsatzkraft zu einer Stelle."
@@ -36326,6 +39369,145 @@
         },
         "description": "Neuer Gastlink mit dem Token (wird nur einmal angezeigt)."
       },
+      "GefahrAnfrage": {
+        "required": [
+          "art",
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "strom, gas, oel_chemie, treibgut, unterspuelung, damm oder schmutzwasser."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge (WGS84).",
+            "format": "double"
+          },
+          "abstandM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Empfohlener Abstand, 5 bis 2000 m; leer = keiner.",
+            "format": "int32"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Höchstens 200 Zeichen."
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vom Gerät vergebene Kennung, damit eine Meldung ohne Netz nur einmal ankommt.",
+            "format": "uuid"
+          },
+          "gemeldet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit am Gerät; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Gefahr melden."
+      },
+      "GefahrDto": {
+        "required": [
+          "id",
+          "art",
+          "breite",
+          "laenge",
+          "abstandM",
+          "bemerkung",
+          "gemeldet",
+          "erfasstVon"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "strom, gas, oel_chemie, treibgut, unterspuelung, damm oder schmutzwasser."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge (WGS84).",
+            "format": "double"
+          },
+          "abstandM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Empfohlener Abstand laut Meldung in Metern oder leer.",
+            "format": "int32"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freiwillig."
+          },
+          "gemeldet": {
+            "type": "string",
+            "description": "Zeit der Meldung.",
+            "format": "date-time"
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer sie gemeldet hat.",
+            "format": "uuid"
+          }
+        },
+        "description": "Gefahr für die Einsatzkräfte (Issue #248)."
+      },
       "GemeinsamDto": {
         "required": [
           "gastgeber",
@@ -36946,6 +40128,108 @@
           }
         },
         "description": "Hinweis für den Kopf des Menüs."
+      },
+      "HochwasserDto": {
+        "required": [
+          "stellen",
+          "doppeltMeter"
+        ],
+        "type": "object",
+        "properties": {
+          "stellen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EinsatzstelleDto"
+            },
+            "description": "Einsatzstellen nach Dringlichkeit, dann Alter; erledigte zuletzt."
+          },
+          "doppeltMeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "So nah an einer offenen Stelle fragt die App nach einer doppelten Meldung; 0 = nie.",
+            "format": "int32"
+          },
+          "bilanz": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Personenbilanz über alle Stellen.",
+                "$ref": "#/components/schemas/PersonenbilanzDto"
+              }
+            ]
+          },
+          "sichtung": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Kategorien der Organisation für die Sichtung; leer = keine Sichtung anzeigen."
+          },
+          "kontrollgebiete": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/KontrollgebietDto"
+            },
+            "description": "Kontrollgebiete mit Zählern."
+          },
+          "betroffen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BetroffenDto"
+            },
+            "description": "Was in der beobachteten oder erwarteten Fläche liegt, zuerst das beobachtete und Tiefste."
+          }
+        },
+        "description": "Hochwasserteil der Lage; Teile ausgeschalteter Funktionen sind leer (Issue #248)."
+      },
+      "HochwasserlagebildDto": {
+        "required": [
+          "flaechenstand",
+          "sperren",
+          "gefahren"
+        ],
+        "type": "object",
+        "properties": {
+          "flaechenstand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ändert sich mit jedem neuen oder entfernten Stand; leer = noch keiner."
+          },
+          "sperren": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SperreDto"
+            },
+            "description": "Geltende Sperren, neuste zuerst."
+          },
+          "gefahren": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GefahrDto"
+            },
+            "description": "Geltende Gefahren, neuste zuerst."
+          }
+        },
+        "description": "Hochwasserteil des Lagebilds (Funktion «flood»); die Flächen kommen über eine eigene Abfrage."
       },
       "IchDto": {
         "required": [
@@ -37710,6 +40994,445 @@
         },
         "description": "Antwort auf «Alles in Ordnung?»."
       },
+      "KontrollergebnisAnfrage": {
+        "required": [
+          "ergebnis"
+        ],
+        "type": "object",
+        "properties": {
+          "ergebnis": {
+            "type": "string",
+            "description": "leer, personen (legt eine Einsatzstelle an), niemand, kein_zugang oder bleibt (zählt in der Personenbilanz)."
+          },
+          "zusatz": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wohnung oder Stockwerk, höchstens 60 Zeichen; je Zusatz zählt das neuste Ergebnis."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Personen; bei «bleibt» Pflicht, bei «personen» leer = unbekannt.",
+            "format": "int32"
+          },
+          "bedarf": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Bei «personen»: tragen, kinder, sanitaet, medizingeraet."
+          },
+          "dringlichkeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bei «personen»: sofort, dringend (Vorgabe) oder normal."
+          },
+          "nochmalsUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Termin bei «niemand» und «kein_zugang».",
+            "format": "date-time"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freitext, höchstens 200 Zeichen."
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vom Gerät vergeben, damit ein nachgesendetes Ergebnis nicht zweimal zählt.",
+            "format": "uuid"
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz); leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Haus oder Wohnung kontrolliert: zugeteiltes Team und Einsatzleitung."
+      },
+      "KontrollergebnisDto": {
+        "required": [
+          "id",
+          "ergebnis",
+          "zusatz",
+          "anzahl",
+          "nochmalsUm",
+          "bemerkung",
+          "zeit",
+          "von",
+          "stelleId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "ergebnis": {
+            "type": "string",
+            "description": "leer, personen, niemand, kein_zugang oder bleibt."
+          },
+          "zusatz": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wohnung oder Stockwerk."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Personen.",
+            "format": "int32"
+          },
+          "nochmalsUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Termin für «Nochmals hin».",
+            "format": "date-time"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freitext."
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeit der Kontrolle.",
+            "format": "date-time"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer kontrolliert hat."
+          },
+          "stelleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Einsatzstelle der angetroffenen Personen.",
+            "format": "uuid"
+          }
+        },
+        "description": "Ergebnis der Kontrolle."
+      },
+      "KontrollgebietAnfrage": {
+        "required": [
+          "name",
+          "flaeche"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name; leer = aus den Strassen im Gebiet."
+          },
+          "flaeche": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "3 bis 200 Eckpunkte, je [Breite, Länge]."
+          }
+        },
+        "description": "Kontrollgebiet zeichnen; nur die Einsatzleitung."
+      },
+      "KontrollgebietDto": {
+        "required": [
+          "id",
+          "kuerzel",
+          "name",
+          "flaeche",
+          "ohneVerzeichnis",
+          "haeuser",
+          "zahlen",
+          "auftraege",
+          "meine",
+          "geaendert"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "kuerzel": {
+            "type": "string",
+            "description": "Kürzel für den Funk, z. B. «K1»."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name, z. B. die Strassen."
+          },
+          "flaeche": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Eckpunkte, je [Breite, Länge]."
+          },
+          "ohneVerzeichnis": {
+            "type": "boolean",
+            "description": "Für dieses Gebiet sind keine Adressen geladen; Häuser von Hand ergänzen."
+          },
+          "haeuser": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Häuser.",
+            "format": "int32"
+          },
+          "zahlen": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Anzahl Häuser je Ergebnis: leer, bleibt, personen, niemand, kein_zugang; der Rest ist noch nicht kontrolliert."
+          },
+          "auftraege": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Laufende Aufträge für dieses Gebiet."
+          },
+          "meine": {
+            "type": "boolean",
+            "description": "Die lesende Person ist über einen dieser Aufträge zugeteilt."
+          },
+          "geaendert": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letzte Änderung an einem Haus; ist sie neuer als der Stand des Geräts, fragt es die Häuser ab.",
+            "format": "date-time"
+          }
+        },
+        "description": "Kontrollgebiet mit seinen Zählern (Issue #248). Die Häuser kommen mit einer eigenen Abfrage."
+      },
+      "KontrollhaeuserDto": {
+        "required": [
+          "haeuser",
+          "stand"
+        ],
+        "type": "object",
+        "properties": {
+          "haeuser": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KontrollhausDto"
+            },
+            "description": "Häuser; bestehende auf dem Gerät ersetzen."
+          },
+          "stand": {
+            "type": "string",
+            "description": "Beim nächsten Mal als «seit» mitgeben.",
+            "format": "date-time"
+          }
+        },
+        "description": "Häuser aller Kontrollgebiete oder nur die seit einem Stand geänderten."
+      },
+      "KontrollhausAnfrage": {
+        "required": [
+          "breite",
+          "laenge"
+        ],
+        "type": "object",
+        "properties": {
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "adresse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse oder Bezeichnung, z. B. «Stall»."
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vom Gerät vergeben, damit ein nachgesendetes Haus nicht zweimal entsteht.",
+            "format": "uuid"
+          }
+        },
+        "description": "Gebäude von Hand ergänzen: zugeteiltes Team und Einsatzleitung."
+      },
+      "KontrollhausDto": {
+        "required": [
+          "id",
+          "gebietId",
+          "adresse",
+          "breite",
+          "laenge",
+          "vonHand",
+          "stand",
+          "kontrolliert",
+          "nochmalsUm",
+          "ergebnisse"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "gebietId": {
+            "type": "string",
+            "description": "Kontrollgebiet.",
+            "format": "uuid"
+          },
+          "adresse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adresse; leer bei Gebäuden ohne Adresse."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "vonHand": {
+            "type": "boolean",
+            "description": "Von Hand ergänzt."
+          },
+          "stand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ungünstigstes Ergebnis; leer = noch nicht kontrolliert."
+          },
+          "kontrolliert": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der letzten Kontrolle.",
+            "format": "date-time"
+          },
+          "nochmalsUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Termin für «Nochmals hin».",
+            "format": "date-time"
+          },
+          "ergebnisse": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KontrollergebnisDto"
+            },
+            "description": "Neustes Ergebnis je Wohnung."
+          }
+        },
+        "description": "Haus eines Kontrollgebiets."
+      },
       "KonzeptLadenAnfrage": {
         "required": [
           "elemente"
@@ -37776,7 +41499,7 @@
           },
           "art": {
             "type": "string",
-            "description": "posten, markierung, bereich, linie, extern, nachricht, nachbieten, dokumente, flusssperre, funkkanaele, einstellung oder auftrag."
+            "description": "posten, markierung, bereich, linie, extern, nachricht, nachbieten, dokumente, flusssperre, funkkanaele, einstellung, auftrag, wegsperre, pegelpunkt oder kontrollgebiet."
           },
           "vorausgewaehlt": {
             "type": "boolean",
@@ -37905,6 +41628,20 @@
               "string"
             ],
             "description": "Einstellung: helikopter oder aufzeichnung."
+          },
+          "sperrgrund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wegsperre: ueberflutet, geschiebe, bruecke oder anderer."
+          },
+          "gesperrtFuer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wegsperre: alle, zu_fuss oder fahrzeug."
           }
         },
         "description": "Element eines Einsatzkonzepts (KZ-03); welche Angaben gelten, hängt von der Art ab."
@@ -38036,6 +41773,17 @@
               {
                 "description": "Einstellungen der Fliessgeschwindigkeit je Abschnitt im Einsatz (PA-14, PA-15).",
                 "$ref": "#/components/schemas/FliessbereichDto"
+              }
+            ]
+          },
+          "hochwasser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Hochwasserlage (Funktion «flood», Issue #248).",
+                "$ref": "#/components/schemas/HochwasserlagebildDto"
               }
             ]
           },
@@ -40810,7 +44558,8 @@
       },
       "NaechsteAdresseAntwort": {
         "required": [
-          "naechste"
+          "naechste",
+          "geladen"
         ],
         "type": "object",
         "properties": {
@@ -40820,9 +44569,14 @@
                 "type": "null"
               },
               {
+                "description": "Nächste Adresse im Umkreis oder leer.",
                 "$ref": "#/components/schemas/NaechsteAdresseDto"
               }
             ]
+          },
+          "geladen": {
+            "type": "boolean",
+            "description": "Für diese Gegend sind Adressen geladen; sonst sagt eine leere Antwort nichts aus."
           }
         },
         "description": "Antwort der umgekehrten Suche; ohne Adresse bleibt es bei den Koordinaten."
@@ -41768,6 +45522,399 @@
         },
         "description": "Eigenes Passwort ändern; das aktuelle ist nötig (KO-02)."
       },
+      "PegelablesungAnfrage": {
+        "required": [
+          "id",
+          "zentimeter",
+          "zeit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät, damit eine wiederholte Meldung nur einmal zählt.",
+            "format": "uuid"
+          },
+          "zentimeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gegenüber der ersten Ablesung (−2000 bis 2000).",
+            "format": "int32"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Ablesung; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Neue Ablesung."
+      },
+      "PegelablesungDto": {
+        "required": [
+          "id",
+          "zeit",
+          "zentimeter",
+          "kontoId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeit der Ablesung.",
+            "format": "date-time"
+          },
+          "zentimeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gegenüber der ersten Ablesung.",
+            "format": "int32"
+          },
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer abgelesen hat.",
+            "format": "uuid"
+          }
+        },
+        "description": "Ablesung."
+      },
+      "PegelangabenDto": {
+        "required": [
+          "name",
+          "schwelleCm",
+          "anstiegCmProStunde",
+          "intervallMinuten",
+          "zustaendigId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bezeichnung, höchstens 80 Zeichen."
+          },
+          "schwelleCm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnen ab diesem Stand (1 bis 2000); leer = keine.",
+            "format": "int32"
+          },
+          "anstiegCmProStunde": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnen ab diesem Anstieg je Stunde (1 bis 2000); leer = keine.",
+            "format": "int32"
+          },
+          "intervallMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Ablesen alle so viele Minuten (5 bis 720); leer = Vorgabe der Organisation.",
+            "format": "int32"
+          },
+          "zustaendigId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer erinnert wird; leer = wer den Punkt setzt.",
+            "format": "uuid"
+          }
+        },
+        "description": "Angaben zu einem Pegelpunkt."
+      },
+      "PegelpunktAnfrage": {
+        "required": [
+          "id",
+          "breite",
+          "laenge",
+          "standortId",
+          "zeit",
+          "angaben"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung vom Gerät, damit eine wiederholte Meldung keinen zweiten Punkt setzt.",
+            "format": "uuid"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "standortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fester Standort, von dem der Punkt übernommen ist.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der ersten Ablesung; leer = jetzt.",
+            "format": "date-time"
+          },
+          "angaben": {
+            "description": "Name, Schwellen, Intervall und Zuständigkeit.",
+            "$ref": "#/components/schemas/PegelangabenDto"
+          }
+        },
+        "description": "Pegelpunkt setzen; die erste Ablesung ist 0."
+      },
+      "PegelpunktDto": {
+        "required": [
+          "id",
+          "kuerzel",
+          "name",
+          "breite",
+          "laenge",
+          "standortId",
+          "schwelleCm",
+          "anstiegCmProStunde",
+          "intervallMinuten",
+          "zustaendigId",
+          "erfasstVon",
+          "zentimeter",
+          "zeit",
+          "cmProStunde",
+          "faellig",
+          "warnung",
+          "warnungSeit",
+          "aenderbar",
+          "ablesungen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "kuerzel": {
+            "type": "string",
+            "description": "«P1», «P2» …"
+          },
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "standortId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Fester Standort, von dem der Punkt übernommen ist.",
+            "format": "uuid"
+          },
+          "schwelleCm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnen ab diesem Stand; leer = keine.",
+            "format": "int32"
+          },
+          "anstiegCmProStunde": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Warnen ab diesem Anstieg je Stunde; leer = keine.",
+            "format": "int32"
+          },
+          "intervallMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Spätestens nach so vielen Minuten wieder ablesen.",
+            "format": "int32"
+          },
+          "zustaendigId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer an die Ablesung erinnert wird.",
+            "format": "uuid"
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer den Punkt gesetzt hat.",
+            "format": "uuid"
+          },
+          "zentimeter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Neuste Ablesung.",
+            "format": "int32"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeit der neusten Ablesung.",
+            "format": "date-time"
+          },
+          "cmProStunde": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Anstieg der letzten Stunde; leer bei zu wenigen Ablesungen.",
+            "format": "double"
+          },
+          "faellig": {
+            "type": "string",
+            "description": "Zeit der nächsten Ablesung.",
+            "format": "date-time"
+          },
+          "warnung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "`schwelle`, `anstieg` oder leer."
+          },
+          "warnungSeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn der Warnung.",
+            "format": "date-time"
+          },
+          "aenderbar": {
+            "type": "boolean",
+            "description": "Die Person darf den Punkt ändern und entfernen."
+          },
+          "ablesungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PegelablesungDto"
+            },
+            "description": "Alle Ablesungen nach Zeit."
+          }
+        },
+        "description": "Eigener Pegelpunkt; alle Werte in cm gegenüber der ersten Ablesung."
+      },
+      "PegelpunkteDto": {
+        "required": [
+          "punkte",
+          "vorschlaege",
+          "intervallMinuten"
+        ],
+        "type": "object",
+        "properties": {
+          "punkte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PegelpunktDto"
+            },
+            "description": "Gesetzte Punkte nach Nummer."
+          },
+          "vorschlaege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PegelvorschlagDto"
+            },
+            "description": "Pegelpunkte aus geladenen Konzepten und feste der Organisation in der Nähe, die noch nicht übernommen sind."
+          },
+          "intervallMinuten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Vorgabe der Organisation für neue Punkte.",
+            "format": "int32"
+          }
+        },
+        "description": "Eigene Pegelpunkte eines Einsatzes (Issue #248), getrennt von den amtlichen Messstationen."
+      },
       "PegelueberwachungDto": {
         "required": [
           "an",
@@ -41813,6 +45960,56 @@
           }
         },
         "description": "Überwachung von Pegel und Abfluss im Einsatz (PA-18, PA-20)."
+      },
+      "PegelvorschlagDto": {
+        "required": [
+          "standortId",
+          "name",
+          "breite",
+          "laenge",
+          "distanzM"
+        ],
+        "type": "object",
+        "properties": {
+          "standortId": {
+            "type": "string",
+            "description": "Fester Standort oder Element des Konzepts.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite (WGS84).",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "distanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Distanz zum Einsatz in m; leer, wenn der Einsatz noch keinen Ort hat.",
+            "format": "double"
+          }
+        },
+        "description": "Fester Standort mit der Wirkung «Pegelpunkt» oder Pegelpunkt aus einem geladenen Einsatzkonzept."
       },
       "PegelwarnungDto": {
         "required": [
@@ -42088,7 +46285,7 @@
               "null",
               "string"
             ],
-            "description": "Auftrag, Nachricht, Schicht, Fahrzeug, Posten oder Notiz.",
+            "description": "Auftrag, Nachricht, Schicht, Fahrzeug, Posten, Notiz, Einsatzstelle, Kontrollgebiet oder Pegelpunkt.",
             "format": "uuid"
           },
           "personen": {
@@ -42173,6 +46370,268 @@
           }
         },
         "description": "Ausbildungen einer Person (AU-04)."
+      },
+      "PersonenbewegungAnfrage": {
+        "required": [
+          "nach",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "nach": {
+            "type": "string",
+            "description": "sicher, bleibt, vermisst (erfasst Rettlinge mit der LS an der Stelle) oder offen (Berichtigung)."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Mindestens 1.",
+            "format": "int32"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "offen (Vorgabe), sicher oder bleibt; bleibt nach bleibt = nochmals nachgefragt."
+          },
+          "verbleib": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "sammelstelle, spital, angehoerige oder selbst; Pflicht bei «sicher»."
+          },
+          "sammelstelleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markierung der Sammelstelle.",
+            "format": "uuid"
+          },
+          "sichtung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kategorie der Organisation; freiwillig."
+          },
+          "tiere": {
+            "type": "boolean",
+            "description": "Tiere statt Personen.",
+            "default": false
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vom Gerät vergeben, damit eine nachgesendete Zählung nicht zweimal zählt.",
+            "format": "uuid"
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Eingabe auf dem Gerät (Warteschlange ohne Netz); leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Personen oder Tiere zählen: zugeteiltes Team und Einsatzleitung."
+      },
+      "PersonenbilanzDto": {
+        "required": [
+          "gemeldet",
+          "offen",
+          "sicher",
+          "bleibt",
+          "vermisst",
+          "unbekannteStellen",
+          "verbleib",
+          "sichtung",
+          "tiere",
+          "tiereSicher"
+        ],
+        "type": "object",
+        "properties": {
+          "gemeldet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Ohne Stellen mit unbekannter Anzahl.",
+            "format": "int32"
+          },
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Noch nicht in Sicherheit.",
+            "format": "int32"
+          },
+          "sicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In Sicherheit.",
+            "format": "int32"
+          },
+          "bleibt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Will bleiben.",
+            "format": "int32"
+          },
+          "vermisst": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "An Einsatzstellen nicht angetroffen und noch vermisst; auch bei den Rettlingen enthalten.",
+            "format": "int32"
+          },
+          "unbekannteStellen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Offene Stellen mit unbekannter Anzahl.",
+            "format": "int32"
+          },
+          "verbleib": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerbleibDto"
+            },
+            "description": "In Sicherheit nach Verbleib."
+          },
+          "sichtung": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SichtungszahlDto"
+            },
+            "description": "In Sicherheit nach Kategorie; leer ohne Kategorien."
+          },
+          "tiere": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Gemeldete Tiere.",
+            "format": "int32"
+          },
+          "tiereSicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Tiere in Sicherheit.",
+            "format": "int32"
+          }
+        },
+        "description": "Personenbilanz des Einsatzes: gemeldet = offen + in Sicherheit + will bleiben; Tiere zählen nie mit."
+      },
+      "PersonenstandDto": {
+        "required": [
+          "offen",
+          "sicher",
+          "bleibt",
+          "vermisst",
+          "tiereSicher",
+          "informiertUm",
+          "nachfrageUm",
+          "verbleib"
+        ],
+        "type": "object",
+        "properties": {
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Noch nicht in Sicherheit; leer = unbekannt.",
+            "format": "int32"
+          },
+          "sicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In Sicherheit.",
+            "format": "int32"
+          },
+          "bleibt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Will bleiben; gilt nie als in Sicherheit.",
+            "format": "int32"
+          },
+          "vermisst": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Als vermisst erfasst; zählt bei den Rettlingen.",
+            "format": "int32"
+          },
+          "tiereSicher": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Tiere in Sicherheit.",
+            "format": "int32"
+          },
+          "informiertUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann Personen, die bleiben wollen, zuletzt informiert wurden.",
+            "format": "date-time"
+          },
+          "nachfrageUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Termin zum Nachfragen.",
+            "format": "date-time"
+          },
+          "verbleib": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerbleibDto"
+            },
+            "description": "In Sicherheit nach Verbleib."
+          }
+        },
+        "description": "Gezählte Personen einer Einsatzstelle, ohne Namen. Gemeldet = offen + sicher + bleibt."
       },
       "PlaneintragDto": {
         "required": [
@@ -46593,6 +51052,88 @@
         },
         "description": "Rückmeldung einer Person; nur für die Leitung."
       },
+      "SchmutzwasserAnfrage": {
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Person; leer = ich. Für andere nur die Einsatzleitung.",
+            "format": "uuid"
+          }
+        },
+        "description": "Kontakt melden."
+      },
+      "SchmutzwasserDto": {
+        "required": [
+          "kontakte",
+          "checklisteId",
+          "checkliste"
+        ],
+        "type": "object",
+        "properties": {
+          "kontakte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchmutzwasserkontaktDto"
+            },
+            "description": "Die Einsatzleitung sieht alle, alle anderen nur den eigenen."
+          },
+          "checklisteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Checkliste der Organisation oder leer, wenn keine hinterlegt oder die Funktion «Checklisten» aus ist.",
+            "format": "uuid"
+          },
+          "checkliste": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Checkliste oder leer."
+          }
+        },
+        "description": "Kontakte mit verschmutztem Wasser (Issue #248); vorhanden, wenn die Hochwasserlage beim Einsatztyp eingeschaltet ist."
+      },
+      "SchmutzwasserkontaktDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "gemeldet",
+          "offen",
+          "imEinsatz"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "gemeldet": {
+            "type": "string",
+            "description": "Zeit der letzten Meldung.",
+            "format": "date-time"
+          },
+          "offen": {
+            "type": "boolean",
+            "description": "Reinigung weder bestätigt noch Checkliste abgeschlossen."
+          },
+          "imEinsatz": {
+            "type": "boolean",
+            "description": "Die Person nimmt noch teil."
+          }
+        },
+        "description": "Kontakt einer Person."
+      },
       "SchwallbetriebDto": {
         "required": [
           "id",
@@ -46854,6 +51395,17 @@
               }
             ]
           },
+          "schmutzwasser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Kontakte mit verschmutztem Wasser oder leer, wenn die Hochwasserlage ausgeschaltet ist (Issue #248).",
+                "$ref": "#/components/schemas/SchmutzwasserDto"
+              }
+            ]
+          },
           "amSee": {
             "type": "boolean",
             "description": "Am See gibt es keine Messstation: Ohne Messung von Hand gibt es keinen Richtwert nach Temperatur (Issue #288).",
@@ -46908,6 +51460,27 @@
           }
         },
         "description": "Was die Planungsseite für einen Sicherungsdienst braucht (Issue #251)."
+      },
+      "SichtungszahlDto": {
+        "required": [
+          "name",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Anzahl Personen je Sichtungskategorie der Organisation."
       },
       "SitzungDto": {
         "required": [
@@ -46999,6 +51572,131 @@
           }
         },
         "description": "«Komme später» (Issue #180)."
+      },
+      "SperreAnfrage": {
+        "required": [
+          "punkte",
+          "grund",
+          "fuer"
+        ],
+        "type": "object",
+        "properties": {
+          "punkte": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Ein Punkt oder 2 bis 200 Punkte einer Strecke, je [Breite, Länge]."
+          },
+          "grund": {
+            "type": "string",
+            "description": "ueberflutet, geschiebe, bruecke oder anderer."
+          },
+          "fuer": {
+            "type": "string",
+            "description": "alle, zu_fuss oder fahrzeug."
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vom Gerät vergebene Kennung, damit eine Meldung ohne Netz nur einmal ankommt.",
+            "format": "uuid"
+          },
+          "seit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Seit wann; leer = jetzt.",
+            "format": "date-time"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Höchstens 200 Zeichen."
+          }
+        },
+        "description": "Sperre melden."
+      },
+      "SperreDto": {
+        "required": [
+          "id",
+          "form",
+          "punkte",
+          "grund",
+          "fuer",
+          "seit",
+          "bemerkung",
+          "erfasstVon"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "form": {
+            "description": "Punkt oder Linie.",
+            "$ref": "#/components/schemas/Lageform"
+          },
+          "punkte": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Ein Punkt oder 2 bis 200 Punkte einer Strecke, je [Breite, Länge]."
+          },
+          "grund": {
+            "type": "string",
+            "description": "ueberflutet, geschiebe, bruecke oder anderer."
+          },
+          "fuer": {
+            "type": "string",
+            "description": "alle, zu_fuss (nur zu Fuss möglich) oder fahrzeug (nur mit geeignetem Fahrzeug)."
+          },
+          "seit": {
+            "type": "string",
+            "description": "Seit wann gesperrt.",
+            "format": "date-time"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Freiwillig."
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer sie gemeldet hat.",
+            "format": "uuid"
+          }
+        },
+        "description": "Gesperrte Stelle oder Strecke (Issue #248)."
       },
       "SpezialrolleAnfrage": {
         "required": [
@@ -47363,7 +52061,8 @@
           "Anzeige",
           "Warnung",
           "Sperre",
-          "Schwall"
+          "Schwall",
+          "Pegel"
         ],
         "description": "Wirkung einer Eigenschaft fester Standorte (MB-14)."
       },
@@ -48512,6 +53211,200 @@
         },
         "description": "Abschnitte des Fensters «Dokumente» für einen Einsatztyp (DO-09)."
       },
+      "UeberflutungAnfrage": {
+        "required": [
+          "flaechen"
+        ],
+        "type": "object",
+        "properties": {
+          "flaechen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UeberflutungsflaecheAnfrage"
+            },
+            "description": "Alle Flächen dieses Stands, höchstens 20; leer = kein Wasser mehr (nicht bei einer erwarteten)."
+          },
+          "erwartet": {
+            "type": "boolean",
+            "description": "Annahme der Einsatzleitung.",
+            "default": false
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Beobachtung (leer = jetzt) bzw. erwartete Zeit (Pflicht).",
+            "format": "date-time"
+          }
+        },
+        "description": "Neuen Stand zeichnen; der alte bleibt."
+      },
+      "UeberflutungDto": {
+        "required": [
+          "staende",
+          "tiefen"
+        ],
+        "type": "object",
+        "properties": {
+          "staende": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UeberflutungsstandDto"
+            },
+            "description": "Beobachtete und erwartete Stände."
+          },
+          "tiefen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WassertiefeDto"
+            },
+            "description": "Tiefenklassen der Organisation, flach zuerst."
+          }
+        },
+        "description": "Alle Stände der überfluteten Fläche, älteste zuerst."
+      },
+      "UeberflutungsflaecheAnfrage": {
+        "required": [
+          "punkte",
+          "tiefe"
+        ],
+        "type": "object",
+        "properties": {
+          "punkte": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "3 bis 200 Eckpunkte, je [Breite, Länge]."
+          },
+          "tiefe": {
+            "type": "string",
+            "description": "Bezeichnung einer Tiefenklasse der Organisation oder einer im letzten Stand verwendeten."
+          },
+          "stroemung": {
+            "type": "boolean",
+            "description": "Mit Strömung.",
+            "default": false
+          }
+        },
+        "description": "Fläche zeichnen."
+      },
+      "UeberflutungsflaecheDto": {
+        "required": [
+          "punkte",
+          "tiefe",
+          "farbe",
+          "rang",
+          "stroemung"
+        ],
+        "type": "object",
+        "properties": {
+          "punkte": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "double"
+              }
+            },
+            "description": "Eckpunkte, je [Breite, Länge]."
+          },
+          "tiefe": {
+            "type": "string",
+            "description": "Bezeichnung der Tiefenklasse."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "#rrggbb."
+          },
+          "rang": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Reihenfolge der Klasse, 0 = flachste.",
+            "format": "int32"
+          },
+          "stroemung": {
+            "type": "boolean",
+            "description": "Mit Strömung."
+          }
+        },
+        "description": "Überflutete Fläche eines Stands (Issue #248)."
+      },
+      "UeberflutungsstandDto": {
+        "required": [
+          "id",
+          "erwartet",
+          "zeit",
+          "erfasst",
+          "erfasstVon",
+          "hektaren",
+          "flaechen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "erwartet": {
+            "type": "boolean",
+            "description": "Annahme der Einsatzleitung für Zeit, keine Beobachtung."
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeit der Beobachtung bzw. erwartete Zeit.",
+            "format": "date-time"
+          },
+          "erfasst": {
+            "type": "string",
+            "description": "Zeit des Zeichnens.",
+            "format": "date-time"
+          },
+          "erfasstVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer gezeichnet hat.",
+            "format": "uuid"
+          },
+          "hektaren": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Summe der Flächen in Hektaren; überlappende Flächen zählen mehrfach.",
+            "format": "double"
+          },
+          "flaechen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UeberflutungsflaecheDto"
+            },
+            "description": "Flächen; leer = kein Wasser mehr."
+          }
+        },
+        "description": "Stand der überfluteten Fläche."
+      },
       "UebergabeAnbietenAnfrage": {
         "required": [
           "anKontoId",
@@ -49509,6 +54402,46 @@
         },
         "description": "Eine Unwetterwarnung (UW-01, UW-04)."
       },
+      "VerbleibDto": {
+        "required": [
+          "art",
+          "sammelstelleId",
+          "name",
+          "anzahl"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "sammelstelle, spital, angehoerige oder selbst."
+          },
+          "sammelstelleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markierung der Sammelstelle.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Sammelstelle."
+          },
+          "anzahl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Personen.",
+            "format": "int32"
+          }
+        },
+        "description": "Anzahl Personen je Verbleib."
+      },
       "VerfuegbarInDto": {
         "required": [
           "stunden",
@@ -50275,6 +55208,24 @@
           }
         },
         "description": "Wassertemperatur des Einsatzes."
+      },
+      "WassertiefeDto": {
+        "required": [
+          "name",
+          "farbe"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Bezeichnung, z. B. «bis 0,5 m»."
+          },
+          "farbe": {
+            "type": "string",
+            "description": "#rrggbb."
+          }
+        },
+        "description": "Tiefenklasse der Organisation für das Zeichnen."
       },
       "WasserzeitAnfrage": {
         "required": [
