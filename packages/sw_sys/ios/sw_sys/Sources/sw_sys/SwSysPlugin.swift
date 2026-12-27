@@ -1,9 +1,10 @@
+import CarPlay
 import CoreBluetooth
 import CoreLocation
 import Flutter
 import UIKit
 
-// iOS-Teil des Kanals ch.swiftwaterrescue/sys: nur die Beacons der Fahrzeuge (Issue #177) und der Kompass (Kanal ch.swiftwaterrescue/heading, Heading.swift, Issue #317); die übrigen Systemfunktionen gibt es nur unter Android.
+// iOS-Teil des Kanals ch.swiftwaterrescue/sys: nur die Beacons der Fahrzeuge (Issue #177) der Kompass (Kanal ch.swiftwaterrescue/heading, Heading.swift, Issue #317), Navigation aus CarPlay und die Live-Aktivität (LiveAnzeige.swift); die übrigen Systemfunktionen gibt es nur unter Android.
 // iOS erkennt iBeacons im Hintergrund nur über CoreLocation, und nur mit bekannter UUID:
 // - beaconScan: Ranging für ms Millisekunden auf die UUIDs (im Einsatz, «Beacon einlernen» nur für eingetragene UUIDs).
 // - beaconWatch: Region Monitoring je UUID (höchstens 20 Regionen je App). Das System überwacht selbst, fast ohne Akku, und weckt die App beim
@@ -69,6 +70,13 @@ public class SwSysPlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate, CB
             let on = args["on"] as? Bool ?? false
             DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
             result(true)
+        case "naviOeffnen": // aus der Szene von CarPlay, sonst öffnet iOS die Navigations-App nur am Handy
+            guard let url = (args["url"] as? String).flatMap(URL.init(string:)),
+                  let szene = UIApplication.shared.connectedScenes.compactMap({ $0 as? CPTemplateApplicationScene }).first
+            else { result(false); return }
+            szene.open(url, options: nil) { ok in result(ok) }
+        case "liveSetzen": // Live-Aktivität auf dem Sperrbildschirm und im Dashboard von CarPlay
+            if #available(iOS 16.2, *) { LiveAnzeige.setzen(args, result) } else { result(nil) }
         case "btState": result(state())
         case "requestBluetooth": // die Standortberechtigung fragt geolocator an; hier nur der genaue Standort
             if state() != 3 { result(state()); return }

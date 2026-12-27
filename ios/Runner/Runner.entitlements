@@ -12,6 +12,9 @@
 	<!-- Zeitkritische Hinweise (Alarmstufe «hoch», durchbrechen einen Fokus). -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- CarPlay, Kategorie «Public Safety». Apple gibt sie je App frei; wie bei den kritischen Hinweisen muss das Profil sie enthalten. -->
+	<key>com.apple.developer.carplay-public-safety</key>
+	<true/>
 	<!-- Push to Talk (com.apple.developer.push-to-talk) erst eintragen, wenn das PushToTalk-Framework eingebaut ist (Issue #113, offen). -->
 </dict>
 </plist>
