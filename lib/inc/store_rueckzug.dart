@@ -25,9 +25,9 @@ extension IncRueckzug on IncStore {
     return m != null && !jb(m['ok']) && (m['st'] == 'keine' || _rzErneut);
   }
 
-  /// In der Ansicht «Anfahrt» steht der Alarm als oberste Gefahr statt im Vollbild
-  bool get rzInAnfahrt => rzOffen && jb(rzIch!['way']) && anfZeigen;
-  bool get rzVollbild => rzOffen && !rzInAnfahrt;
+  /// In der Ansicht «Anfahrt» steht der Alarm als oberste Gefahr statt im Vollbild, ebenso auf dem Fahrzeugdisplay
+  bool get rzInAnfahrt => rzOffen && jb(rzIch!['way']) && (anfZeigen || auto);
+  bool get rzVollbild => rzOffen && !(jb(rzIch!['way']) && anfZeigen);
 
   /// Fenster der Einsatzleitung
   bool get rzLeitung => rzDa && canManage;
@@ -99,7 +99,7 @@ extension IncRueckzug on IncStore {
     _rzStillFuer = '';
     _rzTonAb();
     if (rzInAnfahrt) {
-      anfVorlesen('${tr(rzArtName[rz!['art']] ?? '')}. ${rzText(rz!)} ${tr(rzAnfahrtHinweis)}');
+      anfVorlesen('${tr(rzArtName[rz!['art']] ?? '')}. ${rzText(rz!)} ${tr(rzAnfahrtHinweis)}', rang: vorRueckzug);
     }
     _rzUhr?.cancel();
     var s = 0;

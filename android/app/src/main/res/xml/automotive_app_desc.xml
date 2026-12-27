@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: Die App zeigt dort nur Meldungen in Form einer Unterhaltung (lib/auto/unterhaltung.dart) -->
+<automotiveApp>
+    <uses name="notification" />
+</automotiveApp>

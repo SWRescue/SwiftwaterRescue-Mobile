@@ -16,6 +16,8 @@ import 'sys.dart';
 import 'inc/map_page.dart';
 import 'inc/store.dart' show IncStore;
 import 'accounts.dart';
+import 'auto/auto_stand.dart';
+import 'auto/carplay.dart';
 import 'sperre.dart';
 import 'beacon.dart';
 import 'demo.dart';
@@ -122,6 +124,7 @@ Future<void> main() async {
   await configureService();
   Beacons.listen(); // iOS: Sichtungen der Fahrzeuge melden, wenn das System die App weckt (Issue #177)
   await Disp.i.load(); // Nachtmodus und Handschuhbedienung (Issue #310)
+  CarPlay.i.starten(); // vor der Oberfläche: CarPlay kann die App ohne Fenster starten
   runApp(const SwiftwaterApp());
 }
 
@@ -151,14 +154,19 @@ class _AppState extends State<SwiftwaterApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _boot());
   }
 
+  /// CarPlay ist verbunden und am Handy schaut niemand zu: Die Frage erscheint im Auto
+  bool get _nurAuto => autoVerbunden.value && autoFrage != null && WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+
   /// Der Rang genügt nicht: Ausnahme bestätigen lassen; ohne sichtbare Oberfläche nein
   Future<bool> _rangFrage(String rang) async {
+    if (_nurAuto) return await autoFrage!(rangFrageText(rang));
     final c = navKey.currentContext;
     return c != null && await confirmDlg(c, rangFrageText(rang), ok: 'Ausnahme bestätigen');
   }
 
   /// Eine Ausbildung fehlt (und allenfalls der Rang): eine Frage für alles
   Future<bool> _ausbildungFrage(Ausbildungsmangel mangel) async {
+    if (_nurAuto) return await autoFrage!(mangel.frage);
     final c = navKey.currentContext;
     return c != null && await confirmDlg(c, mangel.frage, ok: 'Ausnahme bestätigen');
   }

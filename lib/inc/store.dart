@@ -44,6 +44,10 @@ import '../sounds.dart' show sndRaeumung;
 import '../tresor.dart';
 import 'abfang_calc.dart';
 import 'anfahrt_regeln.dart';
+import '../auto/auto_stand.dart';
+import '../auto/hinweise.dart';
+import '../auto/live.dart';
+import '../auto/unterhaltung.dart';
 import 'area.dart';
 import 'ausbildungen.dart';
 import 'docs.dart';
@@ -62,10 +66,10 @@ import 'rueckzug_regeln.dart';
 import 'see.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'stellen_regeln.dart';
-import 'status.dart' show stNoPos, stOn, stSysU;
+import 'status.dart' show stNoPos, stOf, stOn, stSysU;
 import 'suchqualitaet.dart';
 import 'swept.dart';
-import 'tasks.dart' show taskByUser, taskLine, taskPlaceTxt, taskRuns;
+import 'tasks.dart' show taskByUser, taskLine, taskPlaceTxt, taskRuns, taskZiel;
 import 'photos.dart' show IncPhotos;
 import 'fach.dart';
 import 'util.dart';
@@ -162,6 +166,44 @@ class Toast {
 
 class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   IncStore(this.acc);
+
+  /// Gemeinsamer Stand eines Kontos für Handy und Fahrzeugdisplay: Beide leihen denselben, damit sie nie zwei verschiedene zeigen und nur
+  /// einmal abfragen. Jeder Aufruf braucht ein [freigeben]; mit dem letzten endet der Stand.
+  factory IncStore.leihen(Account acc) {
+    final da = _geliehen[acc.id];
+    if (da != null && !da.closed && !da.unauth && !da.demo) return da.._leiher += 1;
+    final neu = IncStore(acc).._leiher = 1;
+    if (!neu.demo) _geliehen[acc.id] = neu;
+    return neu;
+  }
+  static final _geliehen = <String, IncStore>{};
+  int _leiher = 1;
+  bool _gestartet = false;
+
+  void freigeben() {
+    if (--_leiher > 0) return;
+    if (identical(_geliehen[acc.id], this)) _geliehen.remove(acc.id);
+    dispose();
+  }
+
+  /// CarPlay ist mit diesem Stand verbunden (auto/carplay.dart): Er fragt auch bei gesperrtem Handy ab, liest vor und teilt den Standort
+  bool auto = false;
+  String _autoAuftraegeText = '';
+  void autoSetzen(bool an) {
+    if (auto == an) return;
+    auto = an;
+    if (WidgetsBinding.instance.lifecycleState case final l? when l != AppLifecycleState.resumed && l != AppLifecycleState.inactive) _visible = false;
+    if (an) {
+      _beat();
+    } else if (!_visible) {
+      if (!demo) setForeground(null);
+      _stopPos();
+    }
+    if (st != null) _anfPruefen();
+    unawaited(_syncPos());
+    notifyListeners();
+  }
+
   final Account acc;
   late final Api api = acc.api;
 
@@ -654,6 +696,9 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Modul der Lizenz eingeschaltet? Ohne Angabe (älterer Server) gelten alle.
   bool modul(String m) => switch (me?['module']) { final List l => l.contains(m), _ => true };
+
+  /// Fahrzeugdisplay (CarPlay, Android Auto) eingeschaltet? Anders als [modul] nur, wenn der Server es ausdrücklich nennt.
+  bool get autoOn => me?['module'] is List && (me!['module'] as List).contains(autoModul);
   bool get isAdmin => jb(me?['is_admin']);
 
   String get csys => js(me?['coord_sys']).isNotEmpty ? js(me!['coord_sys']) : (js(me?['coord_default']).isNotEmpty ? js(me!['coord_default']) : 'lv95');
@@ -718,6 +763,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---------- Start ----------
   Future<void> start() async {
+    if (_gestartet) return;
+    _gestartet = true;
     WidgetsBinding.instance.addObserver(this);
     _sp = await SharedPreferences.getInstance();
     _loadView();
@@ -989,7 +1036,10 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
           if (mid > _lastMsg) _lastMsg = mid;
           if (msgs.any((x) => x['id'] == m['id'])) continue;
           msgs.add(m);
-          if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr, bezug: (zuNachricht, mid));
+          if (_msgInit && cr != 'none' && ji(m['from_user']) != uid && inNow && msgForMe(m)) {
+            notify('Nachricht von ${js(m['from_name'])}', js(m['text']), 'm:$mid', cr,
+                vor: '${tr('Nachricht von ${autoName(m['from_name'], m['from_user'])}')}. ${js(m['text'])}', bezug: (zuNachricht, mid));
+          }
         }
         _msgInit = true;
         _taskNote(nx, inNow, cr);
@@ -1005,6 +1055,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _afPruefen();
         _dienstPruefen();
         _flowNote();
+        // über den Knopf einer Meldung oder auf einem anderen Gerät angenommen: nicht weiter alarmieren
+        if (joined && alarm?.key == 'i:$id' && !ausgang.eintraege.any((e) => e.art == 'join')) unawaited(ackAlarm());
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
         if (_joinedSeen != mine && mine != null) _trackNow(); // angenommen: Teilen im Hintergrund sofort vorbereiten, nicht erst beim nächsten Polling
@@ -1122,7 +1174,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---------- Lebenszyklus ----------
   void _beat() {
-    if (_visible && !closed && !demo) setForeground(acc.id);
+    if ((_visible || auto) && !closed && !demo) setForeground(acc.id);
   }
 
   @override
@@ -1135,12 +1187,13 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       // Hintergrund: Überwachung und Standortdienst übernehmen (monitor.dart, track.dart)
       _visible = false;
       headingWatch(false); // Kompass nur im Vordergrund (Issue #317); beim nächsten Zeichnen wieder an
+      if (auto) return; // das Auto zeigt weiter an: weder Standort noch Abfrage enden
       if (!demo) setForeground(null);
       if (Platform.isIOS && !demo) {
         // Erst das Teilen im Hintergrund anhängen, dann den eigenen Strom beenden: So läuft die Ortung ohne Unterbruch weiter
         // (unter iOS darf sie mit «Beim Verwenden» nur im Vordergrund starten).
         Tracker.sync().catchError((Object e) => debugPrint('Tracker $e')).whenComplete(() {
-          if (!_visible) _stopPos();
+          if (!_visible && !auto) _stopPos();
         });
       } else {
         _stopPos();

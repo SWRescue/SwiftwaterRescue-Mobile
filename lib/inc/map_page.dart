@@ -136,7 +136,7 @@ class IncPage extends StatefulWidget {
 }
 
 class _IncPageState extends State<IncPage> implements MapCtl {
-  late final IncStore s = IncStore(widget.account);
+  late final IncStore s = IncStore.leihen(widget.account);
   final mc = MapController();
   late final geo = GeoLayer(s); // Geodaten-Ebene (Issue #182)
   bool _alarmBusy = false; // map_page_alarm.dart
@@ -249,7 +249,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     _tSub?.cancel();
     _eSub?.cancel();
     headingWatch(false);
-    s.dispose();
+    s.freigeben();
     rd.dispose();
     super.dispose();
   }

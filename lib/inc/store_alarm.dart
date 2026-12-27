@@ -8,6 +8,7 @@ extension IncAlarm on IncStore {
   /// Ton und Meldung des Geräts folgen weiter der Stufe (_showAlarm).
   /// Ansicht «Anfahrt»: Neues wird dort vorgelesen ([vor], sonst Titel und Text), [bezug] ist der Auftrag oder die Nachricht dazu.
   void notify(String t, String b, String key, String lvl, {int? kind, String? ksnd, String? vor, (String, int)? bezug}) {
+    final rang = vorRang(key);
     final ia = RegExp(r'^[it]:').hasMatch(key);
     if (lvl == 'none' && !ia) return;
     if (_acked.contains(key)) return;
@@ -15,7 +16,7 @@ extension IncAlarm on IncStore {
       if (alarm?.key == key || alarmQ.any((q) => q.key == key)) return;
       alarmQ.add(AlarmItem(t, b, key, lvl, kind, ksnd));
       _showAlarm();
-      if (!ia) anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug);
+      if (!ia) anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug, rang: rang);
       return;
     }
     _ack(key);
@@ -25,7 +26,7 @@ extension IncAlarm on IncStore {
       HapticFeedback.mediumImpact();
     }
     if (!_visible) showNote(acc.id, key, demo ? 'DEMO – $t' : t, b, lvl, sub: acc.label, bezug: _noteBezug(key, bezug, b));
-    anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug);
+    anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug, rang: rang);
   }
 
   void _showAlarm() {
@@ -40,10 +41,23 @@ extension IncAlarm on IncStore {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.mediumImpact();
     } else if (up || (a.lvl != 'none' && !_visible)) {
-      showNote(acc.id, noteSchluessel(a.key), demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd);
+      showNote(acc.id, noteSchluessel(a.key), demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd, bezug: _alarmBezug(a.key));
     }
     if (a.lvl == 'crit' && Platform.isIOS) HapticFeedback.heavyImpact();
     _changed();
+  }
+
+  /// Bezug für die Knöpfe «Annehmen», «Komme später» und «Komme nicht» bzw. «Alles in Ordnung». Ein Ernstfall des Sicherungsdienstes
+  /// erhält keine: Man nimmt dort zusätzlich teil, das verlangt den Blick in die App.
+  NoteBezug? _alarmBezug(String key) {
+    if (demo || !api.neu) return null;
+    final id = int.tryParse(RegExp(r'^i:(\d+)$').firstMatch(key)?.group(1) ?? '');
+    if (id != null) {
+      final g = Ids.guid(id);
+      return g == null || myInc != null || incOf(id)?['dienst'] != null ? null : NoteBezug(g, alArt, g);
+    }
+    final e = Ids.guid(inc?['id']);
+    return RegExp(r'^d:\d+$').hasMatch(key) && e != null ? NoteBezug(e, tmArt, e) : null;
   }
 
   /// Alarm quittiert: Weckton aus, Meldung schliessen, nächsten zeigen
@@ -61,6 +75,18 @@ extension IncAlarm on IncStore {
     await _tonAus();
     _showAlarm();
     _changed();
+  }
+
+  /// Einen bestimmten Alarm quittieren, auch wenn er in der Warteschlange hinter einem anderen steht (Fahrzeugdisplay)
+  Future<void> alarmQuittieren(AlarmItem a) async {
+    final vorne = alarm;
+    if (vorne?.key != a.key) {
+      if (!alarmQ.any((q) => q.key == a.key)) return;
+      alarmQ.removeWhere((q) => q.key == a.key);
+      if (vorne != null) alarmQ.insert(0, vorne);
+      alarm = a;
+    }
+    await ackAlarm();
   }
 
   void _ack(String k) {
@@ -126,7 +152,9 @@ extension IncAlarm on IncStore {
           if (jb(jm(nx['sos_cfg'] ?? {})['conf'])) unawaited(vx.sosTone());
         }
       }
-      if (jb(x['to_me']) && x['ack_by'] == null) notify('SOS', '${js(x['name'])} braucht Hilfe (Notruf)', 'x:$id', 'crit');
+      if (jb(x['to_me']) && x['ack_by'] == null) {
+        notify('SOS', '${js(x['name'])} braucht Hilfe (Notruf)', 'x:$id', 'crit', vor: 'SOS. ${tr('${autoName(x['name'], x['user_id'])} braucht Hilfe (Notruf)')}');
+      }
     }
     for (final id in known.difference(ids)) {
       final k = 'x:$id';
@@ -168,14 +196,15 @@ extension IncAlarm on IncStore {
   // ---------- Totmann (Issue #242) ----------
 
   /// eigene Rückfrage beantworten («OK – alles in Ordnung»)
-  Future<void> dmOk() async {
-    try {
-      await api.call('incident/dman/ok', body: {});
-      toast('Danke, alles in Ordnung.', 'ok');
-      unawaited(poll());
-    } catch (e) {
-      toast('Antwort fehlgeschlagen: ${e is ApiError ? e.message : e} – bitte über Funk melden!', 'err');
+  Future<bool> dmOk() async {
+    if (await act('incident/dman/ok', const {}, 'Danke, alles in Ordnung.', true) != null) return true;
+    if (vorgemerkt) {
+      // Bis das Netz zurück ist, sieht die Einsatzleitung die Antwort nicht
+      toast('Kein Netz: Die Antwort wird gesendet, sobald die Verbindung zurück ist. Melde dich über Funk.', 'info');
+      return true;
     }
+    toast('Antwort fehlgeschlagen: ${letzterFehler ?? ''} – bitte über Funk melden!', 'err');
+    return false;
   }
 
   /// Einsatzleitung: Kontakt hergestellt
@@ -350,6 +379,9 @@ extension IncAlarm on IncStore {
       'incident/status' => ('status', 'status:${body?['user_id'] ?? ''}${body?['delay_min'] != null ? ':spaet' : ''}'),
       'incident/task/status' when const {'uebernehmen', 'erledigen', 'zurueck'}.contains(body?['action']) => ('auftrag', 'auftrag:${body?['id']}'),
       'incident/message' => ('nachricht', null),
+      // Totmann: Es zählt der Zeitpunkt der Antwort. «Ich bin da» zur Schicht ebenso, zurücknehmen lässt es sich nur mit Netz
+      'incident/dman/ok' => (tmArt, tmArt),
+      'shift/arrived' when jb(body?['da']) => ('eintreffen', 'eintreffen:${body?['schichtId']}'),
       'incident/sos/ack' => ('ack', 'ack:${body?['id']}'),
       // Sicherungsdienst: Mehrfach ausgelöst bleibt es ein Ernstfall, die eigene Kontrolle und der eigene Posten haben nur einen Stand.
       // Was die Leitung für andere meldet, zeigt den Fehler.
@@ -371,6 +403,6 @@ extension IncAlarm on IncStore {
 J ausgangBody(String route, J body, DateTime t, double skew) => {
       ...body,
       if (const {'incident/status', 'incident/task/status', 'incident/message', 'incident/rz/answer', 'incident/dienst/ernstfall', 'incident/dienst/hilfe', //
-            'incident/dienst/zahl', 'incident/dienst/messung', 'incident/dienst/raeumung/leer', 'incident/peilung'}
+            'incident/dienst/zahl', 'incident/dienst/messung', 'incident/dienst/raeumung/leer', 'incident/peilung', 'incident/dman/ok', 'shift/arrived'}
           .contains(route) || hwAusgang.contains(route)) 'erfasst_um': serverzeit(t, skew),
     };

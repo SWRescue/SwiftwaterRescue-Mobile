@@ -37,6 +37,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   pointycastle: ^4.0.0 # Verschlüsselung der Daten auf dem Gerät (lib/tresor.dart)
   http: ^1.7.0
+  flutter_carplay: ^1.7.1
   flutter_local_notifications: ^23.2.0
   flutter_background_service: ^5.1.0
   shared_preferences: ^2.5.6

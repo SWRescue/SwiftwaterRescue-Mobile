@@ -13,6 +13,8 @@ import 'note_aktion.dart';
 import 'inc/schichten.dart' show schichtenSchluessel;
 import 'rueckzug_merker.dart';
 import 'standort_puffer.dart';
+import 'auto/live.dart';
+import 'auto/unterhaltung.dart';
 
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
 List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id', 'anf_$id'];
@@ -36,6 +38,9 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     await p.schreiben(ausgangSchluessel(noteAusgangKonto(id)), null);
     await p.schreiben(NoteVorgabe.schluessel(id), null);
     await p.schreiben(RzMerker.schluessel(id), null);
+    await Unterhaltung.loeschen(id);
+    await AutoAuftraege.vergessen(id);
+    await LiveAnzeige.ende(id);
     await p.schreiben(pufferSchluessel(id), null);
     // Fahrten: der Zwischenstand geht immer, noch nicht gesendete Fahrten und Schäden wie die Fotos nur beim eigenen Abmelden
     await p.schreiben(fahrtenStandSchluessel(id), null);

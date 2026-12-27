@@ -13,6 +13,7 @@ import 'package:flutter/material.dart' as m show Text;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../auto/auto_stand.dart';
 import '../beacon.dart';
 import '../disp.dart';
 import '../monitor.dart' show anfragenStand;
@@ -834,6 +835,7 @@ class _PrefsPageState extends State<PrefsPage> {
             title: const Text('Navigation im geteilten Bildschirm öffnen'),
             subtitle: const Text('Nur auf diesem Gerät.'),
             onChanged: s.setAnfGeteilt),
+      if (s.autoVorgaben != null || (s.autoOn && s.inc == null)) const _Fahrzeugdisplay(),
       const Mut(
           'Die Einsatzleitung sieht nur im laufenden Einsatz, ob du unterwegs mit der App reagieren kannst, seit wann die Verbindung fehlt und ob ihre Aufträge und Nachrichten bei dir angekommen sind und gesehen wurden.',
           size: 12),
@@ -1155,4 +1157,44 @@ class _PrefsPageState extends State<PrefsPage> {
                   _legal(),
                 ]));
           }));
+}
+
+/// Fahrzeugdisplay (CarPlay, Android Auto): Einstellungen dieses Geräts
+class _Fahrzeugdisplay extends StatefulWidget {
+  const _Fahrzeugdisplay();
+  @override
+  State<_Fahrzeugdisplay> createState() => _FahrzeugdisplayState();
+}
+
+class _FahrzeugdisplayState extends State<_Fahrzeugdisplay> {
+  @override
+  void initState() {
+    super.initState();
+    AutoEinstellungen.laden().then((_) => mounted ? setState(() {}) : null);
+  }
+
+  Widget _schalter(String k, String titel) => SwitchListTile(
+      key: ValueKey(k),
+      contentPadding: EdgeInsets.zero,
+      value: AutoEinstellungen.i.wert(k),
+      title: Text(titel),
+      onChanged: (v) async {
+        await AutoEinstellungen.setzen(k, v);
+        if (mounted) setState(() {});
+      });
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 8),
+        const Text('Fahrzeugdisplay', style: TextStyle(fontWeight: FontWeight.bold)),
+        Mut(Platform.isIOS ? 'CarPlay, nur auf diesem Gerät.' : 'Android Auto, nur auf diesem Gerät.', size: 12),
+        _schalter(AutoEinstellungen.kNutzen, 'Fahrzeugdisplay nutzen'),
+        // Android Auto bestimmt selbst, wann es vorliest
+        if (Platform.isIOS && AutoEinstellungen.i.nutzen) ...[
+          _schalter(AutoEinstellungen.kVorlesen, 'Neues sofort vorlesen'),
+          _schalter(AutoEinstellungen.kFunk, 'Funk mithören'),
+          _schalter(AutoEinstellungen.kMitbringen, '«Bitte mitbringen» nach dem Annehmen vorlesen'),
+          _schalter(AutoEinstellungen.kFragen, '«Fährst du selbst?» fragen'),
+        ],
+      ]);
 }

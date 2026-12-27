@@ -222,6 +222,17 @@ String navApp(IncStore s) {
   return c.firstWhere((k) => k.isNotEmpty && navOk(s, k), orElse: () => 'google');
 }
 
+/// Adresse, mit der sich eine Navigations-App ([app] aus [navApps]) am Ziel öffnet
+String naviUrl(String app, double lat, double lon, String name) {
+  final ll = '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}', q = Uri.encodeComponent(name.isEmpty ? 'Ziel' : name);
+  return switch (app) {
+    'apple' => 'https://maps.apple.com/?daddr=$ll&q=$q',
+    'waze' => 'https://waze.com/ul?ll=$ll&navigate=yes',
+    'geo' => 'geo:$ll?q=$ll($q)',
+    _ => 'https://www.google.com/maps/dir/?api=1&destination=$ll',
+  };
+}
+
 /// Ziel direkt an die Navigations-App übergeben (navGo). melden: false, wenn der Ort schon das eigene Ziel ist;
 /// daneben: im geteilten Bildschirm öffnen, wenn das Gerät es kann (Ansicht «Anfahrt»), sonst wie gewohnt.
 Future<void> navGo(IncStore s, double lat, double lon, String name, {bool melden = true, bool daneben = false}) async {
@@ -233,13 +244,7 @@ Future<void> navGo(IncStore s, double lat, double lon, String name, {bool melden
   }
   name = I18n.ls(name); // Platzhalter {LS} geht so nicht an Server und Navigations-App (Issue #129)
   if (melden) stNav(s, lat, lon, name); // Ziel für die Statusmeldungen (Issue #306)
-  final ll = '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}', q = Uri.encodeComponent(name.isEmpty ? 'Ziel' : name);
-  final u = switch (navApp(s)) {
-    'apple' => 'https://maps.apple.com/?daddr=$ll&q=$q',
-    'waze' => 'https://waze.com/ul?ll=$ll&navigate=yes',
-    'geo' => 'geo:$ll?q=$ll($q)',
-    _ => 'https://www.google.com/maps/dir/?api=1&destination=$ll',
-  };
+  final u = naviUrl(navApp(s), lat, lon, name);
   if (daneben && await geteiltOeffnen(u)) return;
   try {
     await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
