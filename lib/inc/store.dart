@@ -40,6 +40,7 @@ import '../neu/ids.dart';
 import '../neu/rangfrage.dart' show voraussetzungFehlt;
 import '../sprache.dart';
 import '../zustellung.dart';
+import '../sounds.dart' show sndRaeumung;
 import '../tresor.dart';
 import 'abfang_calc.dart';
 import 'anfahrt_regeln.dart';
@@ -58,6 +59,7 @@ import 'rd.dart' show durS;
 import 'alarmfrage_regeln.dart';
 import 'dienst_regeln.dart';
 import 'rueckzug_regeln.dart';
+import 'see.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'stellen_regeln.dart';
 import 'status.dart' show stNoPos, stOn, stSysU;
@@ -68,6 +70,7 @@ import 'photos.dart' show IncPhotos;
 import 'fach.dart';
 import 'util.dart';
 import 'voice.dart';
+import 'wasser_regeln.dart';
 
 part 'store_abfang.dart';
 part 'store_alarm.dart';
@@ -79,6 +82,7 @@ part 'store_hydro.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
 part 'store_rueckzug.dart';
+part 'store_see.dart';
 part 'store_swept.dart';
 part 'store_task.dart';
 
@@ -475,6 +479,11 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   bool _swBusy = false;
   List<SwSeg> swSegs = [];
   Map<String, SwRun> swRuns = {};
+  // Suche am See (store_see.dart): Seeflächen je Ausschnitt, Suchfelder, weggelassene Peilungen und gewählte Felder
+  final _seen = <String, List<Seeflaeche>>{}, _seenWieder = <String, int>{}, _seenLaedt = <String>{};
+  List<Suchfeld> seeFelder = const [];
+  bool zuVieleFelder = false;
+  final peilungenAus = <String>{}, feldwahl = <String>{};
   J? mtData; // Unwetterwarnungen (Issue #247, store_meteo.dart): Antwort der Route meteo
   int _mtAt = 0;
   bool _mtBusy = false;
@@ -496,6 +505,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   String? rzFehler; // Antwort abgelehnt: Text im Vollbild
   String rzGrund = 'pegel'; // vorgewählter Grund, z. B. aus der Unwetterwarnung geöffnet
   bool _pkSendet = false; // Antwort auf die Postenkontrolle ist unterwegs (store_dienst.dart)
+  (int, String)? _raeumung; // gemeldete Räumung: Dienst und Kennung
   // Rückfrage bei einem weiteren Alarm (store_alarmfrage.dart): hier gezeigt, hier beantwortet oder geschlossen, klingelt noch
   final _afGesehen = <int>{}, _afWeg = <int>{}, _afKlingelt = <int>{};
   bool dmMotion = false; // Totmann (Issue #242): ich werde überwacht und der Bewegungssensor ist eingeschaltet
@@ -660,7 +670,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Funktion an? Im Einsatz gemäss features, ohne Einsatz an, wenn für einen der Einsatztypen an (feat)
   bool feat(String k) {
     final i = inc, f = st?['features'];
-    if (i != null && f is Map) return f[k] != 0;
+    if (i != null && f is Map) return f[k] != 0 && !(k == 'rd' && amSee) && !(k == 'hydro' && _ohnePegel);
     final m = (i == null && f is Map) ? f : me?['features'];
     if (m is! Map || m.isEmpty) return true;
     return m.values.any((x) => x is! Map || x[k] != 0);
@@ -720,7 +730,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final a = await accState(acc.id);
       _acked.addAll((_sp!.getStringList('ack_${acc.id}') ?? []));
-      _acked.addAll(a.tags.where((t) => !t.startsWith('i:') && !t.startsWith('t:') && !istPk(t))); // Alarme (auch Testalarm) zeigt die App trotzdem als Vollbild // Nachrichten und Einsatzende, die schon gemeldet wurden, nicht nochmals
+      _acked.addAll(a.tags.where((t) => !t.startsWith('i:') && !t.startsWith('t:') && !istPk(t) && !istRaeum(t))); // Alarme (auch Testalarm) zeigt die App trotzdem als Vollbild // Nachrichten und Einsatzende, die schon gemeldet wurden, nicht nochmals
     } catch (_) {}
     _beat();
     _fg = Timer.periodic(const Duration(seconds: 5), (_) => _beat());

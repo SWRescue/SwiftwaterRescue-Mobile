@@ -21,6 +21,9 @@ const sndFallback = 'horn2';
 /// Rückzugsalarm: immer derselbe Ton, damit ihn niemand mit einem Aufgebot verwechselt.
 const sndRueckzug = 'siren_water';
 
+/// Räumung «Teilnehmende ans Ufer»: die Glocke, damit sie niemand mit dem Rückzugsalarm verwechselt.
+const sndRaeumung = 'bell';
+
 /// Vorgabe eines Einsatztyps: fehlt sie, das Martinshorn; 'system' oder Unbekanntes = Ton des Systems.
 String sndDef(String? s) => s == null || s.isEmpty ? sndFallback : (sndKnown(s) ? s : sndSystem);
 

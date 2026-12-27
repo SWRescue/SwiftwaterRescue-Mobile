@@ -21,10 +21,12 @@ import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
 import 'inc/stellen_regeln.dart';
 import 'inc/store.dart' show neueKennung;
 import 'inc/uebergabe_regeln.dart' show ueGeraetPunkte, uePunkt;
+import 'inc/see.dart' show seeRadiusMax, seeRadiusMin;
 import 'inc/util.dart' show inPoly, parseC;
 import 'monitor.dart' show prefs;
 import 'neu/ids.dart';
 import 'inc/dienst_regeln.dart' show dBetriebName;
+import 'inc/wasser_regeln.dart' show dFunktionen, raeumTitel;
 
 part 'demo_dienst.dart';
 part 'demo_hochwasser.dart';
@@ -365,6 +367,9 @@ class _Inc {
   int uhrAlle = 20, uhrN = 0;
   bool uhrDa = false;
   final notizen = <_J>[];
+  // Suche am See: Radius der Leitung (m) und Peilungen {id, uid, lat, lon, acc, r, d, at}
+  int? seeR;
+  final peil = <_J>[];
   // Rückzugsalarm: {id, art, grund, text, at, by, done, a: Person → {seen, safe, water, by}}
   _J? rz;
   _J? hw; // Hochwasser (demo_hochwasser.dart); null = in diesem Einsatz nicht vorhanden
@@ -419,6 +424,9 @@ class Demo {
     'best': <int, String?>{},
     'hilfe': <_J>[],
     'zaehl': <String, _J>{},
+    'mess': <_J>[],
+    'zahlen': <_J>[],
+    'raeum': <_J>[],
   };
   static int pkNach = 180, pkAbstand = 1800; // Sekunden bis zur ersten und zwischen den weiteren Postenkontrollen
   _J? _last;
@@ -2395,6 +2403,8 @@ class Demo {
       'rz': _rzOut(i, t), // Rückzugsalarm
       'hw': ?_hwOut(i, t), // Hochwasser (SWRescue/SwiftwaterRescue#248)
       ..._dienstStand(t), // Sicherungsdienst
+      'see_r': i.seeR,
+      'peil': [for (final p in i.peil) {...p, 'posten': _peilPosten(p['uid'] as int, t), 'name': _uname(p['uid'] as int), 'mine': p['uid'] == _meId ? 1 : 0}],
       'swept': _swOut(i),
       'photos': _phOut(i),
       'status': _featOf(_kindOf(i))['status'] == 1 ? _stOut(i, t) : null,
@@ -3015,6 +3025,24 @@ class Demo {
         i.plsAt = at == i.alarmAt ? null : at;
         _logev(_meId, 'pls', '${had ? 'ändert' : 'setzt'} die {LS} des Einsatzes (${_f5(i.lat!)}, ${_f5(i.lon!)}, ${_hm(at)})');
         return {'ok': true};
+      case 'incident/suchradius':
+        final i = _needLead('Nur die Einsatzleitung kann den Radius setzen'), m = b['m'] as num?;
+        if (m != null && (m < seeRadiusMin || m > seeRadiusMax)) _fail('Der Radius muss zwischen $seeRadiusMin und $seeRadiusMax m liegen');
+        i.seeR = m?.round();
+        _logev(_meId, 'area', m == null ? 'entfernt den Radius der Suche am See' : 'setzt den Radius der Suche am See auf ${m.round()} m');
+        return {'ok': true};
+      case 'incident/peilung':
+        final i = [_inc, _neben].nonNulls.where((i) => i.id == b['inc']).firstOrNull ?? _needInc();
+        if (!_fin(b['lat']) || !_fin(b['lon']) || !_fin(b['r'])) _fail('Ungültige Koordinaten');
+        if (i.peil.any((p) => p['id'] == b['id'])) return {'ok': true};
+        i.peil.add({'id': b['id'], 'uid': _meId, 'lat': b['lat'], 'lon': b['lon'], 'acc': b['acc'], 'r': b['r'], 'd': b['d'], 'at': t});
+        _in(i, () => _logev(_meId, 'peilung', 'zeigt die Richtung: ${b['r']}°', t));
+        return {'ok': true};
+      case 'geo/seen': // die Seefläche des Szenarios
+        final g = _demoSee;
+        return {
+          'seen': [if (g != null) {'name': sz?.d['gewaesser'], 'ringe': [g]}],
+        };
       case 'incident/ort':
         final i = _needLead('Nur die Einsatzleitung kann den Einsatzort ändern');
         final o = _ortVon(b);

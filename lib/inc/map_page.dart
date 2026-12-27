@@ -60,11 +60,14 @@ import 'material.dart';
 import 'res.dart';
 import 'alarmfrage.dart';
 import 'dienst.dart';
+import 'dienst_wasser.dart';
 import 'dienst_regeln.dart';
+import 'wasser_regeln.dart';
 import 'rueckzug.dart';
 import 'rueckzug_regeln.dart' show rzFehlen;
 import 'reservationen.dart';
 import 'schichten.dart';
+import 'see_fenster.dart';
 import 'sos.dart';
 import 'suchangaben.dart';
 import 'swept.dart';
@@ -712,6 +715,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     }
     if (_camOpen) setState(() => _camOpen = false);
     if (_pinfo != null) setState(() => _pinfo = null); // Antippen der leeren Karte schliesst die Personeninfo
+    if (seeTippen(s, p)) {
+      if (_panel != 'see' && s.feldwahl.length == 1) openPanel('see'); // dort meldet die Leitung die Auswahl
+      return;
+    }
     if (!_sweptTap(p)) _fachTap(p); // abgesuchte Strecken (Issue #243), sonst Angaben der Fachkarten (Issue #184)
   }
 

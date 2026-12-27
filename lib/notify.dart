@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
 import 'inc/alarmfrage_regeln.dart';
+import 'inc/wasser_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'sys.dart';
@@ -20,6 +21,8 @@ import 'i18n.dart';
 final notes = FlutterLocalNotificationsPlugin();
 
 const chCrit = 'alarm_crit', chCritDnd = 'alarm_crit_dnd', chHigh = 'alarm_high', chNormal = 'info', chLow = 'silent', chService = 'service';
+/// Räumung «Teilnehmende ans Ufer»: eigene Kanäle, damit sie in den Einstellungen des Geräts nie mit dem Alarm zusammenfällt
+const chRaeum = 'raeumung', chRaeumDnd = 'raeumung_dnd';
 const serviceNoteId = 1;
 
 bool _ready = false;
@@ -64,6 +67,11 @@ Future<void> initNotes({void Function(NotificationResponse)? onTap, bool force =
       await an.createNotificationChannel(AndroidNotificationChannel(chCritDnd, tr('Alarm (kritisch, auch bei «Nicht stören»)'),
           description: tr('Alarmierung mit Dauerton, umgeht «Nicht stören»'), importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
           vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800])));
+    }
+    for (final k in [chRaeum, if (_dnd) chRaeumDnd]) {
+      await an.createNotificationChannel(AndroidNotificationChannel(k, tr(k == chRaeum ? raeumTitel : 'Teilnehmende ans Ufer (auch bei «Nicht stören»)'),
+          description: tr('Räumung im Sicherungsdienst, mit Glocke statt Alarmton'), importance: Importance.max, bypassDnd: true, audioAttributesUsage: AudioAttributesUsage.alarm,
+          vibrationPattern: Int64List.fromList([0, 300, 200, 300, 200, 300])));
     }
     // Namen und Beschreibungen in der Sprache der App; Android übernimmt sie auch für bestehende Kanäle.
     // Kanäle: Ton und Wichtigkeit lassen sich nach dem Anlegen nur noch in den Systemeinstellungen ändern
@@ -113,7 +121,7 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// Nachrichten und Einsatzende deshalb doppelt. Ist das Konto für Push angemeldet, meldet im Hintergrund nur noch Push, was der Server
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
-  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
+  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|raeumung|raeumung_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
   if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return false;
   try {
     final t = await SharedPreferencesAsync().getString('push_$acc'); // gesetzt von syncPush (push.dart): Token = angemeldet
@@ -160,11 +168,13 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   title = trUp(title); // Mehrsprachigkeit (Issue #66)
   body = tr(body);
   final crit = lvl == 'crit', high = lvl == 'high', low = lvl == 'low' || lvl == 'none';
-  final tone = crit ? (snd ?? (tag.startsWith('$rzArt:') ? sndRueckzug : await alarmSnd(acc, kind, ksnd))) : sndSystem;
-  final ch = crit ? (_dnd ? chCritDnd : chCrit) : (high ? chHigh : (low ? chLow : chNormal));
+  final raeumung = tag.startsWith('$raeumArt:');
+  final tone = crit ? (snd ?? (tag.startsWith('$rzArt:') ? sndRueckzug : (raeumung ? sndRaeumung : await alarmSnd(acc, kind, ksnd)))) : sndSystem;
+  final ch = crit ? (raeumung ? (_dnd ? chRaeumDnd : chRaeum) : (_dnd ? chCritDnd : chCrit)) : (high ? chHigh : (low ? chLow : chNormal));
   // kritisch: Weckton über den Wecker (sys.dart), klingelt auch lautlos und bei «Nicht stören»; die Meldung selbst wiederholt
   // ihren Ton nur, wenn der Weckton nicht startet
-  final ring = crit && Platform.isAndroid && await alarmStart(path: await sndPath(tone));
+  // Räumung während eines Rückzugsalarms: Beide Meldungen stehen da, aber dessen Ton klingelt weiter
+  final ring = crit && Platform.isAndroid && (raeumung && await _steht(rzArt) || await alarmStart(path: await sndPath(tone)));
   final sperre = await sperreVon(acc);
   final knoepfe = bezug == null ? const <String>[] : noteKnoepfe(bezug, (await NoteVorgabe.laden(acc)).knoepfe);
   final android = AndroidNotificationDetails(ch, ch,
@@ -205,14 +215,15 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
   const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag|lagerapport|pendenz|gefahr|pegelpunkt_warnung|pegelpunkt_faellig';
-  final re = inc == null ? RegExp('^([imkvxha]|pk|$push):') : RegExp('^(i:$inc\$|pk:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
+  const raeum = '$raeumArt|$raeumEndeArt';
+  final re = inc == null ? RegExp('^([imkvxha]|pk|$raeum|$push):') : RegExp('^(i:$inc\$|(pk|$raeum):$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {
     for (final n in await notes.getActiveNotifications()) {
       final t = n.tag ?? '', rz = t.startsWith('$rzArt:');
       // Rückzugsalarm: nur mit seinem eigenen Einsatz schliessen, das Ende eines anderen darf ihn nicht zum Schweigen bringen
       if ((rz ? inc == null || Ids.zahl(noteAus(n.payload ?? '').bezug?.einsatz) == inc : re.hasMatch(t)) && n.id == noteId(acc, t)) {
-        if (t == 'i:$inc' || rz) stop = true;
+        if (t == 'i:$inc' || t == raeumTag(inc ?? 0) || rz) stop = true;
         await notes.cancel(id: n.id!, tag: t);
       }
     }
@@ -232,15 +243,31 @@ Future<void> alarmfrageSchliessen(String acc, Object id) async {
   } catch (_) {} // im Zweifel klingelt es weiter
 }
 
-/// Steht unter den Meldungen ausser [tag] noch ein Alarm (Einsatz, Testalarm, Notruf, Rückzugsalarm, weitere Rückfrage)?
-bool andererAlarm(Iterable<String> tags, String tag) => tags.any((t) => t != tag && RegExp('^(i|t|x|sos|$rzArt|$afArt):').hasMatch(t));
+/// Steht unter den Meldungen ausser [tag] noch ein Alarm (Einsatz, Testalarm, Notruf, Rückzugsalarm, Räumung, weitere Rückfrage)?
+bool andererAlarm(Iterable<String> tags, String tag) => tags.any((t) => t != tag && RegExp('^(i|t|x|sos|$rzArt|$raeumArt|$afArt):').hasMatch(t));
 
 /// Notruf (x:) und Totmann (d:) kommen auch über Push (push.dart): Anfang des Schlüssels dieser zweiten Meldung, sonst null
 String? pushDoppel(String tag) => tag.startsWith('x:') ? 'sos:' : (tag.startsWith('d:') ? 'totmann:' : null);
 
+/// Steht eine Meldung dieser Art? Ohne Auskunft des Systems nein.
+Future<bool> _steht(String art) async {
+  try {
+    return (await notes.getActiveNotifications()).any((n) => (n.tag ?? '').startsWith('$art:'));
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<void> cancelNote(String acc, String tag) async {
+  if (tag.startsWith('$raeumArt:') && Platform.isAndroid && await _steht(rzArt)) {
+    await notes.cancel(id: noteId(acc, tag), tag: tag); // der Rückzugsalarm klingelt weiter
+    return;
+  }
+  if (tag.startsWith('$raeumArt:')) await alarmStop();
   if (tag.startsWith('i:') || tag.startsWith('t:') || tag.startsWith('x:') || tag.startsWith('$rzArt:')) await alarmStop(); // Alarm (bzw. Testalarm, Notruf, Rückzugsalarm) quittiert: Weckton aus
   await notes.cancel(id: noteId(acc, tag), tag: tag);
+  // Rückzugsalarm beantwortet, die Räumung steht noch: Sie klingelt jetzt mit ihrem eigenen Ton
+  if (tag.startsWith('$rzArt:') && Platform.isAndroid && await _steht(raeumArt)) await alarmStart(path: await sndPath(sndRaeumung));
   // quittiert: die zweite Meldung über Push ebenfalls schliessen
   final doppel = pushDoppel(tag);
   if (doppel == null || !Platform.isAndroid) return;

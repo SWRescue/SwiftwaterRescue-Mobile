@@ -279,6 +279,7 @@ extension _IncBar on _IncPageState {
       if (s.hwOn) _fab('Hochwasser', const Icon(Icons.flood), () => _togglePanel('hw'), count: s.hwZahl, active: _panel == 'hw'),
       if (fuhrVon(s) != null) _fab('Führung', const Icon(Icons.fact_check), () => _togglePanel('cmd'), count: fuhrPendenzen(s).length, active: _panel == 'cmd'), // SWRescue/SwiftwaterRescue#213
       if (s.dienst != null) _fab('Posten', const Icon(Icons.shield), () => _togglePanel('dienst'), count: dOffen(s.dienst), active: _panel == 'dienst'), // Sicherungsdienst
+      if (s.seeAn) _fab('Suche am See', const Icon(Icons.sailing), () => _togglePanel('see'), count: s.peilungen.length, active: _panel == 'see'),
       if (s.rzLeitung) _fab('Rückzug', const Icon(Icons.logout), () => _togglePanel('rz'), count: s.rz == null ? null : rzFehlen(s.rz!), active: _panel == 'rz'),
       if (s.abf != null) _fab('Abfangplan', const Icon(Icons.timer_outlined), () => _togglePanel('abf'), active: _panel == 'abf'), // SWRescue/SwiftwaterRescue#212
       if (ablLeitung(s)) _fab('Ablösungen', const Icon(Icons.swap_horiz), () => _togglePanel('abl'), count: ablOffen(s.participants), active: _panel == 'abl'), // SWRescue/SwiftwaterRescue#216
@@ -389,6 +390,7 @@ extension _IncBar on _IncPageState {
                 if (s.ready && s.inc == null && s.api.neu && !s.demo) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
                 ?rzBand(context, s, this, _panel),
                 ?dienstBand(context, s, this, _panel),
+                ?windAnzeige(s, this, deg2rad(_rot)),
                 ?sosBar(context, s, this),
                 ?dmBar(context, s, this), // Totmann (Issue #242)
                 ?(fueBanner(s, this, _panel) ?? ccBanner(context, s, this, _panel)), // Führung (SWRescue/SwiftwaterRescue#217) vor Einsatzkonzepten (Issue #260)
@@ -449,7 +451,7 @@ extension _IncBar on _IncPageState {
   /// Legende der Suchqualität, solange die Karte nach Stufen färbt (SWRescue/SwiftwaterRescue#215)
   Widget? _stufenLegende() {
     final b = s.swBewertung;
-    return b == null || s.area == null || !s.swOn || !s.vis('sw') || s.swSegs.isEmpty ? null : StufenLegende(b: b);
+    return b == null || s.area == null || !s.swOn || !s.vis('sw') || (s.swSegs.isEmpty && !s.seeFelder.any((f) => f.stufe != null)) ? null : StufenLegende(b: b);
   }
 
   Widget? _note() {
@@ -492,6 +494,7 @@ extension _IncBar on _IncPageState {
         'abf' => s.abf != null ? AbfangPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#212
         'fue' => fueFenster(s) ? FuePanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#217
         'dienst' => s.dienst != null ? DienstPanel(s: s, map: this) : null,
+        'see' => s.seeAn ? SeePanel(s: s, map: this) : null,
         'rz' => s.rzLeitung ? RueckzugPanel(s: s, map: this) : null,
         'abl' => ablLeitung(s) ? AblPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#216
         'mat' => matOn(s) ? MatPanel(s: s, map: this) : null, // SWRescue/SwiftwaterRescue#200

@@ -720,7 +720,7 @@ class _IncMenuState extends State<IncMenu> {
     if (wc != null) out.add(wc);
     final ck = chkCard(c, s); // Checklisten (Issue #248)
     if (ck != null) out.add(ck);
-    if (jb(st['can_flow'])) {
+    if (jb(st['can_flow']) && !s.amSee) {
       final srv = spdTo(jd(i['flow_ms']), s.spdU); // Eingabe in der Einheit der Person (Issue #259)
       if (_flSrv != srv && !_flFocus.hasFocus) {
         _flSrv = srv;

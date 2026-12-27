@@ -30,7 +30,7 @@ bool fueFenster(IncStore s) {
 }
 
 /// Gerätewerte für die Zusammenfassung
-J _geraet(IncStore s) => ueGeraet(s.swSegs, s.abfPlan()?.stellen);
+J _geraet(IncStore s) => ueGeraet(s.swSegs, s.abfPlan()?.stellen, s.seeFelder);
 
 /// Merker je Konto: Vorschlag auf «Später», gerade übernommen
 class _Merker {

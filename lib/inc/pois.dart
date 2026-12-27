@@ -179,6 +179,7 @@ bool placeInArea(J f, SearchArea a, double nearKm) {
   final ps = <LatLng>[?llOf(f), ..._ptsOf(f['pts']), ...placeNav(f).map((q) => LatLng(q.lat, q.lon))];
   for (final q in ps) {
     if (a.circles.any((c) => geoDist(q, c.c) <= c.r + d - bankM)) return true;
+    if (a.parts.any((p) => p.amSee && geoDist(q, p.at) <= p.radius! + d - bankM)) return true;
     for (final l in a.lines) {
       for (var j = 1; j < l.length; j++) {
         if (_segDist(l[j - 1], l[j], q) <= d) return true;
@@ -528,7 +529,7 @@ class _PoisPanelState extends State<PoisPanel> {
     final cs = placeCatsUsed(s), withCat = cs.any((c) => c.id != 0);
     // Aufteilung nach Einsatzgebiet (wie renderPois): priorisierte Kategorien (place_cats.prio) zuoberst und ganz (im Einsatzgebiet zuerst),
     // danach «Im Einsatzgebiet» und «Ausserhalb des Einsatzgebiets» (zuerst zugeklappt, offen = fix:out+), darin je Kategorie; ohne Suchgebiet keine Aufteilung
-    final a = s.area, split = a != null && (a.lines.isNotEmpty || a.circles.isNotEmpty);
+    final a = s.area, split = a != null && (a.lines.isNotEmpty || a.circles.isNotEmpty || a.parts.any((p) => p.amSee));
     final inA = <int>{if (split) for (final f in fs) if (placeInArea(f, a, jd(s.st?['place_near_km']) ?? 10)) ji(f['id']) ?? 0};
     final pr = {for (final c in s.placeCats) if (jb(c['prio'])) ji(c['id'])};
     int cOf(J f) {

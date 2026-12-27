@@ -53,11 +53,12 @@ extension IncSwept on IncStore {
   /// aus _calcArea: Abschnitte rechnen und die Zeile für den Hinweis zum Suchgebiet anhängen
   void _calcSwept() {
     final a = area;
+    swBewertung = null;
     if (a == null || !swOn || a.lines.isEmpty) {
       swSegs = [];
       swRuns = {};
-      swBewertung = null;
       swQual = null;
+      _calcFelder();
       return;
     }
     final c = jm(st!['swept']);
@@ -70,6 +71,7 @@ extension IncSwept on IncStore {
     swSegs = sweptCalc(sweptSegs(a.cov), _swInc == ji(inc!['id']) ? swPts.values : const [], _swInc == ji(inc!['id']) ? swMk : const {}, jd(c['m']) ?? 30, tasks: done);
     swRuns = sweptRuns(swSegs);
     _calcQual(jd(c['m']) ?? 30);
+    _calcFelder();
     final sum = sweptSum(swSegs, swRuns);
     if (sum != null) {
       final g = sum.gap, mid = g?.mid;
@@ -87,37 +89,38 @@ extension IncSwept on IncStore {
       swQual = null;
       return;
     }
-    final eigene = _swInc == ji(inc!['id']);
-    swQual = sqRechnen(
-        swSegs,
-        [
-          if (eigene)
-            for (final e in swPts.entries) (p: LatLng(e.value[0]!.toDouble(), e.value[1]!.toDouble()), zeit: e.value[2] ?? 0, frueher: _swPtsFr[e.key] ?? const []),
-        ],
-        {
-          if (eigene)
-            for (final e in swMk.entries)
-              e.key: () {
-                final x = _swMkX[e.key] ?? const {};
-                return SqMarke(
-                    zeit: e.value[0] ?? 0,
-                    abgesucht: e.value[1] == 1,
-                    frueher: [for (final z in x['frueher'] as List? ?? const []) ?jn(z)],
-                    zurueckgesetzt: jn(x['rst']),
-                    angaben: [for (final m in jl(x['angaben'])) if (jn(m['at']) != null) Durchgang.marke(jn(m['at'])!, Suchangaben.ausJson(m['suche']))]);
-              }(),
-        },
-        [
-          // Durchgänge aus dem früheren Einsatz einer Nachsuche und die als abgesucht erledigten Aufträge
-          for (final d in jl(jm(st?['suche'])['durchgaenge']))
-            Durchgang(linie: taskLine(d), seiten: swSidesOf(d['side']), von: jn(d['von']) ?? 0, zeit: jn(d['at']) ?? 0, suche: Suchangaben.ausJson(d['suche'])),
-          for (final t in tasks)
-            if (t['st'] == 'done' && jb(t['swept']) && t['place'] == 'abschnitt')
-              Durchgang(linie: taskLine(t), seiten: swSidesOf(t['side']), von: jn(t['taken_at']) ?? jn(t['at']) ?? 0, zeit: jn(t['closed_at']) ?? now, suche: Suchangaben.ausJson(t['suche'])),
-        ],
-        sicht,
-        b);
+    swQual = sqRechnen(swSegs, _sqPunkte(), _sqMarken(), _sqDurchgaenge(), sicht, b);
   }
+
+  bool get _swEigene => _swInc == ji(inc?['id']);
+
+  List<SqPunkt> _sqPunkte() => [
+        if (_swEigene)
+          for (final e in swPts.entries) (p: LatLng(e.value[0]!.toDouble(), e.value[1]!.toDouble()), zeit: e.value[2] ?? 0, frueher: _swPtsFr[e.key] ?? const []),
+      ];
+
+  Map<String, SqMarke> _sqMarken() => {
+        if (_swEigene)
+          for (final e in swMk.entries)
+            e.key: () {
+              final x = _swMkX[e.key] ?? const {};
+              return SqMarke(
+                  zeit: e.value[0] ?? 0,
+                  abgesucht: e.value[1] == 1,
+                  frueher: [for (final z in x['frueher'] as List? ?? const []) ?jn(z)],
+                  zurueckgesetzt: jn(x['rst']),
+                  angaben: [for (final m in jl(x['angaben'])) if (jn(m['at']) != null) Durchgang.marke(jn(m['at'])!, Suchangaben.ausJson(m['suche']))]);
+            }(),
+      };
+
+  /// Durchgänge aus dem früheren Einsatz einer Nachsuche und die als abgesucht erledigten Aufträge
+  List<Durchgang> _sqDurchgaenge() => [
+        for (final d in jl(jm(st?['suche'])['durchgaenge']))
+          Durchgang(linie: taskLine(d), seiten: swSidesOf(d['side']), von: jn(d['von']) ?? 0, zeit: jn(d['at']) ?? 0, suche: Suchangaben.ausJson(d['suche'])),
+        for (final t in tasks)
+          if (t['st'] == 'done' && jb(t['swept']) && t['place'] == 'abschnitt')
+            Durchgang(linie: taskLine(t), seiten: swSidesOf(t['side']), von: jn(t['taken_at']) ?? jn(t['at']) ?? 0, zeit: jn(t['closed_at']) ?? now, suche: Suchangaben.ausJson(t['suche'])),
+      ];
 
   /// Stufe einer Seite; null = noch nicht abgesucht oder ohne Bewertung
   Suchstufe? swStufe(String k, String u) {
@@ -155,13 +158,17 @@ extension IncSwept on IncStore {
   }
 
   /// Einsatzleitung: Abschnitte als abgesucht (v = 1) bzw. nicht abgesucht (0) markieren; side = nur diese Uferseite (l, r, w)
-  Future<void> sweptMark(List<String> keys, int v, double len, [String? side]) async {
+  /// oder Suchfelder am See; suche = Angaben zur Suche. false = nicht angenommen
+  Future<bool> sweptMark(List<String> keys, int v, double len, [String? side, Suchangaben? suche]) async {
     try {
-      await api.call('incident/swept/mark', body: {'keys': side == null ? keys : [for (final k in keys) '$k:$side'], 'v': v, 'len': len.round()});
+      await api.call('incident/swept/mark',
+          body: {'keys': side == null ? keys : [for (final k in keys) '$k:$side'], 'v': v, 'len': len.round(), if (suche != null && !suche.leer) 'suche': suche.toJson()});
       toast(v == 1 ? 'Als abgesucht markiert' : 'Zurückgesetzt');
       unawaited(poll());
+      return true;
     } on ApiError catch (e) {
       toast(e.message, 'err');
+      return false;
     }
   }
 }
