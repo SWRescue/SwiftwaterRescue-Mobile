@@ -19449,7 +19449,7 @@
         "tags": [
           "Material"
         ],
-        "summary": "Gegenstand zum QR-Code: Zustand und ob man ihn selbst ausleihen kann.",
+        "summary": "Gegenstand zum QR-Code oder zur Inventar-Nr.: Zustand und ob man ihn selbst ausleihen kann.",
         "operationId": "MaterialScannen",
         "parameters": [
           {
@@ -44388,7 +44388,7 @@
               "null",
               "string"
             ],
-            "description": "Kennung aus dem QR-Code."
+            "description": "Kennung aus dem QR-Code oder Inventar-Nr."
           },
           "bis": {
             "type": "string",
