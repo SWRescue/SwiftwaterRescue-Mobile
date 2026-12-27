@@ -32225,6 +32225,16 @@
             ],
             "description": "Einsatz, in dem verbraucht wurde.",
             "format": "uuid"
+          },
+          "betrag": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Bei einem Zugang: bezahlter Betrag; leer = Menge mal Stückpreis, 0 = kein Kauf.",
+            "format": "double"
           }
         },
         "description": "Menge buchen: Zugang (Delta positiv), Abgang oder Verbrauch (negativ), Umbuchen (mit NachLagerortId)."
@@ -37021,6 +37031,16 @@
             "description": "Funktionen, die sie verlangen.",
             "format": "int32",
             "default": 0
+          },
+          "kurskosten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Kosten eines Kurses je Person, für das Budget.",
+            "format": "double"
           }
         },
         "description": "Ausbildung im Katalog (AU-01)."
