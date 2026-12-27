@@ -21,15 +21,27 @@ struct EinsatzAttributes: ActivityAttributes {
   var textDabei: String
 }
 
+/// Ein WidgetBundle kennt kein «sonst» zu einer iOS-Version, darum entscheidet der Start der Erweiterung
 @main
-struct EinsatzErweiterung: WidgetBundle {
-  var body: some Widget {
+enum Start {
+  @MainActor
+  static func main() {
     if #available(iOS 18.0, *) {
-      EinsatzAnzeigeKlein() // eigene Form für das Dashboard von CarPlay
+      ErweiterungMitAuto.main()
     } else {
-      EinsatzAnzeige()
+      Erweiterung.main()
     }
   }
+}
+
+struct Erweiterung: WidgetBundle {
+  var body: some Widget { EinsatzAnzeige() }
+}
+
+/// Mit eigener Form für das Dashboard von CarPlay
+@available(iOS 18.0, *)
+struct ErweiterungMitAuto: WidgetBundle {
+  var body: some Widget { EinsatzAnzeigeKlein() }
 }
 
 struct EinsatzAnzeige: Widget {
