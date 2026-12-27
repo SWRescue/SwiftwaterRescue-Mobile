@@ -8,6 +8,8 @@ import 'package:latlong2/latlong.dart';
 
 import '../i18n.dart';
 import 'ctx.dart';
+import 'flaeche.dart' show tiefenText;
+import 'hochwasser_regeln.dart';
 import 'kontrolle.dart';
 import 'kontrolle_regeln.dart';
 import 'stellen.dart';
@@ -104,6 +106,64 @@ List<Widget> kontrolleEbene(IncStore s, MapCtl map, MapCamera k) {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: hexColor(m.farbe), border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(7)),
                             child: Text(m.zeichen, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))))),
+    ]),
+  ];
+}
+
+/// Fenster «Hochwasser» mit diesem Reiter öffnen
+void hwOeffnen(IncStore s, MapCtl map, String reiter) {
+  s.hwWahl.hw = reiter;
+  map.openPanel('hw');
+}
+
+/// Gezeigter Stand gefüllt, die Annahme der Leitung gestrichelt und mit ihrer Zeit beschriftet; ein Entwurf verdrängt beide.
+/// Nicht antippbar: Darunter liegen Karte, Stellen und Häuser.
+List<Widget> flutEbene(IncStore s) {
+  if (!s.flutAn || !s.vis('flut')) return const [];
+  final entwurf = s.canManage ? s.hwWahl.entwurf : null, erwartet = entwurf == null ? s.flutErwartet : null, stand = s.flutGezeigt;
+  final gefuellt = entwurf?.flaechen ?? (stand == null || stand['id'] == erwartet?['id'] ? const <J>[] : jl(stand['flaechen'])), annahme = jl(erwartet?['flaechen']);
+  if (gefuellt.isEmpty && annahme.isEmpty) return const [];
+  // flache zuerst, damit tiefe Stellen oben liegen
+  List<(J, List<LatLng>)> geordnet(List<J> l) => [
+        for (final f in [...l]..sort((a, b) => (ji(a['rang']) ?? 0) - (ji(b['rang']) ?? 0)))
+          if (punkteVon(f['punkte']) case final p when p.length > 2) (f, p),
+      ];
+  final a = geordnet(annahme), g = geordnet(gefuellt);
+  return [
+    IgnorePointer(
+        child: PolygonLayer(polygons: [
+      for (final (f, p) in a)
+        Polygon(points: p, color: hexColor(f['farbe']).withValues(alpha: .08), borderColor: hexColor(f['farbe']), borderStrokeWidth: 3, pattern: StrokePattern.dashed(segments: const [8, 7])),
+      for (final (f, p) in g) Polygon(points: p, color: hexColor(f['farbe']).withValues(alpha: .45), borderColor: const Color(0xFF0B4AA2), borderStrokeWidth: 2),
+    ])),
+    MarkerLayer(markers: [
+      if (a.isNotEmpty)
+        if (LatLngBounds.fromPoints([for (final (_, p) in a) ...p]) case final r)
+          hwText(LatLng(r.north, r.center.longitude), 'erwartet ${zeitText(zeitS(erwartet!['zeit']), s.now)}', key: const Key('flut-erwartet')),
+      // am unteren Rand, damit die Mitte mit Stellen und Häusern frei bleibt
+      for (final (f, p) in g) hwText(p.reduce((x, y) => y.latitude < x.latitude ? y : x), tiefenText(f), oben: false),
+    ]),
+  ];
+}
+
+/// Sperren als rot-weisses Band und Tafel mit der Geltung
+List<Widget> sperrenEbene(IncStore s, MapCtl map) {
+  if (!s.flutAn || !s.vis('sperren')) return const [];
+  final l = [for (final x in [...s.sperren, ...s.sperrenWartend]) if (punkteVon(x['punkte']) case final p when p.isNotEmpty) (x, p)];
+  if (l.isEmpty) return const [];
+  const rot = Color(0xFFC62828);
+  return [
+    PolylineLayer(polylines: [
+      for (final (_, p) in l)
+        if (p.length > 1) ...[
+          Polyline(points: p, color: Colors.white, strokeWidth: 12, strokeCap: StrokeCap.butt),
+          Polyline(points: p, color: rot, strokeWidth: 9, strokeCap: StrokeCap.butt, pattern: StrokePattern.dashed(segments: const [10, 8])),
+        ],
+    ]),
+    MarkerLayer(markers: [
+      for (final (x, p) in l)
+        hwMarke(p[(p.length - 1) ~/ 2], hwSchild('⛔ ${tr(sperrTafel[x['fuer']] ?? 'gesperrt')}', rot), () => hwOeffnen(s, map, 'sperren'),
+            breite: 170, alignment: p.length > 1 ? Alignment.bottomCenter : Alignment.center, key: Key('sperre-marke-${x['id']}')),
     ]),
   ];
 }

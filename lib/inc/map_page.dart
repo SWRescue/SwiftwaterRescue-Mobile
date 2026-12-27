@@ -42,6 +42,7 @@ import 'heading.dart';
 import 'docs.dart';
 import 'flow.dart';
 import 'fuehrungsuhr.dart';
+import 'hochwasser.dart';
 import 'hochwasser_karte.dart';
 import 'hydro.dart';
 import 'kartenrahmen.dart';
@@ -68,6 +69,7 @@ import 'sos.dart';
 import 'suchangaben.dart';
 import 'swept.dart';
 import 'tasks.dart';
+import 'sperren.dart' show sperrenFrage;
 import 'stellen.dart';
 import 'store.dart';
 import 'uebergabe.dart';
@@ -175,6 +177,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   @override
   void initState() {
     super.initState();
+    s.naviFrage = (z) async => mounted ? sperrenFrage(context, s, z) : z;
     IncPage.openId = widget.account.id;
     _homeAt = DateTime.now().millisecondsSinceEpoch;
     _tSub = s.toasts.stream.listen((t) {

@@ -65,6 +65,7 @@ class KontrolleReiter extends StatelessWidget {
   Widget _gebiete(BuildContext c, J? g) {
     final gebiete = s.kontrollgebiete, eigene = g == null ? const <J>[] : s.haeuserIn(g['id']), fertig = eigene.where((h) => h['stand'] != null).length;
     final wieder = eigene.where(nochmalsHin).toList()..sort((a, b) => (zeitS(a['nochmalsUm']) ?? double.infinity).compareTo(zeitS(b['nochmalsUm']) ?? double.infinity));
+    final imWasser = g == null ? const <J>[] : s.hausImWasser(g['id']);
     final auftraege = {for (final a in s.tasks) if (taskRuns(a)) ji(a['id']): a};
     return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
       for (final x in gebiete)
@@ -92,6 +93,9 @@ class KontrolleReiter extends StatelessWidget {
             HwTaste('+ Gebäude von Hand', key: const Key('haus-neu'), () => _hausNeu(g), breit: true),
           ]),
         for (final (e, n) in kontrollZahlen(eigene)) HwPosten(e.name, '$n', vor: HwMarke(e.zeichen, farbe: e.farbe)),
+        if (imWasser.isNotEmpty)
+          const HwHinweis(key: Key('kontrolle-im-wasser'), rot: true, children: [Text('Das Wasser hat Häuser erreicht, die schon kontrolliert sind. Bitte nochmals hingehen.')]),
+        for (final h in imWasser) _hausZeile(h, farbe: '#0b4aa2'),
         if (wieder.isNotEmpty) const HwTitel('Nochmals hin'),
         for (final h in wieder)
           _hausZeile(h, dran: nochmalsFaellig(h, s.now), mehr: [

@@ -92,6 +92,20 @@ J haus(int n, {String? stand, num? nochmals, double lat = 47, double lon = 8, nu
       'nochmalsUm': nochmals == null ? null : iso(nochmals), 'ergebnisse': <J>[if (stand != null) {'id': gid(200 + n), 'ergebnis': stand, 'zusatz': null, 'zeit': iso(kontrolliert), 'nochmalsUm': nochmals == null ? null : iso(nochmals)}], //
     };
 
+/// Quadrat ab (lat, lon) mit der Seite [g] in Grad
+J flaeche(int rang, double g, {bool stroemung = false, double lat = 47, double lon = 8}) => {
+      'punkte': [[lat, lon], [lat, lon + g], [lat + g, lon + g], [lat + g, lon]], 'rang': rang, 'tiefe': ['knöcheltief', 'knietief'][rang], 'farbe': '#74c0fc', 'stroemung': stroemung, //
+    };
+J stand(int n, num zeit, List<J> flaechen, {bool erwartet = false, num ha = 1}) =>
+    {'id': gid(400 + n), 'erwartet': erwartet, 'zeit': iso(zeit), 'erfasst': iso(t0 - 1000 + n), 'erfasstVon': null, 'hektaren': ha, 'flaechen': flaechen};
+J sperre(int n, List<List<double>> punkte) => {'id': gid(500 + n), 'form': 'Linie', 'punkte': punkte, 'grund': 'ueberflutet', 'fuer': 'alle', 'seit': iso(t0 - 60), 'bemerkung': null, 'erfasstVon': null};
+
+HwStore flutStore(List<J> staende, {bool leitung = true, List<J> sperren = const [], List<J> gefahren = const [], J hw = const {}}) => hwStore(hwStand(leitung: leitung, hw: {
+      'karte': {'flaechenstand': 'x', 'sperren': sperren, 'gefahren': gefahren},
+      'flut': {'staende': staende, 'tiefen': [{'name': 'knöcheltief', 'farbe': '#74c0fc'}, {'name': 'knietief', 'farbe': '#1c7ed6'}]},
+      ...hw, //
+    }));
+
 J hwStand({List<J> stellen = const [], bool leitung = true, J lage = const {}, J hw = const {}, List<J> tasks = const [], J mehr = const {}}) => {
       'now': t0,
       'incident': {'id': 7, 'message': 'Hochwasser', 'kind_name': 'Einsatz', 'kind_color': '#ff4d2e'},

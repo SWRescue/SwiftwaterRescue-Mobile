@@ -117,4 +117,20 @@ final Map<String, Future<J> Function(Bruecke b, J body, Map<String, String> q)> 
     await b._post(b._t('einsaetze/${b._fuer(body)}/kontrollhaeuser/${materialGuid(body['haus'])}/ergebnis'), _hwErfasst(body, 'erfasstUm'));
     return Bruecke._ok;
   },
+  'incident/hw/flaeche': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/ueberflutung'), _hwAnfrage(body));
+    return Bruecke._ok;
+  },
+  'incident/hw/flaeche/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/ueberflutung/${materialGuid(body['stand'])}'));
+    return Bruecke._ok;
+  },
+  'incident/hw/sperre': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/sperren'), _hwErfasst(body, 'seit'));
+    return Bruecke._ok;
+  },
+  'incident/hw/sperre/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/sperren/${materialGuid(body['sperre'])}'));
+    return Bruecke._ok;
+  },
 };

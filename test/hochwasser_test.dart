@@ -11,8 +11,12 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/ausgang.dart';
 import 'package:swiftwater_rescue/inc/einsatzort_regeln.dart';
+import 'package:swiftwater_rescue/inc/ctx.dart';
+import 'package:swiftwater_rescue/inc/hochwasser.dart';
+import 'package:swiftwater_rescue/inc/hochwasser_regeln.dart';
 import 'package:swiftwater_rescue/inc/kontrolle.dart';
 import 'package:swiftwater_rescue/inc/kontrolle_regeln.dart';
+import 'package:swiftwater_rescue/inc/sperren.dart';
 import 'package:swiftwater_rescue/inc/stellen.dart';
 import 'package:swiftwater_rescue/inc/stellen_regeln.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
@@ -293,6 +297,124 @@ void main() {
       expect(s.hwWahl.haus, gid(101));
       s.neu({...s.st!, 'incident': {'id': 8}});
       expect(s.hwWahl.haus, isNull);
+    });
+  });
+
+  group('Überflutete Fläche', () {
+    test('Tiefste Fläche am Punkt, bei gleicher Tiefe die mit Strömung', () {
+      final x = stand(1, t0, [flaeche(0, 1), flaeche(1, .5), flaeche(1, .5, stroemung: true)]);
+      expect(tiefste(x, const LatLng(47.1, 8.1))?['stroemung'], isTrue);
+      expect(tiefste(x, const LatLng(47.7, 8.7))?['rang'], 0);
+      expect(tiefste(x, const LatLng(48.5, 8)), isNull);
+      expect(tiefste(null, const LatLng(47, 8)), isNull);
+    });
+
+    test('Annahme gilt bis zu ihrer Zeit; Entwicklung ohne Unterbruch', () {
+      final l = [stand(1, t0 - 300, const [], ha: 5), stand(2, t0 - 200, const [], ha: 3), stand(3, t0 - 100, const [], ha: 6), stand(4, t0 + 60, const [], erwartet: true)];
+      expect(erwarteterStand(l, t0)?['id'], gid(404));
+      expect(erwarteterStand(l, t0 + 60), isNull);
+      expect(entwicklung(l, gid(403)), (waechst: true, seit: t0 - 200));
+      expect(entwicklung(l, gid(402)), (waechst: false, seit: t0 - 300));
+      expect(entwicklung(l, gid(401)), isNull);
+    });
+
+    test('Haus neu im Wasser: nur wenn das Wasser nach der Kontrolle kam', () {
+      final nah = stand(1, t0 - 600, [flaeche(0, .01, lat: 46)]), gross = stand(2, t0, [flaeche(0, 1)]);
+      final h = haus(1, stand: 'leer', lat: 47.1, lon: 8.1);
+      expect(neuImWasser(h, [nah, gross]), isTrue);
+      expect(neuImWasser(h, [nah]), isFalse);
+      expect(neuImWasser({...h, 'stand': 'personen'}, [nah, gross]), isFalse);
+      expect(neuImWasser({...h, 'kontrolliert': iso(t0 + 1)}, [nah, gross]), isFalse);
+      expect(neuImWasser(haus(1), [nah, gross]), isFalse);
+    });
+
+    testWidgets('Neuer Stand übernimmt die geltenden Flächen und geht als Ganzes hinaus', (t) async {
+      final s = flutStore([stand(1, t0 - 60, [flaeche(1, 1)])]);
+      final k = await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      expect(find.text('aktuell'), findsOneWidget);
+      await tippe(t, find.byKey(const Key('flaeche-neu')));
+      k.flaeche = const [LatLng(47, 8), LatLng(47, 8.1), LatLng(47.1, 8.1)];
+      await tippe(t, find.byKey(const Key('tiefe-knöcheltief')));
+      await tippe(t, find.byKey(const Key('flaeche-stroemung')));
+      await tippe(t, find.byKey(const Key('flaeche-zeichnen')));
+      s.ping();
+      await t.pump();
+      await tippe(t, find.byKey(const Key('flaeche-speichern')));
+      final a = jm(s.netz.gesendet.single.$2!['anfrage']);
+      expect([a['erwartet'], a['zeit'], for (final f in jl(a['flaechen'])) '${f['tiefe']} ${f['stroemung']}'], [false, null, 'knietief false', 'knöcheltief true']);
+      expect(s.hwWahl.entwurf, isNull);
+    });
+
+    testWidgets('Team sieht die Fläche, zeichnet aber nicht', (t) async {
+      final s = flutStore([stand(1, t0, [flaeche(1, 1)])], leitung: false);
+      await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      expect(find.byKey(const Key('flaeche-stand')), findsOneWidget);
+      expect(find.byKey(const Key('flaeche-neu')), findsNothing);
+      expect(find.byKey(const Key('flaeche-entfernen')), findsNothing);
+    });
+  });
+
+  group('Sperren', () {
+    final quer = sperre(1, [[47.01, 7.99], [47.01, 8.01]]);
+    test('Auf dem Weg: Luftlinie mit Umweg, ohne Standort nur nahe am Ziel', () {
+      expect(aufDemWeg([quer], const LatLng(47, 8), const LatLng(47.02, 8)), hasLength(1));
+      expect(aufDemWeg([quer], const LatLng(47.012, 8.05), const LatLng(47.02, 8.05)), isEmpty);
+      expect(aufDemWeg([quer], null, const LatLng(47.012, 8)), hasLength(1));
+      expect(aufDemWeg([quer], null, const LatLng(47.02, 8)), isEmpty);
+      expect(linienAbstand(const [LatLng(47, 8), LatLng(47, 8.01)], const LatLng(47.001, 8.005)), closeTo(111, 2));
+    });
+
+    test('Treffpunkte ausserhalb: ohne Sperre auf dem Weg, nächste zuerst, nie das Ziel selbst', () {
+      final p = [(name: 'Ziel', p: const LatLng(47.02, 8)), (name: 'Davor', p: const LatLng(47.005, 8)), (name: 'Start', p: const LatLng(47.001, 8)), (name: 'Dahinter', p: const LatLng(47.03, 8))];
+      expect([for (final t in treffpunkteAusserhalb(p, [quer], const LatLng(47, 8), const LatLng(47.02, 8))) t.name], ['Davor', 'Start']);
+      expect([for (final t in treffpunkteAusserhalb(p, [quer], null, const LatLng(47.02, 8))) t.name], ['Dahinter', 'Davor', 'Start']);
+    });
+
+    testWidgets('Navigieren: Sperre auf dem Weg fragt nach, sonst nicht', (t) async {
+      final s = flutStore(const [], sperren: [quer]);
+      Naviziel? ziel;
+      var fertig = false;
+      await zeige(t, (k) => Builder(builder: (c) => TextButton(onPressed: () async {
+            ziel = await sperrenFrage(c, s, (p: const LatLng(47.012, 8), name: 'Ziel'));
+            fertig = true;
+          }, child: const Icon(Icons.add))));
+      await tippe(t, find.byIcon(Icons.add));
+      expect(find.textContaining('überflutet · gesperrt für alle'), findsOneWidget);
+      await tippe(t, find.text('Abbrechen'));
+      expect([fertig, ziel], [true, null]);
+      await tippe(t, find.byIcon(Icons.add));
+      await tippe(t, find.byKey(const Key('navi-trotzdem')));
+      expect(ziel?.name, 'Ziel');
+      s.neu(hwStand(hw: {'karte': {'sperren': <J>[], 'gefahren': <J>[]}}));
+      await tippe(t, find.byIcon(Icons.add));
+      expect(find.byKey(const Key('navi-trotzdem')), findsNothing);
+    });
+
+    test('Abgebrochene Rückfrage öffnet keine Navigations-App', () async {
+      final s = flutStore(const []);
+      var gefragt = 0;
+      s.naviFrage = (_) async {
+        gefragt++;
+        return null;
+      };
+      await navGo(s, 47, 8, 'Ziel');
+      expect(gefragt, 1);
+      expect(s.netz.gesendet, isEmpty);
+    });
+
+    testWidgets('Melden: Strecke; aufheben nur Einsatzleitung', (t) async {
+      final s = flutStore(const [], leitung: false, sperren: [quer])..hwWahl.hw = 'sperren';
+      final k = await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      expect(find.text('Aufheben'), findsNothing);
+      await tippe(t, find.byKey(const Key('sperre-neu')));
+      await tippe(t, find.byKey(const Key('grund-geschiebe')));
+      await tippe(t, find.byKey(const Key('fuer-zu_fuss')));
+      k.flaeche = const [LatLng(47, 8), LatLng(47.1, 8)];
+      await tippe(t, find.byKey(const Key('sperre-strecke')));
+      final a = jm(s.netz.gesendet.single.$2!['anfrage']);
+      expect([a['grund'], a['fuer'], a['punkte']], ['geschiebe', 'zu_fuss', [[47.0, 8.0], [47.1, 8.0]]]);
+      expect(s.hwWahl.sperre, isNull);
+      expect(k.offen, 'hw');
     });
   });
 

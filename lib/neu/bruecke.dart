@@ -3514,6 +3514,7 @@ class Bruecke {
               'st': k['status'],
               'at': sek(k['statusSeit']),
               'eta': sek(k['eta']),
+              if (wahr(k['etaOhneSperren'])) 'eta_ohne': 1, // Sperren sind nicht eingerechnet (SWRescue/SwiftwaterRescue#248)
               'eta_src': k['etaQuelle'],
               'tgt': k['ziel'] is J
                   ? {

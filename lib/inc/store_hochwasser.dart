@@ -20,12 +20,36 @@ String neueKennung() {
   return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
 }
 
+/// Ziel für die Navigations-App
+typedef Naviziel = ({LatLng p, String name});
+
+/// Angefangener Stand der überfluteten Fläche; lebt ausserhalb des Fensters, weil es sich zum Zeichnen schliesst
+class Flaechenentwurf {
+  Flaechenentwurf(this.erwartet, this.zeit, this.flaechen);
+  final bool erwartet;
+  DateTime? zeit; // null = jetzt
+  final List<J> flaechen;
+  String? tiefe;
+  bool stroemung = false;
+}
+
+/// Angefangene Meldung einer Sperre
+class Sperrentwurf {
+  final String id = neueKennung();
+  String grund = 'ueberflutet', fuer = 'alle';
+  final bemerkung = TextEditingController();
+}
+
 /// Was in den Fenstern gewählt ist; bleibt stehen, während sie für die Karte schliessen
 class HwWahl {
   Object? einsatz;
   String reiter = 'stellen', filter = 'laufend';
   String? stelle, gebiet, haus;
   List<String>? gewaehlt; // Stellen für einen gemeinsamen Auftrag, in der Reihenfolge der Wahl
+  String hw = 'flaeche'; // Reiter im Fenster «Hochwasser»
+  String? stand; // am Regler gewählter Stand der Fläche, null = der geltende
+  Flaechenentwurf? entwurf;
+  Sperrentwurf? sperre;
   Verbleib? verbleib; // bleibt für die nächste Stelle stehen
 
   /// Erfasste Häuser und Ergebnisse, sofort gezeigt, bis sie der Server liefert: (Gebiet oder null, Haus, Anfrage, Zeit)
@@ -134,6 +158,35 @@ extension IncHochwasser on IncStore {
     ping();
     return false;
   }
+
+  /// Schon kontrollierte Häuser eines Gebiets, die das Wasser erst danach erreicht hat
+  List<J> hausImWasser(Object? gebiet) => [for (final h in haeuserIn(gebiet)) if (!nochmalsHin(h) && neuImWasser(h, flutStaende)) h];
+
+  // ---------- Fläche und Sperren ----------
+
+  /// Knopf «Hochwasser» und sein Zähler
+  bool get hwOn => flutAn;
+  int get hwZahl => sperren.length;
+
+  bool get flutAn => _hw('karte') != null;
+  List<J> get flutStaende => jl(_hw('flut')?['staende']);
+  List<J> get flutTiefen => jl(_hw('flut')?['tiefen']);
+  J? get flutAktuell => beobachtet(flutStaende).lastOrNull;
+  J? get flutErwartet => erwarteterStand(flutStaende, now);
+
+  /// Regler: alle beobachteten Stände, zuletzt die geltende Annahme
+  List<J> get flutVerlauf => [...beobachtet(flutStaende), ?flutErwartet];
+  J? get flutGezeigt => flutVerlauf.where((x) => x['id'] == hwWahl.stand).firstOrNull ?? flutAktuell ?? flutErwartet;
+
+  List<J> get sperren => jl(_hw('karte')?['sperren']);
+
+  /// Noch nicht gesendete Sperren; auch sie warnen vor dem Navigieren
+  List<J> get sperrenWartend => _wartendNeu('incident/hw/sperre', sperren, 'seit');
+
+  List<J> _wartendNeu(String route, List<J> da, String zeit) => [
+        for (final x in hwWartet(route))
+          if (jm(x.b['anfrage']) case final a when !da.any((y) => y['id'] == a['id'])) {...a, zeit: a[zeit] ?? x.zeit},
+      ];
 
   List<J> _hwListe(String k) {
     final h = st?['hw'];

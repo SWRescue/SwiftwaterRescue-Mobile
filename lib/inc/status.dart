@@ -238,7 +238,7 @@ class _StCardState extends State<StCard> {
         Mkv([
           (tr('Status'), d == null ? '–' : '${tr(js(d['name']))}${jb(x!['auto']) ? ' (${tr('automatisch')})' : ''}'),
           if (tg != null) (tr('Ziel'), '${js(tg['name'])}${js(x!['next']).isNotEmpty ? ' (${tr('danach')} ${js(x['next'])})' : ''}'),
-          if (x?['eta'] != null) (tr('Eintreffen'), stEta(s, x)),
+          if (x?['eta'] != null) (tr('Eintreffen'), [stEta(s, x), if (jb(x?['eta_ohne'])) tr('Sperren nicht berücksichtigt')].join(' · ')),
         ]),
         Padding(
             padding: const EdgeInsets.only(top: 6),
