@@ -22,6 +22,20 @@ void main() {
     expect(felder('MeineVorwarnungenDto'), ['erhalten']);
   });
 
+  test('Felder der Nachsorge stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('EinsatzBeendenAnfrage'), ['belastend']);
+    expect(felder('NachsorgeDto'), containsAll(['kennzeichenbar', 'moeglich', 'gekennzeichnet', 'kontakteVorhanden', 'schichten', 'leitung']));
+    expect(felder('NachsorgeSchichtDto'), containsAll(['id', 'name', 'gekennzeichnet']));
+    expect(felder('NachsorgeLeitungDto'), containsAll(['kennzeichnungen', 'anfrage']));
+    expect(felder('NachsorgeKennzeichnungDto'), containsAll(['schichtId', 'schicht', 'tag', 'hinweise', 'persoenlichInformieren', 'nichtZugestellt']));
+    expect(felder('NachsorgeHinweisDto'), containsAll(['nummer', 'termin', 'gesendet']));
+    expect(felder('NachsorgeEinsatzDto'), containsAll(['einsatzId', 'typname', 'typfarbe', 'meldung', 'alarmzeit', 'nachsorge']));
+    expect(felder('UnterstuetzungDto'), containsAll(['aktiv', 'einleitung', 'kontakte']));
+    expect(felder('UnterstuetzungskontaktDto'), containsAll(['id', 'name', 'telefon', 'eMail', 'link', 'beschreibung', 'erreichbarkeit']));
+  });
+
   test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {
     final datei = File('api/swiftwater.json');
     if (!datei.existsSync()) {

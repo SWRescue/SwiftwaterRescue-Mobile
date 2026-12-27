@@ -116,6 +116,13 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       // Postenkontrolle «Alles in Ordnung?»: je Dienst eine Meldung, die jede Nachfrage neu zeigt; die offene App fragt selbst im Vollbild
       r['tag'] = pkTag(e ?? 0);
       r['rep'] = '1';
+    case 'nachsorge' || 'nachsorge_anfrage':
+      // Hinweis auf die Kontakte für Unterstützung bzw. Anfrage einer Partnerorganisation: immer leise, nur über Push, auch bei offener App
+      r['tag'] = art;
+      r['rep'] = '1';
+      r['hinweis'] = '1';
+      r['crit'] = r['stay'] = '0';
+      r['silent'] = '1';
     case 'wasserzeit' || 'durchsage':
       // meldet im Einsatz schon die Überwachung bzw. die offene App mit eigenen Schlüsseln: nicht jedes Mal doppelt
       r['tag'] = art;
@@ -268,6 +275,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istVorwarnung(tag)) vorwarnStand.value++;
     if (istSchicht(tag)) schichtStand.value++;
     if (istReservation(tag)) reservationStand.value++;
+    if (ohneSpur(tag)) nachsorgeStand.value++;
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {
@@ -276,7 +284,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (a != null) {
       if (d['rz'] == '1') {
         rueckzugStand.value = (a.id, '${m.data['bezug']}', DateTime.now().millisecondsSinceEpoch);
-      } else {
+      } else if (!ohneSpur('${d['tag'] ?? ''}')) {
         await markTag(a.id, '${d['tag'] ?? ''}');
       }
       onOpen(a.id, '${d['tag'] ?? ''}');

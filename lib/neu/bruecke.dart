@@ -644,6 +644,18 @@ String materialGuid(Object? v) {
   return g;
 }
 
+/// Schicht der Nachsorge als Abfrage; ohne sie gilt der ganze Einsatz
+String _schichtAbfrage(J body) => body['schichtId'] == null ? '' : '?schichtId=${materialGuid(body['schichtId'])}';
+
+/// Fehler der Nachsorge in Worten (der Server nennt sie nur deutsch)
+const nachsorgeFehler = {
+  'nachsorge.ausgeschaltet': 'Deine Organisation verwendet die Nachsorge nicht.',
+  'nachsorge.nicht_kennzeichenbar': 'Übungen und freie Ereignisse lassen sich nicht als belastend kennzeichnen.',
+  'nachsorge.laeuft': 'Der Einsatz läuft noch. Kennzeichnen geht beim Beenden oder danach.',
+  'nachsorge.frist': 'Die Frist von 30 Tagen nach dem Ende ist abgelaufen.',
+  'nachsorge.kein_recht': 'Zurücknehmen kann die Kennzeichnung nur die letzte Einsatzleitung oder wer After Action Reviews erstellen darf.',
+};
+
 /// Text ohne Ränder, leer = null
 String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
@@ -1432,6 +1444,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
+    if (nachsorgeFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -3770,10 +3783,17 @@ class Bruecke {
       }
       return _ok;
     },
-    'incident/end': (b, _, _) async {
-      await b._post(b._e('beenden'));
+    // inc: der Einsatz, zu dem die Rückfrage gestellt wurde; belastend nur, wenn das Feld angezeigt wurde
+    'incident/end': (b, body, _) async {
+      await b._post(b._t('einsaetze/${b._fuer(body)}/beenden'), body['belastend'] is bool ? {'belastend': body['belastend']} : null);
       return _ok;
     },
+    // Nachsorge und Unterstützung: kein Gegenstück in der PHP-Version, darum in der Form der neuen API. Nichts davon zwischenspeichern.
+    'nachsorge/stand': (b, body, _) async => await b._get(b._t('einsaetze/${b._fuer(body)}/nachsorge')) as J,
+    'nachsorge/einsaetze': (b, _, _) async => {'data': await b._get(b._t('ich/nachsorge/einsaetze')) as List},
+    'nachsorge/kennzeichnen': (b, body, _) async => await b._post(b._t('einsaetze/${materialGuid(body['id'])}/nachsorge${_schichtAbfrage(body)}')) as J,
+    'nachsorge/zuruecknehmen': (b, body, _) async => await b._del(b._t('einsaetze/${materialGuid(body['id'])}/nachsorge${_schichtAbfrage(body)}')) as J,
+    'unterstuetzung': (b, _, q) async => await b._get(b._t('unterstuetzung?sprache=${Uri.encodeQueryComponent(q['sprache'] ?? 'de')}')) as J,
     'incident/status/nav': (b, body, _) async {
       // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
       try {
