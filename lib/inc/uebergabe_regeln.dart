@@ -91,6 +91,10 @@ String uePunktText(J p, String einheit) {
     'fahrzeug_nicht_einsatzbereit' => '${w('name')}: ${tr('nicht einsatzbereit')}',
     'material_fehlt' => '${w('name')}: ${tr('${w('n')} Material fehlt')}',
     'material_ausgeliehen' => tr('${w('n')} Material ausgeliehen'),
+    'rapport' => tr('Nächster Lagerapport ${zeit('zeit')}'),
+    'notiz' => '${tr('Notiz')}: ${w('text')}',
+    'notiz_bis' => '${tr('Notiz')}, ${zeit('zeit')}: ${w('text')}',
+    'notizen_weitere' => tr('${w('n')} weitere Notizen'),
     'schicht' => tr('Nächste Schicht ${w('name')}, ${zeit('zeit')}: ${w('n')} eingeteilt'),
     // Neuerer Server: nie verschweigen, dass es noch etwas gibt
     _ => tr('Weitere Angabe: bitte in der Web-App ansehen.'),

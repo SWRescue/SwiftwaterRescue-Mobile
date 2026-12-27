@@ -468,6 +468,42 @@ J abloesungAlt(J kraft, Object? rollen) {
   };
 }
 
+/// Führungsuhr und Pendenzen (SWRescue/SwiftwaterRescue#213) in der Form der App (inc/fuehrungsuhr_regeln.dart): clock = Uhr (on, next, every in
+/// Minuten, rest = ruht, n = Zahl der Lagerapporte, last), items = Pendenzen des Servers, fields = Felder des Lagerapports (name null = Vorgabe).
+/// null bei einem älteren Server, ausgeschalteter Funktion oder ohne Leitungsrechte.
+J? fuehrungslageAlt(Object? f) {
+  if (f is! Map) return null;
+  final u = f['uhr'] as Map? ?? const {};
+  return {
+    'clock': {
+      'on': wahr(u['an']) ? 1 : 0,
+      'next': sek(u['naechster']),
+      'every': zahl(u['alleMin'])?.toInt() ?? 20,
+      'rest': wahr(u['ruht']) ? 1 : 0,
+      'n': zahl(u['rapporte'])?.toInt() ?? 0,
+      'last': sek(u['letzter']),
+    },
+    'items': [
+      for (final p in (f['pendenzen'] as List? ?? const []).cast<J>())
+        {
+          'id': '${p['id']}',
+          'kind': p['art'],
+          'lvl': p['stufe'],
+          'since': sek(p['seit']),
+          'due': sek(p['faellig']),
+          'ref': Ids.zahl(p['bezugId'] as String?),
+          'people': [
+            for (final x in (p['personen'] as List? ?? const []).cast<J>()) {'id': Ids.zahl(x['kontoId'] as String?), 'name': x['name'], 'st': x['stand']},
+          ],
+          'v': p['werte'] ?? const <String, dynamic>{},
+        },
+    ],
+    'fields': [
+      for (final x in (f['felder'] as List? ?? const []).cast<J>()) {'id': x['id'], 'name': x['name']},
+    ],
+  };
+}
+
 /// Auswahl des Aufgebots (AufgebotOptionenDto) für den Einsatztyp [kind] in der Form von start/options; null = keine Auswahl
 J startauswahlAlt(J? o, int? kind, List<J> typen) {
   final gruppen = (o?['gruppen'] as List? ?? const []).cast<J>(), personen = (o?['personen'] as List? ?? const []).cast<J>();
@@ -2110,6 +2146,7 @@ class Bruecke {
 
     final msgs = <J>[];
     final marks = <J>[];
+    final msgAsk = <int>[]; // Antwort verlangt; endet mit «Antwort erhalten», darum ebenfalls ausserhalb
     final msgRcv = <String, List<J>>{}; // Zustellung je Nachricht: ändert sich später, darum nicht in messages (nur neue)
     for (final m in (lage['nachrichten'] as List? ?? [])) {
       final n = m as J;
@@ -2129,6 +2166,7 @@ class Bruecke {
         'spoken': wahr(n['gesprochen']) ? 1 : 0,
         'erf': sek(n['erfasstUm']),
       };
+      if (wahr(n['antwortVerlangt'])) msgAsk.add(id);
       if ((n['zustellung'] as List? ?? const []).isNotEmpty) msgRcv['$id'] = zustellungAlt(n['zustellung']);
       if (id > since) msgs.add(x);
       if (x['mark_lat'] != null) {
@@ -2214,6 +2252,7 @@ class Bruecke {
       'messages': msgs,
       'msg_marks': marks,
       'msg_rcv': msgRcv,
+      'msg_ask': msgAsk,
       'anf': await _anfahrt(),
       'rescuees': [
         for (final r in (lage['rettlinge'] as List? ?? []))
@@ -2285,6 +2324,7 @@ class Bruecke {
       ...(F['hydro'] == 1 ? await _pegelEinsatz() : const {'hydro': <J>[]}),
       ...await _fliessEinsatz(bild, F['hydro'] == 1),
       'fue': fuehrungAlt(lage['fuehrung']),
+      'cmd': fuehrungslageAlt(lage['fuehrungslage']),
       'abf': await _abfangEinsatz(lage, F['hydro'] == 1),
       'meteo': F['meteo'] == 1 ? await _unwetterEinsatz() : null,
       'meteo_types': F['meteo'] == 1 ? await _unwetterTypen() : const [],
@@ -3576,6 +3616,31 @@ class Bruecke {
       await b._post(b._e('fuehrung/gesamtleitung'), {'organisation': body['org'], 'name': body['name']});
       return _ok;
     },
+    // Führungsuhr, Lagerapport und eigene Pendenzen (SWRescue/SwiftwaterRescue#213)
+    'incident/cmd/clock': (b, body, _) async {
+      await b._post(b._e('fuehrung/uhr'), {'aktion': const {'on': 'an', 'off': 'aus', 'move': 'verschieben'}[body['do']], 'minuten': body['min']});
+      return _ok;
+    },
+    // next: Minuten bis zum nächsten Rapport, 0 = Uhr aus, null = unverändert
+    'incident/cmd/report': (b, body, _) async {
+      await b._post(b._e('lagerapporte'), {
+        'felder': [
+          for (final f in (body['fields'] as List).cast<Map>()) {'id': f['id'], 'name': f['name'], 'text': f['text']},
+        ],
+        'naechsterMin': body['next'],
+        'alsNachricht': wahr(body['all']),
+        'titel': body['title'],
+      });
+      return _ok;
+    },
+    'incident/cmd/note': (b, body, _) async {
+      await b._post(b._e('fuehrung/notizen'), {'text': body['text'], 'faellig': iso(body['due'])});
+      return _ok;
+    },
+    'incident/cmd/note/set': (b, body, _) async {
+      await b._put(b._e('fuehrung/notizen/${Ids.muss(body['id'])}'), {'aktion': wahr(body['done']) ? 'erledigt' : 'verschieben', 'faellig': iso(body['due'])});
+      return _ok;
+    },
     // Ablösungsplanung (SWRescue/SwiftwaterRescue#216): sich melden, Vorschläge, jetzt ablösen oder planen, aufheben
     'incident/relief/wish': (b, _, _) async {
       await b._post(b._e('abloesung'));
@@ -3676,8 +3741,15 @@ class Bruecke {
         if (wahr(body['lead'])) 'anLeitung': true,
         'auftragId': ?Ids.guid(body['task_id']),
         if (wahr(body['spoken'])) 'gesprochen': true,
+        if (wahr(body['ask'])) 'antwortVerlangt': true,
         'erfasstUm': ?body['erfasst_um'],
       });
+      return _ok;
+    },
+    // Verlangte Antwort: genügt (done) oder die Fehlenden nochmals erinnern
+    'incident/message/answer': (b, body, _) async {
+      final pfad = b._e('nachrichten/${Ids.muss(body['id'])}/antwort');
+      wahr(body['done']) ? await b._del(pfad) : await b._post(pfad);
       return _ok;
     },
     'incident/message/unmark': (b, body, _) async {

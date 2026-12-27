@@ -174,7 +174,7 @@ void main() {
         'vermisst', 'vermisst_unbekannt', 'standort_bekannt', 'standort_bekannt_unbekannt', 'gerettet', 'sichtung', 'fliess', 'suchgebiet', 'absuche', 'auftrag_offen', 'auftrag_offen_bis', //
         'auftrag_uebernommen', 'auftrag_uebernommen_bis', 'auftraege_weitere', 'abfang_unbesetzt', 'abfang_zu_spaet', 'nachricht', 'nachrichten_weitere', 'vor_ort', 'unterwegs', 'unvollstaendig',
         'notruf', 'notruf_quittiert', 'totmann_stillstand', 'totmann_verloren', 'wasserzeit', 'wasserzeit_lang', 'abfluss', 'pegel', 'pegelwarnung', 'unwetter', 'unwetter_bis',
-        'fahrzeuge_bereit', 'fahrzeug_eingeschraenkt', 'fahrzeug_nicht_einsatzbereit', 'material_fehlt', 'material_ausgeliehen', 'schicht',
+        'fahrzeuge_bereit', 'fahrzeug_eingeschraenkt', 'fahrzeug_nicht_einsatzbereit', 'material_fehlt', 'material_ausgeliehen', 'schicht', 'rapport', 'notiz', 'notiz_bis', 'notizen_weitere',
       ]) {
         expect(uePunktText(uePunkt('lage', art, {}), 'ms'), isNot(startsWith('Weitere Angabe')), reason: art);
       }

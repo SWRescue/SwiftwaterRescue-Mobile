@@ -41,6 +41,7 @@ import 'geo.dart';
 import 'heading.dart';
 import 'docs.dart';
 import 'flow.dart';
+import 'fuehrungsuhr.dart';
 import 'hydro.dart';
 import 'kartenrahmen.dart';
 import 'meteo.dart';

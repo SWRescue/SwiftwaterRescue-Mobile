@@ -109,6 +109,7 @@ const _feat = {
   'photos': 1, // Fotos (Issue #305), Bilder nur im Speicher
   'status': 1, // Statusmeldungen (Issue #306), vereinfacht (_stOut)
   'relief': 1, // Ablösungsplanung (SWRescue/SwiftwaterRescue#216), fester Richtwert
+  'lead': 1, // Führungsuhr und Pendenzen (SWRescue/SwiftwaterRescue#213), ein Teil der Pendenzen des Servers
   'ort': 1, // Einsatzort (SWRescue/SwiftwaterRescue#246)
 }; // öffentliche Ansicht und Geodaten-Ebene (#182) brauchen den Server, Direktanruf (#44) keine echten Nummern
 _J _kind(int id, String name, String color, String alarm, String an, int modeUp, int rec) => {
@@ -351,6 +352,11 @@ class _Inc {
   int fueSeit = 0, fueVer = 0;
   _J? fueExt;
   final fueUeb = <_J>[];
+  // Führungsuhr (SWRescue/SwiftwaterRescue#213): nächster Rapport (null = aus), Takt, Zahl und Zeit der Rapporte, eigene Pendenzen {id, text, at, due}
+  int? uhrNaechster, uhrLetzter;
+  int uhrAlle = 20, uhrN = 0;
+  bool uhrDa = false;
+  final notizen = <_J>[];
   // Rückzugsalarm: {id, art, grund, text, at, by, done, a: Person → {seen, safe, water, by}}
   _J? rz;
   // Fotos (Issue #305, wie web/demo.js): Angaben je Foto, Bilddaten in Demo._phM (Base64)
@@ -1521,6 +1527,104 @@ class Demo {
     _logev(by, 'status', '${_uname(p['user_id'] as int)}: ${_stName(code)}${by != p['user_id'] ? ' (gesetzt von ${_uname(by)})' : ''}');
   }
 
+  // ---------- Führungsuhr und Pendenzen (SWRescue/SwiftwaterRescue#213, wie demo-server.ts der Web-App) ----------
+  /// Im Beispiel läuft die Uhr von Anfang an, im eigenen Einsatz schaltet man sie ein
+  void _uhrStart(_Inc i, int t) {
+    if (i.uhrDa) return;
+    i.uhrDa = true;
+    if (i.script == 'bsp') i.uhrNaechster = t + i.uhrAlle * 60;
+  }
+
+  _J _cmdOut(_Inc i, int t) {
+    _uhrStart(i, t);
+    final da = i.parts.where((p) => _da(p)).toList();
+    _J person(int u) => {'id': u, 'name': _uname(u), 'st': null};
+    _J neu(String art, int ref, String stufe, {num? since, num? due, List<int> wer = const [], _J v = const {}}) =>
+        {'id': '$art:$ref', 'kind': art, 'lvl': stufe, 'since': since, 'due': due, 'ref': ref, 'people': wer.map(person).toList(), 'v': v};
+    List<int> offen(_J m) => [
+          for (final p in da)
+            if (p['user_id'] != m['from_user'] && ((m['recipients'] as List?)?.contains(p['user_id']) ?? true))
+              if (!i.msgs.any((x) => x['from_user'] == p['user_id'] && (x['id'] as int) > (m['id'] as int))) p['user_id'] as int,
+        ];
+    return {
+      'clock': {'on': i.uhrNaechster == null ? 0 : 1, 'next': i.uhrNaechster, 'every': i.uhrAlle, 'rest': 0, 'n': i.uhrN, 'last': i.uhrLetzter},
+      'items': [
+        for (final m in i.msgs)
+          if (m['ask'] == 1 && (m['created'] as int) <= t - 300)
+            if (offen(m) case final l when l.isNotEmpty) neu('antwort', m['id'] as int, 'faellig', since: m['created'] as int, wer: l, v: {'text': m['text']}),
+        for (final p in da) ...[
+          if (p['user_id'] != _meId)
+            if (_stOne(i, p, t) case final o when o['st'] == 'travel' && o['eta'] is num && (o['eta'] as num) <= t - 600)
+              neu('eintreffen', p['user_id'] as int, 'faellig', since: o['eta'] as num, due: o['eta'] as num, wer: [p['user_id'] as int], v: {'name': _uname(p['user_id'] as int)}),
+          if (_ablStand(i, p, t) case final a? when a['by'] == null && a['st'] != 'pause' && (a['st'] == 'faellig' || a['wish'] != null))
+            neu('abloesung', p['user_id'] as int, a['st'] == 'faellig' ? 'dringend' : 'faellig',
+                since: (a['st'] == 'faellig' ? a['due'] : a['wish']) as num?, wer: [p['user_id'] as int], v: {'name': _uname(p['user_id'] as int)}),
+        ],
+        if (i.fueId == null) neu('niemand_fuehrt', i.id, 'dringend'),
+        for (final n in i.notizen)
+          neu('notiz', n['id'] as int, n['due'] != null && (n['due'] as num) <= t ? 'faellig' : 'hinweis', since: n['at'] as num, due: n['due'] as num?, v: {'text': n['text'], 'name': _uname(_meId)}),
+      ],
+      'fields': [
+        for (final f in const ['lage', 'absicht', 'auftraege', 'mittel', 'naechster']) {'id': f, 'name': null},
+      ],
+    };
+  }
+
+  _J _cmdRoute(String r, _J b, int t) {
+    final i = _needLead('Dazu braucht es Leitungsrechte.');
+    _uhrStart(i, t);
+    void termin() {
+      if (b['due'] is num && (b['due'] as num) <= t) _fail('Der Termin liegt in der Vergangenheit oder zu weit voraus.');
+    }
+
+    switch (r) {
+      case 'incident/cmd/clock':
+        final min = _fin(b['min']) ? _d(b['min']).toInt() : i.uhrAlle;
+        if (b['do'] == 'off') {
+          i.uhrNaechster = null;
+          _logev(_meId, 'fuehrung', 'hat die Führungsuhr ausgeschaltet', t);
+        } else if (b['do'] == 'on') {
+          i.uhrAlle = min;
+          i.uhrNaechster = t + min * 60;
+          _logev(_meId, 'fuehrung', 'hat die Führungsuhr eingeschaltet (alle $min min)', t);
+        } else {
+          i.uhrNaechster = math.max(i.uhrNaechster ?? _fail('Die Führungsuhr läuft nicht.', 409), t) + min * 60;
+        }
+      case 'incident/cmd/report':
+        final text = [
+          for (final f in (b['fields'] as List? ?? const []).whereType<Map>())
+            if ('${f['text'] ?? ''}'.trim().isNotEmpty) '${f['name']}: ${'${f['text']}'.trim()}',
+        ].join('\n');
+        if (text.isEmpty) _fail('Der Lagerapport ist leer.');
+        final next = _fin(b['next']) ? _d(b['next']).toInt() : null;
+        i.uhrN++;
+        i.uhrLetzter = t;
+        if (next == 0) {
+          i.uhrNaechster = null;
+        } else if (next != null || i.uhrNaechster != null) {
+          i.uhrNaechster = t + (next ?? i.uhrAlle) * 60;
+        }
+        _logev(_meId, 'lagerapport', 'Lagerapport ${i.uhrN}\n$text', t);
+        if (b['all'] == 1) _addMsg(_meId, '${'${b['title'] ?? ''}'.replaceAll('{nummer}', '${i.uhrN}')}\n$text');
+      case 'incident/cmd/note':
+        final text = '${b['text'] ?? ''}'.trim();
+        if (text.isEmpty || text.length > 500) _fail('Schreibe einen Text mit höchstens 500 Zeichen.');
+        termin();
+        i.notizen.add({'id': _seqMsg++, 'text': text, 'at': t, 'due': b['due']});
+      case 'incident/cmd/note/set':
+        final n = i.notizen.where((x) => x['id'] == b['id']).firstOrNull ?? _fail('Diese Pendenz gibt es nicht mehr.', 404);
+        if (b['done'] == 1) {
+          i.notizen.remove(n);
+        } else {
+          termin();
+          n['due'] = b['due'];
+        }
+      default:
+        _fail('Unbekannt', 404);
+    }
+    return {'ok': true};
+  }
+
   // ---------- Ablösungsplanung (SWRescue/SwiftwaterRescue#216, wie demo-server.ts der Web-App) ----------
   static const _ablMin = 120; // Richtwert der Demo für jede Spezialrolle; jede Pause gilt als Erholung
 
@@ -2226,6 +2330,8 @@ class Demo {
       'me': _part() != null ? (Map<String, dynamic>.from(_part()!)..remove('kicked')) : null,
       'anf': _anfDemo,
       'msg_rcv': mgr ? _anfRcv(i, t) : <String, dynamic>{},
+      'cmd': mgr && _featOf(k)['lead'] == 1 ? _cmdOut(i, t) : null,
+      'msg_ask': [for (final m in i.msgs) if (m['ask'] == 1) m['id']],
       'fue': _fueOut(i), // Führung (SWRescue/SwiftwaterRescue#217)
       'is_lead': _isLead(),
       'can_manage': mgr,
@@ -2456,6 +2562,8 @@ class Demo {
         return _rzRoute(x, b, t);
       case final String x when x.startsWith('incident/dienst/'):
         return _dienstRoute(x, b, t);
+      case final String x when x.startsWith('incident/cmd/'):
+        return _cmdRoute(x, b, t);
       case final String x when x.startsWith('incident/lead/'):
         return _fueRoute(x, b, t);
       // Ablösungsplanung (SWRescue/SwiftwaterRescue#216)
@@ -2839,11 +2947,17 @@ class Demo {
           mk = _fin(b['mark_lat']) && _fin(b['mark_lon']) ? [_d(b['mark_lat']), _d(b['mark_lon'])] : (p['lat'] != null ? [_d(p['lat']), _d(p['lon'])] : null);
           if (mk == null) _fail('Für die Markierung ist ein Standort nötig: Position auf der Karte wählen');
         }
-        _addMsg(_meId, tx, to: to, mark: mk);
+        final neu = _addMsg(_meId, tx, to: to, mark: mk);
+        if (b['ask'] == 1 && _canManage()) neu['ask'] = 1;
         if (sim) {
           final r = (to ?? act).where((u) => u != _meId && _names.containsKey(u) && _active(u)).firstOrNull;
           if (r != null) _reply.add({'uid': r, 'at': t + 6, 'text': RegExp(r'\?\s*$').hasMatch(tx) ? 'Kläre ich ab und melde mich.' : 'Verstanden.'});
         }
+        return {'ok': true};
+      case 'incident/message/answer':
+        final i = _needLead('Dazu braucht es Leitungsrechte.');
+        final m = i.msgs.where((x) => x['id'] == b['id'] && x['ask'] == 1).firstOrNull ?? _fail('Nachricht nicht gefunden', 404);
+        if (b['done'] == 1) m['ask'] = 0;
         return {'ok': true};
       case 'incident/message/unmark':
         final i = _needInc();

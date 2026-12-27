@@ -1,15 +1,19 @@
 // Seitenfenster «Nachrichten» der nativen Einsatz-App (Gegenstück zu renderMsgs in web/index.html): Verlauf (älteste oben),
 // an mich gerichtete markiert, Standort und Kartenmarkierung je Nachricht (Zeigen, 🧭, entfernen), Häkchen für die
 // Kategorie «Nachrichten-Markierungen» und Senden mit Empfängerauswahl nach Spezialrolle (keine Auswahl = alle).
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Text;
 import 'package:latlong2/latlong.dart';
 
 import 'anfahrt_leitung.dart';
 import 'ctx.dart';
+import 'fuehrungsuhr.dart' show fuhrVon;
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
 import '../disp.dart';
+import '../note_aktion.dart' show verstandenText;
 import '../zustellung.dart';
 
 class MsgsPanel extends StatefulWidget {
@@ -24,7 +28,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
   final _txt = TextEditingController();
   final _sc = ScrollController();
   final _to = <int>{}; // gewählte Empfänger (keine = alle)
-  bool _mark = false, _rcpOpen = false, _busy = false;
+  bool _mark = false, _ask = false, _rcpOpen = false, _busy = false;
   int _lastId = -1;
 
   IncStore get s => widget.s;
@@ -76,6 +80,9 @@ class _MsgsPanelState extends State<MsgsPanel> {
     return ids.map((id) => id == s.uid ? 'dich' : js((s.participants.where((p) => ji(p['user_id']) == id).firstOrNull ?? {'name': '?'})['name'])).join(', ');
   }
 
+  /// Seit dieser Nachricht habe ich schon etwas geschrieben
+  bool _beantwortet(J m) => s.msgs.any((x) => ji(x['from_user']) == s.uid && (jn(x['created']) ?? 0) >= (jn(m['created']) ?? 0));
+
   bool _canUnmark(J m) => ji(m['from_user']) == s.uid || s.canManage;
 
   Future<void> _unmark(J m) async {
@@ -87,7 +94,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
     final t = _txt.text.trim();
     if (t.isEmpty || _busy) return;
     final valid = _others.map((p) => ji(p['user_id'])).toSet();
-    final body = <String, dynamic>{'text': t, 'to': _to.where(valid.contains).toList()};
+    final body = <String, dynamic>{'text': t, 'to': _to.where(valid.contains).toList(), if (_ask && fuhrVon(s) != null) 'ask': 1};
     if (_mark) {
       // Markierung am eigenen Standort (falls geteilt und bekannt), sonst Punkt auf der Karte antippen
       LatLng? q = s.sharing ? s.selfAt : null;
@@ -103,7 +110,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
       _busy = false;
       if (r != null || s.vorgemerkt) { // im Funkloch wartet sie
         _txt.clear();
-        _mark = false;
+        _mark = _ask = false;
         _to.clear();
         _rcpOpen = false;
       }
@@ -177,6 +184,7 @@ class _MsgsPanelState extends State<MsgsPanel> {
     final erf = jn(m['erf']), spaet = erf != null && (jn(m['created']) ?? 0) - erf >= 60; // im Funkloch geschrieben
     final auftrag = m['task_id'] == null ? null : s.tasks.where((a) => ji(a['id']) == ji(m['task_id'])).firstOrNull;
     final rcv = jl(jm(s.st?['msg_rcv'])['${m['id']}']);
+    final ask = (s.st?['msg_ask'] as List? ?? const []).contains(ji(m['id']));
     final t = Theme.of(context);
     final me = ji(m['from_user']) == s.uid, toMe = m['recipients'] != null && m['recipients'] != '' && s.msgForMe(m);
     final from = js(m['from_name']);
@@ -196,10 +204,16 @@ class _MsgsPanelState extends State<MsgsPanel> {
         ])),
         Padding(padding: const EdgeInsets.only(top: 2), child: Mut('${fmtT(jn(m['created']))} · an ${_msgTo(m)}', size: 12)),
         if (auftrag != null) Mut('${tr('Zu Auftrag')} ${js(auftrag['code'])}', size: 12),
+        if (ask) const Mut('↩ Antwort verlangt', size: 12),
         if (jb(m['spoken'])) const Mut('🎤 Gesprochen, Namen können falsch erkannt sein', size: 12),
         if (spaet) Mut('geschrieben um ${fmtHM(erf)}', size: 12),
         if (s.canManage && rcv.isNotEmpty)
           ZustellListe(s: s, rcv: rcv, erneut: (an) async => await s.act('incident/message', {'text': js(m['text']), 'to': an}, 'Nachricht erneut gesendet.')),
+        // Jede Nachricht an die Einsatzleitung gilt als Antwort; mit einem Tipp genügt «Verstanden»
+        if (ask && !me && s.msgForMe(m) && s.joined && jb(s.st?['can_message']) && !_beantwortet(m))
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: smallBtn('Verstanden', () => unawaited(s.act('incident/message', {'text': verstandenText(js(m['text'])), 'to': const <int>[], 'lead': 1}, 'Antwort gesendet.')), key: ValueKey('msg-ok-${m['id']}'))),
         if (m['lat'] != null || marked)
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (llOf(m) != null)
@@ -265,6 +279,15 @@ class _MsgsPanelState extends State<MsgsPanel> {
           value: _mark,
           onChanged: (v) => setState(() => _mark = v == true),
           title: Text(ownPos ? 'Als Markierung auf der Karte (am eigenen Standort)' : 'Als Markierung auf der Karte (Punkt wählen)')),
+      if (fuhrVon(s) != null)
+        CheckboxListTile(
+            key: const Key('msg-antwort'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _ask,
+            onChanged: (v) => setState(() => _ask = v == true),
+            title: const Text('Antwort verlangen')),
       Row(children: [
         Expanded(
             child: TextField(
