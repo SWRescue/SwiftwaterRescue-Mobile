@@ -23,6 +23,7 @@ import 'notify.dart';
 import 'reach.dart';
 import 'inc/alarmfrage_regeln.dart';
 import 'inc/dienst_regeln.dart';
+import 'inc/wasser_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'zustellung.dart';
@@ -116,6 +117,11 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       // Postenkontrolle «Alles in Ordnung?»: je Dienst eine Meldung, die jede Nachfrage neu zeigt; die offene App fragt selbst im Vollbild
       r['tag'] = pkTag(e ?? 0);
       r['rep'] = '1';
+    case raeumArt:
+      // Räumung «Teilnehmende ans Ufer»: je Dienst eine Meldung mit der Glocke, das Ende steht für sich. Nie der Rückzugsalarm
+      r['tag'] = st == 'Kritisch' ? raeumTag(e ?? 0) : raeumEndeTag(e ?? 0);
+      r['raeum'] = st == 'Kritisch' ? '1' : '0';
+      r['rep'] = '1';
     case 'nachsorge' || 'nachsorge_anfrage':
       // Hinweis auf die Kontakte für Unterstützung bzw. Anfrage einer Partnerorganisation: immer leise, nur über Push, auch bei offener App
       r['tag'] = art;
@@ -190,6 +196,13 @@ Future<void> _show(RemoteMessage m) async {
   }
   if (rz != null && rz.art == pkArt) {
     if (!await isForeground(a.id)) await showNote(a.id, pkTag(Ids.zahl(rz.einsatz) ?? 0), '${d['t'] ?? ''}', '${d['b'] ?? ''}', 'high', sub: a.label, bezug: rz);
+    return;
+  }
+  if (d['raeum'] != null) {
+    // Eigener Schlüssel statt je Nachricht einer: So ersetzt sie die Meldung der Überwachung. Die offene App zeigt sie im Vollbild.
+    final e = Ids.zahl(m.data['einsatzId'] as String?) ?? 0;
+    if (d['raeum'] == '0') await cancelNote(a.id, raeumTag(e));
+    if (!await isForeground(a.id)) await showNote(a.id, '${d['tag']}', '${d['t'] ?? ''}', '${d['b'] ?? ''}', _lvl(d), sub: a.label);
     return;
   }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen

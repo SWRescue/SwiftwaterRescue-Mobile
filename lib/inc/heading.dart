@@ -15,8 +15,12 @@ final headingN = ValueNotifier<double?>(null);
 StreamSubscription<dynamic>? _sub;
 bool _noCompass = false;
 
+/// Beim Peilen («Richtung zeigen») läuft der Kompass auch ohne eingeblendeten Kegel
+bool headingNoetig = false;
+
 /// Kompass ein- oder ausschalten (nach dem Zeichnen aufrufen, nicht während build)
 void headingWatch(bool on) {
+  on = on || headingNoetig;
   if (on == (_sub != null) || (on && _noCompass)) return;
   if (!on) {
     _sub?.cancel();

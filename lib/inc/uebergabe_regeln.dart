@@ -4,6 +4,7 @@
 // shift: {id, name, shift}}. Ein älterer Server liefert nichts, dann fehlt die Funktion ganz.
 import '../i18n.dart';
 import 'abfang_calc.dart' show AbfZeile;
+import 'see.dart';
 import 'swept.dart' show SwSeg;
 import 'util.dart';
 
@@ -19,7 +20,8 @@ const ueTeile = [
 const ueAntwortNach = 180;
 
 /// Was nur das Gerät rechnet: Suchgebiet (m), Absuche je Ufer (%) und Stand des Abfangplans
-J ueGeraet(List<SwSeg> segs, List<AbfZeile>? plan) {
+J ueGeraet(List<SwSeg> segs, List<AbfZeile>? plan, [List<Suchfeld> felder = const []]) {
+  final see = felderstand(felder);
   double summe(Iterable<SwSeg> l) => l.fold(0, (a, x) => a + x.len);
   final m = summe(segs);
   int? anteil(String seite) => m <= 0 ? null : (summe(segs.where((x) => x.sides[seite]!.at != null)) / m * 100).round();
@@ -30,6 +32,7 @@ J ueGeraet(List<SwSeg> segs, List<AbfZeile>? plan) {
     // Ein Vorschlag des Plans besetzt noch nichts: Erst der Auftrag zählt
     'free': plan?.where((z) => z.task == null).length,
     'late': plan?.where((z) => z.task != null && z.ampel == 'zuspaet').length,
+    if (see != null) ...{'sf': see.abgesucht, 'sfa': see.gesamt}, // Suche am See
   };
 }
 
@@ -39,6 +42,7 @@ J uePunkt(String teil, String art, Map<String, String> werte, [bool warnung = fa
 List<J> ueGeraetPunkte(J g) => [
       if ((jd(g['m']) ?? 0) > 0) uePunkt('lage', 'suchgebiet', {'km': (jd(g['m'])! / 1000).toStringAsFixed(1)}),
       if (g['l'] != null && g['r'] != null) uePunkt('lage', 'absuche', {'links': '${g['l']}', 'rechts': '${g['r']}'}),
+      if ((ji(g['sfa']) ?? 0) > 0) uePunkt('lage', 'suchfelder', {'n': '${g['sf']}', 'von': '${g['sfa']}'}),
       if ((ji(g['free']) ?? 0) > 0) uePunkt('offenes', 'abfang_unbesetzt', {'n': '${g['free']}'}, true),
       if ((ji(g['late']) ?? 0) > 0) uePunkt('offenes', 'abfang_zu_spaet', {'n': '${g['late']}'}, true),
     ];
@@ -66,6 +70,7 @@ String uePunktText(J p, String einheit) {
     'fliess' => '${tr('Fliessgeschwindigkeit')} ${fmtSpd(jd(v['ms']), einheit)}',
     'suchgebiet' => '${tr('Suchgebiet')} ${w('km')} km',
     'absuche' => tr('Abgesucht: linkes Ufer ${w('links')} %, rechtes Ufer ${w('rechts')} %'),
+    'suchfelder' => tr('Suchfelder am See: ${w('n')} von ${w('von')} abgesucht'),
     'auftrag_offen' || 'auftrag_offen_bis' => auftrag('offen'),
     'auftrag_uebernommen' || 'auftrag_uebernommen_bis' => auftrag('übernommen'),
     'auftraege_weitere' => tr('${w('n')} weitere Aufträge'),

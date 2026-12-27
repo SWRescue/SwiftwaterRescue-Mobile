@@ -4,7 +4,7 @@ part of 'store.dart';
 
 extension IncAbfang on IncStore {
   /// Vorgaben des Servers; er liefert sie nur der Einsatzleitung im laufenden Einsatz bei eingeschalteter Funktion
-  J? get abf => inc != null && inc!['ended_at'] == null && feat('area') && st?['abf'] is Map ? jm(st!['abf']) : null;
+  J? get abf => inc != null && inc!['ended_at'] == null && feat('area') && !amSee && st?['abf'] is Map ? jm(st!['abf']) : null;
 
   num get _abfJetzt => DateTime.now().millisecondsSinceEpoch / 1000;
 

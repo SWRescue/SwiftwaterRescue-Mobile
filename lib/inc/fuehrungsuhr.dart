@@ -207,7 +207,7 @@ class _FuehrungPanelState extends State<FuehrungPanel> {
     final v = rapportVorschlag(
         meldung: js(s.inc?['message']),
         rettlinge: s.rescuees,
-        geraet: ueGeraet(s.swSegs, null),
+        geraet: ueGeraet(s.swSegs, null, s.seeFelder),
         auftraege: s.tasks,
         an: (a) => taskTo(s, a),
         kraefte: s.participants,

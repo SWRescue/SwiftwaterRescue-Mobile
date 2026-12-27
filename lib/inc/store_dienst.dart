@@ -32,6 +32,33 @@ extension IncDienst on IncStore {
       _showAlarm();
     }
     if (f != null) notify('Postenkontrolle', f.$2, f.$1, 'high');
+    _raeumungPruefen();
+  }
+
+  /// Räumung im Vollbild melden, mit eigenem Ton und nie als Rückzugsalarm; beendet schliesst sie sich und meldet das Ende
+  void _raeumungPruefen() {
+    final r = raeumungFuer(dienst), alt = _raeumung;
+    if (alt != null && r != alt) {
+      final k = '${raeumTag(alt.$1)}:${alt.$2}';
+      alarmQ.removeWhere((q) => q.key == k);
+      if (alarm?.key == k) {
+        _ack(k);
+        alarm = null;
+        unawaited(cancelNote(acc.id, raeumTag(alt.$1)).then((_) => _tonAus()));
+        _showAlarm();
+      } else {
+        unawaited(cancelNote(acc.id, raeumTag(alt.$1)));
+      }
+      if (dRaeumung(dienst) == null && ji(dienst?['inc']) == alt.$1) notify(raeumEndeTitel, raeumEndeText, '${raeumEndeTag(alt.$1)}:${alt.$2}', 'high');
+    }
+    _raeumung = r;
+    if (r != null) notify(raeumTitel, raeumText(dienst!), '${raeumTag(r.$1)}:${r.$2}', 'crit', ksnd: sndRaeumung);
+  }
+
+  /// Im Dienst am Fluss ohne die Funktion «Pegel und Abfluss» erscheinen auch die Messstationen nicht
+  bool get _ohnePegel {
+    final d = dienst;
+    return d != null && ji(d['inc']) == ji(inc?['id']) && !dSee(d) && !dAn(d, 'pegel');
   }
 
   Future<bool> _dienstAct(String route, J body, [String? ok]) async => await act('incident/dienst/$route', {'inc': dienst?['g'], ...body}, ok) != null || vorgemerkt;
@@ -92,4 +119,50 @@ extension IncDienst on IncStore {
   Future<bool> dienstHilfeWeg(J h) => _dienstAct('hilfe/weg', {'id': h['id']});
   Future<bool> dienstZaehlung(J z, int start, int ziel, int ab, {bool geklaert = false}) =>
       _dienstAct('zaehlung', {'id': z['id'], 'start': start, 'ziel': ziel, 'ab': ab, 'ok': geklaert ? 1 : 0});
+
+  // ---------- Am Wasser ----------
+  /// Messung von Hand, Werte in SI; ohne [posten] zählt sie für den eigenen
+  Future<bool> dienstMessung(Map<String, num> werte, {Object? posten}) => _dienstAct('messung', {'id': geraeteId(), 'werte': werte, 'posten': ?posten}, 'Erfasst');
+
+  /// Zählung: [n] kommen dazu oder (negativ) weg. Jede Zeile hat ihre Kennung, damit die Warteschlange nichts verdoppelt.
+  Future<bool> dienstZaehlen(String art, int n, {Object? posten}) => n == 0 ? Future.value(true) : _dienstAct('zahl', {'id': geraeteId(), 'art': art, 'n': n, 'posten': ?posten});
+
+  /// Eigene Zahl des Postens samt den Zeilen, die noch auf das Netz warten
+  int eigeneZahl(String art) {
+    final d = dienst, p = jl(d?['posten']).where((x) => x['id'] == dienstMe?['posten']).firstOrNull;
+    return (ji(jm(p?['zahlen'] ?? const {})[zaehlArten[art]?.$1]) ?? 0) +
+        ausgang.eintraege.where((e) => e.route == 'incident/dienst/zahl' && e.body['inc'] == d?['g'] && e.body['art'] == art && e.body['posten'] == null).fold(0, (n, e) => n + (ji(e.body['n']) ?? 0));
+  }
+
+  /// Leitung: Die Zahl im Wasser ist geklärt, so wie sie steht
+  Future<bool> dienstZahlKlaeren(int imWasser) => _dienstAct('zahl/klaeren', {'wasser': imWasser}, 'Geklärt');
+
+  /// «Teilnehmende ans Ufer» auslösen. Das eigene Gerät klingelt nicht: Wer auslöst, weiss es.
+  Future<bool> raeumungStart(String grund) async {
+    final d = dienst, id = geraeteId();
+    if (d == null || grund.trim().isEmpty) return false;
+    _ack('${raeumTag(ji(d['inc']) ?? 0)}:$id');
+    return await act('incident/dienst/raeumung', {'inc': d['g'], 'id': id, 'grund': grund.trim()}, 'Alle im Dienst sind gemeldet.') != null;
+  }
+
+  /// Eigene Zone leer gemeldet? Auch, solange die Meldung noch auf das Netz wartet
+  bool get meineLeer {
+    final w = ausgang.eintraege.where((e) => e.route == 'incident/dienst/raeumung/leer' && e.body['inc'] == dienst?['g'] && e.body['posten'] == null).lastOrNull;
+    return w != null ? w.body['leer'] == 1 : meineRaeumung(dienst)?['leer'] != null;
+  }
+
+  Future<bool> raeumungLeer(bool leer, {Object? posten}) => _dienstAct('raeumung/leer', {'leer': leer ? 1 : 0, 'posten': ?posten});
+
+  /// Beenden, nur durch die Leitung; [trotzdem], wenn noch jemand im Wasser oder eine Zone offen ist
+  Future<bool> raeumungEnde({bool trotzdem = false}) async {
+    final r = raeumungFuer(dienst);
+    if (r != null) _ack('${raeumEndeTag(r.$1)}:${r.$2}'); // wer beendet, weiss es
+    return await act('incident/dienst/raeumung/ende', {'inc': dienst?['g'], 'ok': trotzdem ? 1 : 0}) != null;
+  }
+
+  /// Einstellungen der Leitung; nur die genannten ändern sich
+  Future<bool> dienstEinstellungen({List<String>? fkt, J? station, String? einheit, List<List<double>>? gebiet}) =>
+      _dienstAct('einstellungen', {'fkt': ?fkt, 'station': ?station, 'einheit': ?einheit, 'gebiet': ?gebiet}, 'Gespeichert');
+
+  Future<List<J>> windstationen(LatLng p) async => jl((await api.call('incident/dienst/windstationen', body: {'lat': p.latitude, 'lon': p.longitude}))['list']);
 }
