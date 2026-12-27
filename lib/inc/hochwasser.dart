@@ -1,5 +1,5 @@
 // Fenster «Hochwasser» der nativen Einsatz-App (SWRescue/SwiftwaterRescue#248, Gegenstück zu hochwasser-fenster.ts der Web-App):
-// überflutete Fläche und Sperren. Regeln: hochwasser_regeln.dart, Zustand: store_hochwasser.dart.
+// überflutete Fläche, eigene Pegelpunkte, Sperren und Gefahren. Regeln: hochwasser_regeln.dart, Zustand: store_hochwasser.dart.
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -7,7 +7,9 @@ import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import 'ctx.dart';
 import 'flaeche.dart';
+import 'gefahren.dart';
 import 'hochwasser_bausteine.dart';
+import 'pegelpunkte.dart';
 import 'sperren.dart';
 import 'store.dart';
 
@@ -42,7 +44,9 @@ class _HochwasserPanelState extends State<HochwasserPanel> {
       listenable: s,
       builder: (context, _) {
         final reiter = [
-          if (s.flutAn) ...[('flaeche', tr('Fläche')), ('sperren', _mit('Sperren', s.sperren.length))],
+          if (s.flutAn) ('flaeche', tr('Fläche')),
+          if (s.pegelAn) ('pegel', _mit('Pegel', s.pegelpunkte.where((p) => p['warnung'] != null).length)),
+          if (s.flutAn) ...[('sperren', _mit('Sperren', s.sperren.length)), ('gefahren', _mit('Gefahren', s.gefahrstellen.length))],
         ];
         final offen = reiter.any((r) => r.$1 == s.hwWahl.hw) ? s.hwWahl.hw : reiter.firstOrNull?.$1;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -51,7 +55,9 @@ class _HochwasserPanelState extends State<HochwasserPanel> {
           Expanded(
               child: switch (offen) {
             'flaeche' => FlaecheTeil(s: s, map: widget.map),
+            'pegel' => PegelpunkteTeil(s: s, map: widget.map),
             'sperren' => SperrenTeil(s: s, map: widget.map),
+            'gefahren' => GefahrenTeil(s: s, map: widget.map),
             _ => const Padding(padding: EdgeInsets.all(16), child: Mut('Kein laufender Einsatz.')),
           }),
         ]);

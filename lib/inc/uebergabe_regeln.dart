@@ -4,6 +4,8 @@
 // shift: {id, name, shift}}. Ein älterer Server liefert nichts, dann fehlt die Funktion ganz.
 import '../i18n.dart';
 import 'abfang_calc.dart' show AbfZeile;
+import 'hochwasser_regeln.dart';
+import 'stellen_regeln.dart';
 import 'swept.dart' show SwSeg;
 import 'util.dart';
 
@@ -96,6 +98,21 @@ String uePunktText(J p, String einheit) {
     'notiz_bis' => '${tr('Notiz')}, ${zeit('zeit')}: ${w('text')}',
     'notizen_weitere' => tr('${w('n')} weitere Notizen'),
     'schicht' => tr('Nächste Schicht ${w('name')}, ${zeit('zeit')}: ${w('n')} eingeteilt'),
+    // Hochwasser (SWRescue/SwiftwaterRescue#248)
+    'bilanz' => tr('Personen: ${w('gemeldet')} gemeldet, ${w('offen')} offen, ${w('sicher')} in Sicherheit, ${w('bleiben')} wollen bleiben'),
+    'bilanz_unbekannt' => tr('Stellen mit unbekannter Anzahl Personen: ${w('n')}'),
+    'flaeche' => tr('Überflutete Fläche ${w('ha')} ha, Stand ${zeit('zeit')}'),
+    'flaeche_leer' => tr('Kein Wasser mehr in der Fläche, Stand ${zeit('zeit')}'),
+    'stelle' => tr('${w('kuerzel')}: ${tr(dringlichkeiten[w('dringlichkeit')] ?? '')}, ${tr(stellenStand[w('stand')] ?? '')}, gemeldet ${zeit('seit')}'),
+    'stellen_weitere' => tr('${w('n')} weitere offene Einsatzstellen'),
+    'nachfragen' => tr('${w('kuerzel')}: will bleiben, nochmals nachfragen ${zeit('zeit')}'),
+    'kontrolle' => tr('${w('kuerzel')}: ${w('n')} von ${w('von')} Häusern kontrolliert'),
+    'kontrolle_nochmals' => tr('${w('kuerzel')}: ${w('n')} von ${w('von')} Häusern kontrolliert, nochmals hin: ${w('nochmals')}'),
+    'wegsperre' => tr('Sperre (${tr(sperrGruende[w('sperrgrund')] ?? '')}) seit ${zeit('seit')}, gesperrt für ${tr(sperrGeltung[w('geltung')] ?? '')}'),
+    'gefahr' => tr('Gefahr: ${tr(gefahrenArten[w('gefahr')] ?? '')}, seit ${zeit('seit')}'),
+    'schmutzwasser' => tr('Verschmutztes Wasser: Reinigung offen bei ${w('name')}, Kontakt ${zeit('zeit')}'),
+    'pegelpunkt' => tr('Pegelpunkt ${w('kuerzel')} ${w('name')}: ${w('wert')}, abgelesen ${zeit('zeit')}'),
+    'pegelpunkt_faellig' => tr('Pegelpunkt ${w('kuerzel')} ${w('name')}: ${w('wert')}, letzte Ablesung ${zeit('zeit')}, neue überfällig'),
     // Neuerer Server: nie verschweigen, dass es noch etwas gibt
     _ => tr('Weitere Angabe: bitte in der Web-App ansehen.'),
   };

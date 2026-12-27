@@ -7,11 +7,14 @@ import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/inc/ctx.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
 import 'package:swiftwater_rescue/inc/util.dart';
+import 'package:swiftwater_rescue/neu/ids.dart';
 
 const t0 = 1790000000;
 String iso(num s) => DateTime.fromMillisecondsSinceEpoch((s * 1000).round(), isUtc: true).toIso8601String();
 
 /// Kennung für Beispiele
+/// Konto mit der Nummer n, wie sie Ids.zahl liefert
+String konto(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 String gid(int n) => '0190a000-0000-7000-8000-${n.toString().padLeft(12, '0')}';
 
 class HwKarte implements MapCtl {
@@ -62,7 +65,9 @@ class _Konto extends Account {
 }
 
 class HwStore extends IncStore {
-  HwStore(this.netz) : super(_Konto(netz));
+  HwStore(this.netz) : super(_Konto(netz)) {
+    Ids.zahl(konto(1));
+  }
   final HwApi netz;
   @override
   Future<void> poll() async {}
@@ -99,6 +104,15 @@ J flaeche(int rang, double g, {bool stroemung = false, double lat = 47, double l
 J stand(int n, num zeit, List<J> flaechen, {bool erwartet = false, num ha = 1}) =>
     {'id': gid(400 + n), 'erwartet': erwartet, 'zeit': iso(zeit), 'erfasst': iso(t0 - 1000 + n), 'erfasstVon': null, 'hektaren': ha, 'flaechen': flaechen};
 J sperre(int n, List<List<double>> punkte) => {'id': gid(500 + n), 'form': 'Linie', 'punkte': punkte, 'grund': 'ueberflutet', 'fuer': 'alle', 'seit': iso(t0 - 60), 'bemerkung': null, 'erfasstVon': null};
+
+J gefahr(int n, String art, {double lat = 47, double lon = 8, int? abstand}) =>
+    {'id': gid(600 + n), 'art': art, 'breite': lat, 'laenge': lon, 'abstandM': abstand, 'bemerkung': null, 'gemeldet': iso(t0 - 60), 'erfasstVon': null};
+J ablesung(int n, num zeit, int cm) => {'id': gid(800 + n), 'zeit': iso(zeit), 'zentimeter': cm, 'kontoId': konto(1)};
+J pegelpunkt(int n, List<J> ablesungen, {String? warnung, num? faellig, int? schwelle, int? anstieg, bool aenderbar = true}) => {
+      'id': gid(700 + n), 'kuerzel': 'P$n', 'name': 'Holzbrücke', 'breite': 47, 'laenge': 8, 'standortId': null, 'schwelleCm': schwelle, 'anstiegCmProStunde': anstieg, 'intervallMinuten': 30, //
+      'zustaendigId': konto(1), 'erfasstVon': konto(1), 'zentimeter': ablesungen.last['zentimeter'], 'zeit': ablesungen.last['zeit'], 'cmProStunde': null, 'faellig': iso(faellig ?? t0 + 600), //
+      'warnung': warnung, 'warnungSeit': null, 'aenderbar': aenderbar, 'ablesungen': ablesungen,
+    };
 
 HwStore flutStore(List<J> staende, {bool leitung = true, List<J> sperren = const [], List<J> gefahren = const [], J hw = const {}}) => hwStore(hwStand(leitung: leitung, hw: {
       'karte': {'flaechenstand': 'x', 'sperren': sperren, 'gefahren': gefahren},

@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'anfahrt_leitung.dart';
 import 'anfahrt_regeln.dart';
 import 'ctx.dart';
+import 'gefahren.dart' show OrtHinweise;
 import 'pois.dart';
 import 'rd.dart';
 import 'stellen_regeln.dart';
@@ -131,6 +132,11 @@ List<J> taskStellen(IncStore s, J a) {
 J? taskGebiet(IncStore s, J a) => a['area'] == null ? null : s.kontrollgebiete.where((g) => g['id'] == a['area']).firstOrNull;
 
 /// Punkte des Orts eines Auftrags: Abschnitt bzw. Markierung, leer ohne Ort
+/// Orte für die Hinweise auf Gefahren, Wasser und Sperren (SWRescue/SwiftwaterRescue#248): je Stelle ein Punkt, sonst Strecke oder Gebiet
+List<({List<LatLng> punkte, bool gebiet})> taskOrte(IncStore s, J a) => a['place'] == 'stellen'
+    ? [for (final x in taskStellen(s, a)) (punkte: [?punktVon(x)], gebiet: false)]
+    : [(punkte: taskPts(s, a), gebiet: a['place'] == 'kontrolle')];
+
 List<LatLng> taskPts(IncStore s, J a) {
   if (a['place'] == 'abschnitt') return taskLine(a);
   if (a['place'] == 'kontrolle') return punkteVon(taskGebiet(s, a)?['flaeche']);
@@ -562,6 +568,7 @@ class _TaskPanelState extends State<TaskPanel> {
                         padding: const EdgeInsets.only(top: 3),
                         child: Text('Bereit bis ${taskReadyTxt(ready, DateTime.now())}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
                   for (final l in lines) Padding(padding: const EdgeInsets.only(top: 3), child: Text(l, style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontSize: 12))),
+                  if (run && s.flutAn) OrtHinweise(s: s, orte: taskOrte(s, a)),
                   if (js(a['reply']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('«${js(a['reply'])}»', style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
                   if (lead && run && jl(a['rcv']).isNotEmpty) ZustellListe(s: s, rcv: jl(a['rcv']), erneut: (_) => _erneut(a)),
                   if (btns.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: btns)),

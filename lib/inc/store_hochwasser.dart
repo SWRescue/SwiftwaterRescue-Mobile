@@ -40,6 +40,46 @@ class Sperrentwurf {
   final bemerkung = TextEditingController();
 }
 
+/// Angefangene Meldung einer oder mehrerer Gefahren am selben Ort
+class Gefahrentwurf {
+  Gefahrentwurf(this.arten, int? meter, String text)
+      : abstand = TextEditingController(text: '${meter ?? ''}'),
+        bemerkung = TextEditingController(text: text);
+  Set<String> arten;
+  final TextEditingController abstand, bemerkung;
+}
+
+/// Neuer (id == null) oder geänderter Pegelpunkt
+class Pegelentwurf {
+  Pegelentwurf(String name, {this.id, num? schwelleCm, num? anstiegCm, num? intervallMin, this.zustaendig})
+      : name = TextEditingController(text: name),
+        schwelle = TextEditingController(text: '${schwelleCm?.round() ?? ''}'),
+        anstieg = TextEditingController(text: '${anstiegCm?.round() ?? ''}'),
+        intervall = TextEditingController(text: '${intervallMin?.round() ?? ''}');
+  Pegelentwurf.von(J p)
+      : this(js(p['name']), id: js(p['id']), schwelleCm: jn(p['schwelleCm']), anstiegCm: jn(p['anstiegCmProStunde']), intervallMin: jn(p['intervallMinuten']), zustaendig: kennung(p['zustaendigId']));
+  final String? id;
+  final String neu = neueKennung();
+  final TextEditingController name, schwelle, anstieg, intervall;
+  int? zustaendig;
+
+  /// Leer ist erlaubt, sonst eine ganze Zahl im Bereich
+  static bool gueltig(TextEditingController t, int von, int bis) {
+    final n = int.tryParse(t.text.trim());
+    return t.text.trim().isEmpty || (n != null && n >= von && n <= bis);
+  }
+
+  bool get bereit => gueltig(schwelle, 1, 2000) && gueltig(anstieg, 1, 2000) && gueltig(intervall, 5, 720);
+
+  J get angaben => {
+        'name': name.text.trim(),
+        'schwelleCm': int.tryParse(schwelle.text.trim()),
+        'anstiegCmProStunde': int.tryParse(anstieg.text.trim()),
+        'intervallMinuten': int.tryParse(intervall.text.trim()),
+        'zustaendigId': Ids.guid(zustaendig),
+      };
+}
+
 /// Was in den Fenstern gewählt ist; bleibt stehen, während sie für die Karte schliessen
 class HwWahl {
   Object? einsatz;
@@ -50,6 +90,12 @@ class HwWahl {
   String? stand; // am Regler gewählter Stand der Fläche, null = der geltende
   Flaechenentwurf? entwurf;
   Sperrentwurf? sperre;
+  Gefahrentwurf? gefahr;
+  Pegelentwurf? pegel;
+  String? punkt, lesen; // aufgeklappter und gerade abgelesener Pegelpunkt
+  String? ablesung; // Kennung der Ablesung, bei einem zweiten Versuch dieselbe
+  int? cm;
+  void lesenEnde() => lesen = ablesung = cm = null;
   Verbleib? verbleib; // bleibt für die nächste Stelle stehen
 
   /// Erfasste Häuser und Ergebnisse, sofort gezeigt, bis sie der Server liefert: (Gebiet oder null, Haus, Anfrage, Zeit)
@@ -165,8 +211,8 @@ extension IncHochwasser on IncStore {
   // ---------- Fläche und Sperren ----------
 
   /// Knopf «Hochwasser» und sein Zähler
-  bool get hwOn => flutAn;
-  int get hwZahl => sperren.length;
+  bool get hwOn => flutAn || pegelAn;
+  int get hwZahl => sperren.length + gefahrstellen.length + pegelpunkte.where((p) => p['warnung'] != null).length;
 
   bool get flutAn => _hw('karte') != null;
   List<J> get flutStaende => jl(_hw('flut')?['staende']);
@@ -182,6 +228,35 @@ extension IncHochwasser on IncStore {
 
   /// Noch nicht gesendete Sperren; auch sie warnen vor dem Navigieren
   List<J> get sperrenWartend => _wartendNeu('incident/hw/sperre', sperren, 'seit');
+
+  // ---------- Gefahren und Schmutzwasser ----------
+
+  List<J> get gefahrstellen => jl(_hw('karte')?['gefahren']);
+  List<J> get gefahrstellenWartend => _wartendNeu('incident/hw/gefahr', gefahrstellen, 'gemeldet');
+
+  /// Kontakte mit verschmutztem Wasser: Die Leitung sieht alle, die übrigen nur den eigenen
+  J? get schmutz => _hw('schmutz');
+  bool get schmutzWartet => hwWartet('incident/hw/schmutz').any((x) => x.b['person'] == null);
+
+  /// Steht die eigene Reinigung noch aus?
+  bool get schmutzOffen => schmutzWartet || jl(schmutz?['kontakte']).any((k) => jb(k['offen']) && kennung(k['kontoId']) == uid);
+
+  // ---------- Eigene Pegelpunkte ----------
+
+  bool get pegelAn => _hw('pegel') != null;
+  int get pegelIntervall => ji(_hw('pegel')?['intervallMinuten']) ?? 30;
+  List<J> get pegelVorschlaege => jl(_hw('pegel')?['vorschlaege']);
+
+  /// Pegelpunkte; Ablesungen, die noch auf das Netz warten, sind mitgerechnet
+  List<J> get pegelpunkte {
+    final w = hwWartet('incident/hw/ablesung');
+    return [
+      for (final p in jl(_hw('pegel')?['punkte']))
+        mitAblesungen(p, [for (final x in w) if (x.b['punkt'] == p['id']) {...jm(x.b['anfrage']), 'zeit': x.zeit, 'kontoId': Ids.guid(uid), 'wartet': 1}]),
+    ];
+  }
+
+  List<J> get pegelWartend => _wartendNeu('incident/hw/pegelpunkt', jl(_hw('pegel')?['punkte']), 'zeit');
 
   List<J> _wartendNeu(String route, List<J> da, String zeit) => [
         for (final x in hwWartet(route))

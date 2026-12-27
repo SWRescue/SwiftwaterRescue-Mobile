@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../i18n.dart';
 import 'ctx.dart';
 import 'flaeche.dart' show tiefenText;
+import 'gefahren.dart' show gefahrText;
 import 'hochwasser_regeln.dart';
 import 'kontrolle.dart';
 import 'kontrolle_regeln.dart';
@@ -165,5 +166,56 @@ List<Widget> sperrenEbene(IncStore s, MapCtl map) {
         hwMarke(p[(p.length - 1) ~/ 2], hwSchild('⛔ ${tr(sperrTafel[x['fuer']] ?? 'gesperrt')}', rot), () => hwOeffnen(s, map, 'sperren'),
             breite: 170, alignment: p.length > 1 ? Alignment.bottomCenter : Alignment.center, key: Key('sperre-marke-${x['id']}')),
     ]),
+  ];
+}
+
+/// Gefahren als Schilder, dazu der empfohlene Abstand als Kreis um den genauen Ort
+List<Widget> gefahrenEbene(IncStore s, MapCtl map, MapCamera k) {
+  final l = s.flutAn && s.vis('gefahren') ? [for (final g in [...s.gefahrstellen, ...s.gefahrstellenWartend]) if (punktVon(g) != null) g] : const <J>[];
+  if (l.isEmpty) return const [];
+  final farbe = hexColor(gefahrFarbe), marken = s.stellenOn && s.vis('stellen') ? [for (final b in stellenBuendel(s.stellen, hwPixel(k))) punktVon(b.first)!] : const <LatLng>[];
+  return [
+    IgnorePointer(
+        child: CircleLayer(circles: [
+      for (final g in l)
+        if ((jn(g['abstandM']) ?? 0) > 0)
+          CircleMarker(point: punktVon(g)!, radius: jn(g['abstandM'])!.toDouble(), useRadiusInMeter: true, color: farbe.withValues(alpha: .12), borderColor: farbe, borderStrokeWidth: 2),
+    ])),
+    MarkerLayer(markers: [
+      for (final x in gefahrenschilder(l, marken, hwPixel(k)))
+        if ({for (final g in x.gefahren) js(g['art'])} case final arten)
+          Marker(
+              key: Key('gefahr-marke-${x.gefahren.first['id']}'),
+              point: x.punkt,
+              width: 170,
+              // unter der Marke der Stelle, damit deren Personenzahl sichtbar bleibt; der Rahmen reicht dazu weiter hinunter
+              height: x.unterStelle ? 2 * _darunter + 32 : 32,
+              child: Align(
+                  alignment: x.unterStelle ? Alignment.bottomCenter : Alignment.center,
+                  child: GestureDetector(
+                      onTap: () => hwOeffnen(s, map, 'gefahren'),
+                      child: Semantics(
+                          label: [for (final g in x.gefahren) [trn(gefahrenArten[g['art']] ?? 'Gefahr'), if (js(g['bemerkung']).isNotEmpty) js(g['bemerkung'])].join(' · ')].join(', '),
+                          child: hwSchild(arten.length == 1 ? gefahrText(arten.first) : arten.map(gefahrSymbol).join(' '), farbe))))),
+    ]),
+  ];
+}
+
+/// So viel tiefer (px) steht das Schild einer Gefahr bei einer Einsatzstelle
+const _darunter = 26.0;
+
+/// Eigene Pegelpunkte als «P1 +62 ▲», rot mit Warnung, orange bei überfälliger Ablesung
+List<Widget> pegelEbene(IncStore s, MapCtl map) {
+  final l = s.pegelAn && s.vis('pegelpunkte') ? s.pegelpunkte : const <J>[];
+  return [
+    if (l.isNotEmpty)
+      MarkerLayer(markers: [
+        for (final p in l)
+          if (punktVon(p) case final x?)
+            hwMarke(x, hwSchild('${js(p['kuerzel'])} ${vorzeichen(jn(p['zentimeter']))} ${pegelPfeil(p)}'.trim(), hexColor(pegelstand(p, s.now).farbe)), () {
+              s.hwWahl.punkt = js(p['id']);
+              hwOeffnen(s, map, 'pegel');
+            }, key: Key('pegel-marke-${p['id']}')),
+      ]),
   ];
 }

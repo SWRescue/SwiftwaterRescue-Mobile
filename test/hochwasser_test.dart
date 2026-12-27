@@ -12,6 +12,8 @@ import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/ausgang.dart';
 import 'package:swiftwater_rescue/inc/einsatzort_regeln.dart';
 import 'package:swiftwater_rescue/inc/ctx.dart';
+import 'package:swiftwater_rescue/inc/fuehrungsuhr_regeln.dart';
+import 'package:swiftwater_rescue/inc/gefahren.dart';
 import 'package:swiftwater_rescue/inc/hochwasser.dart';
 import 'package:swiftwater_rescue/inc/hochwasser_regeln.dart';
 import 'package:swiftwater_rescue/inc/kontrolle.dart';
@@ -19,6 +21,7 @@ import 'package:swiftwater_rescue/inc/kontrolle_regeln.dart';
 import 'package:swiftwater_rescue/inc/sperren.dart';
 import 'package:swiftwater_rescue/inc/stellen.dart';
 import 'package:swiftwater_rescue/inc/stellen_regeln.dart';
+import 'package:swiftwater_rescue/inc/uebergabe_regeln.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
 import 'package:swiftwater_rescue/inc/tasks.dart';
 import 'package:swiftwater_rescue/inc/util.dart';
@@ -416,6 +419,179 @@ void main() {
       expect(s.hwWahl.sperre, isNull);
       expect(k.offen, 'hw');
     });
+  });
+
+  group('Gefahren', () {
+    test('Stelle am selben Ort und dort schon gemeldete Arten', () {
+      final g = gefahr(1, 'strom', lat: 47.0001);
+      expect(stelleBei(g, [stelle(1, lat: 47.01, lon: 8), stelle(2, lat: 47, lon: 8)])?['id'], gid(2));
+      expect(stelleBei(g, [stelle(1, lat: 47.01, lon: 8)]), isNull);
+      expect(artenAmOrt([g, gefahr(2, 'gas', lat: 47.01)], const LatLng(47, 8)), {'strom'});
+      expect(artenAmOrt([g], null), isEmpty);
+    });
+
+    test('Ortshinweise: Abstand der Gefahr, tiefes Wasser, Sperren', () {
+      const ort = [(punkte: [LatLng(47, 8)], gebiet: false)];
+      expect(orthinweise(ort, [gefahr(1, 'gas', lat: 47.0025, abstand: 100)], const [], null), isNull); // 278 m
+      expect(orthinweise(ort, [gefahr(1, 'gas', lat: 47.0025, abstand: 300)], const [], null)?.gefahren.single.$2, closeTo(278, 2));
+      const mitten = [(punkte: [LatLng(47.5, 8.5)], gebiet: false)];
+      expect(orthinweise(mitten, const [], const [], stand(1, t0, [flaeche(0, 1)])), isNull);
+      expect(orthinweise(mitten, const [], const [], stand(1, t0, [flaeche(0, 1, stroemung: true)]))?.wasser?['rang'], 0);
+      expect(orthinweise(mitten, const [], const [], stand(1, t0, [flaeche(1, 1)]))?.wasser?['rang'], 1);
+      expect(orthinweise(ort, const [], [sperre(1, [[47.0005, 7.99], [47.0005, 8.01]])], null)?.sperren, hasLength(1));
+      // Im Gebiet ist der Abstand 0, auch weit vom Rand
+      const gebiet = [(punkte: [LatLng(47, 8), LatLng(47, 9), LatLng(48, 9), LatLng(48, 8)], gebiet: true)];
+      expect(orthinweise(gebiet, [gefahr(1, 'gas', lat: 47.5, lon: 8.5)], const [], null)?.gefahren.single.$2, 0);
+    });
+
+    test('Schilder: bei der Einsatzstelle darunter, sonst zusammengefasst', () {
+      math.Point<double> px(LatLng p) => math.Point(p.longitude * 1000, p.latitude * 1000);
+      final l = gefahrenschilder([gefahr(1, 'strom', lat: 47.01), gefahr(2, 'gas', lat: 50), gefahr(3, 'damm', lat: 50.02), gefahr(4, 'gas', lat: 50.04)], const [LatLng(47, 8)], px);
+      expect([for (final s in l) (s.unterStelle, [for (final g in s.gefahren) g['art']].join(','))], [(true, 'strom'), (false, 'gas,damm'), (false, 'gas')]);
+    });
+
+    testWidgets('Melden mit Abstand; ungültiger Abstand sperrt', (t) async {
+      final s = flutStore(const [], leitung: false)..hwWahl.hw = 'gefahren';
+      final k = await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      k.punkt = const LatLng(47, 8);
+      await tippe(t, find.byKey(const Key('gefahr-neu')));
+      await tippe(t, find.byKey(const Key('gefahr-gas')));
+      await t.enterText(find.byKey(const Key('gefahr-abstand')), '3');
+      await t.pump();
+      await tippe(t, find.byKey(const Key('gefahr-punkt')));
+      expect(s.netz.gesendet, isEmpty);
+      await t.enterText(find.byKey(const Key('gefahr-abstand')), '100');
+      await t.pump();
+      await tippe(t, find.byKey(const Key('gefahr-punkt')));
+      final a = jm(s.netz.gesendet.single.$2!['anfrage']);
+      expect([a['art'], a['abstandM'], a['breite'], a['bemerkung']], ['gas', 100, 47.0, null]);
+      expect(s.hwWahl.gefahr, isNull);
+    });
+
+    testWidgets('Gefahr an der Stelle: geht als eigene Meldung am selben Punkt hinaus', (t) async {
+      final s = flutStore(const [], gefahren: [gefahr(1, 'strom')]);
+      late HwKarte karte;
+      await zeige(t, (k) {
+        karte = k;
+        return Builder(builder: (c) => TextButton(onPressed: () => stelleErfassen(c, s, k, null, const LatLng(47, 8)), child: const Icon(Icons.add)));
+      });
+      await tippe(t, find.byIcon(Icons.add));
+      await t.pumpAndSettle();
+      await tippe(t, find.byKey(const Key('stelle-gefahr-strom'))); // schon gemeldet: gesperrt
+      await tippe(t, find.byKey(const Key('stelle-gefahr-oel_chemie')));
+      await tippe(t, find.byKey(const Key('stelle-gefahr-gas')));
+      await t.enterText(find.byKey(const Key('gefahr-bemerkung')), 'UN 1203');
+      await tippe(t, find.byKey(const Key('stelle-speichern')));
+      await t.pumpAndSettle();
+      expect([for (final g in s.netz.gesendet) g.$1], ['incident/hw/stelle', 'incident/hw/gefahr', 'incident/hw/gefahr']);
+      expect([for (final g in s.netz.gesendet.skip(1)) '${jm(g.$2!['anfrage'])['art']} ${jm(g.$2!['anfrage'])['bemerkung']}'], ['oel_chemie UN 1203', 'gas UN 1203']);
+      expect(karte.offen, 'stellen');
+    });
+
+    test('Ohne Ort bleibt die Gefahr im Formular stehen', () async {
+      final s = flutStore(const []);
+      expect(await gefahrenZurStelle(s, HwKarte(() => throw StateError('kein Fenster')), null, {'gas'}, 50, 'x'), 'hw');
+      expect([s.hwWahl.hw, s.hwWahl.gefahr!.arten, s.hwWahl.gefahr!.abstand.text], ['gefahren', {'gas'}, '50']);
+    });
+  });
+
+  group('Schmutzwasser', () {
+    J kontakte({bool offen = true}) => {
+          'schmutz': {'kontakte': [{'kontoId': konto(1), 'name': 'Einsatzkraft', 'gemeldet': iso(t0), 'offen': offen, 'imEinsatz': true}], 'checklisteId': null, 'checkliste': null},
+        };
+    Future<List<bool>> austritt(WidgetTester t, HwStore s, Key? tippen) async {
+      final r = <bool>[];
+      await zeige(t, (k) => Builder(builder: (c) => TextButton(onPressed: () async => r.add(await schmutzVerlassen(c, s)), child: const Icon(Icons.add))));
+      await tippe(t, find.byIcon(Icons.add));
+      if (tippen != null) await tippe(t, find.byKey(tippen));
+      return r;
+    }
+
+    testWidgets('Offene Reinigung: Hinweis vor dem Verlassen, nie eine Sperre', (t) async {
+      final s = flutStore(const [], hw: kontakte());
+      expect(await austritt(t, s, const Key('schmutz-trotzdem')), [true]);
+      expect(s.netz.gesendet, isEmpty);
+    });
+    testWidgets('Reinigung erledigt: bestätigt und verlässt', (t) async {
+      final s = flutStore(const [], hw: kontakte());
+      expect(await austritt(t, s, const Key('schmutz-erledigt')), [true]);
+      expect(s.netz.gesendet.single.$1, 'incident/hw/schmutz/rein');
+    });
+    testWidgets('Gereinigt: keine Rückfrage', (t) async => expect(await austritt(t, flutStore(const [], hw: kontakte(offen: false)), null), [true]));
+  });
+
+  group('Pegelpunkte', () {
+    test('Anstieg: über die letzte Stunde, sonst seit der vorherigen Ablesung', () {
+      expect(pegelAnstieg([ablesung(1, t0 - 7200, 0), ablesung(2, t0 - 3600, 10), ablesung(3, t0, 40)]), 30);
+      expect(pegelAnstieg([ablesung(1, t0 - 7200, 0), ablesung(3, t0, 40)]), 20);
+      expect(pegelAnstieg([ablesung(1, t0 - 60, 0), ablesung(3, t0, 40)]), isNull);
+      expect([vorzeichen(5), vorzeichen(0), vorzeichen(-3)], ['+5', '0', '−3']);
+    });
+
+    test('Wartende Ablesung rechnet Wert, Fälligkeit und Warnung', () {
+      final p = mitAblesungen(pegelpunkt(1, [ablesung(1, t0 - 3600, 0)], schwelle: 50), [ablesung(2, t0, 55)]);
+      expect([p['zentimeter'], p['cmProStunde'], p['warnung'], zeitS(p['faellig'])], [55, 55, 'schwelle', t0 + 1800]);
+      expect(mitAblesungen(pegelpunkt(1, [ablesung(1, t0 - 3600, 0)], anstieg: 20), [ablesung(2, t0, 25)])['warnung'], 'anstieg');
+      final alt = pegelpunkt(1, [ablesung(1, t0, 0)]);
+      expect(mitAblesungen(alt, [ablesung(1, t0, 0)]), same(alt));
+    });
+
+    test('Reihenfolge: Warnung, überfällig, übrige', () {
+      final a = [ablesung(1, t0, 0)];
+      expect([for (final p in pegelfolge([pegelpunkt(1, a), pegelpunkt(2, a, faellig: t0 - 1), pegelpunkt(3, a, warnung: 'schwelle')], t0)) p['kuerzel']], ['P3', 'P2', 'P1']);
+    });
+
+    HwStore pegel(List<J> punkte, {bool leitung = true, List<J> vorschlaege = const []}) =>
+        hwStore(hwStand(leitung: leitung, hw: {'pegel': {'punkte': punkte, 'vorschlaege': vorschlaege, 'intervallMinuten': 30}}));
+
+    testWidgets('Ohne Fläche nur der Reiter Pegel; Ablesen mit Schritten', (t) async {
+      final s = pegel([pegelpunkt(1, [ablesung(1, t0 - 3600, 0), ablesung(2, t0 - 600, 40)])]);
+      await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      expect(find.byKey(const Key('reiter-flaeche')), findsNothing);
+      await tippe(t, find.textContaining('P1 · Holzbrücke'));
+      expect(find.byKey(Key('pegel-verlauf-${gid(701)}')), findsOneWidget);
+      expect(find.byKey(Key('ablesung-weg-${gid(802)}')), findsOneWidget);
+      expect(find.byKey(Key('ablesung-weg-${gid(801)}')), findsNothing); // die erste ist der Nullpunkt
+      await tippe(t, find.byKey(Key('pegel-ablesen-${gid(701)}')));
+      await tippe(t, find.byKey(const Key('pegel-schritt-20')));
+      await tippe(t, find.byKey(const Key('pegel-schritt--5')));
+      await tippe(t, find.byKey(const Key('pegel-speichern')));
+      final (route, body) = s.netz.gesendet.single;
+      expect([route, body!['punkt'], jm(body['anfrage'])['zentimeter']], ['incident/hw/ablesung', gid(701), 55]);
+      expect(s.hwWahl.lesen, isNull);
+    });
+
+    testWidgets('Setzen: Zuständig bin ich, leere Schwellen bleiben leer', (t) async {
+      final s = pegel(const [], leitung: false);
+      final k = await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      k.punkt = const LatLng(47, 8);
+      await tippe(t, find.byKey(const Key('pegel-neu')));
+      await t.enterText(find.byKey(const Key('pegel-name')), 'Steg');
+      await t.enterText(find.byKey(const Key('pegel-schwelle')), '0');
+      await t.pump();
+      await tippe(t, find.byKey(const Key('pegel-setzen')));
+      expect(s.netz.gesendet, isEmpty);
+      await t.enterText(find.byKey(const Key('pegel-schwelle')), '80');
+      await t.pump();
+      await tippe(t, find.byKey(const Key('pegel-setzen')));
+      expect(jm(jm(s.netz.gesendet.single.$2!['anfrage'])['angaben']), {'name': 'Steg', 'schwelleCm': 80, 'anstiegCmProStunde': null, 'intervallMinuten': 30, 'zustaendigId': konto(1)});
+    });
+
+    testWidgets('Vorbereiteter Pegelpunkt: ein Tipp genügt', (t) async {
+      final s = pegel(const [], vorschlaege: [{'standortId': gid(900), 'name': 'Messlatte', 'breite': 47, 'laenge': 8, 'distanzM': 120.4}]);
+      await zeige(t, (k) => HochwasserPanel(s: s, map: k));
+      await tippe(t, find.byKey(Key('pegel-vorschlag-${gid(900)}')));
+      expect(jm(s.netz.gesendet.single.$2!['anfrage'])['standortId'], gid(900));
+    });
+  });
+
+  test('Pendenzen und Übergabe nennen Stelle, Gebiet und Pegelpunkt', () {
+    Pendenz p(String art, J v) => Pendenz(id: art, art: art, stufe: 'faellig', werte: v);
+    expect(pendTitel(p('stelle_sofort', {'kuerzel': 'E1'})), 'Einsatzstelle E1: sofort, ohne Auftrag');
+    expect(pendTitel(p('kontrolle_nochmals', {'kuerzel': 'K1', 'n': '3'})), 'Kontrollgebiet K1, nochmals hin: 3');
+    expect(pendFenster(p('pegel_ablesung', const {}))?.$1, 'hw');
+    expect(uePunktText(uePunkt('risiken', 'gefahr', {'gefahr': 'strom', 'seit': iso(t0)}), 'ms'), startsWith('Gefahr: Strom, seit '));
+    expect(uePunktText(uePunkt('offenes', 'kontrolle', {'kuerzel': 'K1', 'n': '3', 'von': '8'}), 'ms'), 'K1: 3 von 8 Häusern kontrolliert');
   });
 
   test('Auftrag zu Einsatzstellen: Ziel ist die nächste offene Stelle', () {

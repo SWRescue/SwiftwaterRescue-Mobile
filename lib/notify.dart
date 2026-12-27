@@ -204,7 +204,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
-  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag|lagerapport|pendenz';
+  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag|lagerapport|pendenz|gefahr|pegelpunkt_warnung|pegelpunkt_faellig';
   final re = inc == null ? RegExp('^([imkvxha]|pk|$push):') : RegExp('^(i:$inc\$|pk:$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
   try {

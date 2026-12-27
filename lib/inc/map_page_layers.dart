@@ -422,7 +422,7 @@ extension _IncLayers on _IncPageState {
                           child: const Text('✉', style: TextStyle(color: Colors.white))))))
               .toList()));
     }
-    if (_mapReady) out.addAll([...sperrenEbene(s, this), ...kontrolleEbene(s, this, mc.camera), ...stellenEbene(s, this, mc.camera)]); // SWRescue/SwiftwaterRescue#248
+    if (_mapReady) out.addAll([...sperrenEbene(s, this), ...kontrolleEbene(s, this, mc.camera), ...pegelEbene(s, this), ...gefahrenEbene(s, this, mc.camera), ...stellenEbene(s, this, mc.camera)]); // SWRescue/SwiftwaterRescue#248
     // Einsatzkräfte und Externe (gruppiert)
     out.add(Builder(builder: _peopleLayer));
     // Helikopter

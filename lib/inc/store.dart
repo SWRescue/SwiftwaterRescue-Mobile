@@ -96,6 +96,8 @@ const viewCatsAll = [
   ('stellen', 'Einsatzstellen', 'esite'), // SWRescue/SwiftwaterRescue#248
   ('flut', 'Überflutete Fläche', 'flood'),
   ('sperren', 'Sperren', 'flood'),
+  ('gefahren', 'Gefahren', 'flood'),
+  ('pegelpunkte', 'Pegelpunkte', 'gauge'),
   ('posten', 'Posten des Sicherungsdienstes', ''),
   ('task', 'Aufträge', 'task'), // SWRescue/SwiftwaterRescue#117
   ('pt', 'Markierungen', 'poi'),
@@ -665,7 +667,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<(String, String, String)> viewCats() =>
-      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'stellen' ? stellenOn : v.$1 == 'flut' || v.$1 == 'sperren' ? flutAn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'posten' ? dienst != null : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
+      viewCatsAll.where((v) => v.$1 == 'air' ? jb(st?['air']) : v.$1 == 'geo' ? feat('geo') && geoKinds.isNotEmpty : v.$1 == 'veh' ? (st?['veh'] is Map) : v.$1 == 'meteo' ? mtOn : v.$1 == 'stellen' ? stellenOn : const {'flut', 'sperren', 'gefahren'}.contains(v.$1) ? flutAn : v.$1 == 'pegelpunkte' ? pegelAn : v.$1 == 'sw' ? swOn : v.$1 == 'task' ? taskOn : v.$1 == 'posten' ? dienst != null : v.$1 == 'ort' ? ortOn : (v.$3.isEmpty || feat(v.$3))).toList(); // Fahrzeuge nur, wenn der Server sie liefert (Issue #177)
 
   /// Objektarten der Geodaten-Ebene, die die Verwaltung anbietet (Issue #182)
   List<J> get geoKinds => jl(st?['geo_kinds']).where((k) => jb(k['live'])).toList();

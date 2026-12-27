@@ -133,4 +133,49 @@ final Map<String, Future<J> Function(Bruecke b, J body, Map<String, String> q)> 
     await b._del(b._t('einsaetze/${b._fuer(body)}/sperren/${materialGuid(body['sperre'])}'));
     return Bruecke._ok;
   },
+  'incident/hw/gefahr': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/gefahren'), _hwErfasst(body, 'gemeldet'));
+    return Bruecke._ok;
+  },
+  'incident/hw/gefahr/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/gefahren/${materialGuid(body['gefahr'])}'));
+    return Bruecke._ok;
+  },
+  'incident/hw/schmutz': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/schmutzwasser'), {'kontoId': Ids.guid(body['person'])});
+    return Bruecke._ok;
+  },
+  'incident/hw/schmutz/rein': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/schmutzwasser/${Ids.guid(body['person'])}/bestaetigen'));
+    return Bruecke._ok;
+  },
+  'incident/hw/schmutz/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/schmutzwasser/${Ids.guid(body['person'])}'));
+    return Bruecke._ok;
+  },
+  'incident/hw/pegelpunkt': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/pegelpunkte'), _hwErfasst(body, 'zeit'));
+    b._hw.pegelZeit = DateTime(2000);
+    return Bruecke._ok;
+  },
+  'incident/hw/pegelpunkt/aendern': (b, body, _) async {
+    await b._put(b._t('einsaetze/${b._fuer(body)}/pegelpunkte/${materialGuid(body['punkt'])}'), _hwAnfrage(body));
+    b._hw.pegelZeit = DateTime(2000);
+    return Bruecke._ok;
+  },
+  'incident/hw/pegelpunkt/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/pegelpunkte/${materialGuid(body['punkt'])}'));
+    b._hw.pegelZeit = DateTime(2000);
+    return Bruecke._ok;
+  },
+  'incident/hw/ablesung': (b, body, _) async {
+    await b._post(b._t('einsaetze/${b._fuer(body)}/pegelpunkte/${materialGuid(body['punkt'])}/ablesungen'), _hwErfasst(body, 'zeit'));
+    b._hw.pegelZeit = DateTime(2000);
+    return Bruecke._ok;
+  },
+  'incident/hw/ablesung/weg': (b, body, _) async {
+    await b._del(b._t('einsaetze/${b._fuer(body)}/pegelpunkte/${materialGuid(body['punkt'])}/ablesungen/${materialGuid(body['ablesung'])}'));
+    b._hw.pegelZeit = DateTime(2000);
+    return Bruecke._ok;
+  },
 };

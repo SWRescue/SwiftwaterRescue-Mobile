@@ -11,7 +11,9 @@ import '../zustellung.dart' show zuAuftrag;
 import 'ctx.dart';
 import 'einsatzort.dart';
 import 'einsatzort_regeln.dart';
+import 'gefahren.dart';
 import 'hochwasser_bausteine.dart';
+import 'hochwasser_regeln.dart';
 import 'kontrolle.dart';
 import 'photos.dart';
 import 'stellen_personen.dart';
@@ -282,6 +284,7 @@ class _StelleDetailState extends State<StelleDetail> {
           HwMarke(stellenStand[x['stand']] ?? ''),
         ]),
       ]),
+      if (p != null) OrtHinweise(s: s, orte: [(punkte: [p], gebiet: false)]),
       if (x['personenstand'] is Map && (mitPersonen(art) || art == 'tiere')) StellePersonen(s: s, x: x),
       for (final a in auftraege) _auftrag(a),
       if (js(x['partner']).isNotEmpty) Mut('${tr('Übernommen von')} ${js(x['partner'])}'),
@@ -341,12 +344,18 @@ class _Entwurf {
   String art, dringlichkeit;
   final TextEditingController personen, tiere, bemerkung;
   final List<String> bedarf;
+  final gefahren = <String>{}; // Gefahr an der Stelle: geht nach dem Speichern als eigene Meldung hinaus
+  final gefahrAbstand = TextEditingController(), gefahrBemerkung = TextEditingController();
   bool eigene = false; // schon gefragt, ob es dieselbe Stelle ist
 
   int? _zahl(TextEditingController t) => switch (int.tryParse(t.text.trim())) { final n? when n >= 0 => n, _ => null };
 
   /// Pflicht ist nur der Ort: Adresse, Objekt oder Punkt
   bool get bereit => ort.adr.trim().isNotEmpty || ort.obj.trim().isNotEmpty || ort.p != null;
+
+  /// Gewählte Gefahren, die an diesem Ort noch nicht gemeldet sind
+  Set<String> neueGefahren(IncStore s) => s.flutAn ? gefahren.difference(gemeldet(s)) : const {};
+  Set<String> gemeldet(IncStore s) => artenAmOrt([...s.gefahrstellen, ...s.gefahrstellenWartend], ort.p);
 
   J anfrage(String? zuStelle) {
     String? leer(String t) => t.trim().isEmpty ? null : t.trim();
@@ -371,11 +380,12 @@ class _Entwurf {
 /// Einsatzstelle melden (x == null) oder ändern. Für den Punkt schliesst die Seite und öffnet danach mit denselben Angaben.
 Future<void> stelleErfassen(BuildContext c, IncStore s, MapCtl map, [J? x, LatLng? punkt]) async {
   final nav = Navigator.of(c, rootNavigator: true), e = _Entwurf(x, punkt), inc = s.inc?['id'];
-  while (await nav.push(MaterialPageRoute<String>(builder: (_) => _StelleSeite(s: s, e: e, inc: inc))) == 'karte') {
+  String? ergebnis;
+  while ((ergebnis = await nav.push(MaterialPageRoute<String>(builder: (_) => _StelleSeite(s: s, e: e, inc: inc)))) == 'karte') {
     final p = await map.pickPoint('Tippe auf den Ort der Einsatzstelle.');
     if (p != null) e.ort = e.ort.mitPunkt(p);
   }
-  map.openPanel('stellen');
+  map.openPanel(ergebnis == 'gemeldet' ? await gefahrenZurStelle(s, map, e.ort.p, e.neueGefahren(s), meterAus(e.gefahrAbstand), e.gefahrBemerkung.text) : 'stellen');
 }
 
 class _StelleSeite extends StatefulWidget {
@@ -399,7 +409,7 @@ class _StelleSeiteState extends State<_StelleSeite> {
     final ok = e.id == null ? await s.hwAct('incident/hw/stelle', {'anfrage': a}, 'Einsatzstelle gemeldet') : await s.hwAct('incident/hw/aendern', {'stelle': e.id, 'anfrage': a}, 'Gespeichert');
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) Navigator.pop(context);
+    if (ok) Navigator.pop(context, 'gemeldet');
   }
 
   Widget _anzahl(String titel, TextEditingController t, String art, String schluessel) => Padding(
@@ -448,13 +458,30 @@ class _StelleSeiteState extends State<_StelleSeite> {
                             minLines: 2,
                             maxLines: 5,
                             decoration: InputDecoration(labelText: trn('Bemerkung'), hintText: trn('z. B. Wasser im Gebäude, Zugang über Hintereingang'), border: const OutlineInputBorder())),
+                        if (s.flutAn) ...[
+                          HwWahlChips<String>(
+                              schluessel: 'stelle-gefahr',
+                              titel: 'Gefahr an der Stelle (freiwillig)',
+                              werte: {for (final a in gefahrenArten.keys) a: gefahrText(a)},
+                              gesperrt: e.gemeldet(s).contains,
+                              an: (a) => e.gefahren.contains(a) || e.gemeldet(s).contains(a),
+                              onTap: (a) => setState(() => e.gefahren.contains(a) ? e.gefahren.remove(a) : e.gefahren.add(a))),
+                          if (e.neueGefahren(s).isNotEmpty) ...[
+                            GefahrFelder(abstand: e.gefahrAbstand, bemerkung: e.gefahrBemerkung, titel: 'Zur Gefahr, z. B. Stoff oder UN-Nummer (freiwillig)', onChanged: () => setState(() {})),
+                            Mut(
+                                e.ort.p != null
+                                    ? 'Die Gefahr kommt beim Speichern automatisch in die Liste «Gefahren». Wer in der Nähe ist, erhält eine Meldung.'
+                                    : 'Ohne Punkt der Stelle tippst du nach dem Speichern den Ort der Gefahr auf der Karte an. Sie kommt dann in die Liste «Gefahren».',
+                                size: 12),
+                          ],
+                        ],
                         const Mut('Bitte keine Namen und keine Diagnosen eintragen.', size: 12),
                       ]))),
               // Unten fest: Die Frage nach einer doppelten Meldung darf niemand übersehen
               HwFuss(
                   child: nahe.isEmpty
                       ? HwTasten([
-                          HwTaste(e.id == null ? 'Melden' : 'Speichern', key: const Key('stelle-speichern'), _busy || !e.bereit ? null : () => _melden(null), primaer: true),
+                          HwTaste(e.id == null ? 'Melden' : 'Speichern', key: const Key('stelle-speichern'), _busy || !e.bereit || (e.neueGefahren(s).isNotEmpty && !abstandGueltig(meterAus(e.gefahrAbstand))) ? null : () => _melden(null), primaer: true),
                           HwTaste('Abbrechen', _busy ? null : () => Navigator.pop(context)),
                         ])
                       : HwHinweis(key: const Key('stelle-doppelt'), children: [

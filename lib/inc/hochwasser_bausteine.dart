@@ -8,6 +8,9 @@ import 'util.dart';
 /// Zeile einer noch nicht gesendeten Meldung
 const hwWartetText = 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.';
 
+/// Fehler unter einem Zahlenfeld
+String erlaubtText(int von, int bis) => 'Erlaubt: $von bis $bis';
+
 /// Kasten mit Farbband links; mit [onTap] antippbar, mit [dran] hervorgehoben
 class HwZeile extends StatelessWidget {
   const HwZeile({super.key, required this.farbe, required this.children, this.onTap, this.dran = false});
