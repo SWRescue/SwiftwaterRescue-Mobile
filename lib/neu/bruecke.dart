@@ -4789,6 +4789,15 @@ class Bruecke {
       await b._put(b._t('ich/vorwarnungen'), {'erhalten': body['erhalten']});
       return _ok;
     },
+    // Mitteilungen der Organisation: kein Gegenstück in der PHP-Version, darum in der Form der neuen API
+    'news': (b, _, _) async => await b._get(b._t('ich/mitteilungen')) as J,
+    'news/gelesen': (b, body, _) async {
+      await b._post(b._t('ich/mitteilungen/gelesen'), {'ids': [for (final id in body['ids'] as List) materialGuid(id)]});
+      return _ok;
+    },
+    'news/bestaetigen': (b, body, _) async => await b._post(b._t('ich/mitteilungen/${materialGuid(body['id'])}/kenntnisnahme')) as J,
+    'news/meldung': (b, body, _) async =>
+        (body['an'] is bool ? await b._put(b._t('ich/mitteilungen/meldung'), {'eingeschaltet': body['an']}) : await b._get(b._t('ich/mitteilungen/meldung'))) as J,
     'avail/rules': (b, _, _) async {
       final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
       int min(Object? hm) {
