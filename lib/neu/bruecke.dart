@@ -720,6 +720,8 @@ J anfahrtAlt(J a) {
     'bloecke': texte(v['bloecke']),
     'knoepfe': texte(v['knoepfe']),
     'minuten': [for (final m in (v['verspaetung'] is List ? v['verspaetung'] as List : const [5, 10, 20])) ?zahl(m)?.toInt()],
+    // Fahrzeugdisplay; null auf einem Server, der es nicht kennt
+    'fahrzeugdisplay': v['fahrzeugdisplay'] is Map ? Map<String, dynamic>.from(v['fahrzeugdisplay'] as Map) : null,
     'd': v['zugestellt'] == false ? 0 : 1,
     's': v['gesehen'] == false ? 0 : 1,
     'laender': [
@@ -3674,8 +3676,24 @@ class Bruecke {
       final e = await b._get(b._e()) as J;
       final id = b._optionId('${body['mode']}', (e['einsatz'] as J?)?['kategorie'] as String?);
       if (id == null) throw ApiError('Ungültige Auswahl', 400);
-      await b._post(b._e('annehmen'), {'einrueckoptionId': id, 'wechseln': true});
+      await b._post(b._e('annehmen'), {'einrueckoptionId': id, 'wechseln': body['wechseln'] == null || wahr(body['wechseln'])});
       await b._plsNachtragen();
+      return _ok;
+    },
+    // «Annehmen» in der Alarmmeldung: mit der vorgeschlagenen Einrückoption und nie als Wechsel aus einem anderen Einsatz.
+    // Der Vorschlag wird erst beim Senden geladen, darum lässt sich der Knopf auch im Funkloch vormerken.
+    'incident/annehmen': (b, body, _) async {
+      final id = b._fuer(body), e = await b._get(b._t('einsaetze/$id')) as J, ich = e['ich'] as J? ?? const {};
+      if (wahr(ich['teilnehmend'])) return _ok;
+      final o = ich['vorschlag'];
+      if (o is! String) throw ApiError('Bitte wähle in der App, wie du einrückst.', 409);
+      await b._post(b._t('einsaetze/$id/annehmen'), {'einrueckoptionId': o, 'wechseln': false});
+      return _ok;
+    },
+    // Live-Aktivität auf dem Sperrbildschirm und im CarPlay-Dashboard: Der Server führt sie über Push nach
+    'incident/live': (b, body, _) async {
+      final pfad = wahr(body['an']) ? 'live-aktivitaet' : 'live-aktivitaet/abmelden';
+      await b._post(b._t('einsaetze/${b._fuer(body)}/$pfad'), {'geraetToken': body['geraet'], 'token': body['token']});
       return _ok;
     },
     'incident/leave': (b, _, _) async {
@@ -3683,12 +3701,19 @@ class Bruecke {
       return _ok;
     },
     // Rückmeldung auf das Aufgebot (Issue #180): «komme nicht», «komme später» (Minuten) und zurücknehmen
-    'incident/decline': (b, _, _) async {
-      await b._post(b._e('absagen'));
+    'incident/decline': (b, body, _) async {
+      await b._post(b._t('einsaetze/${b._fuer(body)}/absagen'));
       return _ok;
     },
     'incident/later': (b, body, _) async {
-      await b._post(b._e('spaeter'), {'minuten': (body['minutes'] as num?)?.toInt()});
+      // ohne Minuten (Knopf der Meldung): die erste Stufe des Einsatztyps
+      final id = b._fuer(body);
+      var m = (body['minutes'] as num?)?.toInt();
+      if (m == null) {
+        final stufen = ((await b._get(b._t('einsaetze/$id')) as J)['spaeterStufen'] as List? ?? const []).whereType<num>().map((x) => x.toInt()).toList()..sort();
+        m = stufen.firstOrNull ?? 15;
+      }
+      await b._post(b._t('einsaetze/$id/spaeter'), {'minuten': m});
       return _ok;
     },
     'incident/reply/undo': (b, _, _) async {
@@ -3800,7 +3825,7 @@ class Bruecke {
     },
     'incident/status': (b, body, _) async {
       // erfasst_um: vorgemerkter Status aus dem Funkloch, überschreibt keinen neueren
-      await b._put(b._e('status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min'], 'verspaetungMinuten': ?body['delay_min'], 'erfasstUm': ?body['erfasst_um']});
+      await b._put(b._t('einsaetze/${b._fuer(body)}/status'), {'kontoId': Ids.guid(body['user_id']), 'code': body['code'], 'etaMinuten': body['eta_min'], 'verspaetungMinuten': ?body['delay_min'], 'erfasstUm': ?body['erfasst_um']});
       return _ok;
     },
     // Ansicht «Anfahrt»: Gebrauch und Stufe, regelmässig bestätigt
@@ -4365,7 +4390,7 @@ class Bruecke {
       return _ok;
     },
     'shift/arrived': (b, body, _) async {
-      await b._put(b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/eingetroffen'), {'da': wahr(body['da'])});
+      await b._put(b._t('planungen/${materialGuid(body['id'])}/schichten/${materialGuid(body['schichtId'])}/eingetroffen'), {'da': wahr(body['da']), 'erfasstUm': ?body['erfasst_um']});
       return _ok;
     },
     // Reservationen von Fahrzeugen und Belegungsplan, ebenso
@@ -4662,10 +4687,10 @@ class Bruecke {
       await b._put(b._e('wassertemperatur'), {'grad': zahl(body['temp'])});
       return _ok;
     },
-    'incident/dman/ok': (b, _, _) async {
-      final s = await b._get(b._e('sicherheit')) as J;
+    'incident/dman/ok': (b, body, _) async {
+      final e = 'einsaetze/${b._fuer(body)}', s = await b._get(b._t('$e/sicherheit')) as J;
       for (final t in (s['totmann'] as List? ?? []).cast<J>().where((t) => wahr(t['eigene']))) {
-        await b._post(b._e('totmann/${t['id']}'), {'antwort': 'ok'});
+        await b._post(b._t('$e/totmann/${t['id']}'), {'antwort': 'ok', 'erfasstUm': ?body['erfasst_um']});
       }
       return _ok;
     },

@@ -229,12 +229,16 @@ final _neuerAuftrag = RegExp(r'^(Neuer Auftrag|New task|Nouvelle mission|Nuovo i
 bool _rzAlarm(Map<String, dynamic> d) => d['schluessel'] != 'rueckzug_aufgehoben' && d['stufe'] == 'Kritisch';
 
 NoteBezug? pushBezug(Map<String, dynamic> d) {
-  final e = d['einsatzId'], b = d['bezug'], art = d['art'];
-  if (e is! String || b is! String || b.isEmpty || (art != zuAuftrag && art != zuNachricht && art != rzArt && art != pkArt)) return null;
+  final e = d['einsatzId'], b = d['bezug'], art = d['art'], von = '${d['absender'] ?? ''}';
+  // Alarm und Totmann-Rückfrage: nur, wenn der Server die Knöpfe nennt. Ein Ernstfall oder die Meldung an die Leitung hat keine
+  final kn = '${d['knoepfe'] ?? ''}'.split(',');
+  if (e is String && art == alArt) return kn.contains(aktAnnehmen) ? NoteBezug(e, alArt, e) : null;
+  if (e is String && art == tmArt) return kn.contains(aktAllesOk) ? NoteBezug(e, tmArt, e) : null;
+  if (e is! String || b is! String || b.isEmpty || !const {zuAuftrag, zuNachricht, rzArt, pkArt}.contains(art)) return null;
   if (art == pkArt) return NoteBezug(e, pkArt, b);
-  if (art == rzArt) return _rzAlarm(d) ? NoteBezug(e, rzArt, b) : null;
+  if (art == rzArt) return _rzAlarm(d) ? NoteBezug(e, rzArt, b, von: von) : null;
   final s = d['schluessel'];
-  return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}') : NoteBezug(e, zuAuftrag, b, offen: s is String ? _offeneAuftraege.contains(s) : _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
+  return art == zuNachricht ? NoteBezug(e, zuNachricht, b, text: '${d['text'] ?? ''}', von: von) : NoteBezug(e, zuAuftrag, b, von: von, offen: s is String ? _offeneAuftraege.contains(s) : _neuerAuftrag.hasMatch('${d['titel'] ?? ''}'));
 }
 
 /// iOS: Knopf einer Push-Nachricht. Das System zeigt sie selbst, deshalb nimmt AppDelegate.swift die Antwort entgegen und startet dafür
@@ -271,7 +275,7 @@ Future<({String titel, String text})?> pushAktion(String aktion, Map<String, dyn
 /// Push erhalten: «zugestellt» melden, sofern die Organisation das nutzt. Der Server übernimmt nur, was an die Person geht.
 Future<void> _zugestellt(Account a, Map<String, dynamic> d) async {
   final b = pushBezug(d);
-  if (b == null || b.art == pkArt || !a.api.neu) return;
+  if (b == null || const {pkArt, alArt, tmArt}.contains(b.art) || !a.api.neu) return;
   if (b.art == rzArt) return rueckzugEmpfang(a, b); // immer, die Einsatzleitung muss wissen, wer keinen Empfang hat
   if (!(await NoteVorgabe.laden(a.id)).zugestellt) return;
   await zustellungMelden(a.api, [ZuEintrag(b.art, b.id, zugestellt: serverzeit(DateTime.now()))], einsatz: b.einsatz);
@@ -287,6 +291,16 @@ Future<void> pushBackground(RemoteMessage m) async {
 }
 
 /// Beim Start: Firebase einrichten, Nachrichten im Vordergrund selbst anzeigen, Antippen öffnet das Konto (onOpen).
+/// Token dieses Geräts für den Server; null ohne Push
+Future<String?> geraetToken() async {
+  try {
+    // ignore: deprecated_member_use
+    return await FirebaseMessaging.instance.getToken();
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<void> initPush(void Function(String accId, String tag) onOpen) async {
   if (!await _initFirebase()) return;
   FirebaseMessaging.onBackgroundMessage(pushBackground);

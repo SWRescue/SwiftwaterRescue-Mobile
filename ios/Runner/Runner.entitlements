@@ -12,6 +12,9 @@
 	<!-- Zeitkritische Hinweise (Alarmstufe «hoch», durchbrechen einen Fokus). -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- CarPlay, Kategorie «Public Safety». Apple gibt sie je App frei; wie bei den kritischen Hinweisen muss das Profil sie enthalten. -->
+	<key>com.apple.developer.carplay-public-safety</key>
+	<true/>
 	<!-- NFC-Tags am Material lesen und beschreiben. Das Provisioning-Profil muss «NFC Tag Reading» enthalten, sonst scheitert der Build. -->
 	<key>com.apple.developer.nfc.readersession.formats</key>
 	<array>

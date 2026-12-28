@@ -256,6 +256,15 @@ class _MeineSchichtenSeiteState extends State<MeineSchichtenSeite> with AlarmSch
     if (mounted) setState(() => _busy = false);
   }
 
+  /// «Ich bin da»: im Funkloch vorgemerkt, es zählt der Zeitpunkt der Eingabe
+  Future<void> _eintreffen(J d) async {
+    setState(() => _busy = true);
+    final ok = await store.act('shift/arrived', {'id': d['planungId'], 'schichtId': d['schichtId'], 'da': true}, null, true) != null, wartet = store.vorgemerkt, f = store.letzterFehler;
+    if (mounted) _melden(context, ok ? 'Als eingetroffen gemeldet.' : (wartet ? 'Kein Netz: wird gesendet, sobald die Verbindung zurück ist.' : f ?? 'Unerwarteter Fehler'), fehler: !ok && !wartet);
+    await _laden();
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _kannNicht(J d) async {
     if (!await confirmDlg(context, 'Die Leitung erfährt, dass du diese Schicht nicht übernimmst.', title: 'Wirklich absagen?', ok: 'Kann nicht', cancel: 'Zurück', danger: true)) return;
     if (mounted) await _tun('shift/confirm', d, {'ja': false}, 'Die Leitung weiss, dass du nicht kannst.');
@@ -274,7 +283,7 @@ class _MeineSchichtenSeiteState extends State<MeineSchichtenSeite> with AlarmSch
       if (js(d['ausbildungFehlt']) case final t when t.isNotEmpty)
         RangHinweis('⚠ ${trMit('Dir fehlt: {0}', [t])}. ${tr('Dein Platz gilt als offen, bis die Leitung ihn bestätigt.')}', farbe: accRed),
       if (stand == 'angefragt') _gross('Bestätigen', _busy ? null : () => _tun('shift/confirm', d, {'ja': true}, 'Bestätigt.'), icon: Icons.check, farbe: okGreen, key: ValueKey('ja-$id')),
-      if (eintreffenMoeglich(d, _jetzt)) _gross('Ich bin da', _busy ? null : () => _tun('shift/arrived', d, {'da': true}, 'Als eingetroffen gemeldet.'), icon: Icons.place, farbe: okGreen, key: ValueKey('da-$id')),
+      if (eintreffenMoeglich(d, _jetzt)) _gross('Ich bin da', _busy ? null : () => _eintreffen(d), icon: Icons.place, farbe: okGreen, key: ValueKey('da-$id')),
       if (da != null)
         Padding(padding: const EdgeInsets.only(top: 8), child: Text('✓ ${tr('eingetroffen')} ${_hm(da)}', style: const TextStyle(fontWeight: FontWeight.bold)))
       else

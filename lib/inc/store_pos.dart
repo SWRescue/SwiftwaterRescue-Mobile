@@ -86,7 +86,7 @@ extension IncPos on IncStore {
   LatLng? get selfAt => selfHidden ? null : (manualPos ?? (devPos != null ? LatLng(devPos!.latitude, devPos!.longitude) : selfPartPos));
 
   Future<void> _syncPos() async {
-    if (!_visible || selfHidden) {
+    if (!(_visible || auto) || selfHidden) {
       _stopPos();
       return;
     }
@@ -98,7 +98,7 @@ extension IncPos on IncStore {
       return;
     }
     locErr = '';
-    if (_posSub != null || !_visible) return;
+    if (_posSub != null || !(_visible || auto)) return;
     _posSub = Geolocator.getPositionStream(
             // dieselben Einstellungen wie track.dart: unter iOS gibt es nur einen Strom, und wer ihn zuerst öffnet, bestimmt sie (Issue #183)
             locationSettings: locSettings(android: const Duration(seconds: 3)))

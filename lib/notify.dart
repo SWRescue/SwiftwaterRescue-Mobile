@@ -9,10 +9,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auto/auto_stand.dart';
+import 'auto/unterhaltung.dart';
 import 'neu/ids.dart';
 import 'note_aktion.dart';
 import 'inc/alarmfrage_regeln.dart';
 import 'inc/wasser_regeln.dart';
+import 'zustellung.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
 import 'sys.dart';
@@ -96,7 +99,7 @@ Future<void> knoepfeAnmelden() async {
 Future<bool> requestNotePerms() async {
   if (Platform.isIOS) {
     final i = notes.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    return await i?.requestPermissions(alert: true, badge: true, sound: true, critical: true) ?? false;
+    return await i?.requestPermissions(alert: true, badge: true, sound: true, critical: true, carPlay: true) ?? false;
   }
   final an = notes.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   final ok = await an?.requestNotificationsPermission() ?? true;
@@ -122,7 +125,8 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
   if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|raeumung|raeumung_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
-  if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return false;
+  // Mit CarPlay gilt die App für iOS als offen, dann zeigt das System eine Push-Nachricht unter Umständen nicht: lieber doppelt als gar nicht
+  if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed || autoVerbunden.value) return false;
   try {
     final t = await SharedPreferencesAsync().getString('push_$acc'); // gesetzt von syncPush (push.dart): Token = angemeldet
     return t != null && t != 'none';
@@ -167,6 +171,15 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   if (await _pushShows(acc, tag)) return;
   title = trUp(title); // Mehrsprachigkeit (Issue #66)
   body = tr(body);
+  final vorgabe = bezug == null ? const NoteVorgabe() : await NoteVorgabe.laden(acc);
+  final auto = Platform.isAndroid && await unterhaltungFuer(bezug, vorgabe);
+  if (auto && bezug!.art != rzArt) {
+    final u = await Unterhaltung.laden(acc, bezug.einsatz), auftrag = bezug.art == zuAuftrag;
+    u.dazu(UZeile(uKurz(auftrag ? '$title: $body' : body), DateTime.now().millisecondsSinceEpoch,
+        von: absenderName(bezug, vorgabe), art: bezug.art, id: bezug.id, kuerzel: auftrag ? kuerzelAus(title) : '', stand: auftrag ? (bezug.offen ? 'offen' : 'weg') : ''));
+    await u.sichern();
+    return showUnterhaltung(acc, u, bezug, lvl, sub: sub);
+  }
   final crit = lvl == 'crit', high = lvl == 'high', low = lvl == 'low' || lvl == 'none';
   final raeumung = tag.startsWith('$raeumArt:');
   final tone = crit ? (snd ?? (tag.startsWith('$rzArt:') ? sndRueckzug : (raeumung ? sndRaeumung : await alarmSnd(acc, kind, ksnd)))) : sndSystem;
@@ -176,7 +189,7 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
   // Räumung während eines Rückzugsalarms: Beide Meldungen stehen da, aber dessen Ton klingelt weiter
   final ring = crit && Platform.isAndroid && (raeumung && await _steht(rzArt) || await alarmStart(path: await sndPath(tone)));
   final sperre = await sperreVon(acc);
-  final knoepfe = bezug == null ? const <String>[] : noteKnoepfe(bezug, (await NoteVorgabe.laden(acc)).knoepfe);
+  final knoepfe = bezug == null ? const <String>[] : noteKnoepfe(bezug, vorgabe.knoepfe);
   final android = AndroidNotificationDetails(ch, ch,
       importance: low ? Importance.low : Importance.max,
       priority: low ? Priority.low : Priority.max,
@@ -190,8 +203,9 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       subText: sub,
       // Sperrbildschirm nach der Einstellung der Organisation (Standard: nur Alarme mit Inhalt, Nachrichten nach dem Gerät)
       visibility: sperreSichtbarkeit(sperre, alarm: crit || high),
-      styleInformation: BigTextStyleInformation(body),
-      actions: [for (final k in knoepfe) AndroidNotificationAction(k, tr(aktName[k]!))],
+      // Rückzug: dieselbe laute Meldung, für Android Auto in Form einer Unterhaltung
+      styleInformation: auto ? unterhaltungStil([Message('$title. $body', DateTime.now(), Person(name: absenderName(bezug!, vorgabe)))]) : BigTextStyleInformation(body),
+      actions: [for (final k in knoepfe) AndroidNotificationAction(k, tr(aktName[k]!)), if (auto) ...unterhaltungAktionen()],
       tag: tag);
   final ios = DarwinNotificationDetails(
       presentAlert: true,
@@ -199,12 +213,51 @@ Future<void> showNote(String acc, String tag, String title, String body, String 
       presentBanner: true,
       presentList: true,
       threadIdentifier: tag,
-      categoryIdentifier: knoepfe.isEmpty ? null : noteKategorie(knoepfe),
+      categoryIdentifier: noteKategorie(knoepfe),
       subtitle: sub,
       interruptionLevel: crit ? InterruptionLevel.critical : (high ? InterruptionLevel.timeSensitive : (low ? InterruptionLevel.passive : InterruptionLevel.active)),
       sound: crit && sndKnown(tone) ? sndFile(tone) : null, // aus Library/Sounds (sounds.dart)
       criticalSoundVolume: crit ? 1.0 : null);
   await notes.show(id: noteId(acc, tag), title: title, body: body, notificationDetails: NotificationDetails(android: android, iOS: ios), payload: notePayload(acc, tag, bezug));
+}
+
+/// Erscheint die Meldung als Unterhaltung, damit Android Auto sie zeigt? Alarm, Notruf und Totmann-Rückfrage bleiben, wie sie sind.
+Future<bool> unterhaltungFuer(NoteBezug? b, NoteVorgabe v) async {
+  final a = v.auto;
+  if (b == null || a == null) return false;
+  final an = switch (b.art) { zuNachricht => true, zuAuftrag => a.auftraege, rzArt => a.rueckzug, _ => false };
+  return an && (await AutoEinstellungen.laden()).nutzen;
+}
+
+/// Name der Absenderin oder des Absenders; ohne Namen auf dem Display nur die Funktion
+String absenderName(NoteBezug b, NoteVorgabe v) {
+  final namen = v.auto?.namen ?? true;
+  if (namen && b.von.isNotEmpty) return b.von;
+  return tr(b.art == zuNachricht && !namen ? 'Einsatz' : 'Einsatzleitung');
+}
+
+/// Unterhaltung eines Einsatzes zeigen oder nachführen (Android)
+Future<void> showUnterhaltung(String acc, Unterhaltung u, NoteBezug b, String lvl, {String? sub}) async {
+  await initNotes();
+  final high = lvl == 'high' || lvl == 'crit', low = lvl == 'low' || lvl == 'none', tag = unterhaltungTag(u.einsatz);
+  final v = await NoteVorgabe.laden(acc), offen = b.art != zuAuftrag || u.auftraege().any((x) => x.id == b.id && x.offen), l = u.letzte;
+  final knoepfe = noteKnoepfe(NoteBezug(b.einsatz, b.art, b.id, offen: b.offen && offen), v.knoepfe), ch = high ? chHigh : (low ? chLow : chNormal);
+  await notes.show(
+      id: noteId(acc, tag),
+      title: tr('Einsatz'),
+      body: l?.text ?? '',
+      notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(ch, ch,
+              importance: low ? Importance.low : Importance.max,
+              priority: low ? Priority.low : Priority.max,
+              category: AndroidNotificationCategory.message,
+              silent: low,
+              subText: sub,
+              visibility: sperreSichtbarkeit(await sperreVon(acc), alarm: high),
+              styleInformation: u.stil(),
+              actions: [for (final k in knoepfe) AndroidNotificationAction(k, tr(aktName[k]!)), ...unterhaltungAktionen()],
+              tag: tag)),
+      payload: notePayload(acc, tag, b));
 }
 
 /// Einsatzende (Issue #174): alle Meldungen des Kontos zum Einsatz schliessen (Alarm i:, Nachrichten m:, Durchsagen v:, Fliessgeschwindigkeit h: (Issue #254), Entfernen k:;
@@ -218,11 +271,13 @@ Future<void> cancelIncNotes(String acc, [int? inc]) async {
   const raeum = '$raeumArt|$raeumEndeArt';
   final re = inc == null ? RegExp('^([imkvxha]|pk|$raeum|$push):') : RegExp('^(i:$inc\$|(pk|$raeum):$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
+  final u = inc == null ? null : Ids.guid(inc), uTag = u == null ? 'u:' : unterhaltungTag(u);
+  if (inc == null || u != null) await Unterhaltung.loeschen(acc, u);
   try {
     for (final n in await notes.getActiveNotifications()) {
       final t = n.tag ?? '', rz = t.startsWith('$rzArt:');
       // Rückzugsalarm: nur mit seinem eigenen Einsatz schliessen, das Ende eines anderen darf ihn nicht zum Schweigen bringen
-      if ((rz ? inc == null || Ids.zahl(noteAus(n.payload ?? '').bezug?.einsatz) == inc : re.hasMatch(t)) && n.id == noteId(acc, t)) {
+      if ((rz ? inc == null || Ids.zahl(noteAus(n.payload ?? '').bezug?.einsatz) == inc : re.hasMatch(t) || (inc == null ? t.startsWith(uTag) : t == uTag)) && n.id == noteId(acc, t)) {
         if (t == 'i:$inc' || t == raeumTag(inc ?? 0) || rz) stop = true;
         await notes.cancel(id: n.id!, tag: t);
       }

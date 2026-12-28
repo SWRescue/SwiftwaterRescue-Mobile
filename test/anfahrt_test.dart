@@ -1,6 +1,7 @@
 // Ansicht «Anfahrt»: Regeln am Steuer, Land, Fahrterkennung, Marken, Zustellung, Brücke, Warteschlange und Knöpfe in Meldungen
 import 'dart:io';
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:swiftwater_rescue/ausgang.dart';
@@ -183,7 +184,8 @@ void main() {
     test('iOS: Kategorien der Push-Nachrichten wie vom Server genannt, am Steuer gesperrt', () {
       final alle = [for (final k in noteKategorien()) k.identifier];
       expect(alle, containsAll(['uebernehmen_kann_nicht', 'push_uebernehmen_kann_nicht', 'push_uebernehmen', 'push_verstanden']));
-      expect([for (final k in noteKategorien(push: false)) k.identifier].where((k) => k.startsWith(pushVorsatz)), ['push_sicher_gesehen', 'push_ok']); // Rückzugsalarm und Postenkontrolle sind nie gesperrt
+      expect([for (final k in noteKategorien(push: false)) k.identifier].where((k) => k.startsWith(pushVorsatz)), ['push_annehmen_spaeter_absagen', 'push_alles_ok', 'push_sicher_gesehen', 'push_ok', 'push_info']); // Antworten auf Alarm, Rückzug und Rückfragen zur Sicherheit sind nie gesperrt
+      expect(noteKategorien().every((k) => k.options.contains(DarwinNotificationCategoryOption.allowInCarPlay)), isTrue);
       expect(NoteVorgabe.gesperrt(null), isFalse); // noch nichts gemerkt
       expect(NoteVorgabe.gesperrt(const NoteVorgabe(knoepfe: ['uebernehmen']).text), isFalse);
       expect(NoteVorgabe.gesperrt(const NoteVorgabe().text), isTrue);

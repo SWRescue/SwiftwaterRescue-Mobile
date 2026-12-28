@@ -18,8 +18,8 @@ extension IncAnfahrt on IncStore {
   /// Knopf und Ansicht möglich: dabei im angezeigten Einsatz und noch nicht am Ziel (ohne Statusmeldungen immer)
   bool get anfDa => anf != null && joined && !otherShown && (_anfSys == null || anfAufWeg);
 
-  bool get anfInGebrauch => anfOffen == true && anfDa;
-  bool get anfZeigen => anfInGebrauch && !anfKarte;
+  bool get anfInGebrauch => (anfOffen == true || auto) && anfDa;
+  bool get anfZeigen => anfOffen == true && anfDa && !anfKarte;
   bool get anfSelbst => anfStufe != 'mitfahrt';
 
   // ---------- Regeln am Steuer ----------
@@ -36,6 +36,20 @@ extension IncAnfahrt on IncStore {
 
   bool get anfNurNavi => jb(anfLandRegel(anfLandJetzt)?['nurnav']);
   bool get anfFaehrt => fahrt.faehrt(DateTime.now());
+  /// Vorgaben zum Fahrzeugdisplay; null ohne das Modul oder auf einem älteren Server
+  AutoVorgaben? get autoVorgaben => autoOn ? AutoVorgaben.aus(anf?['fahrzeugdisplay']) : null;
+
+  /// Regel auf dem Fahrzeugdisplay: die strengste aus dessen Einstellung, der am Handy und der des Landes
+  String get autoRegel => switch (autoVorgaben?.bedienung) { null || 'wie_handy' => anfRegel, final b => anfStrenger(anfRegel, b) };
+  AnfSperre get autoGesperrt => anfSperre(selbst: anfSelbst, regel: autoRegel, nurNavigation: anfNurNavi, faehrt: anfFaehrt);
+
+  /// Name einer Person auf dem Fahrzeugdisplay und beim Vorlesen im Auto; ohne Namen nur die Funktion
+  String autoName(Object? name, [Object? person]) {
+    if (!auto || (autoVorgaben?.namen ?? true)) return js(name);
+    final p = ji(person) == null ? null : participants.where((p) => ji(p['user_id']) == ji(person)).firstOrNull;
+    return tr(p == null || leadMode(js(p['mode'])) ? 'Einsatzleitung' : 'Einsatzkraft');
+  }
+
   AnfSperre get anfGesperrt => anfSperre(selbst: anfSelbst, regel: anfRegel, nurNavigation: anfNurNavi, faehrt: anfFaehrt);
   String get anfHinweisText => js(anf?['hinweis']).isEmpty ? anfHinweis : js(anf!['hinweis']);
   bool anfKnopf(String k) => anf?['knoepfe'] is! List || (anf!['knoepfe'] as List).contains(k);
@@ -88,6 +102,7 @@ extension IncAnfahrt on IncStore {
 
   /// Nach jedem Stand vom Server: von selbst öffnen, bei der Ankunft schliessen, Gebrauch und Zustellung melden
   void _anfPruefen() {
+    unawaited(LiveAnzeige.pruefen(this));
     final id = ji(inc?['id']);
     if (id != _anfInc) {
       final war = anfOffen == true;
@@ -110,6 +125,7 @@ extension IncAnfahrt on IncStore {
     _gefahrNeu();
     _zuEmpfangen();
     _anfVorgabe();
+    _autoAuftraege();
     unawaited(_anfPuls());
   }
 
@@ -179,14 +195,26 @@ extension IncAnfahrt on IncStore {
     }
   }
 
+  /// Stand der eigenen Aufträge für gesprochene Antworten aus Android Auto (auto/unterhaltung.dart)
+  void _autoAuftraege() {
+    if (demo || !Platform.isAndroid || autoVorgaben == null || !joined) return;
+    final m = {
+      for (final a in tasks.where((a) => jb(a['mine'])))
+        ?Ids.guid(a['id']): a['st'] == 'open' ? 'offen' : (a['st'] == 'taken' && ji(jm(a['taken_by'])['id']) == uid ? 'mein' : 'weg'),
+    }, t = jsonEncode(m);
+    if (t == _autoAuftraegeText) return;
+    _autoAuftraegeText = t;
+    unawaited(AutoAuftraege.merken(acc.id, m).catchError((_) {}));
+  }
+
   /// Vorgaben für die Knöpfe in Meldungen und die Zustellung aus dem Hintergrund merken (note_aktion.dart)
   void _anfVorgabe() {
     if (demo) return;
     final a = anf;
     if (a == null && inc != null) return; // Server ohne «Anfahrt» oder noch nicht geladen
     // am Steuer unter einer strengeren Regel keine Knöpfe in Meldungen
-    final zu = anfInGebrauch && anfSelbst && (anfRegel != 'halterung' || anfNurNavi);
-    final k = a == null ? '' : NoteVorgabe(knoepfe: zu ? const [] : ['uebernehmen', ...(a['knoepfe'] as List? ?? const []).map((x) => '$x')], zugestellt: jb(a['d'])).text;
+    final zu = anfInGebrauch && anfSelbst && (anfRegel != 'halterung' || anfNurNavi), v = autoVorgaben;
+    final k = a == null ? '' : NoteVorgabe(knoepfe: zu ? const [] : ['uebernehmen', ...(a['knoepfe'] as List? ?? const []).map((x) => '$x')], zugestellt: jb(a['d']), auto: v).text;
     if (k == _anfKnoepfe) return;
     _anfKnoepfe = k;
     unawaited(NoteVorgabe.merken(acc.id, k).then((_) => knoepfeAnmelden()).catchError((_) {}));
@@ -200,6 +228,24 @@ extension IncAnfahrt on IncStore {
     _anfLandBei = q;
     final l = _laender!.an(q);
     if (l != null) anfLand = l; // knapp ausserhalb der Grenzen (See, vereinfachte Linie) gilt das zuletzt erkannte Land
+  }
+
+  // ---------- Auftrag und Ziel ----------
+  /// Eigene laufende Aufträge: übernommene voran, dann offene; was jemand anders übernommen hat, zuletzt
+  List<J> get anfAuftraege {
+    int r(J a) => a['st'] == 'open' ? 1 : (ji(jm(a['taken_by'])['id']) == uid ? 0 : 2);
+    return tasks.where((a) => jb(a['mine']) && taskRuns(a)).toList()
+      ..sort((a, b) => r(a) != r(b) ? r(a) - r(b) : (ji(a['nr']) ?? 0) - (ji(b['nr']) ?? 0));
+  }
+
+  ({LatLng? p, String name, num? eta})? get anfZiel {
+    final x = stOf(this, uid), t = x?['tgt'] is Map ? jm(x!['tgt']) : null;
+    if (t != null) return (p: llOf(t), name: js(t['name']), eta: jn(x!['eta']));
+    final a = anfAuftraege.where((a) => a['st'] == 'taken').firstOrNull, z = a == null ? null : taskZiel(this, a);
+    if (z != null) return (p: z.p, name: z.name, eta: jn(x?['eta']));
+    if (llOf(ort) case final o?) return (p: o, name: 'Einsatzort', eta: jn(x?['eta']));
+    final i = llOf(inc);
+    return i == null ? null : (p: i, name: '{LS}', eta: jn(x?['eta']));
   }
 
   // ---------- Gefahr ----------
@@ -244,7 +290,7 @@ extension IncAnfahrt on IncStore {
     final l = gefahren, bekannt = _gefahrBekannt;
     if (bekannt != null) {
       for (final g in l.where((g) => g.key.startsWith('mt:') && !bekannt.contains(g.key))) {
-        anfVorlesen('${g.titel}. ${g.text}');
+        anfVorlesen('${g.titel}. ${g.text}', rang: vorUnwetter);
       }
     }
     _gefahrBekannt = {for (final g in l) g.key};
@@ -252,14 +298,15 @@ extension IncAnfahrt on IncStore {
 
   // ---------- Vorlesen ----------
   /// Neues vorlesen, solange man selbst fährt; vorgelesen gilt als gesehen
-  void anfVorlesen(String text, {(String, int)? bezug}) {
-    if (!anfInGebrauch || !anfSelbst || !anfTon) return;
+  /// rang: Eine Gefahr unterbricht, alles andere wartet (auto/hinweise.dart)
+  void anfVorlesen(String text, {(String, int)? bezug, int rang = 0}) {
+    if (!anfInGebrauch || !anfSelbst || !(auto ? AutoEinstellungen.i.vorlesen || rang > 0 : anfTon)) return;
     if (bezug?.$1 == zuAuftrag && anfKarte) anfKarte = false; // neuer Auftrag: zurück zur Ansicht
-    unawaited(anfLies(text, bezug: bezug));
+    unawaited(anfLies(text, bezug: bezug, rang: rang));
   }
 
-  Future<bool> anfLies(String text, {(String, int)? bezug}) async {
-    final ok = await Vorleser.i.lies(text);
+  Future<bool> anfLies(String text, {(String, int)? bezug, int rang = 0}) async {
+    final ok = await vorlesenNachRang(text, rang);
     if (ok && bezug != null) gesehen(bezug.$1, bezug.$2, vorgelesen: true);
     return ok;
   }
@@ -334,8 +381,9 @@ extension IncAnfahrt on IncStore {
   Future<bool> anfKannNicht(J a) => _anfAct('incident/task/status', {'id': a['id'], 'action': 'zurueck'}, '«Kann nicht» gemeldet.');
 
   /// «Erledigt» mit einem Tipp: ohne Ergebnis, ein Abschnitt gilt dadurch nie als abgesucht
-  Future<bool> anfErledigt(J a) =>
-      _anfAct('incident/task/status', {'id': a['id'], 'action': 'erledigen', 'result': 'keins', if (a['place'] == 'abschnitt') 'sweep': 0}, '«Erledigt» gemeldet.');
+  /// ergebnis: wählbar auf dem Fahrzeugdisplay (taskResName in tasks.dart)
+  Future<bool> anfErledigt(J a, {String ergebnis = 'keins'}) =>
+      _anfAct('incident/task/status', {'id': a['id'], 'action': 'erledigen', 'result': ergebnis, if (a['place'] == 'abschnitt') 'sweep': 0}, '«Erledigt» gemeldet.');
 
   bool get anfDarfSchreiben => joined && jb(st?['can_message']);
 
@@ -348,7 +396,7 @@ extension IncAnfahrt on IncStore {
   /// Vorgemerkte Antworten und Nachrichten tragen die Kennungen des Servers: Nach einem Neustart sind die Zahlen der App nicht mehr
   /// auflösbar, und der angezeigte Einsatz kann ein anderer sein.
   J _pinnen(String art, J body) {
-    if (!api.neu || (art != 'auftrag' && art != 'nachricht' && art != rzArt)) return body;
+    if (!api.neu || (art != 'auftrag' && art != 'nachricht' && art != rzArt && art != tmArt)) return body;
     return {
       ...body,
       if (art == 'auftrag' || art == rzArt) 'id': Ids.guid(body['id']) ?? body['id'],
@@ -361,6 +409,6 @@ extension IncAnfahrt on IncStore {
   /// Bezug einer Meldung des Geräts für ihre Knöpfe
   NoteBezug? _noteBezug(String key, (String, int)? b, String text) {
     final e = Ids.guid(inc?['id']), id = Ids.guid(b?.$2);
-    return demo || b == null || e == null || id == null ? null : NoteBezug(e, b.$1, id, offen: key == 'a:${b.$2}', text: b.$1 == zuNachricht ? text : '');
+    return demo || b == null || e == null || id == null ? null : NoteBezug(e, b.$1, id, offen: key == 'a:${b.$2}', text: b.$1 == zuNachricht ? text : '', von: b.$1 == zuNachricht ? js(msgs.where((m) => ji(m['id']) == b.$2).firstOrNull?['from_name']) : '');
   }
 }

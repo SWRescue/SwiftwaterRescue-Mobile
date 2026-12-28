@@ -75,6 +75,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_sw"/>
+        <!-- Android Auto: Nachrichten, Aufträge und Rückzug als Unterhaltung -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc"/>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

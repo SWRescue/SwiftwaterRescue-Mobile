@@ -6,7 +6,11 @@ import flutter_secure_storage_darwin
 import shared_preferences_foundation
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
+  // Eine Engine für alles: Startet CarPlay die App bei gesperrtem Handy, läuft Dart ohne Fenster. Kommt das Fenster am Handy dazu
+  // (SceneDelegate), zeigt es dieselbe Engine und damit denselben Stand.
+  static let engine = FlutterEngine(name: "SwiftwaterRescue", project: nil, allowHeadlessExecution: true)
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -14,6 +18,13 @@ import shared_preferences_foundation
     // Meldungen auch bei offener App zeigen (flutter_local_notifications, firebase_messaging)
     UNUserNotificationCenter.current().delegate = self
     AppDelegate.ohneSicherung()
+    // Knöpfe in Meldungen laufen in einem eigenen Isolate und brauchen dort die Plugins (Anmeldung, Einstellungen)
+    FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+    }
+    // vor super: Die Plugins sehen den Start der App und seinen Grund (Meldung, Beacon)
+    AppDelegate.engine.run()
+    GeneratedPluginRegistrant.register(with: AppDelegate.engine)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -62,14 +73,6 @@ import shared_preferences_foundation
       return
     }
     super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
-  }
-
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    // Knöpfe in Meldungen laufen in einem eigenen Isolate und brauchen dort die Plugins (Anmeldung, Einstellungen)
-    FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
-      GeneratedPluginRegistrant.register(with: registry)
-    }
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 }
 

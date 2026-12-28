@@ -12561,6 +12561,190 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/live-aktivitaet": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Live-Aktivität des iPhones anmelden; der Server führt sie bis zum Ende der Teilnahme nach (Issue #121).",
+        "operationId": "LiveAktivitaetAnmelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveAktivitaetAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/live-aktivitaet/abmelden": {
+      "post": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Live-Aktivität des iPhones abmelden (Issue #121).",
+        "operationId": "LiveAktivitaetAbmelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveAktivitaetAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/markierungen": {
       "post": {
         "tags": [
@@ -29971,6 +30155,17 @@
           "gesehen": {
             "type": "boolean",
             "description": "Die Einsatzleitung sieht je Person «Gesehen»."
+          },
+          "fahrzeugdisplay": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "CarPlay und Android Auto (Issue #121); fehlt die Angabe beim Speichern, bleibt sie, wie sie ist.",
+                "$ref": "#/components/schemas/FahrzeugdisplayDto"
+              }
+            ]
           }
         },
         "description": "Einstellungen der Organisation zur Ansicht «Anfahrt» (Issue #238)."
@@ -37099,6 +37294,14 @@
           "da": {
             "type": "boolean",
             "description": "Eingetroffen."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des Eintreffens, wenn das Gerät es im Funkloch vorgemerkt hat (Issue #121); frühestens zwei Stunden vor der Schicht.",
+            "format": "date-time"
           }
         },
         "description": "Eintreffen einer Person setzen."
@@ -39152,6 +39355,39 @@
           }
         },
         "description": "Fehlendes Soll-Material eines Fahrzeugs."
+      },
+      "FahrzeugdisplayDto": {
+        "required": [
+          "bedienung",
+          "auftraege",
+          "rueckzug",
+          "freieAntworten",
+          "namen"
+        ],
+        "type": "object",
+        "properties": {
+          "bedienung": {
+            "type": "string",
+            "description": "Bedienung auf dem Fahrzeugdisplay: wie_handy, halterung, stand oder vorlesen. Es gilt immer die strengste aus dieser, der Regel am Handy und dem Land."
+          },
+          "auftraege": {
+            "type": "boolean",
+            "description": "Android Auto meldet Aufträge."
+          },
+          "rueckzug": {
+            "type": "boolean",
+            "description": "Android Auto liest den Rückzugsalarm vor, zusätzlich zum Alarm am Handy."
+          },
+          "freieAntworten": {
+            "type": "boolean",
+            "description": "Gesprochene Antworten in Android Auto gehen auch als freie Nachricht hinaus; sonst gelten nur feste Befehle. Die Sprache erkennt Google."
+          },
+          "namen": {
+            "type": "boolean",
+            "description": "Namen auf dem Display und beim Vorlesen; sonst nur die Funktion."
+          }
+        },
+        "description": "Einstellungen zu CarPlay und Android Auto (Issue #121)."
       },
       "FahrzeugeDto": {
         "required": [
@@ -44919,6 +45155,24 @@
           }
         },
         "description": "Ein Punkt einer Liste mit Wert und Mängeln."
+      },
+      "LiveAktivitaetAnfrage": {
+        "required": [
+          "geraetToken",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "geraetToken": {
+            "type": "string",
+            "description": "Push-Token dieses Geräts, wie es für Push angemeldet ist."
+          },
+          "token": {
+            "type": "string",
+            "description": "Token der Live-Aktivität von iOS, hexadezimal."
+          }
+        },
+        "description": "Live-Aktivität eines iPhones zum Einsatz (Issue #121)."
       },
       "LuftfahrzeugDto": {
         "required": [
@@ -56421,6 +56675,14 @@
           "antwort": {
             "type": "string",
             "description": "ok oder kontakt."
+          },
+          "erfasstUm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit der Antwort, wenn das Gerät sie im Funkloch vorgemerkt hat (Issue #121). Eine Antwort von vor der Rückfrage beendet sie nicht.",
+            "format": "date-time"
           }
         },
         "description": "Antwort auf eine Totmann-Meldung: «ok» (Person) oder «kontakt» (Einsatzleitung)."

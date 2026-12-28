@@ -72,6 +72,7 @@ spricht mit ihnen nur über die dokumentierte API. Lizenz: [MIT](LICENSE).
 - **Mitteilungen** (nur neuer Server, nicht im Demo): Organisatorisches der Organisation lesen und auf Wunsch «Zur Kenntnis genommen» melden, ohne Antworten. Offene stehen ohne Einsatz zuoberst im ☰-Menü; Antippen der Meldung öffnet die Seite. Die Meldung ist immer leise, sagt nur «Neue Mitteilung» und erscheint bei offener App nicht, solange man an einem Einsatz teilnimmt oder ein Alarm ansteht. Im Profil lässt sie sich abschalten, sofern die Organisation es zulässt.
 - **Verfügbarkeitsanfragen** (nur neuer Server, nicht im Demo): Fehlen der Organisation in einer Zeit Leute, fragt sie an. Antippen der Meldung öffnet die Antwortseite, dieselbe Karte «Bist du verfügbar?» steht im Profil vor den Abwesenheiten: «Ja, ganze Zeit», «Ja, teilweise …» (Zeitraum innerhalb der Anfrage) oder «Nein». Ein Nein lässt sich noch ändern, eine Zusage nicht. Bei einer Zusage nimmt der Server den Zeitraum aus den eigenen Abwesenheiten aus. Jede Anfrage erscheint als eigene Meldung, auch bei offener Einsatz-App. Dasselbe gilt für die übrigen Hinweise, die nur über Push kommen (Material, Fahrzeug, Dokument, Unwetter, Testalarm …).
 - **Nachsorge** (nur neuer Server, nicht im Demo, sofern die Organisation sie verwendet): Beim Beenden eines Einsatzes fragt ein anfangs leeres Feld, ob er belastend war. Bis 30 Tage danach kennzeichnen Teilnehmende ihn oder eine Schicht auf der Seite «Nachsorge»; die Leitung sieht dort Termine und Anfragen von Partnerorganisationen und nimmt Kennzeichnungen zurück. Die Seite «Unterstützung» zeigt die Kontakte der Organisation mit Telefon, E-Mail und Website. Zwei leise Meldungen führen auf diese Seiten. Die App protokolliert und speichert davon nichts auf dem Gerät.
+- **Fahrzeugdisplay** (nur neuer Server mit dem Modul «Fahrzeugdisplay», nicht im Demo): **CarPlay** zeigt Alarm, Auftrag, Gefahr, Ziel mit Navigation, Nachrichten zum Anhören, Funk, Kräfte und Schicht, auch wenn das Handy gesperrt ist und die App nur im Auto läuft. Texte von Nachrichten stehen nie auf dem Display, sie werden vorgelesen; es gilt die strengere Regel aus Handy, Land und Vorgabe der Organisation. **Android Auto** erhält Nachrichten, Aufträge und Rückzugsalarm als eine Unterhaltung je Einsatz (`MessagingStyle`); kurze Antworten («Übernehmen», «A3 übernehmen», «Verspätet 10 Minuten») wertet die App selbst aus, freier Text geht nur hinaus, wenn die Organisation das erlaubt. Der Alarm trägt am Handy, in CarPlay und auf dem Sperrbildschirm die Knöpfe «Annehmen», «Komme später» und «Komme nicht», die Totmann-Rückfrage «Alles in Ordnung»; ohne Netz bleiben sie vorgemerkt. Unter iOS steht der laufende Einsatz als **Live-Aktivität** auf dem Sperrbildschirm und im Dashboard von CarPlay, ohne Namen. Fünf Einstellungen stehen im Profil unter «Fahrzeugdisplay».
 - **Notfallkontakte** (nur neuer Server, nicht im Demo): Im Profil erfasst man freiwillig höchstens drei Personen, gültig in allen eigenen Organisationen, und sieht jeden Abruf mit Zeit, Name und Grund; einmal im Jahr fragt die App nach. Bei den Einsatzkräften ruft man sie im Einsatz mit dem Recht dazu oder als Einsatzleitung (sofern die Organisation es erlaubt) ab: zuerst den Grund wählen, dann anrufen; nach 5 Minuten verschwinden sie. Die Kontakte kommen erst mit dem Abruf vom Server und bleiben nie auf dem Gerät, ohne Netz geht der Abruf also nicht.
 - **Uferseiten der abgesuchten Strecken:** Die Absuche rechnet je Ufer in Fliessrichtung wie die Web-App (`inc/swept.dart`): Ein Standort zählt für das Ufer, auf dem er liegt, nahe der Gewässerachse für beide; der Anteil zählt je Ufer die Hälfte. Die Karte zeigt je Ufer das halbe Band, das Wasser als Linie auf der Achse. Das Info-Blatt eines Abschnitts nennt den Stand je Seite; die Einsatzleitung markiert alle Seiten oder eine einzelne (Schlüssel `Weg:Nummer:l|r|w`). Erledigte Aufträge, deren Abschnitt als abgesucht gilt, zählen für ihre Seiten.
 - **Suchqualität** (nur neuer Server, Funktion «Abgesuchte Strecken»): Beim Erledigen eines Auftrags mit Abschnitt fragt die App freiwillig nach Sicht, Methode, Tempo und «Stellen nicht einsehbar» (`inc/suchangaben.dart`); das Tempo schlägt sie aus der eigenen Spur vor, auch mit Punkten aus dem Funkloch. In der Ansicht «Anfahrt» fragt sie nichts. Gibt der Server eine Bewertung frei, färbt die Karte die abgesuchten Strecken nach den Stufen der Organisation, mit Legende und bei unbestätigten Werten mit dem Hinweis «Werte nicht bestätigt»; Prozentwerte zeigt sie nie. Die Rechnung (`inc/suchqualitaet.dart`) ist dieselbe wie in Server und Web-App: `test/gemeinsam/suchqualitaet.json` ist die Kopie der gemeinsamen Testfälle und ändert sich nur zusammen mit ihnen.
@@ -109,6 +110,7 @@ In den Einstellungen der App gibt es dazu Folgendes:
 | `inc/anfahrt.dart`, `inc/store_anfahrt.dart`, `inc/anfahrt_regeln.dart`, `inc/anfahrt_leitung.dart` | Ansicht «Anfahrt»: Oberfläche, Zustand und Aktionen, Regeln am Steuer und Fahrterkennung (ohne Oberfläche), Sicht der Einsatzleitung (Marken, Zustellung) |
 | `sprache.dart` | Vorlesen (`flutter_tts`, nur Stimmen auf dem Gerät) und Spracheingabe (`speech_to_text`) |
 | `zustellung.dart`, `note_aktion.dart` | «Zugestellt» und «Gesehen» melden, Knöpfe in den Meldungen («Auftrag übernehmen», «Kann nicht», «Verstanden») |
+| `auto/` | Fahrzeugdisplay: Seiten für CarPlay ohne Oberfläche (`auto_modell.dart`, `auto_seiten.dart`) und ihre Anzeige (`carplay.dart`), Unterhaltungen für Android Auto (`unterhaltung.dart`), gesprochene Befehle (`sprachbefehl.dart`), Rangfolge beim Vorlesen (`hinweise.dart`), Live-Aktivität (`live.dart`), Einstellungen (`auto_stand.dart`) |
 | `inc/abfang.dart`, `inc/abfang_calc.dart`, `inc/store_abfang.dart` | Abfangplan: Fenster und Entwurf des Auftrags, Rechnung (ohne Oberfläche), Fahrzeiten und Neuberechnung der Fristen |
 | `inc/einsatzort.dart`, `inc/einsatzort_regeln.dart` | Einsatzort: Adressfeld mit Vorschlägen, Karte im Menü, Seite zum Ändern, Adresssuche; Regeln zu Punkt und LS und die Meldung im Standardformat (ohne Oberfläche); Routen `incident/ort`, `adresse/suchen` und `adresse/naechste` der Brücke |
 | `inc/rueckzug.dart`, `inc/rueckzug_regeln.dart`, `rueckzug_merker.dart` | Rückzugsalarm: Vollbild, Band, Halteknopf und Fenster der Einsatzleitung; Regeln und Bezeichnungen (ohne Oberfläche); Merker der eigenen Antwort, damit App, Überwachung und Meldungsknöpfe sofort schweigen; Routen `incident/rz/*` der Brücke |
@@ -179,7 +181,7 @@ flutter build ipa --release      # iOS (Signatur in Xcode einrichten)
 
 Lokale Builds ohne `--dart-define=APP_VERSION=…` zeigen «Entwicklungsstand ohne Version».
 
-**Tests:** `test/neu_api_test.dart` (Datenschicht), `test/anfahrt_test.dart` und `test/anfahrt_ansicht_test.dart` (Ansicht «Anfahrt»), `test/bruecke_vertrag_test.dart` (jeder Pfad der Brücke steht in
+**Tests:** `test/neu_api_test.dart` (Datenschicht), `test/anfahrt_test.dart` und `test/anfahrt_ansicht_test.dart` (Ansicht «Anfahrt»), `test/fahrzeugdisplay_test.dart` und `test/sprachbefehl_test.dart` (CarPlay und Android Auto), `test/bruecke_vertrag_test.dart` (jeder Pfad der Brücke steht in
 `api/swiftwater.json`), `test/bruecke_integration_test.dart` (gegen einen laufenden Server; ohne `SWIFTWATER_URL`
 übersprungen):
 
@@ -190,7 +192,7 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 ### Pipeline (GitHub Actions)
 
 - **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`, danach
-  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte. Version aus `VERSION`, Build-Nummer =
+  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte, dazu eine Startprobe im iOS-Simulator. Version aus `VERSION`, Build-Nummer =
   `BUILD_BASE` (Variable des Repositorys, Standard 611212000) plus Anzahl Commits; Android und iOS erhalten dieselbe Nummer.
 - **Release** (`.github/workflows/release.yml`): Server, Web und App haben eine gemeinsame Versionsnummer. Nach dem Release
   der Plattform startet das Server-Repo diesen Workflow mit der Version (`repository_dispatch`, Typ `release`); von Hand
@@ -202,6 +204,17 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
   Mit `ANDROID_SIGNIERT_PFLICHT=1` bricht der Build ohne Schlüssel ab. Die Schlüssel stehen nie im Repository und nie in
   Workflows von Pull Requests. iOS und die Stores folgen.
   Google Play kennt bereits Versionscodes um 611211921 und lehnt kleinere ab: `BUILD_BASE` darf nie verkleinert werden.
+
+### CarPlay und Live-Aktivität (iOS)
+
+- Die App braucht die Freigabe von Apple für CarPlay, Kategorie «Public Safety» (`com.apple.developer.carplay-public-safety`
+  in `Runner.entitlements`). Das Profil der App muss sie enthalten, sonst scheitert der signierte Build.
+- Die Live-Aktivität zeichnet die Erweiterung `ios/Einsatz` (`ch.swiftwaterrescue.app.Einsatz`, ab iOS 16.2). Sie braucht eine eigene
+  App-ID und ein eigenes Profil.
+- Handyfenster und CarPlay teilen sich eine Flutter-Engine (`AppDelegate.engine`). Die CI startet die App dazu im Simulator
+  (`ios/RunnerTests`).
+- Android Auto von Hand prüfen: Desktop Head Unit aus dem Android SDK, in Android Auto unter den Entwicklereinstellungen
+  «Unbekannte Quellen» zulassen.
 
 ### Push einrichten (optional)
 

@@ -217,22 +217,8 @@ class _AnfahrtAnsichtState extends State<AnfahrtAnsicht> {
   }
 
   // ---------- Daten ----------
-  /// Eigene laufende Aufträge: übernommene voran, dann offene; was jemand anders übernommen hat, zuletzt
-  List<J> get _auftraege {
-    int r(J a) => a['st'] == 'open' ? 1 : (ji(jm(a['taken_by'])['id']) == s.uid ? 0 : 2);
-    return s.tasks.where((a) => jb(a['mine']) && taskRuns(a)).toList()
-      ..sort((a, b) => r(a) != r(b) ? r(a) - r(b) : (ji(a['nr']) ?? 0) - (ji(b['nr']) ?? 0));
-  }
-
-  ({LatLng? p, String name, num? eta})? get _ziel {
-    final x = stOf(s, s.uid), t = x?['tgt'] is Map ? jm(x!['tgt']) : null;
-    if (t != null) return (p: llOf(t), name: js(t['name']), eta: jn(x!['eta']));
-    final a = _auftraege.where((a) => a['st'] == 'taken').firstOrNull, z = a == null ? null : taskZiel(s, a);
-    if (z != null) return (p: z.p, name: z.name, eta: jn(x?['eta']));
-    if (llOf(s.ort) case final o?) return (p: o, name: 'Einsatzort', eta: jn(x?['eta']));
-    final i = llOf(s.inc);
-    return i == null ? null : (p: i, name: '{LS}', eta: jn(x?['eta']));
-  }
+  List<J> get _auftraege => s.anfAuftraege;
+  ({LatLng? p, String name, num? eta})? get _ziel => s.anfZiel;
 
   // ---------- Bausteine ----------
   Widget _knopf(String t, VoidCallback? f, {bool stark = false, Color? farbe, bool kompakt = false, bool frei = false}) {

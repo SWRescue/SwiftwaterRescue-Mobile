@@ -18,6 +18,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../auto/auto_stand.dart';
 import '../monitor.dart' show prefs;
 import '../service.dart';
 import 'ctx.dart';
@@ -137,7 +138,7 @@ class VoiceStore extends ChangeNotifier {
     _first = false;
     _saveHeard();
     final lv = js(nx['msg_level']).isEmpty ? 'normal' : js(nx['msg_level']);
-    if (listen && s.visible) {
+    if (listen && (s.visible || (s.auto && AutoEinstellungen.i.funk))) {
       for (final it in fresh.where((x) => jb(x['audio']))) {
         final id = ji(it['id'])!;
         if (!queue.contains(id) && playing != id) queue.add(id);
@@ -531,8 +532,10 @@ class VoiceStore extends ChangeNotifier {
     if (had) unawaited(s.api.call('incident/voice/conf', body: {'ch': 0}).catchError((_) => <String, dynamic>{}));
     await prefs.setBool('vx_conf', false);
     unawaited(syncService());
-    notifyListeners();
+    if (!_zu) notifyListeners();
   }
+
+  bool _zu = false;
 
   Future<void> confMicSet(bool on) async {
     final r = room;
@@ -606,6 +609,7 @@ class VoiceStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _zu = true;
     _recTm?.cancel();
     unawaited(confLeave());
     _pl?.dispose();

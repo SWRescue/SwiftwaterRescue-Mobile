@@ -52,6 +52,9 @@ class Vorleser {
   int _gen = 0;
   Future<void> _reihe = Future.value();
 
+  /// Ändert sich mit jedem [stopp]: Was vorher wartete, gilt dann nicht mehr
+  int get stand => _gen;
+
   /// Gibt es eine Stimme auf dem Gerät in der Sprache der App?
   Future<bool> bereit() async {
     if (!Platform.isAndroid && !Platform.isIOS) return false;
