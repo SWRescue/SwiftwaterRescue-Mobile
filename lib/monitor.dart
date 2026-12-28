@@ -125,6 +125,15 @@ bool istReservation(String? tag) => tag == 'reservation' || (tag?.startsWith('re
 /// Zählt hoch, wenn sich Reservationen geändert haben (Meldung bei offener App): Offene Ansichten laden neu.
 final reservationStand = ValueNotifier<int>(0);
 
+/// Meldung zu einer Mitteilung der Organisation (push.dart): Antippen führt zu «Mitteilungen».
+bool istMitteilung(String? tag) => tag == 'mitteilung' || (tag?.startsWith('mitteilung:') ?? false);
+
+/// Zählt hoch, wenn sich Mitteilungen geändert haben (Meldung bei offener App, gelesen, bestätigt): Offene Ansichten laden neu.
+final mitteilungStand = ValueNotifier<int>(0);
+
+/// Nimmt die Person in der offenen Einsatz-App an einem Einsatz teil oder steht ein Alarm an? Die Einsatz-App setzt es (IncPage).
+bool Function() imEinsatz = () => false;
+
 /// Hinweis auf die Kontakte für Unterstützung (push.dart): Antippen führt zur Seite «Unterstützung».
 bool istNachsorge(String? tag) => tag == 'nachsorge' || (tag?.startsWith('nachsorge:') ?? false);
 
@@ -136,6 +145,12 @@ bool ohneSpur(String? tag) => istNachsorge(tag) || istNachsorgeAnfrage(tag);
 
 /// Zählt hoch, wenn eine Meldung zur Nachsorge bei offener App kommt: Offene Ansichten laden neu.
 final nachsorgeStand = ValueNotifier<int>(0);
+
+/// Meldung zu den eigenen Notfallkontakten (abgerufen, jährliche Nachfrage; push.dart): Antippen führt zu den eigenen Kontakten.
+bool istNotfallkontakte(String? tag) => tag == 'notfallkontakte' || (tag?.startsWith('notfallkontakte:') ?? false);
+
+/// Zählt hoch, wenn sich die eigenen Notfallkontakte geändert haben oder jemand sie abgerufen hat: Offene Ansichten laden neu.
+final notfallStand = ValueNotifier<int>(0);
 
 /// Rückzugsalarm über Push bei offener App (Konto, Kennung, Zeit): Die Einsatz-App fragt sofort ab und zeigt das Vollbild.
 final rueckzugStand = ValueNotifier<(String, String, int)?>(null);

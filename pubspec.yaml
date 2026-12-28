@@ -57,7 +57,7 @@ dependencies:
   # Funk & Konferenz (Issue #113): Durchsagen aufnehmen (AAC) und abspielen, Live-Konferenz über LiveKit
   record: ^7.2.0
   just_audio: ^0.10.6
-  livekit_client: ^2.15.0
+  livekit_client: ^2.16.0
   qr_flutter: ^4.1.0 # Zwei-Faktor-Anmeldung (Issue #284): QR-Code für die Authenticator-App
   sensors_plus: ^7.1.1 # Totmann (Issue #242): Bewegungssensor als zusätzlicher Hinweis
   battery_plus: ^7.1.2

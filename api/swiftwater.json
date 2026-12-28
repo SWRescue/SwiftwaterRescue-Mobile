@@ -309,6 +309,147 @@
         }
       }
     },
+    "/api/konto/notfallkontakte": {
+      "get": {
+        "tags": [
+          "Konto"
+        ],
+        "summary": "Eigene Notfallkontakte, gültig in allen Organisationen, und wer sie abgerufen hat.",
+        "operationId": "MeineNotfallkontakteAbfragen",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineNotfallkontakteDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Konto"
+        ],
+        "summary": "Eigene Notfallkontakte speichern, höchstens drei; eine leere Liste löscht sie.",
+        "operationId": "MeineNotfallkontakteSpeichern",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotfallkontakteSpeichernAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineNotfallkontakteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/konto/notfallkontakte/bestaetigen": {
+      "post": {
+        "tags": [
+          "Konto"
+        ],
+        "summary": "Eigene Notfallkontakte stimmen noch.",
+        "operationId": "MeineNotfallkontakteBestaetigen",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineNotfallkontakteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/konto/passwort": {
       "post": {
         "tags": [
@@ -21134,6 +21275,431 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/mitteilungen": {
+      "get": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Sichtbare Mitteilungen an die Person, neueste zuerst (Issue #308).",
+        "operationId": "MeineMitteilungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMitteilungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/gelesen": {
+      "post": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Mitteilungen als gelesen merken; das erfährt nur die Person selbst (Issue #308).",
+        "operationId": "MitteilungenGelesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MitteilungenGelesenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/meldung": {
+      "get": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Ob neue Mitteilungen gemeldet werden (Issue #308).",
+        "operationId": "MitteilungsmeldungAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitteilungsmeldungDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Meldung ein- oder ausschalten, sofern die Organisation es zulässt; die Liste bleibt (Issue #308).",
+        "operationId": "MitteilungsmeldungSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MitteilungsmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitteilungsmeldungDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/{id}/kenntnisnahme": {
+      "post": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "«Zur Kenntnis genommen»; mehrfach ohne Wirkung (Issue #308).",
+        "operationId": "MitteilungBestaetigen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMitteilungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/nachsorge/einsaetze": {
       "get": {
         "tags": [
@@ -23580,6 +24146,106 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeineErreichbarkeitDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/notfallkontakte/{kontoId}/abruf": {
+      "post": {
+        "tags": [
+          "Verwaltung"
+        ],
+        "summary": "Notfallkontakte einer Person mit Angabe des Grunds abrufen; jeder Abruf wird gespeichert, und die Person erfährt davon.",
+        "operationId": "NotfallkontakteAbrufen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kontoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotfallabrufAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotfallabrufDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -36153,6 +36819,30 @@
               "string"
             ],
             "description": "Kürzel für den Punkt der letzten Sichtung in deutschen Texten (#129), 1–8 Buchstaben oder Ziffern; leer = unverändert (Standard «LS»)."
+          },
+          "kalenderabo": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Mitglieder dürfen ihren Kalender abonnieren (Issue #309); leer = unverändert (anfangs aus)."
+          },
+          "verlaufFristMonate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Aufbewahrung des Änderungsverlaufs in Monaten, 1–120; leer = unverändert (Standard 24).",
+            "format": "int32"
+          },
+          "notfallkontakteLeitung": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Die Einsatzleitung darf Notfallkontakte der Teilnehmenden ihres laufenden Einsatzes ohne eigenes Recht abrufen (Issue #310); leer = unverändert (anfangs ein)."
           }
         },
         "description": "Allgemeine Einstellungen der Organisation."
@@ -45483,6 +46173,75 @@
         },
         "description": "Offene Anfragen an die angemeldete Person samt Fragen (LO-17)."
       },
+      "MeineMitteilungenDto": {
+        "required": [
+          "offen",
+          "mitteilungen"
+        ],
+        "type": "object",
+        "properties": {
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl der ungelesenen und der noch nicht bestätigten.",
+            "format": "int32"
+          },
+          "mitteilungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MitteilungDto"
+            },
+            "description": "Sichtbare Mitteilungen."
+          }
+        },
+        "description": "Eigene Mitteilungen, neueste zuerst."
+      },
+      "MeineNotfallkontakteDto": {
+        "required": [
+          "kontakte",
+          "bestaetigt",
+          "nachfragen",
+          "unlesbar",
+          "zugriffe"
+        ],
+        "type": "object",
+        "properties": {
+          "kontakte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotfallkontaktDto"
+            },
+            "description": "Höchstens drei."
+          },
+          "bestaetigt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zuletzt gespeichert oder bestätigt; leer = keine erfasst.",
+            "format": "date-time"
+          },
+          "nachfragen": {
+            "type": "boolean",
+            "description": "Seit einem Jahr nicht bestätigt."
+          },
+          "unlesbar": {
+            "type": "boolean",
+            "description": "Der Schlüssel des Servers fehlt oder wurde gewechselt: Kontakte neu erfassen."
+          },
+          "zugriffe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotfallzugriffDto"
+            },
+            "description": "Abrufe der letzten 24 Monate in allen Organisationen, neuste zuerst; jene in einem laufenden Einsatz erst nach dessen Ende."
+          }
+        },
+        "description": "Eigene Notfallkontakte, für alle Organisationen gleich."
+      },
       "MeineOrganisationDto": {
         "required": [
           "id",
@@ -46281,6 +47040,166 @@
         },
         "description": "Schichten einer Planung für ein Mitglied."
       },
+      "MitteilungDto": {
+        "required": [
+          "id",
+          "titel",
+          "text",
+          "von",
+          "gesendet",
+          "sichtbarBis",
+          "bearbeitet",
+          "kenntnisnahme",
+          "namenSichtbar",
+          "gelesen",
+          "bestaetigt",
+          "dokument"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text ohne Formatierung."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer sie geschrieben hat; leer, wenn die Person entfernt ist."
+          },
+          "gesendet": {
+            "type": "string",
+            "description": "Gesendet am.",
+            "format": "date-time"
+          },
+          "sichtbarBis": {
+            "type": "string",
+            "description": "Letzter sichtbarer Tag.",
+            "format": "date"
+          },
+          "bearbeitet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nach dem Senden berichtigt am.",
+            "format": "date-time"
+          },
+          "kenntnisnahme": {
+            "type": "boolean",
+            "description": "Verlangt eine Bestätigung."
+          },
+          "namenSichtbar": {
+            "type": "boolean",
+            "description": "Die Leitung sieht, wer noch nicht bestätigt hat; sonst nur die Anzahl."
+          },
+          "gelesen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Selbst gelesen am; das erfährt niemand sonst.",
+            "format": "date-time"
+          },
+          "bestaetigt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Selbst zur Kenntnis genommen am.",
+            "format": "date-time"
+          },
+          "dokument": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Dokument, sofern die Person es lesen darf.",
+                "$ref": "#/components/schemas/MitteilungsdokumentDto"
+              }
+            ]
+          }
+        },
+        "description": "Mitteilung aus Sicht einer Empfängerin oder eines Empfängers (Issue #308)."
+      },
+      "MitteilungenGelesenAnfrage": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Mitteilungen; fremde und unbekannte bleiben ohne Wirkung."
+          }
+        },
+        "description": "Mitteilungen als gelesen merken."
+      },
+      "MitteilungsdokumentDto": {
+        "required": [
+          "id",
+          "titel"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Eintrag der Ablage.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          }
+        },
+        "description": "Dokument aus der Ablage zu einer Mitteilung."
+      },
+      "MitteilungsmeldungAnfrage": {
+        "required": [
+          "eingeschaltet"
+        ],
+        "type": "object",
+        "properties": {
+          "eingeschaltet": {
+            "type": "boolean",
+            "description": "Meldung erhalten."
+          }
+        },
+        "description": "Meldung ein- oder ausschalten."
+      },
+      "MitteilungsmeldungDto": {
+        "required": [
+          "eingeschaltet",
+          "abschaltenErlaubt"
+        ],
+        "type": "object",
+        "properties": {
+          "eingeschaltet": {
+            "type": "boolean",
+            "description": "Wahl der Person."
+          },
+          "abschaltenErlaubt": {
+            "type": "boolean",
+            "description": "Die Organisation lässt das Abschalten zu; sonst gilt die Meldung immer."
+          }
+        },
+        "description": "Ob die Person bei neuen Mitteilungen eine Meldung erhält."
+      },
       "NachbietenAnfrage": {
         "required": [
           "gruppen",
@@ -46958,6 +47877,135 @@
           }
         },
         "description": "Ein NFC-Tag wurde beschrieben (Issue #297)."
+      },
+      "NotfallabrufAnfrage": {
+        "required": [
+          "grund"
+        ],
+        "type": "object",
+        "properties": {
+          "grund": {
+            "type": "string",
+            "description": "«verletzt», «medizinisch» oder «anderer»."
+          },
+          "einsatzId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Laufender Einsatz, an dem die Person teilnimmt; nötig für die Einsatzleitung ohne eigenes Recht.",
+            "format": "uuid"
+          }
+        },
+        "description": "Notfallkontakte einer Person abrufen; der Abruf wird gespeichert, und die Person erfährt davon."
+      },
+      "NotfallabrufDto": {
+        "required": [
+          "name",
+          "kontakte",
+          "nachEinsatz"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Betroffene Person."
+          },
+          "kontakte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotfallkontaktDto"
+            },
+            "description": "Kontakte in der Reihenfolge des Anrufs."
+          },
+          "nachEinsatz": {
+            "type": "boolean",
+            "description": "Die Person erfährt erst nach dem Einsatz davon."
+          }
+        },
+        "description": "Abgerufene Notfallkontakte; der Client blendet sie nach 5 Minuten aus."
+      },
+      "NotfallkontaktDto": {
+        "required": [
+          "name",
+          "beziehung",
+          "telefon"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name, 1–80 Zeichen."
+          },
+          "beziehung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beziehung, z. B. «Mutter», höchstens 40 Zeichen."
+          },
+          "telefon": {
+            "type": "string",
+            "description": "Telefonnummer, höchstens 30 Zeichen."
+          }
+        },
+        "description": "Ein Notfallkontakt (Issue #310); die Reihenfolge der Liste ist die Reihenfolge des Anrufs."
+      },
+      "NotfallkontakteSpeichernAnfrage": {
+        "required": [
+          "kontakte",
+          "einverstanden"
+        ],
+        "type": "object",
+        "properties": {
+          "kontakte": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotfallkontaktDto"
+            },
+            "description": "Höchstens drei."
+          },
+          "einverstanden": {
+            "type": "boolean",
+            "description": "Die Personen wissen, dass sie angegeben sind; nötig, sobald Kontakte erfasst sind."
+          }
+        },
+        "description": "Eigene Notfallkontakte speichern; eine leere Liste löscht sie."
+      },
+      "NotfallzugriffDto": {
+        "required": [
+          "zeit",
+          "name",
+          "grund",
+          "organisation"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer abgerufen hat; leer, wenn die Person gelöscht ist."
+          },
+          "grund": {
+            "type": "string",
+            "description": "«verletzt», «medizinisch», «anderer» oder «auszug» (Datenschutzauszug)."
+          },
+          "organisation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Organisation, in der abgerufen wurde; leer, wenn es sie nicht mehr gibt."
+          }
+        },
+        "description": "Abruf der eigenen Notfallkontakte durch jemand anderen."
       },
       "NotrufAnfrage": {
         "required": [
@@ -58905,6 +59953,9 @@
   },
   "tags": [
     {
+      "name": "Verwaltung"
+    },
+    {
       "name": "Plattform"
     },
     {
@@ -58912,9 +59963,6 @@
     },
     {
       "name": "Organisation"
-    },
-    {
-      "name": "Verwaltung"
     },
     {
       "name": "Raenge"
@@ -58969,6 +60017,9 @@
     },
     {
       "name": "Konzepte"
+    },
+    {
+      "name": "Mitteilungen"
     },
     {
       "name": "Assistent"

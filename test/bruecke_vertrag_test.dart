@@ -22,6 +22,17 @@ void main() {
     expect(felder('MeineVorwarnungenDto'), ['erhalten']);
   });
 
+  test('Felder der Mitteilungen stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('MeineMitteilungenDto'), contains('mitteilungen'));
+    expect(felder('MitteilungDto'), containsAll(['id', 'titel', 'text', 'von', 'gesendet', 'sichtbarBis', 'bearbeitet', 'kenntnisnahme', 'namenSichtbar', 'gelesen', 'bestaetigt', 'dokument']));
+    expect(felder('MitteilungsdokumentDto'), containsAll(['id', 'titel']));
+    expect(felder('MitteilungenGelesenAnfrage'), ['ids']);
+    expect(felder('MitteilungsmeldungAnfrage'), ['eingeschaltet']);
+    expect(felder('MitteilungsmeldungDto'), containsAll(['eingeschaltet', 'abschaltenErlaubt']));
+  });
+
   test('Felder der Nachsorge stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
@@ -34,6 +45,18 @@ void main() {
     expect(felder('NachsorgeEinsatzDto'), containsAll(['einsatzId', 'typname', 'typfarbe', 'meldung', 'alarmzeit', 'nachsorge']));
     expect(felder('UnterstuetzungDto'), containsAll(['aktiv', 'einleitung', 'kontakte']));
     expect(felder('UnterstuetzungskontaktDto'), containsAll(['id', 'name', 'telefon', 'eMail', 'link', 'beschreibung', 'erreichbarkeit']));
+  });
+
+  test('Felder der Notfallkontakte stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('MeineNotfallkontakteDto'), containsAll(['kontakte', 'bestaetigt', 'nachfragen', 'unlesbar', 'zugriffe']));
+    expect(felder('NotfallkontaktDto'), unorderedEquals(['name', 'beziehung', 'telefon']));
+    expect(felder('NotfallkontakteSpeichernAnfrage'), unorderedEquals(['kontakte', 'einverstanden']));
+    expect(felder('NotfallzugriffDto'), containsAll(['zeit', 'name', 'grund', 'organisation']));
+    expect(felder('NotfallabrufAnfrage'), unorderedEquals(['grund', 'einsatzId']));
+    expect(felder('NotfallabrufDto'), containsAll(['kontakte', 'nachEinsatz']));
+    expect(felder('EinstellungenDto'), contains('notfallkontakteLeitung'));
   });
 
   test('Pfade der Brücke stehen in der OpenAPI-Beschreibung', () {

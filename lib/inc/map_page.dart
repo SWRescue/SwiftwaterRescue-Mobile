@@ -50,6 +50,7 @@ import 'meteo.dart';
 import 'menu.dart';
 import 'msgs.dart';
 import 'nachsorge.dart';
+import 'notfallkontakte.dart';
 import 'people.dart';
 import 'photos.dart';
 import 'piktogramme.dart';
@@ -59,6 +60,7 @@ import 'rd.dart';
 import 'material.dart';
 import 'material_basis.dart';
 import 'mein_material.dart' show matSeite;
+import 'mitteilungen.dart';
 import '../materiallink.dart';
 import 'res.dart';
 import 'alarmfrage.dart';
@@ -131,8 +133,14 @@ class IncPage extends StatefulWidget {
   /// Konto, dessen Einsatz-App «Meine Schichten» bzw. die eigenen Reservationen öffnen soll (Meldung angetippt)
   static final schichtReq = ValueNotifier<String?>(null), reservationReq = ValueNotifier<String?>(null);
 
+  /// Konto, dessen Einsatz-App «Mitteilungen» öffnen soll (Meldung angetippt)
+  static final mitteilungReq = ValueNotifier<String?>(null);
+
   /// Konto, dessen Einsatz-App «Unterstützung» bzw. die eigenen Einsätze der Nachsorge öffnen soll (Meldung angetippt)
   static final unterstuetzungReq = ValueNotifier<String?>(null), nachsorgeReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App die eigenen Notfallkontakte öffnen soll (Meldung angetippt)
+  static final notfallReq = ValueNotifier<String?>(null);
 
   /// Konto und Material, das die Einsatz-App öffnen soll (NFC-Tag oder Link aus dem Browser)
   static final materialReq = ValueNotifier<(String, MaterialLink)?>(null);
@@ -192,6 +200,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     s.naviFrage = (z) async => mounted ? sperrenFrage(context, s, z) : z;
     IncPage.openId = widget.account.id;
     IncPage.offen = s;
+    imEinsatz = () {
+      final o = IncPage.offen;
+      return o != null && (o.alarm != null || o.joined);
+    };
     _homeAt = DateTime.now().millisecondsSinceEpoch;
     _tSub = s.toasts.stream.listen((t) {
       if (!mounted) return;
@@ -219,8 +231,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.vorwarnReq.addListener(_onVorwarnReq);
     IncPage.schichtReq.addListener(_onSchichtReq);
     IncPage.reservationReq.addListener(_onReservationReq);
+    IncPage.mitteilungReq.addListener(_onMitteilungReq);
     IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
+    IncPage.notfallReq.addListener(_onNotfallReq);
     IncPage.materialReq.addListener(_onMaterialReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -228,8 +242,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
       _onVorwarnReq();
       _onSchichtReq();
       _onReservationReq();
+      _onMitteilungReq();
       _onUnterstuetzungReq();
       _onNachsorgeReq();
+      _onNotfallReq();
       _onMaterialReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
@@ -254,8 +270,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.vorwarnReq.removeListener(_onVorwarnReq);
     IncPage.schichtReq.removeListener(_onSchichtReq);
     IncPage.reservationReq.removeListener(_onReservationReq);
+    IncPage.mitteilungReq.removeListener(_onMitteilungReq);
     IncPage.unterstuetzungReq.removeListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.removeListener(_onNachsorgeReq);
+    IncPage.notfallReq.removeListener(_onNotfallReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -629,8 +647,10 @@ class _IncPageState extends State<IncPage> implements MapCtl {
 
   void _onSchichtReq() => _seiteAusMeldung(IncPage.schichtReq, MeineSchichtenSeite.offen, schichtStand, () => MeineSchichtenSeite(s: s));
   void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
+  void _onMitteilungReq() => _seiteAusMeldung(IncPage.mitteilungReq, MitteilungenSeite.offen, mitteilungStand, () => MitteilungenSeite(s: s));
   void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
   void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));
+  void _onNotfallReq() => _seiteAusMeldung(IncPage.notfallReq, NotfallkontakteSeite.offen, notfallStand, () => NotfallkontakteSeite(s: s));
 
   /// Material aus Tag oder Link: Erst wenn der Stand da ist, steht fest, ob die Person im Einsatz ist. Dann fragt die App zuerst.
   Future<void> _onMaterialReq() async {
