@@ -22,6 +22,17 @@ void main() {
     expect(felder('MeineVorwarnungenDto'), ['erhalten']);
   });
 
+  test('Felder der Mitteilungen stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('MeineMitteilungenDto'), contains('mitteilungen'));
+    expect(felder('MitteilungDto'), containsAll(['id', 'titel', 'text', 'von', 'gesendet', 'sichtbarBis', 'bearbeitet', 'kenntnisnahme', 'namenSichtbar', 'gelesen', 'bestaetigt', 'dokument']));
+    expect(felder('MitteilungsdokumentDto'), containsAll(['id', 'titel']));
+    expect(felder('MitteilungenGelesenAnfrage'), ['ids']);
+    expect(felder('MitteilungsmeldungAnfrage'), ['eingeschaltet']);
+    expect(felder('MitteilungsmeldungDto'), containsAll(['eingeschaltet', 'abschaltenErlaubt']));
+  });
+
   test('Felder der Nachsorge stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;

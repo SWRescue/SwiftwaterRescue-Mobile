@@ -131,6 +131,22 @@ void main() {
     expect(ohneSpur(null), isFalse);
   });
 
+  test('Mitteilung: nie wie ein Alarm, jede Nachricht einzeln, führt zu «Mitteilungen»', () {
+    for (final stufe in ['Leise', 'Kritisch', 'Hoch', 'Normal']) {
+      final d = pushDaten({'art': 'mitteilung', 'mandant': 'dev', 'stufe': stufe, 'titel': 'Neue Mitteilung', 'text': 'x'});
+      expect((d['silent'], d['crit'], d['stay'], d['hinweis']), ('1', '0', '0', '1'), reason: stufe);
+      final eins = pushSchluessel(d, 'm1');
+      expect(eins, isNot(pushSchluessel(d, 'm2')));
+      for (final k in ['mitteilung', eins]) {
+        expect(istMitteilung(k), isTrue, reason: k);
+        expect(istAnfrage(k) || istNachsorge(k) || istReservation(k), isFalse, reason: k);
+      }
+    }
+    expect(istMitteilung('mitteilungen'), isFalse);
+    expect(istMitteilung(null), isFalse);
+    expect(imEinsatz(), isFalse); // ohne offene Einsatz-App erscheint sie immer
+  });
+
   test('Hinweis an Verantwortliche ist keine Anfrage', () {
     final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
     expect(istAnfrage(d['tag'] as String), isFalse);
