@@ -137,6 +137,12 @@ bool ohneSpur(String? tag) => istNachsorge(tag) || istNachsorgeAnfrage(tag);
 /// Zählt hoch, wenn eine Meldung zur Nachsorge bei offener App kommt: Offene Ansichten laden neu.
 final nachsorgeStand = ValueNotifier<int>(0);
 
+/// Meldung zu den eigenen Notfallkontakten (abgerufen, jährliche Nachfrage; push.dart): Antippen führt zu den eigenen Kontakten.
+bool istNotfallkontakte(String? tag) => tag == 'notfallkontakte' || (tag?.startsWith('notfallkontakte:') ?? false);
+
+/// Zählt hoch, wenn sich die eigenen Notfallkontakte geändert haben oder jemand sie abgerufen hat: Offene Ansichten laden neu.
+final notfallStand = ValueNotifier<int>(0);
+
 /// Rückzugsalarm über Push bei offener App (Konto, Kennung, Zeit): Die Einsatz-App fragt sofort ab und zeigt das Vollbild.
 final rueckzugStand = ValueNotifier<(String, String, int)?>(null);
 
