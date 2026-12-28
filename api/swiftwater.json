@@ -20950,6 +20950,431 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/mitteilungen": {
+      "get": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Sichtbare Mitteilungen an die Person, neueste zuerst (Issue #308).",
+        "operationId": "MeineMitteilungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMitteilungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/gelesen": {
+      "post": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Mitteilungen als gelesen merken; das erfährt nur die Person selbst (Issue #308).",
+        "operationId": "MitteilungenGelesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MitteilungenGelesenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/meldung": {
+      "get": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Ob neue Mitteilungen gemeldet werden (Issue #308).",
+        "operationId": "MitteilungsmeldungAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitteilungsmeldungDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "Meldung ein- oder ausschalten, sofern die Organisation es zulässt; die Liste bleibt (Issue #308).",
+        "operationId": "MitteilungsmeldungSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MitteilungsmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MitteilungsmeldungDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/mitteilungen/{id}/kenntnisnahme": {
+      "post": {
+        "tags": [
+          "Mitteilungen"
+        ],
+        "summary": "«Zur Kenntnis genommen»; mehrfach ohne Wirkung (Issue #308).",
+        "operationId": "MitteilungBestaetigen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMitteilungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/nachsorge/einsaetze": {
       "get": {
         "tags": [
@@ -35958,6 +36383,13 @@
               "string"
             ],
             "description": "Kürzel für den Punkt der letzten Sichtung in deutschen Texten (#129), 1–8 Buchstaben oder Ziffern; leer = unverändert (Standard «LS»)."
+          },
+          "kalenderabo": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Mitglieder dürfen ihren Kalender abonnieren (Issue #309); leer = unverändert (anfangs aus)."
           }
         },
         "description": "Allgemeine Einstellungen der Organisation."
@@ -45229,6 +45661,32 @@
         },
         "description": "Offene Anfragen an die angemeldete Person samt Fragen (LO-17)."
       },
+      "MeineMitteilungenDto": {
+        "required": [
+          "offen",
+          "mitteilungen"
+        ],
+        "type": "object",
+        "properties": {
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl der ungelesenen und der noch nicht bestätigten.",
+            "format": "int32"
+          },
+          "mitteilungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MitteilungDto"
+            },
+            "description": "Sichtbare Mitteilungen."
+          }
+        },
+        "description": "Eigene Mitteilungen, neueste zuerst."
+      },
       "MeineOrganisationDto": {
         "required": [
           "id",
@@ -46026,6 +46484,166 @@
           }
         },
         "description": "Schichten einer Planung für ein Mitglied."
+      },
+      "MitteilungDto": {
+        "required": [
+          "id",
+          "titel",
+          "text",
+          "von",
+          "gesendet",
+          "sichtbarBis",
+          "bearbeitet",
+          "kenntnisnahme",
+          "namenSichtbar",
+          "gelesen",
+          "bestaetigt",
+          "dokument"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text ohne Formatierung."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer sie geschrieben hat; leer, wenn die Person entfernt ist."
+          },
+          "gesendet": {
+            "type": "string",
+            "description": "Gesendet am.",
+            "format": "date-time"
+          },
+          "sichtbarBis": {
+            "type": "string",
+            "description": "Letzter sichtbarer Tag.",
+            "format": "date"
+          },
+          "bearbeitet": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nach dem Senden berichtigt am.",
+            "format": "date-time"
+          },
+          "kenntnisnahme": {
+            "type": "boolean",
+            "description": "Verlangt eine Bestätigung."
+          },
+          "namenSichtbar": {
+            "type": "boolean",
+            "description": "Die Leitung sieht, wer noch nicht bestätigt hat; sonst nur die Anzahl."
+          },
+          "gelesen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Selbst gelesen am; das erfährt niemand sonst.",
+            "format": "date-time"
+          },
+          "bestaetigt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Selbst zur Kenntnis genommen am.",
+            "format": "date-time"
+          },
+          "dokument": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Dokument, sofern die Person es lesen darf.",
+                "$ref": "#/components/schemas/MitteilungsdokumentDto"
+              }
+            ]
+          }
+        },
+        "description": "Mitteilung aus Sicht einer Empfängerin oder eines Empfängers (Issue #308)."
+      },
+      "MitteilungenGelesenAnfrage": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Mitteilungen; fremde und unbekannte bleiben ohne Wirkung."
+          }
+        },
+        "description": "Mitteilungen als gelesen merken."
+      },
+      "MitteilungsdokumentDto": {
+        "required": [
+          "id",
+          "titel"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Eintrag der Ablage.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          }
+        },
+        "description": "Dokument aus der Ablage zu einer Mitteilung."
+      },
+      "MitteilungsmeldungAnfrage": {
+        "required": [
+          "eingeschaltet"
+        ],
+        "type": "object",
+        "properties": {
+          "eingeschaltet": {
+            "type": "boolean",
+            "description": "Meldung erhalten."
+          }
+        },
+        "description": "Meldung ein- oder ausschalten."
+      },
+      "MitteilungsmeldungDto": {
+        "required": [
+          "eingeschaltet",
+          "abschaltenErlaubt"
+        ],
+        "type": "object",
+        "properties": {
+          "eingeschaltet": {
+            "type": "boolean",
+            "description": "Wahl der Person."
+          },
+          "abschaltenErlaubt": {
+            "type": "boolean",
+            "description": "Die Organisation lässt das Abschalten zu; sonst gilt die Meldung immer."
+          }
+        },
+        "description": "Ob die Person bei neuen Mitteilungen eine Meldung erhält."
       },
       "NachbietenAnfrage": {
         "required": [
@@ -58643,6 +59261,9 @@
   },
   "tags": [
     {
+      "name": "Verwaltung"
+    },
+    {
       "name": "Plattform"
     },
     {
@@ -58650,9 +59271,6 @@
     },
     {
       "name": "Organisation"
-    },
-    {
-      "name": "Verwaltung"
     },
     {
       "name": "Raenge"
@@ -58707,6 +59325,9 @@
     },
     {
       "name": "Konzepte"
+    },
+    {
+      "name": "Mitteilungen"
     },
     {
       "name": "Assistent"
