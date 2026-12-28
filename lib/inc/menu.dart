@@ -28,6 +28,7 @@ import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
 import 'nachsorge.dart';
+import 'notfallkontakte.dart';
 import 'raenge.dart';
 import 'reservationen.dart';
 import 'schichten.dart';
@@ -122,6 +123,7 @@ class _IncMenuState extends State<IncMenu> {
     if (fbo > 0) top.add(_fbNote(c, fbo));
     final cko = i == null && !s.demo ? (ji(st?['chk_open']) ?? 0) : 0; // offene Checklisten (Issue #248)
     if (cko > 0) top.add(_chkNote(c, cko));
+    if (i == null && !s.demo) top.add(NotfallHinweis(s: s));
     final un = _updLater ? null : updateNote(s.me?['version'] is Map ? jm(s.me!['version']) : null, js(s.me?['app_min']));
     if (un != null) top.add(_updNote(un));
     Widget body;

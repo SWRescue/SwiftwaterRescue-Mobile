@@ -104,6 +104,12 @@ void main() {
       expect(await Bruecke.lsKuerzelAus(() async => {'vorgabesprache': 'de', 'lsKuerzel': 'PLS'}), {'ls_kuerzel': 'PLS'});
     });
 
+    test('Notfallkontakte für die Einsatzleitung: nur, wenn der Server es nennt', () async {
+      for (final (an, zahl) in [(true, 1), (false, 0)]) {
+        expect(await Bruecke.lsKuerzelAus(() async => {'lsKuerzel': 'LS', 'notfallkontakteLeitung': an}), {'ls_kuerzel': 'LS', 'ice_lead': zahl});
+      }
+    });
+
     test('ohne Feld (älterer Server): leer, also «LS»', () async {
       expect(await Bruecke.lsKuerzelAus(() async => {'vorgabesprache': 'de'}), {'ls_kuerzel': ''});
     });

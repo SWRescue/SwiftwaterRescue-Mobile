@@ -27,6 +27,7 @@ import 'docs.dart';
 import 'hydro.dart';
 import 'raenge.dart';
 import 'skills.dart';
+import 'notfallkontakte.dart';
 import 'store.dart';
 import 'totp.dart';
 import 'util.dart';
@@ -1139,6 +1140,7 @@ class _PrefsPageState extends State<PrefsPage> {
                 },
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
                   _konto(me),
+                  ?notfallKarte(context, s),
                   if (s.api.neu && !s.demo) Verfuegbarkeitsanfragen(api: s.api, onZugesagt: () => zugesagt(s)),
                   _alarm(me),
                   if (s.api.neu && !s.demo) VorwarnSchalter(api: s.api),

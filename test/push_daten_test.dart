@@ -100,6 +100,18 @@ void main() {
     expect(istVorwarnung(null), isFalse);
   });
 
+  test('Notfallkontakte: leise, jede Nachricht einzeln, führt zu den eigenen Kontakten', () {
+    final d = pushDaten({'art': 'notfallkontakte', 'mandant': 'dev', 'stufe': 'Leise', 'titel': 'Notfallkontakte abgerufen', 'text': 'x'});
+    expect((d['silent'], d['crit'], d['stay'], d['hinweis']), ('1', '0', '0', '1'));
+    final eins = pushSchluessel(d, 'm1');
+    expect(eins, isNot(pushSchluessel(d, 'm2')));
+    for (final k in ['notfallkontakte', eins]) {
+      expect(istNotfallkontakte(k), isTrue, reason: k);
+      expect(istAnfrage(k) || ohneSpur(k), isFalse, reason: k);
+    }
+    expect(istNotfallkontakte(null), isFalse);
+  });
+
   test('Nachsorge: immer leise, auch bei offener App, führt zur richtigen Seite und hinterlässt keine Spur', () {
     for (final art in ['nachsorge', 'nachsorge_anfrage']) {
       for (final stufe in ['Leise', 'Kritisch', 'Hoch']) {

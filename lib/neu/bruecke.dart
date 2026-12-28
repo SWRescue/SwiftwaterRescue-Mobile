@@ -1742,6 +1742,7 @@ class Bruecke {
   }
 
   /// Kürzel für die letzte Sichtung (Issue #129) aus den Einstellungen der Organisation (darf jedes Mitglied lesen).
+  /// Dazu ice_lead: ob die Einsatzleitung Notfallkontakte ohne eigenes Recht abrufen darf.
   /// Schlägt der Aufruf fehl, fehlt ls_kuerzel, und die App nimmt das zuletzt bekannte Kürzel (lsAusMe).
   Future<J> _lsKuerzel() => lsKuerzelAus(() => _get(_t('einstellungen')));
 
@@ -1749,7 +1750,9 @@ class Bruecke {
   static Future<J> lsKuerzelAus(Future<dynamic> Function() laden) async {
     try {
       final e = await laden();
-      return e is J ? {'ls_kuerzel': '${e['lsKuerzel'] ?? ''}'} : const {};
+      if (e is! J) return const {};
+      // ice_lead 0: Die Einsatzleitung darf Notfallkontakte nur mit eigenem Recht abrufen; ein älterer Server liefert das Feld nicht
+      return {'ls_kuerzel': '${e['lsKuerzel'] ?? ''}', if (e['notfallkontakteLeitung'] is bool) 'ice_lead': wahr(e['notfallkontakteLeitung']) ? 1 : 0};
     } catch (_) {
       return const {};
     }
@@ -3983,6 +3986,12 @@ class Bruecke {
     'nachsorge/kennzeichnen': (b, body, _) async => await b._post(b._t('einsaetze/${materialGuid(body['id'])}/nachsorge${_schichtAbfrage(body)}')) as J,
     'nachsorge/zuruecknehmen': (b, body, _) async => await b._del(b._t('einsaetze/${materialGuid(body['id'])}/nachsorge${_schichtAbfrage(body)}')) as J,
     'unterstuetzung': (b, _, q) async => await b._get(b._t('unterstuetzung?sprache=${Uri.encodeQueryComponent(q['sprache'] ?? 'de')}')) as J,
+    // Notfallkontakte: kein Gegenstück in der PHP-Version, darum in der Form der neuen API. Nichts davon zwischenspeichern.
+    'notfall/meine': (b, _, _) async => await b._get('api/konto/notfallkontakte') as J,
+    'notfall/speichern': (b, body, _) async => await b._put('api/konto/notfallkontakte', {'kontakte': body['kontakte'], 'einverstanden': body['einverstanden']}) as J,
+    'notfall/bestaetigen': (b, _, _) async => await b._post('api/konto/notfallkontakte/bestaetigen') as J,
+    'notfall/abruf': (b, body, _) async =>
+        await b._post(b._t('notfallkontakte/${Ids.muss(body['user_id'])}/abruf'), {'grund': body['grund'], 'einsatzId': b._fuer(body)}) as J,
     'incident/status/nav': (b, body, _) async {
       // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
       try {

@@ -289,6 +289,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istSchicht(tag)) schichtStand.value++;
     if (istReservation(tag)) reservationStand.value++;
     if (ohneSpur(tag)) nachsorgeStand.value++;
+    if (istNotfallkontakte(tag)) notfallStand.value++;
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {

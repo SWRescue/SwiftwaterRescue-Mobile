@@ -50,6 +50,7 @@ import 'meteo.dart';
 import 'menu.dart';
 import 'msgs.dart';
 import 'nachsorge.dart';
+import 'notfallkontakte.dart';
 import 'people.dart';
 import 'photos.dart';
 import 'piktogramme.dart';
@@ -133,6 +134,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App «Unterstützung» bzw. die eigenen Einsätze der Nachsorge öffnen soll (Meldung angetippt)
   static final unterstuetzungReq = ValueNotifier<String?>(null), nachsorgeReq = ValueNotifier<String?>(null);
+
+  /// Konto, dessen Einsatz-App die eigenen Notfallkontakte öffnen soll (Meldung angetippt)
+  static final notfallReq = ValueNotifier<String?>(null);
 
   /// Konto und Material, das die Einsatz-App öffnen soll (NFC-Tag oder Link aus dem Browser)
   static final materialReq = ValueNotifier<(String, MaterialLink)?>(null);
@@ -221,6 +225,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.reservationReq.addListener(_onReservationReq);
     IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
+    IncPage.notfallReq.addListener(_onNotfallReq);
     IncPage.materialReq.addListener(_onMaterialReq);
     s.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -230,6 +235,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
       _onReservationReq();
       _onUnterstuetzungReq();
       _onNachsorgeReq();
+      _onNotfallReq();
       _onMaterialReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
@@ -256,6 +262,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
     IncPage.reservationReq.removeListener(_onReservationReq);
     IncPage.unterstuetzungReq.removeListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.removeListener(_onNachsorgeReq);
+    IncPage.notfallReq.removeListener(_onNotfallReq);
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -631,6 +638,7 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
   void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
   void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));
+  void _onNotfallReq() => _seiteAusMeldung(IncPage.notfallReq, NotfallkontakteSeite.offen, notfallStand, () => NotfallkontakteSeite(s: s));
 
   /// Material aus Tag oder Link: Erst wenn der Stand da ist, steht fest, ob die Person im Einsatz ist. Dann fragt die App zuerst.
   Future<void> _onMaterialReq() async {

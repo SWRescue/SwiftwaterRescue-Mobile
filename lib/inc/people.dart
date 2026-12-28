@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'abloesung.dart';
+import 'notfallkontakte.dart';
 import 'anfahrt_leitung.dart';
 import 'ctx.dart';
 import 'store.dart';
@@ -317,6 +318,7 @@ class _PeoplePanelState extends State<PeoplePanel> {
         ?_infoBtn(p),
         ?nav,
         ?telBtn(s, p),
+        ?notfallKnopf(context, s, p),
         ?stBtn(context, s, map, p),
         ?wtBtn(context, s, p),
       ],
