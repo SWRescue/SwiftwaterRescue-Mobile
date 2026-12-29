@@ -38,14 +38,14 @@ extension DemoHochwasser on Demo {
   List<({String strasse, String adresse, double lat, double lon})> get _hwAdressen => [
         for (final (s, a, o) in _hwStrassen)
           for (var j = 0; j < 8; j++)
-            (strasse: s, adresse: '$s ${2 + j * 2}, 0000 Musterort', lat: _hwMitte[0] + a + j * .0001, lon: _hwMitte[1] + o + j * .0003),
+            (strasse: s, adresse: 'Musterort, $s ${2 + j * 2}', lat: _hwMitte[0] + a + j * .0001, lon: _hwMitte[1] + o + j * .0003),
       ];
 
   /// Adresssuche: der Text muss irgendwo in der Adresse vorkommen
   List<_J> _hwSuchen(String text) => [
         for (final a in _hwAdressen)
           if (a.adresse.toLowerCase().contains(text.trim().toLowerCase()))
-            {'adr': a.adresse, 'str': a.adresse.split(',').first, 'ort': '0000 Musterort', 'nr': 1, 'lat': a.lat, 'lon': a.lon, 'off': 0, 'own': 1},
+            {'adr': a.adresse, 'region': '', 'nr': 1, 'lat': a.lat, 'lon': a.lon, 'off': 0, 'own': 1},
       ].take(8).toList();
 
   _J _hwNaechste(double lat, double lon) {
@@ -430,7 +430,12 @@ extension DemoHochwasser on Demo {
   /// Kennung eines Schritts («e1») als GUID, damit Pendenzen und Aufrufe sie wie eine des Servers umrechnen können
   String? _hwSzId(dynamic id) => id == null ? null : _hwGuid('$id'.codeUnits.fold(1, (n, c) => (n * 131 + c) % 0xffffffffff));
 
-  _J? _hwHaus(_Inc i, dynamic anfang) => anfang == null ? null : _hwL(i, 'haeuser').where((h) => '${h['adresse']}'.startsWith('$anfang')).firstOrNull;
+  /// Haus eines Schritts: Strasse und Nummer als ganzer Teil der Adresse («Beispielgasse 2,» trifft nie die 20)
+  _J? _hwHaus(_Inc i, dynamic strasse) {
+    if (strasse == null) return null;
+    final s = '$strasse'.replaceFirst(RegExp(r',\s*$'), '');
+    return _hwL(i, 'haeuser').where((h) => '${h['adresse']}'.split(', ').contains(s)).firstOrNull;
+  }
 
   /// Schritt «hochwasser»: dieselbe Meldung, die die Person in der App auslösen würde
   void _hwSchritt(_Inc i, _J x, int uid, int t) {

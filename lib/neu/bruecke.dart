@@ -678,8 +678,7 @@ J adresssucheAlt(J r) => {
     for (final v in (r['vorschlaege'] as List? ?? const []).cast<J>())
       {
         'adr': v['adresse'],
-        'str': [v['strasse'], v['nummer']].where((x) => '${x ?? ''}'.isNotEmpty).join(' '),
-        'ort': [v['plz'], v['ort'], v['region']].where((x) => '${x ?? ''}'.isNotEmpty).join(' '),
+        'region': v['region'] ?? '',
         'nr': '${v['nummer'] ?? ''}'.isEmpty ? 0 : 1,
         'lat': zahl(v['breite']),
         'lon': zahl(v['laenge']),

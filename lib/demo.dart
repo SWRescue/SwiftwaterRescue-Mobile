@@ -1277,7 +1277,7 @@ class Demo {
     }),
   ];
 
-  static const _demoAdr = 'Demoweg 1, 0000 Musterdorf';
+  static const _demoAdr = 'Musterdorf, Demoweg 1';
 
   /// Einsatzort aus einer Anfrage, ohne jede Angabe null
   _J? _ortVon(Object? o) {
@@ -3063,7 +3063,7 @@ class Demo {
         return {
           'p': p == null ? null : {'lat': p.latitude, 'lon': p.longitude},
           'list': [
-            if (p == null && _inc?.hw != null) ..._hwSuchen('${b['text'] ?? ''}') else if (p == null) {'adr': _demoAdr, 'str': 'Demoweg 1', 'ort': '0000 Musterdorf', 'nr': 1, 'lat': _pls[0], 'lon': _pls[1], 'off': 0, 'own': 1},
+            if (p == null && _inc?.hw != null) ..._hwSuchen('${b['text'] ?? ''}') else if (p == null) {'adr': _demoAdr, 'region': '', 'nr': 1, 'lat': _pls[0], 'lon': _pls[1], 'off': 0, 'own': 1},
           ],
           'reg': ['Demo'],
           'load': <String>[],

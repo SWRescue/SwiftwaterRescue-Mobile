@@ -27,7 +27,7 @@ const typ = '0193f2a0-1111-7abc-8def-0123456789ab', einsatz = '0193f2a0-2222-7ab
 const a = LatLng(47.48, 8.21), nah = LatLng(47.481, 8.21), fern = LatLng(47.50, 8.21);
 
 J vorschlag(String adr, {bool own = true, bool off = true, bool nr = true}) =>
-    {'adr': adr, 'str': adr.split(',').first, 'ort': '0000 Musterdorf', 'nr': nr ? 1 : 0, 'lat': a.latitude, 'lon': a.longitude, 'off': off ? 1 : 0, 'own': own ? 1 : 0};
+    {'adr': adr, 'region': 'AG', 'nr': nr ? 1 : 0, 'lat': a.latitude, 'lon': a.longitude, 'off': off ? 1 : 0, 'own': own ? 1 : 0};
 J suche({List<J> list = const [], J? p}) => {'p': p, 'list': list, 'reg': ['AG'], 'load': <String>[]};
 
 /// Api mit wählbaren Antworten; Aufrufe werden gemerkt
@@ -127,7 +127,8 @@ void main() {
     test('Anzeige: Adresse, sonst Koordinaten, sonst Objekt; nichts doppelt', () {
       expect(ortText({'adr': 'Demoweg 1', 'lat': a.latitude, 'lon': a.longitude}, 'lv95'), 'Demoweg 1');
       expect(ortText({'adr': '', 'lat': a.latitude, 'lon': a.longitude}, 'none'), '47.48000, 8.21000');
-      expect(ortZeile({'adr': '', 'obj': 'Bootshaus', 'zus': 'Tor 2'}, 'lv95'), 'Bootshaus · Tor 2');
+      expect(ortZeile({'adr': '', 'obj': 'Bootshaus', 'zus': 'Tor 2'}, 'lv95'), 'Bootshaus, Tor 2');
+      expect(ortZeile({'adr': 'Musterdorf, Demoweg 1', 'obj': 'Bootshaus', 'zus': 'Tor 2'}, 'lv95'), 'Musterdorf, Demoweg 1, Bootshaus, Tor 2');
       expect(ortZeile(null, 'lv95'), '');
     });
 
@@ -140,7 +141,7 @@ void main() {
     test('Meldung im Standardformat', () {
       final zeit = DateTime(2026, 9, 2, 6, 55);
       String m(String? f, String gruppen, String adresse) => standardmeldung(f, zeit: zeit, typ: 'Flussrettung', gruppen: gruppen, adresse: adresse);
-      expect(m(null, 'Boot, Taucher', 'Demoweg 1, 0000 Musterdorf'), '02.09.2026 06:55; Flussrettung; Boot, Taucher; Demoweg 1, 0000 Musterdorf;');
+      expect(m(null, 'Boot, Taucher', 'Musterdorf, Demoweg 1'), '02.09.2026 06:55; Flussrettung; Boot, Taucher; Musterdorf, Demoweg 1;');
       expect(m('  ', '', ' '), '02.09.2026 06:55; Flussrettung;');
       expect(m('{Einsatztyp}, {Adresse}', '', ''), 'Flussrettung');
       expect(m('Alarm; Ort: {Adresse}; {Zeit}', '', ''), 'Alarm; 06:55');
@@ -175,11 +176,11 @@ void main() {
       final r = adresssucheAlt({
         'punkt': null, 'regionen': ['AG'], 'laedt': <String>[], //
         'vorschlaege': [
-          {'adresse': 'Demoweg, 0000 Musterdorf', 'strasse': 'Demoweg', 'nummer': null, 'plz': '0000', 'ort': 'Musterdorf', 'region': 'AG', 'breite': 47.48, 'laenge': 8.21, 'offiziell': false, 'eigene': true},
+          {'adresse': 'Musterdorf, Demoweg', 'strasse': 'Demoweg', 'nummer': null, 'plz': '0000', 'ort': 'Musterdorf', 'region': 'AG', 'breite': 47.48, 'laenge': 8.21, 'offiziell': false, 'eigene': true},
         ],
       });
       final v = jl(r['list']).single;
-      expect([v['str'], v['ort'], v['nr'], v['off'], v['own']], ['Demoweg', '0000 Musterdorf AG', 0, 0, 1]);
+      expect([v['adr'], v['region'], v['nr'], v['off'], v['own']], ['Musterdorf, Demoweg', 'AG', 0, 0, 1]);
     });
 
     final body = {'lat': 47.48, 'lon': 8.21, 'ort': {'adr': 'Demoweg 1', 'lat': 47.48, 'lon': 8.21, 'obj': '', 'zus': ''}};
@@ -243,7 +244,7 @@ void main() {
 
     testWidgets('Adressfeld: Vorschlag wählen, späte Antwort zählt nicht', (t) async {
       final api = _Api(), spaet = Completer<J>();
-      api.antworten['adresse/suchen'] = (b) => b['text'] == 'Alter Text' ? spaet.future : suche(list: [vorschlag('Demoweg 1, Musterdorf'), vorschlag('Fernweg, Anderswo', own: false, off: false, nr: false)]);
+      api.antworten['adresse/suchen'] = (b) => b['text'] == 'Alter Text' ? spaet.future : suche(list: [vorschlag('Musterdorf, Demoweg 1'), vorschlag('Anderswo, Fernweg', own: false, off: false, nr: false)]);
       final wert = feld(t, api);
       await wert();
       await t.enterText(find.byType(TextField), 'abc');
@@ -256,11 +257,12 @@ void main() {
       await t.pump();
       spaet.complete(suche());
       await t.pump();
-      expect(find.text('Demoweg 1'), findsOneWidget);
+      expect(find.text('Musterdorf, Demoweg 1'), findsOneWidget);
+      expect(find.text('AG'), findsOneWidget);
       expect(find.text('Weitere Regionen'), findsOneWidget);
       expect(find.textContaining('ohne Hausnummer, Mitte der Strasse · nicht offiziell'), findsOneWidget);
-      await tippe(t, find.text('Demoweg 1'));
-      expect(find.text('Demoweg 1, Musterdorf'), findsOneWidget);
+      await tippe(t, find.text('Musterdorf, Demoweg 1'));
+      expect(find.text('Musterdorf, Demoweg 1'), findsOneWidget);
       expect(find.textContaining('Punkt gesetzt'), findsOneWidget);
       expect(find.text('Weitere Regionen'), findsNothing);
     });
@@ -268,7 +270,7 @@ void main() {
     testWidgets('Adressfeld: Koordinaten, nächste Adresse erst auf Knopfdruck', (t) async {
       final api = _Api();
       api.antworten['adresse/suchen'] = (_) => suche(p: {'lat': a.latitude, 'lon': a.longitude});
-      api.antworten['adresse/naechste'] = (_) => {'adr': 'Demoweg 1, Musterdorf', 'm': 12};
+      api.antworten['adresse/naechste'] = (_) => {'adr': 'Musterdorf, Demoweg 1', 'm': 12};
       await feld(t, api)();
       await t.enterText(find.byType(TextField), '47.48, 8.21');
       await t.pump(const Duration(seconds: 1));
@@ -277,7 +279,7 @@ void main() {
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '47.48, 8.21');
       expect(find.textContaining('12 m entfernt'), findsOneWidget);
       await tippe(t, find.text('Adresse übernehmen'));
-      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'Demoweg 1, Musterdorf');
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'Musterdorf, Demoweg 1');
       expect(find.text('Adresse übernehmen'), findsNothing);
     });
 
@@ -404,12 +406,12 @@ void main() {
 
     testWidgets('Adresse suchen: Marke auf der Karte dieses Geräts', (t) async {
       final (api, s) = await menue(t, inc: {'ort': null});
-      api.antworten['adresse/suchen'] = (_) => suche(list: [vorschlag('Demoweg 1, Musterdorf')]);
+      api.antworten['adresse/suchen'] = (_) => suche(list: [vorschlag('Musterdorf, Demoweg 1')]);
       await tippe(t, find.text('Adresse suchen'));
       await t.enterText(find.widgetWithText(TextField, 'Adresse oder Koordinaten'), 'Demoweg');
       await t.pump(const Duration(seconds: 1));
       await t.pump();
-      await tippe(t, find.text('Demoweg 1'));
+      await tippe(t, find.text('Musterdorf, Demoweg 1'));
       await tippe(t, find.text('Auf der Karte zeigen'));
       expect(s.gesucht!.p, a);
       expect(ctx.mounted, isTrue);
