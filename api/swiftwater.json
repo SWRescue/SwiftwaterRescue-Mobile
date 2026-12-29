@@ -1016,6 +1016,27 @@
         }
       }
     },
+    "/api/plattform/wartung": {
+      "get": {
+        "tags": [
+          "Plattform"
+        ],
+        "summary": "Ob die Plattform gerade aktualisiert wird; ohne Anmeldung (Issue #339).",
+        "operationId": "PlattformwartungAbfragen",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WartungsstandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/adressen/naechste": {
       "post": {
         "tags": [
@@ -26717,6 +26738,87 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/updatehinweis": {
+      "get": {
+        "tags": [
+          "Organisation"
+        ],
+        "summary": "Hinweis auf ein geplantes Update, sofern die Plattform-Administration ihn für diese Person zeigt (Issue #339).",
+        "operationId": "UpdatehinweisAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatehinweisDto"
                 }
               }
             }
@@ -58012,6 +58114,42 @@
         },
         "description": "Eine Unwetterwarnung (UW-01, UW-04)."
       },
+      "UpdatehinweisDto": {
+        "required": [
+          "zeigen",
+          "fruehestens",
+          "spaetestens",
+          "sobaldFrei"
+        ],
+        "type": "object",
+        "properties": {
+          "zeigen": {
+            "type": "boolean",
+            "description": "Es gibt einen Hinweis für diese Person."
+          },
+          "fruehestens": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn des Zeitfensters.",
+            "format": "date-time"
+          },
+          "spaetestens": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende des Zeitfensters.",
+            "format": "date-time"
+          },
+          "sobaldFrei": {
+            "type": "boolean",
+            "description": "Ohne festen Zeitpunkt."
+          }
+        },
+        "description": "Hinweis auf ein geplantes Update für Web und App; leer, wenn es nichts zu zeigen gibt."
+      },
       "VerbleibDto": {
         "required": [
           "art",
@@ -58611,6 +58749,36 @@
           }
         },
         "description": "Warngebiet; Ringe als Listen von [Breite, Länge]."
+      },
+      "WartungsstandDto": {
+        "required": [
+          "laeuft",
+          "voraussichtlichBis",
+          "schritt"
+        ],
+        "type": "object",
+        "properties": {
+          "laeuft": {
+            "type": "boolean",
+            "description": "Der Wartungsriegel ist zu."
+          },
+          "voraussichtlichBis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Erwartetes Ende.",
+            "format": "date-time"
+          },
+          "schritt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "«sichern», «einspielen», «kontrolle», «freigeben», «zurueck» oder «gesperrt»; leer bei einer Wartung von Hand."
+          }
+        },
+        "description": "Stand der Wartung, ohne Anmeldung sichtbar."
       },
       "WartungsterminDto": {
         "required": [
