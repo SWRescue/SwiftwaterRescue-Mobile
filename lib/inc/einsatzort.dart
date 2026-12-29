@@ -167,8 +167,11 @@ class _AdressfeldState extends State<Adressfeld> {
           ListTile(
               dense: true,
               visualDensity: VisualDensity.compact,
-              title: Text(js(v['str']), style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text([js(v['ort']), if (!jb(v['nr'])) tr('ohne Hausnummer, Mitte der Strasse'), if (!jb(v['off'])) tr('nicht offiziell')].join(' · ')),
+              title: Text(js(v['adr']), style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: switch ([if (js(v['region']).isNotEmpty) js(v['region']), if (!jb(v['nr'])) tr('ohne Hausnummer, Mitte der Strasse'), if (!jb(v['off'])) tr('nicht offiziell')]) {
+                [] => null,
+                final angaben => Text(angaben.join(' · ')),
+              },
               onTap: () => _waehlen(v)),
         ],
       ];
@@ -243,7 +246,7 @@ class OrtEingabe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mehr = [wert.obj, wert.zus].where((x) => x.trim().isNotEmpty).join(' · ');
+    final mehr = [wert.obj, wert.zus].where((x) => x.trim().isNotEmpty).join(', ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Adressfeld(s: s, wert: wert, onChanged: onChanged, onKarte: onKarte),
       ExpansionTile(

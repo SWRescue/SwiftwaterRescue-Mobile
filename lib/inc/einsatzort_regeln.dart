@@ -65,10 +65,10 @@ String ortText(J? o, String sys) {
 }
 
 /// Objekt und Zusatz, soweit sie nicht schon im kurzen Text stehen
-String ortRest(J? o, String sys) => {js(o?['obj']), js(o?['zus'])}.where((x) => x.isNotEmpty && x != ortText(o, sys)).join(' · ');
+String ortRest(J? o, String sys) => {js(o?['obj']), js(o?['zus'])}.where((x) => x.isNotEmpty && x != ortText(o, sys)).join(', ');
 
-/// Alles in einer Zeile
-String ortZeile(J? o, String sys) => [ortText(o, sys), ortRest(o, sys)].where((x) => x.isNotEmpty).join(' · ');
+/// Alles in einer Zeile: «Ort, Strasse Nummer, weitere Angaben»
+String ortZeile(J? o, String sys) => [ortText(o, sys), ortRest(o, sys)].where((x) => x.isNotEmpty).join(', ');
 
 /// Vorgabe der Plattform; die Organisation und jeder Einsatztyp können ein eigenes Format haben.
 const meldungsformat = '{Datum} {Zeit}; {Einsatztyp}; {Gruppen}; {Adresse};';

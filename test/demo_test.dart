@@ -86,10 +86,10 @@ void main() {
     expect(await err('incident/hw/stelle', {'anfrage': {}}), isNotEmpty); // noch nicht angenommen
     await c('incident/join', {'mode': 'direct'});
     final adr = ((await c('adresse/suchen', {'text': 'musterstrasse 2'}))['list'] as List).first as Map;
-    expect(adr['adr'], 'Musterstrasse 2, 0000 Musterort');
+    expect(adr['adr'], 'Musterort, Musterstrasse 2');
     expect((await c('adresse/naechste', {'lat': adr['lat'], 'lon': adr['lon']}))['m'], 0);
     await c('incident/lead/take', {'ver': (await c('incident/state'))['fue']['ver'], 'emergency': 1});
-    final a = {'id': '00000000-0000-4000-8000-0000000000aa', 'adresse': 'Musterstrasse 2, 0000 Musterort', 'breite': 46.8976, 'laenge': 8.2405, 'art': 'personen', 'personen': 3, 'tiere': null, 'bedarf': [], 'dringlichkeit': 'sofort'};
+    final a = {'id': '00000000-0000-4000-8000-0000000000aa', 'adresse': 'Musterort, Musterstrasse 2', 'breite': 46.8976, 'laenge': 8.2405, 'art': 'personen', 'personen': 3, 'tiere': null, 'bedarf': [], 'dringlichkeit': 'sofort'};
     await c('incident/hw/stelle', {'anfrage': a});
     await c('incident/hw/stelle', {'anfrage': a}); // nochmals gesendet
     var st = await c('incident/state');
