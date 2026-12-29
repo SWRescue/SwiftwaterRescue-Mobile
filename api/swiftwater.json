@@ -29776,7 +29776,7 @@
         "properties": {
           "adresse": {
             "type": "string",
-            "description": "Ganze Adresse, z. B. «Musterstrasse 12, 5620 Bremgarten»."
+            "description": "Ganze Adresse, z. B. «Bremgarten, Musterstrasse 12»."
           },
           "strasse": {
             "type": "string",
@@ -36061,7 +36061,7 @@
               "null",
               "string"
             ],
-            "description": "Adresse, z. B. «Musterstrasse 12, 5620 Bremgarten», auch als Freitext."
+            "description": "Adresse, z. B. «Bremgarten, Musterstrasse 12», auch als Freitext."
           },
           "breite": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
