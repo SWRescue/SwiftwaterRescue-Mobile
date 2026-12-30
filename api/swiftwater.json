@@ -22750,6 +22750,156 @@
         }
       }
     },
+    "/api/t/{mandant}/kartenknoepfe": {
+      "get": {
+        "tags": [
+          "Einsatzkonfiguration"
+        ],
+        "summary": "Angeheftete Kartenknöpfe: Vorgabe je Einsatztyp und eigene Wahl je Gerätetyp (Issue #352).",
+        "operationId": "KartenknoepfeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KartenknoepfeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/kartenknoepfe/{geraet}": {
+      "put": {
+        "tags": [
+          "Einsatzkonfiguration"
+        ],
+        "summary": "Eigene Kartenknöpfe für «handy» oder «computer» speichern, nur als Abweichung von der Vorgabe; beide Listen leer = Vorgabe.",
+        "operationId": "KartenknoepfeSpeichern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "geraet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KartenknopfwahlDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KartenknopfwahlDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/lage/einstellungen": {
       "get": {
         "tags": [
@@ -28857,6 +29007,17 @@
             ],
             "description": "Angenommene Fahrgeschwindigkeit in km/h.",
             "format": "double"
+          },
+          "verzicht": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Stellen, die die Einsatzleitung bewusst nicht besetzt."
           }
         },
         "description": "Vorgaben für den Abfangplan (Issue #212); gerechnet wird im Gerät."
@@ -36925,6 +37086,16 @@
             "type": "boolean",
             "description": "Issue #248: Vorgabe der LS beim Start; ja = am Einsatzort, nein = keine.",
             "default": true
+          },
+          "kartenknoepfe": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Issue #352: Vorgabe der zusätzlich angehefteten Kartenknöpfe."
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -43579,6 +43750,83 @@
           }
         },
         "description": "Kartenanbieter für die Karte (KA-13)."
+      },
+      "KartenknoepfeDto": {
+        "required": [
+          "vorgaben",
+          "handy",
+          "computer"
+        ],
+        "type": "object",
+        "properties": {
+          "vorgaben": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KartenknopfVorgabeDto"
+            }
+          },
+          "handy": {
+            "$ref": "#/components/schemas/KartenknopfwahlDto"
+          },
+          "computer": {
+            "$ref": "#/components/schemas/KartenknopfwahlDto"
+          }
+        },
+        "description": "Kartenknöpfe der angemeldeten Person: Vorgaben je Einsatztyp und eigene Wahl je Gerätetyp."
+      },
+      "KartenknopfVorgabeDto": {
+        "required": [
+          "einsatztypId",
+          "knoepfe"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatztypId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "knoepfe": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Vorgabe der angehefteten Kartenknöpfe eines Einsatztyps (Issue #352)."
+      },
+      "KartenknopfwahlDto": {
+        "required": [
+          "zusaetzlich",
+          "entfernt"
+        ],
+        "type": "object",
+        "properties": {
+          "zusaetzlich": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Selbst angeheftet."
+          },
+          "entfernt": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Knöpfe der Vorgabe, die nicht erscheinen sollen."
+          },
+          "reihenfolge": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Eigene Reihenfolge; leer = wie im Menü, nicht genannte Knöpfe folgen am Schluss. Beim Speichern: fehlt = bisherige."
+          }
+        },
+        "description": "Eigene Abweichungen von der Vorgabe für einen Gerätetyp; alle Listen leer = Vorgabe."
       },
       "KatalogartikelDto": {
         "required": [
@@ -59488,9 +59736,29 @@
             ],
             "description": "Richtung, aus der der Wind kommt, in Grad.",
             "format": "double"
+          },
+          "temperatur": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Lufttemperatur in °C.",
+            "format": "double"
+          },
+          "niederschlag": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Niederschlag der letzten zehn Minuten in mm.",
+            "format": "double"
           }
         },
-        "description": "Wind einer Messstation in m/s."
+        "description": "Wind einer Messstation in m/s, dazu Lufttemperatur und Niederschlag für den Einsatzverlauf (Issue #329)."
       },
       "ZaehlenAnfrage": {
         "required": [
