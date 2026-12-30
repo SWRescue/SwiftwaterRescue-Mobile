@@ -48815,6 +48815,11 @@
             ],
             "description": "Anzahl Mitglieder, die den Ordner sehen (nur Verwaltung).",
             "format": "int32"
+          },
+          "rechteErben": {
+            "type": "boolean",
+            "description": "Lesen, Redaktion und Vorschlagen kommen vom übergeordneten Ordner und zeigen dessen Werte.",
+            "default": false
           }
         },
         "description": "Ein Ordner der Ablage."
