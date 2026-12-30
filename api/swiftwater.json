@@ -12867,6 +12867,113 @@
       }
     },
     "/api/t/{mandant}/einsaetze/{id}/markierungen/{markierungId}": {
+      "put": {
+        "tags": [
+          "Lage"
+        ],
+        "summary": "Bezeichnung und Farbe einer Markierung ändern; nur Einsatzleitung (Issue #344).",
+        "operationId": "MarkierungAendern",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "markierungId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkierungAendernAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkierungDto"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Lage"
@@ -45457,6 +45564,30 @@
           }
         },
         "description": "Mangel melden (CL-05)."
+      },
+      "MarkierungAendernAnfrage": {
+        "required": [
+          "name",
+          "farbe"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bezeichnung; Pflicht."
+          },
+          "farbe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "#rrggbb; leer = unverändert."
+          }
+        },
+        "description": "Bezeichnung und Farbe einer Markierung ändern (Issue #344)."
       },
       "MarkierungAnfrage": {
         "required": [
