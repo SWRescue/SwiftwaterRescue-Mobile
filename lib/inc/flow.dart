@@ -1,6 +1,7 @@
 // Fliessgeschwindigkeit an den Messstationen (Issue #254, Gegenstück zu FLK, fpSvg, flowPredHtml, flowNote, drawFlow, hyFq, hyFpPop
 // und rdAlong in web/index.html): Bezugsstation beim PLS mit Kennlinie v̄ = a·Q^m (st.flow_pred), Abfluss stündlich −12 h … +96 h,
-// Driftspanne = f_lo … f_hi × Geschwindigkeit an der Oberfläche (v̄ ÷ surf), obere Grenze plus Zusatzmarge der Hauptströmung (mg %), Abschnitte bis Ende Suchgebiet, relevante Abweichung (warn).
+// Driftspanne = f_lo … f_hi × Geschwindigkeit an der Oberfläche (v̄ ÷ surf), obere Grenze plus Zusatzmarge (mg %), Abschnitte bis Ende Suchgebiet, relevante Abweichung (warn).
+// Der neue Server liefert die Hauptströmung an der Oberfläche als Mitte (haupt 1): Sie ist der Vorschlag und gilt für die grösste Ausdehnung.
 // Nur Anzeige: «Übernehmen» setzt die Fliessgeschwindigkeit über incident/flow (mit src fürs Log), sonst ändert die App nichts.
 import 'dart:math' as math;
 
@@ -36,13 +37,16 @@ String fmtSpdR(double lo, double hi, String u) {
 }
 
 String fpR(List<double> d) => fmtSpdR(d[0], d[1], fpU);
+
+/// Hauptströmung des neuen Servers als ein Wert; ohne sie (alter Server) die Spanne
+String fpH(double? haupt, double? lo, double? hi) => haupt == null ? fpR([lo ?? 0, hi ?? 0]) : fmtSpd(haupt, fpU);
 String fpKm(num m) => '${(m / 1000).toStringAsFixed(1)} km';
 String fpMin(num a, num b) => a == b ? '$a min' : '$a–$b min';
 String fpName(J p) => '${js(p['water']).isNotEmpty ? '${js(p['water'])} – ' : ''}${js(p['name'])}';
 
 double _v(J p, double q) => (jd(p['a']) ?? 0) * math.pow(math.max(q, 0), jd(p['m']) ?? 0.5) / (jd(p['surf']) ?? 0.85);
 
-/// Driftspanne [tief, hoch, Mitte] in m/s
+/// Driftspanne [tief, hoch, Mitte] in m/s; beim neuen Server ist die Mitte die Hauptströmung
 List<double> fpDrift(J p, double q, [double? lo, double? hi]) {
   final fl = jd(p['f_lo']) ?? .8, fh = jd(p['f_hi']) ?? 1.0;
   final mg = jd(p['mg']) ?? 0;
@@ -188,7 +192,7 @@ Widget _box({required Widget child, Color edge = const Color(0xFF5FB8FF), Color 
     margin: const EdgeInsets.symmetric(vertical: 5),
     padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6), border: Border(left: BorderSide(color: edge, width: 4))),
-    child: child);
+    child: Material(type: MaterialType.transparency, child: child)); // Druckeffekt der Zeilen über dem Hintergrund
 
 bool _secOpen = true; // Abschnitte aufgeklappt (sw_flsec), für die Laufzeit der App
 
@@ -198,7 +202,8 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
   final p = s.flowPred, i = s.inc;
   if (p == null || i == null) return const [];
   final set = jd(i['flow_ms']), d0 = fpD(p, 0) ?? fpDrift(p, jd(p['q']) ?? 0), nm = fpName(p);
-  final w = p['warn'] is Map ? jm(p['warn']) : null;
+  final w = p['warn'] is Map ? jm(p['warn']) : null, haupt = jb(p['haupt']);
+  String wert(List<double> d) => fpH(haupt ? d[2] : null, d[0], d[1]);
   const mutC = Color(0xFF8FB0BD);
   Widget tabCell(int h, String l) {
     final d = fpD(p, h);
@@ -211,7 +216,7 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
             decoration: BoxDecoration(color: Theme.of(c).colorScheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(5)),
             child: Column(children: [
               Text(l, style: TextStyle(fontSize: 11, color: up ? _yel : null), textAlign: TextAlign.center),
-              Text(fpR(d), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: up ? _yel : null)),
+              Text(wert(d), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: up ? _yel : null)),
             ])));
   }
 
@@ -225,7 +230,7 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
           child: Text.rich(TextSpan(style: const TextStyle(fontSize: 13), children: [
             TextSpan(text: '⚠ In ${w['h']} h deutlich ${jb(w['up']) ? 'schneller' : 'langsamer'}: ', style: const TextStyle(fontWeight: FontWeight.bold)),
             TextSpan(
-                text: '${fpR([jd(w['d0']) ?? 0, jd(w['d1']) ?? 0])} statt eingestellt ${s.spd(set)} (Abfluss ${js(p['name'])} '
+                text: '${fpH(jd(w['dm']), jd(w['d0']), jd(w['d1']))} statt eingestellt ${s.spd(set)} (Abfluss ${js(p['name'])} '
                     '${(jd(w['q']) ?? 0) > (jd(w['q0']) ?? 0) ? 'steigt' : 'sinkt'}${jb(w['fc']) ? ' gemäss BAFU-Vorhersage' : ''} von ${w['q0']} auf ${w['q']} m³/s).'),
           ]))),
     _box(
@@ -233,8 +238,8 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
       Row(children: [
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Vorschlag jetzt', style: TextStyle(fontSize: 12, color: mutC)),
-          Text(fpR(d0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(haupt ? 'Vorschlag jetzt (Hauptströmung)' : 'Vorschlag jetzt', style: const TextStyle(fontSize: 12, color: mutC)),
+          Text(wert(d0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           Text('Abfluss ${(jd(p['q']) ?? 0).round()} m³/s', style: const TextStyle(fontSize: 12, color: mutC)),
         ])),
         if (jb(s.st?['can_flow']))
@@ -248,6 +253,9 @@ List<Widget> flowPredWidgets(BuildContext c, IncStore s, void Function(double v,
       const SizedBox(height: 4),
       Text('$nm (${js(p['station'])}), ${fpRel(p)} · $fc${(jd(p['mg']) ?? 0) > 0 ? ' · obere Grenze mit +${(jd(p['mg'])!).round()} % für die Hauptströmung' : ''}${js(p['src']) == 'strickler' ? ' · ohne Querprofil, Schätzung ±30–50 %' : ''}',
           style: const TextStyle(fontSize: 11, color: mutC)),
+      if (haupt)
+        const Text('Richtwert für die grösste Ausdehnung. Ausserhalb der Hauptströmung und unter Wasser treibt eine Person langsamer. Die Lage vor Ort hat Vorrang.',
+            style: TextStyle(fontSize: 11, color: mutC)),
     ])),
     if (rs.isNotEmpty)
       _box(
@@ -286,7 +294,7 @@ Widget _reach(BuildContext c, J r, IncStore s) {
           ]),
           Mut('${fpKm(jd(r['len_m']) ?? 0)} · Treibzeit ${fpMin(ji(r['t0']) ?? 0, ji(r['t1']) ?? 0)}${r['va'] != null ? ' · Suchgebiet ${s.spd(r['va'])}' : ''}', size: 12),
         ])),
-        Text(fpR([jd(r['v0']) ?? 0, jd(r['v1']) ?? 0]), style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(fpH(jd(r['vm']), jd(r['v0']), jd(r['v1'])), style: const TextStyle(fontWeight: FontWeight.bold)),
       ]));
 }
 
@@ -320,7 +328,7 @@ List<Widget> flowLayers(IncStore s) {
                     margin: const EdgeInsets.only(left: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)]),
-                    child: Text('${k.$1} ${fpR([jd(r['v0']) ?? 0, jd(r['v1']) ?? 0])}', style: const TextStyle(fontSize: 11, color: Colors.black, fontWeight: FontWeight.w600)))))));
+                    child: Text('${k.$1} ${fpH(jd(r['vm']), jd(r['v0']), jd(r['v1']))}', style: const TextStyle(fontSize: 11, color: Colors.black, fontWeight: FontWeight.w600)))))));
   }
   if (ls.isEmpty) return const [];
   return [PolylineLayer(polylines: ls), MarkerLayer(markers: mk)];
@@ -340,10 +348,10 @@ Widget? hyFq(IncStore s, String id) {
       padding: const EdgeInsets.only(top: 2),
       child: Text.rich(TextSpan(style: const TextStyle(fontSize: 12), children: [
         const TextSpan(text: '🌊 '),
-        TextSpan(text: fpR([d0, d1]), style: const TextStyle(fontWeight: FontWeight.bold)),
+        TextSpan(text: fpH(jd(f['dm']), d0, d1), style: const TextStyle(fontWeight: FontWeight.bold)),
         if (h != null && h.length > 1) ...[
           const TextSpan(text: ' · in 12 h ', style: TextStyle(color: Color(0xFF8FB0BD))),
-          TextSpan(text: '${fpR(h)}${up ? ' ↑' : ''}', style: TextStyle(color: up ? _yel : const Color(0xFF8FB0BD))),
+          TextSpan(text: '${fpH(jd(f['hm']), h[0], h[1])}${up ? ' ↑' : ''}', style: TextStyle(color: up ? _yel : const Color(0xFF8FB0BD))),
         ],
       ])));
 }
@@ -355,9 +363,12 @@ String? hyFqLine(IncStore s, String id) {
   final h = f['h12'] is List ? (f['h12'] as List).map((x) => jd(x) ?? 0).toList() : null;
   final src = js(f['src']) == 'prof' ? 'Querprofil${js(f['at']).isNotEmpty ? ' ${js(f['at'])}' : ''}' : js(f['src']) == 'manual' ? 'von Hand' : 'ohne Querprofil';
   fpU = s.spdU;
-  return 'Fliessgeschwindigkeit: ${fpR([jd(f['d0']) ?? 0, jd(f['d1']) ?? 0])} · Mittel ${s.spd(f['v'])} ($src)'
-      '${h != null && h.length > 1 ? ' · in 12 h ${fpR(h)}' : ''}';
+  return '${jd(f['dm']) == null ? 'Fliessgeschwindigkeit' : 'Hauptströmung'}: ${fpH(jd(f['dm']), jd(f['d0']), jd(f['d1']))} · Mittel ${s.spd(f['v'])} ($src)'
+      '${h != null && h.length > 1 ? ' · in 12 h ${fpH(jd(f['hm']), h[0], h[1])}' : ''}';
 }
+
+/// Wert zum Übernehmen an einer Station: die Hauptströmung; ohne sie (alter Server) die Mitte der Spanne
+double hyVorschlag(J f) => jd(f['dm']) ?? ((jd(f['d0']) ?? 0) + (jd(f['d1']) ?? 0)) / 2;
 
 /// Zusatz im Info-Blatt der Station (hyFpPop): Diagramm bei der Bezugsstation, «Als Fliessgeschwindigkeit übernehmen»
 List<Widget> hyFpExtra(BuildContext c, IncStore s, String id, String name, void Function(double v, String src) take) {
@@ -374,7 +385,7 @@ List<Widget> hyFpExtra(BuildContext c, IncStore s, String id, String name, void 
           child: OutlinedButton(
               onPressed: () {
                 Navigator.pop(c);
-                take(double.parse((((jd(f['d0']) ?? 0) + (jd(f['d1']) ?? 0)) / 2).toStringAsFixed(1)), 'Messstation $name');
+                take(double.parse(hyVorschlag(f).toStringAsFixed(1)), 'Messstation $name');
               },
               child: const Text('Als Fliessgeschwindigkeit übernehmen'))),
   ];

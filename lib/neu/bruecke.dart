@@ -2625,6 +2625,8 @@ class Bruecke {
               'v': zahl(x['geschwindigkeit']),
               'd0': zahl((x['drift'] as J?)?['tief']),
               'd1': zahl((x['drift'] as J?)?['hoch']),
+              'dm': zahl((x['drift'] as J?)?['mitte']), // Hauptströmung
+              'hm': zahl((x['in12h'] as J?)?['mitte']),
               'h12': x['in12h'] is J ? [zahl((x['in12h'] as J)['tief']), zahl((x['in12h'] as J)['hoch'])] : null,
               'src': x['quelle'],
               'at': '',
@@ -2830,6 +2832,7 @@ class Bruecke {
       'f_lo': 1,
       'f_hi': 1,
       'mg': 0,
+      'haupt': 1, // die Mitte der Reihe ist die Hauptströmung
       'src': v['quelle'],
       'hor': zahl(v['horizontH']),
       'q': zahl(v['abfluss']),
@@ -2845,6 +2848,7 @@ class Bruecke {
               'h': zahl(ab['stunden']),
               'd0': zahl((ab['drift'] as J?)?['tief']),
               'd1': zahl((ab['drift'] as J?)?['hoch']),
+              'dm': zahl((ab['drift'] as J?)?['mitte']),
               'q0': zahl(v['abfluss'])?.round(),
               'q': zahl(ab['abfluss'])?.round(),
               'fc': v['vorhersageAusgabe'] != null ? 1 : 0,
@@ -2864,7 +2868,7 @@ class Bruecke {
   static J _abschnittZeit(J a, Map<String, J> geschw, {double? va, double? laenge}) {
     final g = geschw['${a['stationId']}'], f = (zahl(a['faktor']) ?? 1).toDouble();
     final d = g?['drift'] as J?;
-    final v0 = d == null ? null : (zahl(d['tief'])! * f), v1 = d == null ? null : (zahl(d['hoch'])! * f);
+    final v0 = d == null ? null : (zahl(d['tief'])! * f), v1 = d == null ? null : (zahl(d['hoch'])! * f), vm = d == null ? null : (zahl(d['mitte'])! * f);
     final m = laenge ?? _laenge(a['punkte'] as List? ?? const []);
     return {
       'id': Ids.zahl(a['id'] as String),
@@ -2874,6 +2878,7 @@ class Bruecke {
       'len_m': m.round(),
       'v0': v0,
       'v1': v1,
+      'vm': vm,
       't0': v1 != null && v1 > 0 ? (m / v1 / 60).round() : null,
       't1': v0 != null && v0 > 0 ? (m / v0 / 60).round() : null,
       'va': va,

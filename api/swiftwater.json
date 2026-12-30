@@ -34619,7 +34619,7 @@
             "format": "double"
           }
         },
-        "description": "Driftspanne in m/s: Unter-, Obergrenze (mit Marge) und Mitte."
+        "description": "Driftspanne in m/s: Untergrenze, Obergrenze (mit Marge) und in «Mitte» die Hauptströmung, der Vorschlag (ADR 0111)."
       },
       "DurchsageDto": {
         "required": [
@@ -41377,7 +41377,7 @@
                 "type": "null"
               },
               {
-                "description": "Vorschlag jetzt (Mitte der Driftspanne), zum Übernehmen von Hand.",
+                "description": "Vorschlag jetzt (Hauptströmung an der Oberfläche, «Mitte»), zum Übernehmen von Hand.",
                 "$ref": "#/components/schemas/DriftspanneDto"
               }
             ]

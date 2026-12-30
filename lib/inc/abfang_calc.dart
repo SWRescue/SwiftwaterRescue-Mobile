@@ -15,8 +15,9 @@ const abfMax = 10;
 /// Ältere Standorte bekommen einen Hinweis und zählen nicht für den Vorschlag
 const abfAltS = 600;
 
-/// Driftspanne ohne Einstellung der Verwaltung (0.8 bis 1.0 mit 20 % Marge, bezogen auf die Mitte)
-const abfDrift = (tief: 0.889, hoch: 1.333);
+/// Driftspanne ohne Einstellung der Verwaltung, bezogen auf die Hauptströmung (0.8 ÷ 1.15, oben mit 20 % Marge). Muss gleich
+/// bleiben wie in der Web-App, sonst rechnen beide Geräte die Fristen gegenseitig neu.
+const abfDrift = (tief: 0.696, hoch: 1.2);
 
 /// Zählen nicht als verfügbar, sind aber unterwegs zum Einsatz und lassen sich umleiten
 const _anrueckend = {'travel', 'base', 'nopos'};
