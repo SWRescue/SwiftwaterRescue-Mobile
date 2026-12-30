@@ -3152,6 +3152,7 @@
 "Fliessgeschwindigkeit an den Stationen": "Vitesse du courant aux stations",
 "Fliessgeschwindigkeit aus der Messstation {0}": "Vitesse du courant d'après la station de mesure {0}",
 "Fliessgeschwindigkeit eingeben": "Saisir la vitesse du courant",
+"Fliessgeschwindigkeit fehlt": "Vitesse d’écoulement manquante",
 "Fliessgeschwindigkeit in m/s": "Vitesse du courant en m/s",
 "Fliessgeschwindigkeit in {0}": "Vitesse du courant en {0}",
 "Fliessgeschwindigkeit je Abschnitt": "Vitesse du courant par tronçon",

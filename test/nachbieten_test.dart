@@ -197,7 +197,7 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    Finder kreuz(String text) => find.descendant(of: find.ancestor(of: find.textContaining(text, findRichText: true), matching: find.byType(Row)).first, matching: find.byType(Checkbox));
+    Finder kreuz(String text) => find.textContaining(text, findRichText: true).first;
     Future<void> nachbieten(WidgetTester t) async {
       await tippe(t, find.text('Leitung'));
       await tippe(t, find.byKey(const Key('zeile-aufgebot')));

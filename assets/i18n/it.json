@@ -3154,6 +3154,7 @@
 "Fliessgeschwindigkeit an den Stationen": "Velocità della corrente alle stazioni",
 "Fliessgeschwindigkeit aus der Messstation {0}": "Velocità della corrente dalla stazione di misura {0}",
 "Fliessgeschwindigkeit eingeben": "Inserisci la velocità della corrente",
+"Fliessgeschwindigkeit fehlt": "Manca la velocità della corrente",
 "Fliessgeschwindigkeit in m/s": "Velocità della corrente in m/s",
 "Fliessgeschwindigkeit in {0}": "Velocità della corrente in {0}",
 "Fliessgeschwindigkeit je Abschnitt": "Velocità della corrente per tratto",

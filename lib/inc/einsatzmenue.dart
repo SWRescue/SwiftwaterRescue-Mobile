@@ -6,6 +6,7 @@ import '../i18n.dart';
 import 'abloesung.dart';
 import 'dienst_regeln.dart';
 import 'docs.dart';
+import 'flow.dart' show faSt;
 import 'fuehrungsuhr.dart';
 import 'material.dart';
 import 'photos.dart';
@@ -41,7 +42,7 @@ List<Einsatzfunktion> einsatzfunktionen(IncStore s) => [
       if (s.hwOn) Einsatzfunktion('hw', 'Hochwasser', const Icon(Icons.flood), MenuePlatz.umwelt, zahl: s.hwZahl),
       if (fuhrVon(s) != null) Einsatzfunktion('cmd', 'Führung', const Icon(Icons.fact_check), MenuePlatz.fuehren, zahl: fuhrPendenzen(s).length), // SWRescue/SwiftwaterRescue#213
       if (s.dienst != null) Einsatzfunktion('dienst', 'Posten', const Icon(Icons.shield), MenuePlatz.menschen, zahl: dOffen(s.dienst)), // Sicherungsdienst
-      if (s.seeAn) Einsatzfunktion('see', 'Suche am See', const Icon(Icons.sailing), MenuePlatz.ort, zahl: s.peilungen.length),
+      if (s.seeAn) Einsatzfunktion('see', 'Suche am See', const Icon(Icons.sailing), MenuePlatz.ort, zahl: s.peilungen.length, dringend: false),
       if (s.rzLeitung) Einsatzfunktion('rz', 'Rückzug', const Icon(Icons.logout), MenuePlatz.fuehren, zahl: s.rz == null ? 0 : rzFehlen(s.rz!)),
       if (s.abf != null) const Einsatzfunktion('abf', 'Abfangplan', Icon(Icons.timer_outlined), MenuePlatz.suche), // SWRescue/SwiftwaterRescue#212
       if (ablLeitung(s)) Einsatzfunktion('abl', 'Ablösungen', const Icon(Icons.swap_horiz), MenuePlatz.fuehren, zahl: ablOffen(s.participants)), // SWRescue/SwiftwaterRescue#216
@@ -54,6 +55,21 @@ List<Einsatzfunktion> einsatzfunktionen(IncStore s) => [
       if (s.hyBtn) const Einsatzfunktion('hyd', 'Messstationen', Text('💧', style: TextStyle(fontSize: 16)), MenuePlatz.umwelt),
       if (s.feat('rd')) const Einsatzfunktion('rd', 'Flussdistanz', Icon(Icons.straighten), MenuePlatz.karte),
     ];
+
+/// Ohne Fliessgeschwindigkeit gibt es weder Suchgebiet noch Abfangplan; das Menü zeigt es rot, bis sie jemand setzt.
+/// Kommt sie aus den Messstationen, lässt sie sich nicht eingeben.
+bool fliessFehlt(IncStore s) => s.feat('area') && jb(s.st?['can_flow']) && !s.amSee && s.inc != null && s.inc!['flow_ms'] == null && !faSt(s);
+
+/// Rote Zahl an den Reitern: Summe der roten Zahlen ihrer Zeilen
+({int lage, int werkzeuge, int leitung}) reiterZahlen(IncStore s) {
+  final f = einsatzfunktionen(s).where((x) => x.dringend).toList(), fehlt = fliessFehlt(s) ? 1 : 0;
+  int summe(Set<MenuePlatz> p) => f.where((x) => p.contains(x.platz)).fold(0, (n, x) => n + x.zahl);
+  return (
+    lage: summe({MenuePlatz.menschen, MenuePlatz.ort, MenuePlatz.umwelt}) + s.mtInc.length,
+    werkzeuge: summe({MenuePlatz.imEinsatz, MenuePlatz.karte, MenuePlatz.nachschlagen}) + fehlt,
+    leitung: summe({MenuePlatz.fuehren, MenuePlatz.suche}) + fehlt, // steht dort unter «Jetzt zu tun»
+  );
+}
 
 /// Status, die nach dem jetzigen am wahrscheinlichsten folgen; Codes der eingebauten Status (sys)
 const _naechste = {

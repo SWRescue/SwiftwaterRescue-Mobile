@@ -563,11 +563,12 @@ class _IncMenuState extends State<IncMenu> {
   Widget _incView(BuildContext c, J i, List<Widget> top) {
     final st = s.st!;
     final inj = jl(st['ex_injects']), xOpen = inj.where((j) => j['released'] == null || j['released'] == 0).length;
+    final z = reiterZahlen(s);
     final tabs = <(String, String, IconData, int)>[
       ('ich', 'Ich', Icons.person, 0),
-      ('lage', 'Lage', Icons.map, (s.feat('res') ? vermisstZahl(s) : 0) + (s.feat('msg') ? s.unread : 0)),
-      ('werkzeuge', 'Werkzeuge', Icons.build, 0),
-      if (s.canManage) ('leitung', 'Leitung', Icons.flag, fuhrPendenzen(s).length),
+      ('lage', 'Lage', Icons.map, z.lage),
+      ('werkzeuge', 'Werkzeuge', Icons.build, z.werkzeuge),
+      if (s.canManage) ('leitung', 'Leitung', Icons.flag, z.leitung),
       if (s.exLead || inj.isNotEmpty) ('uebung', 'Übung', Icons.school, xOpen),
     ];
     // Zuerst «Ich», danach der zuletzt gewählte Reiter dieses Einsatzes
@@ -866,7 +867,7 @@ class _IncMenuState extends State<IncMenu> {
       MGruppe('Auf der Karte', [
         if (s.ortOn) MZeile('Adresse suchen', const Icon(Icons.search), key: const Key('zeile-adresse'), tippen: () => adresseSuchen(context, s, map)),
         ..._fensterVon(MenuePlatz.karte),
-        if (jb(s.st!['can_flow']) && !s.amSee) ?_klapp('fliess', Icons.waves, _fliess(c, i), name: 'Fliessgeschwindigkeit', stand: s.spd(i['flow_ms'])),
+        if (jb(s.st!['can_flow']) && !s.amSee) ?_klapp('fliess', Icons.waves, _fliess(c, i), name: 'Fliessgeschwindigkeit', stand: fliessFehlt(s) ? 'fehlt' : s.spd(i['flow_ms']), zahl: fliessFehlt(s) ? 1 : 0),
       ]),
       MGruppe('Nachschlagen', [
         ..._fensterVon(MenuePlatz.nachschlagen),
@@ -1118,8 +1119,15 @@ class _IncMenuState extends State<IncMenu> {
         if (i['aufgebot'] != null) OutlinedButton(onPressed: () => _invAdd(c, i), child: const Text('Nachbieten')),
       ]);
     return [
-      if (pend.isNotEmpty)
+      if (pend.isNotEmpty || fliessFehlt(s))
         MGruppe('Jetzt zu tun', [
+          if (fliessFehlt(s))
+            MZeile('Fliessgeschwindigkeit fehlt', const Icon(Icons.priority_high, color: accRed),
+                key: const Key('jetzt-fliess'),
+                tippen: () => setState(() {
+                      _offen.add('fliess');
+                      _waehlen('werkzeuge');
+                    })),
           for (final p in pend.take(3)) MZeile(pendTitel(p), const Icon(Icons.priority_high, color: accRed), key: ValueKey('jetzt-${p.id}'), stand: pendMarke(p, s.now), tippen: _fuehrung),
           if (pend.length > 3) MZeile('Alle ${pend.length} Pendenzen', const Icon(Icons.fact_check), tippen: _fuehrung),
         ]),
@@ -1600,14 +1608,13 @@ class _InvPick extends StatelessWidget {
     String pn(int id) => js(pp.where((u) => ji(u['id']) == id).firstOrNull?['name']).isEmpty ? '?' : js(pp.where((u) => ji(u['id']) == id).first['name']);
     final q = v.q.text.trim().toLowerCase();
     final match = pp.where((u) => !v.persons.contains(ji(u['id'])) && (q.isEmpty || js(u['name']).toLowerCase().contains(q))).toList();
-    Widget row(Widget ctl, Widget t) => Row(children: [ctl, Expanded(child: t)]);
+    String zahl(J g) => '${g['n']} ${ji(g['n']) == 1 ? 'Person' : 'Personen'}${(ji(g['na']) ?? 0) > 0 ? ', davon ${g['na']} abwesend' : ''}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       const Padding(padding: EdgeInsets.only(top: 4, bottom: 2), child: Text('Aufgebot', style: TextStyle(fontWeight: FontWeight.bold))),
       // eigene Organisation und Partner getrennt (Issue #60, wie invPick in index.html)
       if (xo.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Eigene Organisation', style: TextStyle(fontWeight: FontWeight.w600))),
       if (allowed == null) ...[
-        row(Checkbox(value: v.all, onChanged: (x) => ss(() => v.all = x == true)),
-            Text(jl(o['groups']).isNotEmpty ? 'Alle aufbietbaren Personen alarmieren' : 'Alle Personen dieser Organisation alarmieren')),
+        _WahlKarte(jl(o['groups']).isNotEmpty ? 'Alle aufbietbaren Personen alarmieren' : 'Alle Personen dieser Organisation alarmieren', an: v.all, tippen: () => ss(() => v.all = !v.all)),
         if (na > 0) Mut('$na ${na == 1 ? 'Person ist' : 'Personen sind'} abwesend und ${na == 1 ? 'wird' : 'werden'} nicht alarmiert.'),
       ],
       Opacity(
@@ -1615,19 +1622,11 @@ class _InvPick extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           if (gs.isEmpty && (jl(o['groups']).isNotEmpty || nurPersonen)) Mut('Du darfst bei «${js(k['name'])}» keine Einsatzgruppe aufbieten.'),
           for (final g in gs)
-            row(
-                Checkbox(
-                    value: v.groups.contains(ji(g['id'])),
-                    onChanged: v.all ? null : (x) => ss(() => x == true ? v.groups.add(ji(g['id'])!) : v.groups.remove(ji(g['id'])))),
-                Text.rich(TextSpan(children: [
-                  WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Container(width: 10, height: 10, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: hexColor(g['color']), shape: BoxShape.circle))),
-                  TextSpan(text: js(g['name'])),
-                  TextSpan(
-                      text: '  ${g['n']} ${ji(g['n']) == 1 ? 'Person' : 'Personen'}${(ji(g['na']) ?? 0) > 0 ? ', davon ${g['na']} abwesend' : ''}',
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                ]))),
+            _WahlKarte(js(g['name']),
+                zusatz: zahl(g),
+                farbe: hexColor(g['color']),
+                an: v.groups.contains(ji(g['id'])),
+                tippen: v.all ? null : () => ss(() => v.groups.remove(ji(g['id'])) || v.groups.add(ji(g['id'])!))),
           if (pp.isNotEmpty) ...[
             const SizedBox(height: 6),
             TextField(
@@ -1681,26 +1680,56 @@ class _InvPick extends StatelessWidget {
               TextSpan(text: '  Einsatztyp dort: ${js(jm(x['kinds'])['${ji(k['id'])}'])}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ]))),
         for (final g in jl(x['groups']))
-          row(
-              Checkbox(
-                  value: v.ext['${x['org']}']?.contains(ji(g['id'])) ?? false,
-                  onChanged: (b) => ss(() {
-                        final set = v.ext.putIfAbsent('${x['org']}', () => <int>{});
-                        b == true ? set.add(ji(g['id'])!) : set.remove(ji(g['id']));
-                      })),
-              Text.rich(TextSpan(children: [
-                WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Container(width: 10, height: 10, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: hexColor(g['color']), shape: BoxShape.circle))),
-                TextSpan(text: js(g['name'])),
-                TextSpan(
-                    text: '  ${g['n']} ${ji(g['n']) == 1 ? 'Person' : 'Personen'}${(ji(g['na']) ?? 0) > 0 ? ', davon ${g['na']} abwesend' : ''}',
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              ]))),
+          _WahlKarte(js(g['name']),
+              zusatz: zahl(g),
+              farbe: hexColor(g['color']),
+              an: v.ext['${x['org']}']?.contains(ji(g['id'])) ?? false,
+              tippen: () => ss(() {
+                    final set = v.ext.putIfAbsent('${x['org']}', () => <int>{});
+                    if (!set.remove(ji(g['id']))) set.add(ji(g['id'])!);
+                  })),
       ],
       if (!v.all && v.groups.isEmpty && v.persons.isEmpty && v.ext.values.any((e) => e.isNotEmpty))
         const Mut('Aus der eigenen Organisation wird niemand alarmiert, nur die gewählten Partnerorganisationen.'),
     ]);
+  }
+}
+
+/// Eintrag des Aufgebots als antippbare Karte: Farbe, Name, Zusatz, Haken
+class _WahlKarte extends StatelessWidget {
+  const _WahlKarte(this.name, {required this.an, required this.tippen, this.zusatz = '', this.farbe});
+  final String name, zusatz;
+  final Color? farbe;
+  final bool an;
+  final VoidCallback? tippen; // null = gesperrt
+  @override
+  Widget build(BuildContext context) {
+    final f = Theme.of(context).colorScheme;
+    return Semantics(
+        checked: an,
+        enabled: tippen != null,
+        child: Card(
+            margin: const EdgeInsets.symmetric(vertical: 3),
+            elevation: 0,
+            clipBehavior: Clip.antiAlias,
+            color: an ? f.primaryContainer : f.surfaceContainerHighest,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: an ? f.primary : f.outlineVariant, width: an ? 2 : 1)),
+            child: InkWell(
+                onTap: tippen,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(children: [
+                          if (farbe != null) Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 10), decoration: BoxDecoration(color: farbe, shape: BoxShape.circle)),
+                          Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(name, style: TextStyle(fontWeight: FontWeight.w600, color: an ? f.onPrimaryContainer : null)),
+                            if (zusatz.isNotEmpty) Text(zusatz, style: TextStyle(fontSize: 12, color: an ? f.onPrimaryContainer : f.onSurfaceVariant)),
+                          ])),
+                          const SizedBox(width: 8),
+                          Icon(an ? Icons.check_circle : Icons.circle_outlined, color: an ? f.primary : f.outline),
+                        ]))))));
   }
 }
 

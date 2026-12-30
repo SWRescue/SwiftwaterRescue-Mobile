@@ -139,6 +139,21 @@ void main() {
       }
     });
 
+    testWidgets('Fehlende Fliessgeschwindigkeit: rote 1 an Zeile und Reitern, «Jetzt zu tun» führt hin', (t) async {
+      await zeige(t);
+      expect(reiterZahlen(s), (lage: 1, werkzeuge: 0, leitung: 0), reason: 'ohne Suchgebiet kein Hinweis');
+      s.st!['can_flow'] = 1;
+      (s.st!['features'] as Map)['area'] = 1;
+      expect(reiterZahlen(s), (lage: 1, werkzeuge: 1, leitung: 1));
+      await tippe(t, 'reiter-leitung');
+      await tippe(t, 'jetzt-fliess');
+      expect(find.descendant(of: find.byKey(const Key('reiter-werkzeuge')), matching: find.text('1')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('zeile-fliess')), matching: find.text('fehlt')), findsOneWidget);
+      expect(find.text('Setzen & berechnen'), findsOneWidget);
+      (s.st!['incident'] as Map)['flow_ms'] = 1.2;
+      expect(reiterZahlen(s), (lage: 1, werkzeuge: 0, leitung: 0));
+    });
+
     testWidgets('Schmal und mit grosser Schrift läuft nichts über', (t) async {
       await zeige(t, groesse: const Size(320, 1600), schrift: 1.6);
       for (final r in ['lage', 'werkzeuge', 'leitung', 'ich']) {

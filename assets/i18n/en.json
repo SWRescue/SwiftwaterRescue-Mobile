@@ -3151,6 +3151,7 @@
 "Fliessgeschwindigkeit an den Stationen": "Flow speed at the stations",
 "Fliessgeschwindigkeit aus der Messstation {0}": "Flow speed from gauging station {0}",
 "Fliessgeschwindigkeit eingeben": "Enter flow speed",
+"Fliessgeschwindigkeit fehlt": "Flow speed missing",
 "Fliessgeschwindigkeit in m/s": "Flow speed in m/s",
 "Fliessgeschwindigkeit in {0}": "Flow speed in {0}",
 "Fliessgeschwindigkeit je Abschnitt": "Flow speed per section",
