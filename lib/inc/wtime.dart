@@ -167,7 +167,7 @@ Widget? wtSelfChip(IncStore s) {
               ]))));
 }
 
-/// Karte «Wasserzeit» im Register «Einsatz» (wtCard): Temperatur, Richtwerte, eigener Start/Stopp mit Kälteschutz, wer im Wasser ist;
+/// Karte «Wasserzeit» im Reiter «Werkzeuge» (wtCard): Temperatur, Richtwerte, eigener Start/Stopp mit Kälteschutz, wer im Wasser ist;
 /// die Einsatzleitung setzt die Wassertemperatur von Hand
 Widget? wtCard(BuildContext c, IncStore s) {
   final w = wtState(s);

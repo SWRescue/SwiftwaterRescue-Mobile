@@ -12,7 +12,7 @@ J? chkState(IncStore s) => s.inc != null && s.feat('check') && s.st?['checks'] i
 int _open(J e) => jl(e['defects']).where((d) => d['fixed_at'] == null).length;
 String chkStand(J e) => e['done_at'] != null ? '✓ ${tr('erledigt')}' : '${ji(e['n']) ?? 0}/${ji(e['total']) ?? 0}';
 
-/// Karte «Checklisten» im Register «Einsatz»
+/// Karte «Checklisten» im Reiter «Werkzeuge»
 Widget? chkCard(BuildContext c, IncStore s) {
   final C = chkState(s);
   if (C == null) return null;
