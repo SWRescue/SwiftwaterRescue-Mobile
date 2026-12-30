@@ -2,7 +2,7 @@
 // - Hinweis auf der Karte (ccBanner, nur Einsatzleitung): vorgeschlagene Konzepte (PLS im Geltungsbereich) und Anschlusskonzepte (das Suchgebiet erreicht
 //   den Geltungsbereich eines weiteren Konzepts), «Vorschau …», «Laden», «Später» (pro Gerät und Einsatz, nur im Speicher).
 // - Seitenfenster «Einsatzkonzept laden» (CcPanel, panel 'cc'): Liste aller Konzepte des Einsatztyps bzw. Elemente eines Konzepts mit Häkchen, «N von M Elementen laden».
-// - Vorschau gestrichelt auf der Karte (ccPreviewLayers), Karte «Einsatzkonzepte» im Register «Leitung» (ccLeadCard),
+// - Vorschau gestrichelt auf der Karte (ccPreviewLayers), Karte «Einsatzkonzepte» im Reiter «Leitung» (ccLeadCard),
 //   Posten im Fenster «Markierungen» mit «noch nicht besetzt» bzw. «besetzt durch …» (ccPostTxt).
 import 'dart:math' as math;
 
@@ -375,7 +375,7 @@ class CcPanel extends StatelessWidget {
       });
 }
 
-/// Karte «Einsatzkonzepte» im Register «Leitung»
+/// Karte «Einsatzkonzepte» im Reiter «Leitung»
 Widget? ccLeadCard(BuildContext c, IncStore s, MapCtl map) {
   if (!ccLead(s)) return null;
   ccFetch(s);

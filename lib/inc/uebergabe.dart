@@ -141,7 +141,7 @@ List<(String, String)> _wer(IncStore s, J f, {bool kurz = false}) => [
       (tr('Gesamtleitung'), _gesamt(f)),
     ];
 
-/// Karte im Menü, Register «Einsatz»: wer führt; mit Leitungsrechten der Weg zum Fenster
+/// Karte im Menü, Reiter «Leitung» bzw. Details des Kopfs: wer führt; mit Leitungsrechten der Weg zum Fenster
 Widget? fueKarte(IncStore s, MapCtl map) {
   final f = fueVon(s);
   if (f == null || !(s.joined || s.canManage)) return null;

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'abloesung.dart';
 import 'ctx.dart';
+import 'einsatzmenue.dart' show statuswahl;
 import 'store.dart';
 import 'uebergabe.dart' show fueVerlassen;
 import 'util.dart';
@@ -208,17 +209,19 @@ List<(J?, List<J>)> stGroups(IncStore s, List<J> l) {
   return g.where((x) => x.$2.isNotEmpty).toList();
 }
 
-/// Karte «Mein Status» im Register «Einsatz» (stCard)
+/// Karte «Mein Status» im Reiter «Ich» (stCard)
 class StCard extends StatefulWidget {
-  const StCard(this.s, this.map, {super.key});
+  const StCard(this.s, this.map, {super.key, this.abloesung = true});
   final IncStore s;
   final MapCtl map;
+  final bool abloesung; // im Menü steht die Ablösung unter «Meine Teilnahme»
   @override
   State<StCard> createState() => _StCardState();
 }
 
 class _StCardState extends State<StCard> {
   final _em = TextEditingController();
+  bool _andere = false;
   @override
   void dispose() {
     _em.dispose();
@@ -233,29 +236,56 @@ class _StCardState extends State<StCard> {
     final x = joined ? stOf(s, s.uid) : null, d = stDef(s, x?['st']);
     final tg = x?['tgt'] is Map ? jm(x!['tgt']) : null;
     final manual = joined && (!s.shares(js(m['mode'])) || d?['sys'] == 'nopos');
+    final w = statuswahl(d, stList(s).where((q) => jb(q['pick'])).toList(), automatisch: jb(x?['auto']));
+    Widget knopf(J q) => OutlinedButton(
+        key: Key('status-${js(q['code'])}'),
+        style: OutlinedButton.styleFrom(side: BorderSide(color: hexColor(q['color']), width: 1.5), visualDensity: Disp.i.kompakt),
+        onPressed: () {
+          setState(() => _andere = false);
+          stSet(c, s, widget.map, js(q['code']));
+        },
+        child: Text(js(q['name'])));
     return MCard(title: 'Mein Status', children: [
       if (joined) ...[
-        Mkv([
-          (tr('Status'), d == null ? '–' : '${tr(js(d['name']))}${jb(x!['auto']) ? ' (${tr('automatisch')})' : ''}'),
-          if (tg != null) (tr('Ziel'), '${js(tg['name'])}${js(x!['next']).isNotEmpty ? ' (${tr('danach')} ${js(x['next'])})' : ''}'),
-          if (x?['eta'] != null) (tr('Eintreffen'), [stEta(s, x), if (jb(x?['eta_ohne'])) tr('Sperren nicht berücksichtigt')].join(' · ')),
+        Row(children: [
+          Container(width: 6, height: 26, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: d == null ? null : hexColor(d['color']), borderRadius: BorderRadius.circular(3))),
+          Expanded(child: Text(d == null ? '–' : js(d['name']), key: const Key('mein-status'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))),
+          if (jb(x?['auto'])) const Mut('automatisch', size: 12),
         ]),
-        Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final q in stList(s).where((q) => jb(q['pick'])))
-                () {
-                  final on = x?['st'] == q['code'], col = hexColor(q['color']);
-                  return OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                          backgroundColor: on ? col : null,
-                          foregroundColor: on ? fgOn(col) : null,
-                          side: BorderSide(color: col, width: on ? 2 : 1.5),
-                          visualDensity: Disp.i.kompakt),
-                      onPressed: () => stSet(c, s, widget.map, js(q['code'])),
-                      child: Text(js(q['name'])));
-                }(),
-            ])),
+        if (tg != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                Expanded(child: Text('→ ${js(tg['name'])}${js(x!['next']).isNotEmpty ? ' (${tr('danach')} ${js(x['next'])})' : ''}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                if (!_andere) ?navBtn(s, tg['lat'], tg['lon'], js(tg['name']), label: 'Zum Ziel'),
+              ])),
+        if (x?['eta'] != null) Mut([stEta(s, x), if (jb(x?['eta_ohne'])) tr('Sperren nicht berücksichtigt')].join(' · ')),
+        const SizedBox(height: 6),
+        if (w.ausWasser case final J ort)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: FilledButton(key: const Key('aus-dem-wasser'), onPressed: () => stSet(c, s, widget.map, js(ort['code'])), child: const Text('Aus dem Wasser'))),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final q in w.direkt) knopf(q),
+          if (w.andere.isNotEmpty || tg != null)
+            OutlinedButton.icon(
+                key: const Key('status-andere'),
+                style: OutlinedButton.styleFrom(visualDensity: Disp.i.kompakt),
+                onPressed: () => setState(() => _andere = !_andere),
+                iconAlignment: IconAlignment.end,
+                icon: Icon(_andere ? Icons.expand_less : Icons.expand_more, size: 18),
+                label: const Text('Andere')),
+        ]),
+        if (_andere)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final q in w.andere) knopf(q),
+                if (tg != null) ...[
+                  ?navBtn(s, tg['lat'], tg['lon'], js(tg['name']), label: 'Zum Ziel'),
+                  OutlinedButton(onPressed: () => s.act('incident/status/target', {'kind': 'none'}), child: const Text('Ziel entfernen')),
+                ],
+              ])),
         if (manual)
           Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -279,17 +309,10 @@ class _StCardState extends State<StCard> {
                     },
                     child: const Text('Melden')),
               ])),
-        if (tg != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Wrap(spacing: 6, runSpacing: 4, children: [
-                ?navBtn(s, tg['lat'], tg['lon'], js(tg['name']), label: 'Zum Ziel'),
-                OutlinedButton(onPressed: () => s.act('incident/status/target', {'kind': 'none'}), child: const Text('Ziel entfernen')),
-              ])),
       ],
-      if (joined && ablAn(s)) Padding(padding: const EdgeInsets.only(top: 8), child: MeineAbloesung(s)), // SWRescue/SwiftwaterRescue#216
+      if (widget.abloesung && joined && ablAn(s)) Padding(padding: const EdgeInsets.only(top: 8), child: MeineAbloesung(s)), // SWRescue/SwiftwaterRescue#216
       if (s.canManage) Padding(padding: const EdgeInsets.only(top: 6), child: Mut('${stSum(s)}. ${tr('Status und Ziel anderer änderst du im Fenster «Einsatzkräfte» (Knopf «Status»).')}', size: 12)),
-      if (joined)
+      if (joined && _andere)
         const Padding(
             padding: EdgeInsets.only(top: 6), child: Mut('«Unterwegs» wechselt beim Ziel automatisch auf «Vor Ort». Mit 🧭 zu einem Ort navigieren setzt diesen als Ziel.', size: 12)),
     ]);

@@ -242,8 +242,6 @@ extension _IncBar on _IncPageState {
                   child: Text('$count', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)))),
       ]));
 
-  int get _pplCount => s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && jb(s.modeOf(js(p['mode']))['counts'])).length;
-  int get _resCount => s.rescuees.where((r) => r['rescued_at'] == null && r['removed'] != 1 && r['removed'] != true).length;
 
   /// Höhe eines Kartenknopfs mit Abstand; im Handschuhmodus grösser
   double get _fabH => Disp.i.glove ? 64 : 56;
@@ -270,28 +268,16 @@ extension _IncBar on _IncPageState {
     final i = s.inc;
     return <Widget>[
       if (i != null) _fab('Kamerafokus', const Icon(Icons.center_focus_strong), () => _upd(() => _camOpen = !_camOpen), active: s.autoView),
-      if (i != null) _fab('Einsatzkräfte', const Icon(Icons.groups), () => _togglePanel('people'), count: _pplCount, countCol: const Color(0xFF546E7A), active: _panel == 'people'),
-      // ohne Einsatz: Fahrzeuge im selben Fenster (Issue #177)
-      if (i == null && vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
-      if (i != null && s.feat('res')) _fab('Rettlinge', const Text('R', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), () => _togglePanel('res'), count: _resCount, active: _panel == 'res'),
-      if (s.taskOn) _fab('Aufträge', const Icon(Icons.assignment_turned_in), () => _togglePanel('task'), count: taskMineOpen(s.tasks).length, active: _panel == 'task'), // SWRescue/SwiftwaterRescue#117
-      if (s.stellenOn) _fab('Einsatzstellen', const Icon(Icons.home_work), () => _togglePanel('stellen'), count: stellenZahl(s), active: _panel == 'stellen'), // SWRescue/SwiftwaterRescue#248
-      if (s.hwOn) _fab('Hochwasser', const Icon(Icons.flood), () => _togglePanel('hw'), count: s.hwZahl, active: _panel == 'hw'),
-      if (fuhrVon(s) != null) _fab('Führung', const Icon(Icons.fact_check), () => _togglePanel('cmd'), count: fuhrPendenzen(s).length, active: _panel == 'cmd'), // SWRescue/SwiftwaterRescue#213
-      if (s.dienst != null) _fab('Posten', const Icon(Icons.shield), () => _togglePanel('dienst'), count: dOffen(s.dienst), active: _panel == 'dienst'), // Sicherungsdienst
-      if (s.seeAn) _fab('Suche am See', const Icon(Icons.sailing), () => _togglePanel('see'), count: s.peilungen.length, active: _panel == 'see'),
-      if (s.rzLeitung) _fab('Rückzug', const Icon(Icons.logout), () => _togglePanel('rz'), count: s.rz == null ? null : rzFehlen(s.rz!), active: _panel == 'rz'),
-      if (s.abf != null) _fab('Abfangplan', const Icon(Icons.timer_outlined), () => _togglePanel('abf'), active: _panel == 'abf'), // SWRescue/SwiftwaterRescue#212
-      if (ablLeitung(s)) _fab('Ablösungen', const Icon(Icons.swap_horiz), () => _togglePanel('abl'), count: ablOffen(s.participants), active: _panel == 'abl'), // SWRescue/SwiftwaterRescue#216
-      if (matOn(s)) _fab('Material', const Icon(Icons.inventory_2), () => _togglePanel('mat'), active: _panel == 'mat'), // SWRescue/SwiftwaterRescue#200
-      if (i != null && s.feat('msg')) _fab('Nachrichten', const Icon(Icons.chat), () => _togglePanel('msgs'), count: s.unread, active: _panel == 'msgs'),
-      if (s.vx.on) _fab('Funk', const Icon(Icons.mic), () => _togglePanel('vx'), count: s.vx.unheard(null), active: _panel == 'vx'),
-      if ((i != null && s.feat('poi')) || s.places.isNotEmpty)
-        _fab(i == null ? 'Feste Standorte' : 'Markierungen', const Icon(Icons.place), () => _togglePanel('pois'), active: _panel == 'pois'),
-      if (i != null && s.phOn) _fab('Fotos', const Icon(Icons.photo_camera), () => _togglePanel('photos'), count: s.phNew == 0 ? null : s.phNew, active: _panel == 'photos'), // Fotos (Issue #305)
-      if (docBtn(s)) _fab('Dokumente', const Text('📚', style: TextStyle(fontSize: 16)), () => _togglePanel('docs'), count: docAcks(s).isEmpty ? null : docAcks(s).length, active: _panel == 'docs'), // Dokumente (Issue #229)
-      if (s.hyBtn) _fab('Messstationen', const Text('💧', style: TextStyle(fontSize: 16)), () => _togglePanel('hyd'), active: _panel == 'hyd'),
-      if (i != null && s.feat('rd')) _fab('Flussdistanz', const Icon(Icons.straighten), () => _togglePanel('rd'), active: _panel == 'rd'),
+      if (i != null)
+        for (final f in einsatzfunktionen(s)) _fab(f.name, f.bild, () => _togglePanel(f.fenster), count: f.zahl, countCol: f.dringend ? null : const Color(0xFF546E7A), active: _panel == f.fenster)
+      else ...[
+        // ohne Einsatz: Fahrzeuge im selben Fenster (Issue #177)
+        if (vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
+        if (s.vx.on) _fab('Funk', const Icon(Icons.mic), () => _togglePanel('vx'), count: s.vx.unheard(null), active: _panel == 'vx'),
+        if (s.places.isNotEmpty) _fab('Feste Standorte', const Icon(Icons.place), () => _togglePanel('pois'), active: _panel == 'pois'),
+        if (docBtn(s)) _fab('Dokumente', const Text('📚', style: TextStyle(fontSize: 16)), () => _togglePanel('docs'), count: docAcks(s).length, active: _panel == 'docs'), // Dokumente (Issue #229)
+        if (s.hyBtn) _fab('Messstationen', const Text('💧', style: TextStyle(fontSize: 16)), () => _togglePanel('hyd'), active: _panel == 'hyd'),
+      ],
     ];
   }
 
@@ -299,7 +285,7 @@ extension _IncBar on _IncPageState {
     final btns = _knoepfe(), platz = _knopfPlatz(btns.length);
     // Ansicht «Anfahrt»: immer sichtbar, auch bei eingeklappten Knöpfen
     final anf = s.anfDa && !s.anfZeigen ? _fab('Ansicht «Anfahrt» öffnen', const Icon(Icons.directions_car_filled), s.anfInGebrauch ? () => s.anfZurKarte(false) : s.anfOeffnen, active: s.anfInGebrauch) : null;
-    final foldN = _fold ? _resCount + s.unread : 0;
+    final foldN = _fold ? vermisstZahl(s) + s.unread : 0;
     // gleicher Rand wie in KnopfRolle, damit alles in einer Linie steht
     Widget fest(Widget w) => Padding(padding: const EdgeInsets.only(right: 4), child: w);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [

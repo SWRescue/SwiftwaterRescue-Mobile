@@ -301,14 +301,6 @@ Widget? ortKarte(BuildContext c, IncStore s, MapCtl map) {
           ])));
 }
 
-/// Karte im Register «Leitung», solange kein Einsatzort gesetzt ist; null, wenn die Karte im Einsatz schon steht
-Widget? ortLeitungKarte(BuildContext c, IncStore s, MapCtl map) => !s.ortOn || !s.canManage || s.ort != null
-    ? null
-    : MCard(
-        title: 'Einsatzort',
-        buttons: [OutlinedButton(onPressed: () => ortAendern(c, s, map), child: const Text('Einsatzort setzen'))],
-        children: const [Mut('Nicht gesetzt. Die Anfahrt führt zur {LS}.')]);
-
 /// Navigation zum Einsatzort. Als eigenes Ziel gilt der Einsatzort selbst und nicht nur sein Punkt: Ändert ihn die Einsatzleitung,
 /// wandert das Ziel mit.
 void ortNavigieren(IncStore s, LatLng p) {
