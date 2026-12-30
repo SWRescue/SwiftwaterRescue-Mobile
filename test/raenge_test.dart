@@ -340,6 +340,8 @@ void main() {
       final api = TestApi({'incident/role': ApiError('nein', 409, null, codeRangBestaetigen)});
       final s = store(api, st: stand(dabei: true));
       await menue(t, s);
+      await t.tap(find.byKey(const Key('kopf-details')));
+      await t.pumpAndSettle();
       expect(find.text('Anna Muster (Of)'), findsOneWidget, reason: 'Kürzel bei der führenden Person');
       await t.tap(find.byType(DropdownButtonFormField<int?>));
       await t.pumpAndSettle();

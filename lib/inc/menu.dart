@@ -1,7 +1,7 @@
 // Seitenmenü (☰) der nativen Einsatz-App (Gegenstück zu draw() in web/index.html, Issue #129): Kopfzeile mit Profil, Meine Einsätze und
-// Verwaltung; im Einsatz Kopf mit den wichtigsten Angaben und Register Einsatz/Leitung/Übung/Log/Info; ohne Einsatz «… starten» je
-// Einsatztyp (Startformular mit Aufgebot), vorbereitete Übungen und Werkzeuge. Unten «Mein Standort» in LV95 und WGS84 Grad/Min/Sek.
-// Parallele Einsätze (Issue #167): Karte «Laufende Einsätze» über den Registern (incSwitch), «Weiteren Einsatz starten» im Register «Einsatz» (startMore).
+// Verwaltung; im Einsatz Kopf mit den wichtigsten Angaben und Reiter Ich/Lage/Werkzeuge/Leitung/Übung (SWRescue/SwiftwaterRescue#352); ohne Einsatz «… starten» je
+// Einsatztyp (Startformular mit Aufgebot), vorbereitete Übungen und Werkzeuge. «Mein Standort» in LV95 und WGS84 Grad/Min/Sek steht im Einsatz unter «Ich», sonst unten.
+// Parallele Einsätze (Issue #167): «Laufende Einsätze» (incSwitch) und «Weiteren Einsatz starten» (startMore) unter «Details» des Kopfs.
 // MCard (ctx.dart) zeigt «buttons» unter «children»; die Reihenfolge der Argumente folgt der Anzeige.
 // ignore_for_file: sort_child_properties_last
 import 'dart:async';
@@ -18,9 +18,12 @@ import 'checks.dart';
 import 'ctx.dart';
 import 'spaeter.dart';
 import 'docs.dart';
+import 'einsatzmenue.dart';
 import 'einsatzort.dart';
 import 'einsatzort_regeln.dart';
 import 'flow.dart';
+import 'fuehrungsuhr.dart';
+import 'fuehrungsuhr_regeln.dart';
 import 'hydro.dart';
 import 'meteo.dart';
 import 'pois.dart';
@@ -34,6 +37,7 @@ import 'raenge.dart';
 import 'reservationen.dart';
 import 'schichten.dart';
 import 'store.dart';
+import 'tasks.dart';
 import 'uebergabe.dart';
 import 'util.dart';
 import 'voice.dart';
@@ -50,6 +54,10 @@ const _exk = {'pls': '{LS} des Einsatzes', 'res': 'Neuer Rettling', 'seen': 'Ret
 
 List<int> _ints(dynamic v) => v is List ? v.map(ji).whereType<int>().toList() : <int>[];
 
+/// Zuletzt gewählter Reiter je Einsatz; das Menü baut sich bei jedem Öffnen neu auf
+final _reiter = Expando<Map<int, String>>();
+bool _details = false; // Kopf aufgeklappt, für alle Einsätze gleich
+
 class IncMenu extends StatefulWidget {
   const IncMenu({super.key, required this.s, required this.map, required this.openPrefs, required this.plsPick});
   final IncStore s;
@@ -63,8 +71,7 @@ class IncMenu extends StatefulWidget {
 class _IncMenuState extends State<IncMenu> {
   IncStore get s => widget.s;
   MapCtl get map => widget.map;
-  String _tab = 'main';
-  int? _tabInc; // Einsatz, für den das Register gewählt wurde (beim Öffnen bzw. neuem Einsatz: secReset)
+  final _offen = <String>{}; // aufgeklappte Zeilen
   final _fl = TextEditingController();
   final _flFocus = FocusNode();
   String? _flSrv;
@@ -175,6 +182,26 @@ class _IncMenuState extends State<IncMenu> {
                           const SizedBox(width: 4),
                           const Icon(Icons.swap_horiz, size: 18),
                         ]))))),
+        if (s.inc != null && !jb(s.st?['blocked']))
+          PopupMenuButton<VoidCallback>(
+              key: const Key('menue-mehr'),
+              tooltip: trn('Weitere Seiten'),
+              icon: const Icon(Icons.more_horiz),
+              onSelected: (f) => f(),
+              itemBuilder: (_) => [
+                    PopupMenuItem(
+                        value: () {
+                          map.closeMenu();
+                          widget.openPrefs();
+                        },
+                        child: const Text('Profil')),
+                    if (my) PopupMenuItem(value: () => openWeb(context, s, 'admin.html#meine'), child: const Text('Meine Einsätze')),
+                    if (adm) PopupMenuItem(value: () => openWeb(context, s, 'admin.html'), child: const Text('Verwaltung')),
+                    PopupMenuItem(value: () => openWeb(context, s, 'legal.html#impressum'), child: const Text('Impressum')),
+                    PopupMenuItem(value: () => openWeb(context, s, 'legal.html#lizenzen'), child: const Text('Lizenzen')),
+                    PopupMenuItem(value: () => openWeb(context, s, 'legal.html#datenschutz'), child: const Text('Datenschutz')),
+                  ])
+        else ...[
         IconButton(
             tooltip: trn('Profil${me != null ? ' (${js(me['name'])})' : ''}'),
             icon: const Icon(Icons.person),
@@ -184,6 +211,7 @@ class _IncMenuState extends State<IncMenu> {
             }),
         if (my) IconButton(tooltip: trn('Meine Einsätze'), icon: const Icon(Icons.assignment), onPressed: () => openWeb(context, s, 'admin.html#meine')),
         if (adm) IconButton(tooltip: trn('Verwaltung'), icon: const Icon(Icons.settings), onPressed: () => openWeb(context, s, 'admin.html')),
+        ],
         IconButton(tooltip: trn('Menü schliessen'), icon: const Icon(Icons.close), onPressed: map.closeMenu),
       ]),
     );
@@ -280,17 +308,15 @@ class _IncMenuState extends State<IncMenu> {
     ];
   }
 
+  String _standort() {
+    final p = s.selfAt;
+    return p != null
+        ? 'LV95 ${fmtC(p.latitude, p.longitude, 'lv95')} · WGS84 ${fmtC(p.latitude, p.longitude, 'wgs84dms')}${s.manualPos != null ? ' (manuell gesetzt)' : ''}'
+        : (s.selfHidden ? 'wird bei dieser Einrückoption nicht ermittelt' : (s.locErr.isNotEmpty ? s.locErr : 'wird ermittelt …'));
+  }
+
   Widget _foot(BuildContext c) {
-    final rows = <(String, String)>[];
-    if (s.csys != 'none') {
-      final p = s.selfAt;
-      rows.add((
-        'Mein Standort',
-        p != null
-            ? 'LV95 ${fmtC(p.latitude, p.longitude, 'lv95')} · WGS84 ${fmtC(p.latitude, p.longitude, 'wgs84dms')}${s.manualPos != null ? ' (manuell gesetzt)' : ''}'
-            : (s.selfHidden ? 'wird bei dieser Einrückoption nicht ermittelt' : (s.locErr.isNotEmpty ? s.locErr : 'wird ermittelt …'))
-      ));
-    }
+    final rows = <(String, String)>[if (s.csys != 'none') ('Mein Standort', _standort())];
     if (s.inc == null) rows.addAll(_infoRows());
     final t = Theme.of(c);
     // Impressum, Lizenzen, Datenschutz wie in der Fusszeile der Verwaltung (Issue #123)
@@ -508,7 +534,6 @@ class _IncMenuState extends State<IncMenu> {
       return;
     }
     final r = await _run('xs${p['id']}', 'ex/start', {'id': p['id']});
-    if (r != null && mounted) setState(() => _tabInc = null); // Register neu wählen (Übungsleitung: «Übung»)
     if (r != null && ji(r['id']) != null) await s.setSel(ji(r['id'])!); // gestartete Planung anzeigen (Issue #167)
   }
 
@@ -531,82 +556,123 @@ class _IncMenuState extends State<IncMenu> {
   }
 
   // ---------- im Einsatz ----------
+  void _waehlen(String r) {
+    if (ji(s.inc?['id']) case final int id) (_reiter[s] ??= {})[id] = r;
+  }
+
   Widget _incView(BuildContext c, J i, List<Widget> top) {
     final st = s.st!;
     final inj = jl(st['ex_injects']), xOpen = inj.where((j) => j['released'] == null || j['released'] == 0).length;
-    final tabs = <(String, String, int)>[
-      ('main', 'Einsatz', 0),
-      if (s.canManage) ('lead', 'Leitung', 0),
-      if (s.exLead || inj.isNotEmpty) ('ex', 'Übung', xOpen),
-      if (st['log'] is List) ('log', 'Log', 0),
-      ('info', 'Info', 0),
+    final tabs = <(String, String, IconData, int)>[
+      ('ich', 'Ich', Icons.person, 0),
+      ('lage', 'Lage', Icons.map, (s.feat('res') ? vermisstZahl(s) : 0) + (s.feat('msg') ? s.unread : 0)),
+      ('werkzeuge', 'Werkzeuge', Icons.build, 0),
+      if (s.canManage) ('leitung', 'Leitung', Icons.flag, fuhrPendenzen(s).length),
+      if (s.exLead || inj.isNotEmpty) ('uebung', 'Übung', Icons.school, xOpen),
     ];
-    final id = ji(i['id']);
-    if (_tabInc != id) {
-      _tabInc = id;
-      _tab = s.exLead ? 'ex' : 'main';
-    }
-    if (!tabs.any((t) => t.$1 == _tab)) _tab = 'main';
-    final content = switch (_tab) {
-      'lead' => _lead(c, i),
-      'ex' => _ex(c, i, inj),
-      'log' => _log(c),
-      'info' => _info(c, i),
-      _ => _main(c, i),
+    // Zuerst «Ich», danach der zuletzt gewählte Reiter dieses Einsatzes
+    var tab = _reiter[s]?[ji(i['id'])] ?? 'ich';
+    if (!tabs.any((t) => t.$1 == tab)) tab = 'ich';
+    final content = switch (tab) {
+      'lage' => _lage(c, i),
+      'werkzeuge' => _werkzeuge(c, i),
+      'leitung' => _lead(c, i),
+      'uebung' => _ex(c, i, inj),
+      _ => _ich(c, i),
     };
     return CustomScrollView(slivers: [
-      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 12), sliver: SliverList.list(children: [...top, ?_incSwitch(c), _head(c, i), ?ortKarte(c, s, map)])),
-      SliverPersistentHeader(pinned: true, delegate: _TabsDelegate(_tabBar(c, tabs))),
-      SliverPadding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12), sliver: SliverList.list(children: [...content, _foot(c)])),
+      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 12), sliver: SliverList.list(children: [...top, _head(c, i)])),
+      SliverPersistentHeader(pinned: true, delegate: _TabsDelegate(_tabBar(c, tabs, tab), MediaQuery.textScalerOf(c).scale(12) + 48)),
+      SliverPadding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), sliver: SliverList.list(children: content)),
     ]);
   }
 
-  Widget _tabBar(BuildContext c, List<(String, String, int)> tabs) {
+  Widget _tabBar(BuildContext c, List<(String, String, IconData, int)> tabs, String tab) {
     final t = Theme.of(c);
-    return Container(
+    return Material(
       color: t.colorScheme.surface,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-            children: tabs
-                .map((x) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(x.$2),
-                        if (x.$3 > 0) ...[const SizedBox(width: 4), Chip2('${x.$3}', color: accRed)],
-                      ]),
-                      selected: _tab == x.$1,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _tab = x.$1),
-                    )))
-                .toList()),
-      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final x in tabs)
+          Expanded(
+              child: Semantics(
+                  button: true,
+                  selected: tab == x.$1,
+                  child: InkWell(
+                      key: Key('reiter-${x.$1}'),
+                      onTap: () => setState(() => _waehlen(x.$1)),
+                      child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 3, color: tab == x.$1 ? t.colorScheme.primary : t.dividerColor))),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Stack(clipBehavior: Clip.none, children: [
+                              Icon(x.$3, size: 22, color: tab == x.$1 ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
+                              if (x.$4 > 0) Positioned(left: 14, top: -5, child: MZahl(x.$4)),
+                            ]),
+                            const SizedBox(height: 2),
+                            Text(x.$2,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, fontWeight: tab == x.$1 ? FontWeight.bold : null, color: tab == x.$1 ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant)),
+                          ]))))),
+      ]),
     );
+  }
+
+  /// Zeile, die ein Fenster der Karte öffnet
+  Widget _fenster(Einsatzfunktion f) => MZeile(f.name, f.bild, key: Key('zeile-${f.fenster}'), zahl: f.zahl, dringend: f.dringend, tippen: () {
+        map.closeMenu();
+        map.openPanel(f.fenster);
+      });
+
+  List<Widget> _fensterVon(MenuePlatz p) => [for (final f in einsatzfunktionen(s)) if (f.platz == p) _fenster(f)];
+
+  /// Bestehende Karte als aufklappbare Zeile
+  Widget? _klapp(String code, IconData bild, Widget? karte, {String? name, String stand = '', int zahl = 0}) {
+    if (karte is! MCard) return null;
+    final offen = _offen.contains(code);
+    return MZeile(name ?? karte.title ?? '', Icon(bild), key: Key('zeile-$code'), stand: stand, zahl: zahl, offen: offen, tippen: () => setState(() => offen ? _offen.remove(code) : _offen.add(code)), inhalt: [
+      ...karte.children,
+      if (karte.buttons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 6, children: karte.buttons)),
+    ]);
   }
 
   Widget _head(BuildContext c, J i) {
     final st = s.st!, k = s.kindOf(i), kind = jm(i['kind']);
     final secs = s.now - (jn(i['alarm_at']) ?? s.now), rec = ji(i['record']) ?? 0;
     final lvl = st['level'] == 'crit' && kind['alarm'] != 'crit' ? 'Kritisch (Übungsmodus)' : js(kind['alarm_name']);
-    final pause = pauseText(i);
+    final pause = pauseText(i), ort = s.ort;
     final sec = ji(kind['sec']) == 1, free = ji(kind['sec']) == 2, par = i['parent'] is Map ? jm(i['parent']) : null; // Sekundäreinsatz, freies Ereignis, Folgeeinsatz (Issue #164)
-    return MCard(children: [
-      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
-        Chip2(k.name, color: hexColor(k.color)),
-        Text(js(i['message']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 2, children: [
+          Chip2(k.name, color: hexColor(k.color)),
+          Mut('${tr(sec ? 'Beginn' : 'Alarm')} ${fmtHM(jn(i['alarm_at']))} · ${tr('vor ${(secs / 60).round()} min')}${sec || lvl.isEmpty ? '' : ' · ${tr(lvl)}'}', size: 12),
+        ])),
+        TextButton.icon(
+            key: const Key('kopf-details'),
+            onPressed: () => setState(() => _details = !_details),
+            iconAlignment: IconAlignment.end,
+            icon: Icon(_details ? Icons.expand_less : Icons.expand_more, size: 18),
+            label: const Text('Details')),
       ]),
+      if (js(i['message']).isNotEmpty) Text(js(i['message']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      if (ort != null)
+        InkWell(
+            key: const Key('kopf-ort'),
+            onTap: () => setState(() => _offen.contains('ort') ? _offen.remove('ort') : _offen.add('ort')),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(children: [
+                  const Icon(Icons.home, size: 20, color: ortFarbe),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${ortText(ort, s.csys)}${llOf(ort) == null ? ' · ⚠ ${tr('ohne Standort')}' : ''}')),
+                  Icon(_offen.contains('ort') ? Icons.expand_less : Icons.expand_more, size: 20),
+                ])))
+      else if (s.ortOn && s.canManage)
+        Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => ortAendern(c, s, map), icon: const Icon(Icons.add_home, size: 20), label: const Text('Einsatzort setzen'))),
+      if (_offen.contains('ort')) ?ortKarte(c, s, map),
       if (pause != null) Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: Alignment.centerLeft, child: Chip2(pause, color: accOrange))),
-      const SizedBox(height: 6),
-      Mkv([
-        (sec ? 'Beginn' : 'Alarm', '${fmtDT(jn(i['alarm_at']))} · vor ${(secs / 60).round()} min'),
-        ('Art', free ? 'Freies Ereignis' : ''),
-        sec ? ('Art', 'Sekundäreinsatz (ohne Alarm)') : ('Alarmstufe', lvl),
-        ('Folgeeinsatz zu', par == null ? '' : '${js(par['kind_name'])} vom ${fmtDT(jn(par['alarm_at']))}${js(par['message']).isNotEmpty ? ': ${js(par['message'])}' : ''}'),
-        ('{LS}', i['lat'] != null ? s.fc(i['lat'], i['lon']) : ''),
-        ('Fliessgeschw.', s.spd(i['flow_ms'])),
-      ]),
       if (rec != 0 || jb(i['public']) || meteoChip(s) != null || hydroChip(s) != null)
         Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -617,26 +683,27 @@ class _IncMenuState extends State<IncMenu> {
               if (rec == 2) const Chip2('❚❚ Aufzeichnung pausiert'),
               if (jb(i['public'])) Chip2('🌐 öffentlich sichtbar (${jb(i['public_anon']) ? 'ohne Namen' : 'mit Namen'})', color: const Color(0xFF1D7FD1)),
             ])),
+      if (_details) ...[
+        const SizedBox(height: 6),
+        Mkv([
+          (sec ? 'Beginn' : 'Alarm', fmtDT(jn(i['alarm_at']))),
+          ('Art', free ? 'Freies Ereignis' : ''),
+          sec ? ('Art', 'Sekundäreinsatz (ohne Alarm)') : ('Alarmstufe', lvl),
+          ('Folgeeinsatz zu', par == null ? '' : '${js(par['kind_name'])} vom ${fmtDT(jn(par['alarm_at']))}${js(par['message']).isNotEmpty ? ': ${js(par['message'])}' : ''}'),
+          ('{LS}', i['lat'] != null ? s.fc(i['lat'], i['lon']) : ''),
+          ('Fliessgeschw.', s.spd(i['flow_ms'])),
+        ]),
+        if (!s.canManage) ?fueKarte(s, map), // wer führt (SWRescue/SwiftwaterRescue#217); die Leitung hat es im Reiter «Leitung»
+        ?_incSwitch(c),
+        ?_startMore(c),
+      ],
     ]);
   }
 
-  // ---------- Register «Einsatz» ----------
-  List<Widget> _main(BuildContext c, J i) {
+  // ---------- Reiter «Ich» ----------
+  List<Widget> _ich(BuildContext c, J i) {
     final st = s.st!, m = s.myPart, joined = s.joined;
     final out = <Widget>[];
-    final jc = _jointCard(c);
-    if (jc != null) out.add(jc);
-    final ai = jm(st['ai']), aiSit = js(ai['sit']).isNotEmpty && ai['sit'] != 'off' && (joined || s.canManage || s.exLead);
-    if (aiSit) {
-      out.add(Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Wrap(children: [
-            OutlinedButton(
-                style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFA06CF0), width: 1.5)),
-                onPressed: () => _aiSit(c, i),
-                child: const Text('✨ Lagezusammenfassung')),
-          ])));
-    }
     final act = s.iModes.where((x) => jb(x['active'])).toList();
     String mLabel(J x) => '${js(x['name'])}${jb(x['share_location']) ? '' : ' (ohne Standort)'}';
     // Nötiger Rang und nötige Ausbildung unter dem Namen; reicht es bei mir nicht, ist die Wahl gesperrt
@@ -649,7 +716,7 @@ class _IncMenuState extends State<IncMenu> {
           TextSpan(text: 'Du leitest ${const ['diese Übung', 'diesen geplanten Sekundäreinsatz', 'dieses geplante freie Ereignis'][ks]}${js(st['ex_title']).isNotEmpty ? ' «${js(st['ex_title'])}»' : ''}. ', style: const TextStyle(fontWeight: FontWeight.bold)),
           TextSpan(
               text:
-                  'Rechte der Einsatzleitung, du wirst nicht alarmiert. Die Elemente gibst du im Register «Übung» frei.${joined ? ' Du nimmst zusätzlich als Einsatzkraft teil.' : ' Du kannst zusätzlich als Einsatzkraft teilnehmen:'}'),
+                  'Rechte der Einsatzleitung, du wirst nicht alarmiert. Die Elemente gibst du im Reiter «Übung» frei.${joined ? ' Du nimmst zusätzlich als Einsatzkraft teil.' : ' Du kannst zusätzlich als Einsatzkraft teilnehmen:'}'),
         ]), style: TextStyle(fontSize: 13, color: Theme.of(c).colorScheme.onSurfaceVariant)),
       ], buttons: [
         if (!joined) for (final x in act) OutlinedButton(onPressed: _busy.contains('join') || zu(x) ? null : () => _join(x), child: Text('${tr('Zusätzlich teilnehmen\n${mLabel(x)}')}${rang(x)}', textAlign: TextAlign.center)),
@@ -677,34 +744,55 @@ class _IncMenuState extends State<IncMenu> {
       ]));
     }
     if (st['plan'] is Map) out.add(_planCard(jm(st['plan'])));
-    if (fueKarte(s, map) case final k?) out.add(k); // wer führt (SWRescue/SwiftwaterRescue#217)
+    if (joined || s.canManage) out.add(StCard(s, map, abloesung: false)); // Statusmeldungen (Issue #306)
     if (joined && m != null) {
+      final meine = s.tasks.where((a) => jb(a['mine']) && taskRuns(a)).toList();
+      out.add(MGruppe(meine.length == 1 ? 'Mein Auftrag' : 'Meine Aufträge', [
+        for (final a in meine)
+          MZeile('${js(a['code'])} ${js(a['title'])}'.trim(), const Icon(Icons.assignment_turned_in), key: ValueKey('mein-auftrag-${a['id']}'), stand: a['st'] == 'open' ? 'offen' : '', tippen: () {
+            map.closeMenu();
+            map.openPanel('task');
+          }),
+      ]));
       final sh = s.shares(js(m['mode'])), lm = s.leadMode(js(m['mode']));
-      out.add(MCard(title: 'Mein Einsatz', children: [
-        Mkv([
-          ('Einrückoption', '${js(s.modeOf(js(m['mode']))['name'])}${lm ? ' (Rechte der Einsatzleitung, keine Spezialrolle)' : ''}'),
-          ('Standort', sh ? (s.manualPos != null ? 'manuell gesetzt (Test)' : (s.locStatus.isNotEmpty ? s.locStatus : (s.locErr.isNotEmpty ? 'Standort ${s.locErr}' : 'Standort wird ermittelt …'))) : 'wird bei dieser Einrückoption nicht geteilt'),
-        ]),
-        if (!lm)
-          Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: _roleSel(ji(m['role_id']), (v) => s.act('incident/role', {'role_id': v}), label: 'Meine Spezialrolle', eigene: true)),
-        if (!lm) for (final t in s.gesperrtTexte('spezialrolle', s.iRoles)) RangHinweis(t),
-      ], buttons: [
-        if (sh)
-          OutlinedButton(
-              onPressed: () async {
-                if (s.manualPos != null) {
-                  s.setManual(null);
-                  return;
-                }
-                map.closeMenu();
-                final p = await map.pickPoint('Tippe auf die Karte, um deinen Standort zu setzen.');
-                if (p != null) s.setManual(p);
-              },
-              child: Text(s.manualPos != null ? 'GPS-Standort verwenden' : 'Standort manuell setzen (Test)')),
-        OutlinedButton(
-            onPressed: _busy.contains('leave')
+      out.add(MGruppe('Meine Teilnahme', [
+        Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Mkv([('Einrückoption', '${js(s.modeOf(js(m['mode']))['name'])}${lm ? ' (Rechte der Einsatzleitung, keine Spezialrolle)' : ''}')]),
+              if (!lm)
+                Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: _roleSel(ji(m['role_id']), (v) => s.act('incident/role', {'role_id': v}), label: 'Meine Spezialrolle', eigene: true)),
+              if (!lm) for (final t in s.gesperrtTexte('spezialrolle', s.iRoles)) RangHinweis(t),
+            ])),
+        ?_klapp(
+            'standort',
+            Icons.my_location,
+            MCard(title: 'Standort', children: [
+              Mut(sh ? (s.manualPos != null ? 'manuell gesetzt (Test)' : (s.locStatus.isNotEmpty ? s.locStatus : (s.locErr.isNotEmpty ? 'Standort ${s.locErr}' : 'Standort wird ermittelt …'))) : 'wird bei dieser Einrückoption nicht geteilt'),
+              if (s.csys != 'none') SelectableText(tr(_standort()), style: const TextStyle(fontSize: 13)),
+            ], buttons: [
+              if (sh)
+                OutlinedButton(
+                    onPressed: () async {
+                      if (s.manualPos != null) {
+                        s.setManual(null);
+                        return;
+                      }
+                      map.closeMenu();
+                      final p = await map.pickPoint('Tippe auf die Karte, um deinen Standort zu setzen.');
+                      if (p != null) s.setManual(p);
+                    },
+                    child: Text(s.manualPos != null ? 'GPS-Standort verwenden' : 'Standort manuell setzen (Test)')),
+            ]),
+            stand: !sh ? 'nicht geteilt' : (s.manualPos != null ? 'manuell gesetzt' : (s.locErr.isNotEmpty ? s.locErr : 'geteilt'))),
+        if (ablAn(s)) ?_klapp('abloesung', Icons.swap_horiz, MCard(title: 'Meine Ablösung', children: [MeineAbloesung(s)])), // SWRescue/SwiftwaterRescue#216
+        ?_klapp('rechte', Icons.key, _rechte(c, i)),
+        MZeile('Einsatz verlassen', const Icon(Icons.logout),
+            key: const Key('einsatz-verlassen'),
+            farbe: Theme.of(c).colorScheme.error,
+            tippen: _busy.contains('leave')
                 ? null
                 : () async {
                     if (!await fueVerlassen(c, s, map)) return;
@@ -712,28 +800,91 @@ class _IncMenuState extends State<IncMenu> {
                     final r = await _run('leave', 'incident/leave');
                     if (r == null) s.selfLeft = false;
                     if (s.manualPos != null) s.setManual(null);
-                  },
-            child: const Text('Einsatz verlassen')),
+                  }),
       ]));
+    } else {
+      out.add(MGruppe('Meine Angaben', [?_klapp('rechte', Icons.key, _rechte(c, i))]));
     }
-    if (stOn(s)) {
-      out.add(StCard(s, map)); // Statusmeldungen (Issue #306)
-    } else if (ablAn(s) && joined) {
-      out.add(MCard(title: 'Ablösung', children: [MeineAbloesung(s)])); // ohne Statusmeldungen trotzdem erreichbar
+    // Schichten eines Sekundäreinsatzes: ablösen und eintreffen, während er läuft
+    final sch = ji(jm(i['kind'])['sec']) == 1 ? schichtenKarte(c, s) : null;
+    if (sch != null) out.insert(0, sch);
+    out.add(UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs));
+    return out;
+  }
+
+  // ---------- Reiter «Lage» ----------
+  List<Widget> _lage(BuildContext c, J i) {
+    final marks = jl(s.st!['marks']), log = s.st!['log'] is List;
+    return [
+      MGruppe('Menschen', [
+        ..._fensterVon(MenuePlatz.menschen),
+        ?_klapp('partner', Icons.handshake, _jointCard(c)),
+      ]),
+      MGruppe('Ort und Suche', [
+        ..._fensterVon(MenuePlatz.ort),
+        if (s.joined && marks.isNotEmpty)
+          ?_klapp(
+              'marken',
+              Icons.history,
+              MCard(title: 'Frühere Rettling-Markierungen', children: [
+                for (final x in marks)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(children: [
+                        Expanded(child: Text('${jb(x['manual']) ? 'Einsatzleitung (manuell)' : js(x['name'])} · ${fmtT(jn(x['ts']))}${s.fcs(x['lat'], x['lon'])}', style: const TextStyle(fontSize: 13))),
+                        if (s.canManage || ji(x['user_id']) == s.uid) smallBtn('Entfernen', () => s.act('incident/mark/remove', {'id': x['id']})),
+                      ])),
+                const Mut('Neue Markierungen über den Kartenknopf «Rettlinge».'),
+              ])),
+      ]),
+      MGruppe('Umwelt', [
+        ..._fensterVon(MenuePlatz.umwelt),
+        if (!s.hyBtn) ?_klapp('pegel', Icons.water, hydroCard(c, s, map, widget.openPrefs)), // Pegel & Abfluss (Issue #165)
+        ?_klapp('unwetter', Icons.thunderstorm, meteoCard(c, s, map), zahl: s.mtInc.length), // Unwetterwarnungen (Issue #247)
+      ]),
+      MGruppe('Verlauf', [
+        if (log)
+          MZeile('Einsatzlog', const Icon(Icons.list),
+              key: const Key('zeile-log'),
+              tippen: () => Navigator.of(c).push(MaterialPageRoute<void>(
+                  builder: (_) => ListenableBuilder(
+                      listenable: s,
+                      builder: (c, _) => Scaffold(appBar: AppBar(title: const Text('Einsatzlog')), body: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: _log(c)))))))),
+      ]),
+    ];
+  }
+
+  // ---------- Reiter «Werkzeuge» ----------
+  List<Widget> _werkzeuge(BuildContext c, J i) {
+    final ai = jm(s.st!['ai']), aiSit = js(ai['sit']).isNotEmpty && ai['sit'] != 'off' && (s.joined || s.canManage || s.exLead);
+    return [
+      MGruppe('Im Einsatz', [
+        ..._fensterVon(MenuePlatz.imEinsatz),
+        ?_klapp('wasserzeit', Icons.pool, wtCard(c, s)), // Wasserzeit (Issue #241)
+        ?_klapp('checklisten', Icons.checklist, chkCard(c, s)), // Checklisten (Issue #248)
+      ]),
+      MGruppe('Auf der Karte', [
+        if (s.ortOn) MZeile('Adresse suchen', const Icon(Icons.search), key: const Key('zeile-adresse'), tippen: () => adresseSuchen(context, s, map)),
+        ..._fensterVon(MenuePlatz.karte),
+        if (jb(s.st!['can_flow']) && !s.amSee) ?_klapp('fliess', Icons.waves, _fliess(c, i), name: 'Fliessgeschwindigkeit', stand: s.spd(i['flow_ms'])),
+      ]),
+      MGruppe('Nachschlagen', [
+        ..._fensterVon(MenuePlatz.nachschlagen),
+        ?_klapp('unterlagen', Icons.menu_book, docCard(c, s, map), name: 'Unterlagen'), // Dokumente (Issue #229)
+        if (aiSit) MZeile('Lagezusammenfassung', const Icon(Icons.auto_awesome), key: const Key('zeile-ki'), tippen: () => _aiSit(c, i)),
+      ]),
+    ];
+  }
+
+  MCard _fliess(BuildContext c, J i) {
+    final srv = spdTo(jd(i['flow_ms']), s.spdU); // Eingabe in der Einheit der Person (Issue #259)
+    if (_flSrv != srv && !_flFocus.hasFocus) {
+      _flSrv = srv;
+      _fl.text = srv;
     }
-    final wc = wtCard(c, s); // Wasserzeit (Issue #241)
-    if (wc != null) out.add(wc);
-    final ck = chkCard(c, s); // Checklisten (Issue #248)
-    if (ck != null) out.add(ck);
-    if (jb(st['can_flow']) && !s.amSee) {
-      final srv = spdTo(jd(i['flow_ms']), s.spdU); // Eingabe in der Einheit der Person (Issue #259)
-      if (_flSrv != srv && !_flFocus.hasFocus) {
-        _flSrv = srv;
-        _fl.text = srv;
-      }
-      final area = s.feat('area'), secs = s.now - (jn(i['alarm_at']) ?? s.now);
-      out.add(MCard(title: area ? 'Fliessgeschwindigkeit & Suchgebiet' : 'Fliessgeschwindigkeit', children: [
-        if (!faSt(s)) // aus den Messstationen: keine Eingabe (Feedback zu PR #257)
+    final area = s.feat('area'), secs = s.now - (jn(i['alarm_at']) ?? s.now);
+    return MCard(children: [
+      if (!faSt(s)) // aus den Messstationen: keine Eingabe (Feedback zu PR #257)
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
               child: TextField(
@@ -745,39 +896,11 @@ class _IncMenuState extends State<IncMenu> {
           const SizedBox(width: 8),
           FilledButton(onPressed: _busy.contains('flow') ? null : _setFlow, child: Text(area ? 'Setzen & berechnen' : 'Setzen')),
         ]),
-        const SizedBox(height: 6),
-        Mut('${(s.area?.info ?? const <String>[]).join(' ')} Zeit seit Alarm: ${(secs / 60).round()} min.'.trim()),
-        ...flowAreaWidgets(c, s, map), // Geschwindigkeit je Abschnitt, Zuschlag
-        ...flowPredWidgets(c, s, (v, src) => s.act('incident/flow', {'flow_ms': v, 'src': src}, 'Fliessgeschwindigkeit übernommen')), // Issue #254
-      ]));
-    }
-    final marks = jl(st['marks']);
-    if (joined && marks.isNotEmpty) {
-      out.add(MCard(title: 'Frühere Rettling-Markierungen', children: [
-        for (final x in marks)
-          Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(children: [
-                Expanded(child: Text('${jb(x['manual']) ? 'Einsatzleitung (manuell)' : js(x['name'])} · ${fmtT(jn(x['ts']))}${s.fcs(x['lat'], x['lon'])}', style: const TextStyle(fontSize: 13))),
-                if (s.canManage || ji(x['user_id']) == s.uid) smallBtn('Entfernen', () => s.act('incident/mark/remove', {'id': x['id']})),
-              ])),
-        const Mut('Neue Markierungen über den Kartenknopf «Rettlinge».'),
-      ]));
-    }
-    final mt = meteoCard(c, s, map); // Unwetterwarnungen (Issue #247)
-    if (mt != null) out.add(mt);
-    final dk = docCard(c, s, map); // Dokumente (Issue #229)
-    if (dk != null) out.add(dk);
-    final hy = hydroCard(c, s, map, widget.openPrefs); // Pegel & Abfluss (Issue #165)
-    if (hy != null) out.add(hy);
-    // Schichten eines Sekundäreinsatzes: ablösen und eintreffen, während er läuft
-    final sch = ji(jm(i['kind'])['sec']) == 1 ? schichtenKarte(c, s) : null;
-    if (sch != null) out.insert(0, sch);
-    final sm = _startMore(c);
-    if (sm != null) out.add(sm);
-    final t = _tools();
-    if (t != null) out.add(t);
-    return out;
+      const SizedBox(height: 6),
+      Mut('${(s.area?.info ?? const <String>[]).join(' ')} Zeit seit Alarm: ${(secs / 60).round()} min.'.trim()),
+      ...flowAreaWidgets(c, s, map), // Geschwindigkeit je Abschnitt, Zuschlag
+      ...flowPredWidgets(c, s, (v, src) => s.act('incident/flow', {'flow_ms': v, 'src': src}, 'Fliessgeschwindigkeit übernommen')), // Issue #254
+    ]);
   }
 
   /// Eigene Rückmeldung als Satz (Issue #180), null ohne Rückmeldung
@@ -803,7 +926,7 @@ class _IncMenuState extends State<IncMenu> {
     }
     final r = await _run('join', 'incident/join', {'mode': x['code']});
     if (r != null && mounted) {
-      setState(() => _tab = 'main');
+      setState(() => _waehlen('ich'));
       map.focusArea(); // zurück aufs Einsatzgebiet
     }
   }
@@ -955,7 +1078,7 @@ class _IncMenuState extends State<IncMenu> {
     );
   }
 
-  // ---------- Register «Leitung» ----------
+  // ---------- Reiter «Leitung» ----------
   String _invTxt(dynamic a0) {
     if (a0 is! Map || (jb(a0['all']) && jl(a0['ext']).isEmpty)) return 'Alle Personen${a0 is Map && (ji(a0['absent']) ?? 0) > 0 ? ', davon ${a0['absent']} abwesend (nicht alarmiert)' : ''}';
     final a = jm(a0), n = ji(a['n']) ?? 0, p = ji(a['persons']) ?? 0, ab = ji(a['absent']) ?? 0;
@@ -978,10 +1101,7 @@ class _IncMenuState extends State<IncMenu> {
       _ => ('?', <(String, String)>[]),
     };
     final act = s.participants.where((p) => p['mode'] != 'declined').toList();
-    final hasPls = i['lat'] != null;
-    return [
-      ?ccLeadCard(c, s, map), // Einsatzkonzepte (Issue #260)
-      MCard(title: 'Aufgebot', children: [
+    final hasPls = i['lat'] != null, pend = fuhrPendenzen(s), aufgebot = MCard(title: 'Aufgebot', children: [
         Mut(_invTxt(i['aufgebot'])),
         if (i['aufgebot'] != null)
           CheckboxListTile(
@@ -996,9 +1116,31 @@ class _IncMenuState extends State<IncMenu> {
           ),
       ], buttons: [
         if (i['aufgebot'] != null) OutlinedButton(onPressed: () => _invAdd(c, i), child: const Text('Nachbieten')),
+      ]);
+    return [
+      if (pend.isNotEmpty)
+        MGruppe('Jetzt zu tun', [
+          for (final p in pend.take(3)) MZeile(pendTitel(p), const Icon(Icons.priority_high, color: accRed), key: ValueKey('jetzt-${p.id}'), stand: pendMarke(p, s.now), tippen: _fuehrung),
+          if (pend.length > 3) MZeile('Alle ${pend.length} Pendenzen', const Icon(Icons.fact_check), tippen: _fuehrung),
+        ]),
+      MGruppe('Führen', [
+        ?_klapp('einsatzleitung', Icons.flag, fueKarte(s, map)), // wer führt (SWRescue/SwiftwaterRescue#217)
+        ..._fensterVon(MenuePlatz.fuehren),
+        ?_klapp('aufgebot', Icons.campaign, aufgebot),
+        ?_klapp('rollen', Icons.badge, MCard(title: 'Einsatzkräfte (${act.where((p) => p['left_at'] == null).length})', children: [
+        if (act.isEmpty) const Mut('Noch niemand hat den Einsatz angenommen.'),
+        for (final p in act) _crewRow(c, p),
+      ], buttons: [
+        OutlinedButton(
+            onPressed: () {
+              map.closeMenu();
+              map.openPanel('people');
+            },
+            child: const Text('Einsatzkräfte auf der Karte')),
+      ]), name: 'Rollen der Einsatzkräfte', stand: '${act.where((p) => p['left_at'] == null).length}'),
       ]),
-      ?ortLeitungKarte(c, s, map),
-      MCard(title: '{LS} des Einsatzes', children: [
+      MGruppe('Suche leiten', [
+        ?_klapp('ls', Icons.gps_fixed, MCard(title: '{LS} des Einsatzes', children: [
         Mut('${hasPls ? '${s.fc(i['lat'], i['lon']).isEmpty ? 'gesetzt' : s.fc(i['lat'], i['lon'])} · Drift ab ${fmtDT(jn(i['pls_at']))}' : 'Nicht gesetzt. Ohne {LS} des Einsatzes braucht jeder Rettling eine eigene {LS}.'} Gilt für alle Rettlinge ohne eigene {LS}.'),
       ], buttons: [
         OutlinedButton(onPressed: () => widget.plsPick(c), child: Text(hasPls ? '{LS} verschieben' : '{LS} setzen')),
@@ -1010,10 +1152,12 @@ class _IncMenuState extends State<IncMenu> {
                 }
               },
               child: const Text('{LS} entfernen')),
-      ]),
-      // Flusssperren (Issue #182): feste Standorte mit Wirkung «begrenzt Suchgebiet»; einzelne nimmt man im Popup oder im Fenster «Markierungen» aus
-      if (s.feat('area') && s.places.any((f) => placeEff(s, f, 'stop')))
-        MCard(title: 'Flusssperren', children: [
+      ]), stand: hasPls ? 'gesetzt' : 'fehlt'),
+        ?_klapp('konzepte', Icons.library_books, ccLeadCard(c, s, map)), // Einsatzkonzepte (Issue #260)
+        ..._fensterVon(MenuePlatz.suche),
+        // Flusssperren (Issue #182): feste Standorte mit Wirkung «begrenzt Suchgebiet»; einzelne nimmt man im Popup oder im Fenster «Markierungen» aus
+        if (s.feat('area') && s.places.any((f) => placeEff(s, f, 'stop')))
+          ?_klapp('sperren', Icons.block, MCard(title: 'Flusssperren', children: [
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
@@ -1023,16 +1167,22 @@ class _IncMenuState extends State<IncMenu> {
           ),
           Mut(s.places.where((f) => placeEff(s, f, 'stop')).map((f) => '${js(f['name'])}${(i['stop_off'] is List && (i['stop_off'] as List).contains(f['id'])) ? ' (ausgenommen)' : ''}').join(' · ')),
           const Mut('Das Suchgebiet endet dort wie bei einem Sicherungsposten. Einzelne Standorte nimmt man im Popup oder im Fenster «Markierungen» aus, z. B. wenn die Person ein Wehr passiert haben könnte.'),
-        ]),
-      if (s.feat('rec'))
-        MCard(title: 'Aufzeichnung', children: [
+        ]), stand: jb(i['stop_on']) ? 'an' : 'aus'),
+      ]),
+      MGruppe('Nach aussen', [
+        // Lagebild als PDF (Issue #249): über die Web-Fassung lagebild.html, die Datei teilt die App über share_plus (swSave)
+        if (s.feat('sitrep')) MZeile('Lagebild (PDF)', const Icon(Icons.picture_as_pdf), key: const Key('zeile-lagebild'), tippen: () => openWeb(c, s, 'lagebild.html?inc=${ji(i['id'])}')),
+        if (s.feat('pub')) ?_klapp('oeffentlich', Icons.public, _pubSec(c, i), stand: jb(i['public']) ? 'an' : 'aus'),
+        ?_klapp('extern', Icons.folder_shared, docExtCard(c, s), name: 'Dokumente für Externe'), // Issue #229
+      ]),
+      MGruppe('Einsatz steuern', [
+        if (s.feat('rec')) ?_klapp('aufzeichnung', Icons.fiber_manual_record, MCard(title: 'Aufzeichnung', children: [
           Mkv([('Stand', recS.$1)]),
           const Mut('Gespeichert werden die Standortverläufe aller Teilnehmenden, solange die Aufzeichnung läuft (Replay in der Verwaltung).'),
         ], buttons: [
           for (final a in recS.$2) OutlinedButton(onPressed: _busy.contains('rec') ? null : () => _run('rec', 'incident/record', {'action': a.$1}), child: Text(a.$2)),
-        ]),
-      if (st['air_inc'] != null)
-        MCard(title: 'Helikopter', children: [
+        ]), stand: const {1: 'läuft', 2: 'pausiert'}[rec] ?? 'aus'),
+        if (st['air_inc'] != null) ?_klapp('helikopter', Icons.flight, MCard(title: 'Helikopter', children: [
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
@@ -1041,33 +1191,13 @@ class _IncMenuState extends State<IncMenu> {
             onChanged: (v) => s.act('incident/air/set', {'on': v == true ? 1 : 0}),
           ),
           const Mut('Gilt für alle in diesem Einsatz. Wer sie sieht, legt die Verwaltung fest.'),
-        ]),
-      if (s.feat('voice')) ...voiceLeadCards(c, s), // Funk (Issue #113)
-      ?docExtCard(c, s), // Dokumente für Externe (Issue #229)
-      if (s.feat('sitrep')) // Lagebild als PDF (Issue #249): über die Web-Fassung lagebild.html, die Datei teilt die App über share_plus (swSave)
-        MCard(title: 'Lagebild (PDF)', children: [
-          const Mut('Fester Stand für die Übergabe an Polizei, Feuerwehr oder Einsatzzentrale: Karte mit Legende, {LS} in LV95 und WGS84, Fliessgeschwindigkeit und Driftdistanz, Rettlinge, Einsatzkräfte je Spezialrolle, Aufträge und die letzten 20 Log-Einträge.'),
-        ], buttons: [
-          OutlinedButton(onPressed: () => openWeb(c, s, 'lagebild.html?inc=${ji(i['id'])}'), child: const Text('Lagebild (PDF)')),
-        ]),
-      if (s.feat('pub')) _pubSec(c, i),
-      MCard(title: 'Einsatzkräfte (${act.where((p) => p['left_at'] == null).length})', children: [
-        if (act.isEmpty) const Mut('Noch niemand hat den Einsatz angenommen.'),
-        for (final p in act) _crewRow(c, p),
-      ], buttons: [
-        OutlinedButton(
-            onPressed: () {
-              map.closeMenu();
-              map.openPanel('people');
-            },
-            child: const Text('Einsatzkräfte auf der Karte')),
-      ]),
-      MCard(title: 'Einsatz beenden', color: accRed.withValues(alpha: .12), children: [
-        const Mut('Beendet den Einsatz für alle. Log und Replay bleiben in der Verwaltung.'),
-      ], buttons: [
-        FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: accRed),
-            onPressed: _busy.contains('end')
+        ]), stand: jb(st['air_inc']) ? 'an' : 'aus'),
+        // Funk (Issue #113)
+        if (s.feat('voice')) for (final (n, k) in voiceLeadCards(c, s).indexed) ?_klapp('funk$n', Icons.settings_voice, k),
+        MZeile('Einsatz beenden', const Icon(Icons.stop_circle_outlined),
+            key: const Key('einsatz-beenden'),
+            farbe: Theme.of(c).colorScheme.error,
+            tippen: _busy.contains('end')
                 ? null
                 : () async {
                     if (_beendenFragt) return; // ein Doppeltipp öffnet keine zweite Rückfrage
@@ -1076,10 +1206,14 @@ class _IncMenuState extends State<IncMenu> {
                     if (daten == null || !mounted) return;
                     final r = await _run('end', 'incident/end', daten);
                     if (r != null) map.closeMenu();
-                  },
-            child: const Text('Einsatz beenden')),
+                  }),
       ]),
     ];
+  }
+
+  void _fuehrung() {
+    map.closeMenu();
+    map.openPanel('cmd');
   }
 
   Widget _crewRow(BuildContext c, J p) {
@@ -1201,7 +1335,7 @@ class _IncMenuState extends State<IncMenu> {
     if (ok) await s.act('incident/invite/add', body, 'Nachgeboten.');
   }
 
-  // ---------- Register «Übung» ----------
+  // ---------- Reiter «Übung» ----------
   bool _rel(J j) => j['released'] != null && j['released'] != 0;
   String _rn(J x) => js(x['name']).isEmpty ? 'Unbekannter Rettling' : js(x['name']);
 
@@ -1339,7 +1473,7 @@ class _IncMenuState extends State<IncMenu> {
     return d < 0 ? 0 : d;
   }
 
-  // ---------- Register «Log» ----------
+  // ---------- Einsatzlog ----------
   List<Widget> _log(BuildContext c) {
     final l = jl(s.st?['log']).toList()..sort((a, b) => ((jn(b['ts']) ?? 0).compareTo(jn(a['ts']) ?? 0)));
     if (l.isEmpty) return const [Padding(padding: EdgeInsets.only(top: 8), child: Mut('Noch keine Einträge.'))];
@@ -1363,7 +1497,7 @@ class _IncMenuState extends State<IncMenu> {
     ];
   }
 
-  // ---------- Register «Info» ----------
+  // ---------- Meine Rechte ----------
   String _leadWhy(J i, J? m, bool joined) {
     final why = <String>[], r = joined && m != null ? s.roleOf(m['role_id']) : null;
     if (joined && m != null && s.leadMode(js(m['mode']))) why.add('Einrückoption ${js(s.modeOf(js(m['mode']))['name'])}');
@@ -1374,7 +1508,7 @@ class _IncMenuState extends State<IncMenu> {
     return why.isEmpty ? 'laut Server' : why.join(', ');
   }
 
-  List<Widget> _info(BuildContext c, J i) {
+  MCard _rechte(BuildContext c, J i) {
     final st = s.st!, m = s.myPart, joined = s.joined, r = joined && m != null ? s.roleOf(m['role_id']) : null, sh = s.sharing;
     final yes = <String>[], no = <String>[];
     void add(bool ok, String t) => (ok ? yes : no).add(t);
@@ -1397,13 +1531,12 @@ class _IncMenuState extends State<IncMenu> {
     final im = joined && m != null
         ? '${js(s.modeOf(js(m['mode']))['name'])}${s.leadMode(js(m['mode'])) ? ' (Rechte der Einsatzleitung)' : ''}${r != null ? ' · Spezialrolle ${js(r['name'])}' : ''}'
         : 'nicht angenommen';
-    return [
-      MCard(title: 'Meine Rechte im Einsatz', children: [...yes.map((t) => li(t, true)), ...no.map((t) => li(t, false))]),
-      MCard(title: 'Angaben', children: [
-        Mkv([('Im Einsatz', im), if (cm) ('Einsatzleitung', _leadWhy(i, m, joined)), ..._infoRows()])
-      ]),
-      UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
-    ];
+    return MCard(title: 'Meine Rechte', children: [
+      ...yes.map((t) => li(t, true)),
+      ...no.map((t) => li(t, false)),
+      const SizedBox(height: 8),
+      Mkv([('Im Einsatz', im), if (cm) ('Einsatzleitung', _leadWhy(i, m, joined)), ..._infoRows()]),
+    ]);
   }
 
   // ---------- AI-Assistent: Lagezusammenfassung ----------
@@ -1414,12 +1547,13 @@ class _IncMenuState extends State<IncMenu> {
 
 /// Register-Leiste, bleibt beim Scrollen oben (.mtabs)
 class _TabsDelegate extends SliverPersistentHeaderDelegate {
-  _TabsDelegate(this.child);
+  _TabsDelegate(this.child, this.hoehe);
   final Widget child;
+  final double hoehe; // wächst mit der Schriftgrösse
   @override
-  double get minExtent => 48;
+  double get minExtent => hoehe;
   @override
-  double get maxExtent => 48;
+  double get maxExtent => hoehe;
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => SizedBox.expand(child: child);
   @override

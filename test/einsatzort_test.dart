@@ -365,6 +365,7 @@ void main() {
     final ort = const Ort(adr: 'Demoweg 1', p: a, obj: 'Bootshaus').inhalt!;
     testWidgets('Im Einsatz: alle sehen ihn, nur die Leitung ändert', (t) async {
       await menue(t, inc: {'ort': ort}, leitung: false);
+      await tippe(t, find.byKey(const Key('kopf-ort')));
       final karte = find.byKey(const Key('einsatzort'));
       expect(find.descendant(of: karte, matching: find.text('Demoweg 1')), findsOneWidget);
       expect(find.descendant(of: karte, matching: find.text('Bootshaus')), findsOneWidget);
@@ -374,6 +375,7 @@ void main() {
 
     testWidgets('Ändern: LS am selben Punkt rückt mit und behält ihren Zeitpunkt', (t) async {
       final (api, _) = await menue(t, inc: {'ort': ort, 'lat': a.latitude, 'lon': a.longitude});
+      await tippe(t, find.byKey(const Key('kopf-ort')));
       await tippe(t, find.descendant(of: find.byKey(const Key('einsatzort')), matching: find.text('Ändern')));
       await tippe(t, find.text('Auf der Karte verschieben'));
       expect(find.textContaining('Ersetzt die bisherige'), findsOneWidget);
@@ -385,6 +387,7 @@ void main() {
 
     testWidgets('Ändern: LS an anderer Stelle bleibt; Entfernen fragt nach', (t) async {
       final (api, _) = await menue(t, inc: {'ort': ort, 'lat': fern.latitude, 'lon': fern.longitude});
+      await tippe(t, find.byKey(const Key('kopf-ort')));
       final aendern = find.descendant(of: find.byKey(const Key('einsatzort')), matching: find.text('Ändern'));
       await tippe(t, aendern);
       await tippe(t, find.text('Speichern'));
@@ -397,6 +400,7 @@ void main() {
 
     testWidgets('Wechselt der Einsatz, wird nicht in den anderen geschrieben', (t) async {
       final (api, s) = await menue(t, inc: {'ort': ort});
+      await tippe(t, find.byKey(const Key('kopf-ort')));
       await tippe(t, find.descendant(of: find.byKey(const Key('einsatzort')), matching: find.text('Ändern')));
       jm(s.st!['incident'])['id'] = 8;
       s.st = {...s.st!, 'incident': {...jm(s.st!['incident']), 'id': 8}};
@@ -407,6 +411,7 @@ void main() {
     testWidgets('Adresse suchen: Marke auf der Karte dieses Geräts', (t) async {
       final (api, s) = await menue(t, inc: {'ort': null});
       api.antworten['adresse/suchen'] = (_) => suche(list: [vorschlag('Musterdorf, Demoweg 1')]);
+      await tippe(t, find.byKey(const Key('reiter-werkzeuge')));
       await tippe(t, find.text('Adresse suchen'));
       await t.enterText(find.widgetWithText(TextField, 'Adresse oder Koordinaten'), 'Demoweg');
       await t.pump(const Duration(seconds: 1));

@@ -1024,7 +1024,7 @@ class _VoicePanelState extends State<VoicePanel> {
   }
 }
 
-/// Register «Leitung»: Kanäle des Einsatzes und Links für Externe (funk.html?k=)
+/// Reiter «Leitung»: Kanäle des Einsatzes und Links für Externe (funk.html?k=)
 List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
   final v = s.vx.v;
   if (v == null || v['all_ch'] is! List) return [];

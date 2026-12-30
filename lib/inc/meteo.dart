@@ -1,6 +1,6 @@
 // Unwetterwarnungen von MeteoSchweiz in der nativen Einsatz-App (Issue #247, Gegenstück zu web/einsatz/meteo.js): Warngebiete auf der Karte
 // (Kategorie meteo, eingefärbt nach der höchsten Stufe, künftige gestrichelt, ⚠ in der Mitte mit den Warnungen), Chip im Kopf des Menüs und Karte
-// «Unwetterwarnungen» im Register «Einsatz» mit den Warnungen, die PLS oder Einsatzkräfte betreffen. Texte unverändert von MeteoSchweiz.
+// «Unwetterwarnungen» im Reiter «Lage» mit den Warnungen, die PLS oder Einsatzkräfte betreffen. Texte unverändert von MeteoSchweiz.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
@@ -73,7 +73,7 @@ Widget mtRow(IncStore s, J w) {
       ]));
 }
 
-/// Karte «Unwetterwarnungen» im Register «Einsatz» (meteoCard)
+/// Karte «Unwetterwarnungen» im Reiter «Lage» (meteoCard)
 Widget? meteoCard(BuildContext c, IncStore s, MapCtl map) {
   if (s.inc == null || !s.feat('meteo') || s.st?['meteo'] is! Map) return null;
   final m = jm(s.st!['meteo']), w = s.mtInc;
