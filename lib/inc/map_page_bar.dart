@@ -269,7 +269,11 @@ extension _IncBar on _IncPageState {
     return <Widget>[
       if (i != null) _fab('Kamerafokus', const Icon(Icons.center_focus_strong), () => _upd(() => _camOpen = !_camOpen), active: s.autoView),
       if (i != null)
-        for (final f in einsatzfunktionen(s)) _fab(f.name, f.bild, () => _togglePanel(f.fenster), count: f.zahl, countCol: f.dringend ? null : const Color(0xFF546E7A), active: _panel == f.fenster)
+        ...[
+          for (final f in einsatzfunktionen(s))
+            if (f.code == null || !s.knoepfeDa) _fab(f.name, f.bild, () => _togglePanel(f.fenster), count: f.zahl, countCol: f.dringend ? null : const Color(0xFF546E7A), active: _panel == f.fenster),
+          if (s.knoepfeDa) ..._angeheftet(),
+        ]
       else ...[
         // ohne Einsatz: Fahrzeuge im selben Fenster (Issue #177)
         if (vehList(s).isNotEmpty) _fab('Fahrzeuge', const Icon(Icons.directions_car), () => _togglePanel('people'), active: _panel == 'people'),
@@ -279,6 +283,35 @@ extension _IncBar on _IncPageState {
         if (s.hyBtn) _fab('Messstationen', const Text('💧', style: TextStyle(fontSize: 16)), () => _togglePanel('hyd'), active: _panel == 'hyd'),
       ],
     ];
+  }
+
+  /// Selbst gewählte Knöpfe in der eigenen Reihenfolge, zuletzt der Stift zum Anpassen
+  List<Widget> _angeheftet() {
+    final ziele = knopfziele(s);
+    return [
+      for (final a in angeheftet(s.knopfwahl(knopfGeraet(context)), s.knopfVorgabe))
+        if (ziele[a.code] case final z?) _fab(a.name, a.bild, () => _knopfOeffnen(a.code, z), count: z.zahl, countCol: z.dringend ? null : const Color(0xFF546E7A), active: z.fenster != null && _panel == z.fenster),
+      if (!s.offline) _fab('Kartenknöpfe anpassen', const Icon(Icons.edit), () => knoepfeAnpassen(context, s)),
+    ];
+  }
+
+  void _knopfOeffnen(String code, Knopfziel z) {
+    if (z.fenster case final f?) return _togglePanel(f);
+    if (z.menue case (final reiter, final zeile)) {
+      menueSprung(s, reiter, zeile);
+      _sk.currentState?.openDrawer();
+      return;
+    }
+    switch (code) {
+      case 'gebiet':
+        fitArea();
+      case 'log':
+        logOeffnen(context, s);
+      case 'adresse':
+        adresseSuchen(context, s, this);
+      case 'lagebild':
+        openWeb(context, s, 'lagebild.html?inc=${ji(s.inc?['id'])}');
+    }
   }
 
   Widget _buttons() {

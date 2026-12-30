@@ -2073,6 +2073,9 @@ class Demo {
     return abs.where((a) => a['removed'] == 0 && (a['from_at'] as int) <= t && (a['until_at'] == null || (a['until_at'] as int) > t)).firstOrNull;
   }
 
+  /// eigene Kartenknöpfe je Gerätetyp, bis das Demo endet
+  final _J _knoepfe = {};
+
   _J _meOut() => {
     ..._me,
     'must_change': 0,
@@ -2090,6 +2093,12 @@ class Demo {
     'speed_default': 'ms',
     'rd_speeds': [10, 20, 30],
     'kinds': _ks,
+    'knoepfe': {
+      'vorgaben': {
+        for (final k in _ks) '${k['id']}': ['markierungen', 'fotos'],
+      },
+      ..._knoepfe,
+    },
     'nav_apps': ['google', 'apple', 'waze', 'geo'],
     'nav_default': 'google',
     'symbols': _sy,
@@ -2488,6 +2497,12 @@ class Demo {
           if (b.containsKey(k)) _me[k] = (k == 'coord_sys' || k == 'speed_unit' || k == 'nav_app') && '${b[k] ?? ''}'.isEmpty ? null : b[k];
         }
         return {'ok': true};
+      case 'me/knoepfe':
+        return {'knoepfe': _meOut()['knoepfe']};
+      case 'me/knoepfe/set':
+        final wahl = {for (final k in ['zusaetzlich', 'entfernt', 'reihenfolge']) k: b[k]};
+        _knoepfe['${b['geraet']}'] = wahl;
+        return {'wahl': wahl};
       case 'me/password':
         _fail('Im Demo-Modus gibt es kein Passwort.');
       case 'me/photo':

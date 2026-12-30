@@ -1738,9 +1738,27 @@ class Bruecke {
         'hydro': await _meineStationen(),
         'ai': await _assistentMe(),
         ...await _lsKuerzel(),
+        ...await _kartenknoepfe(),
       },
     };
   }
+
+  /// Kartenknöpfe: Vorgabe je Einsatztyp und eigene Wahl je Gerätetyp. Kennt der Server sie nicht oder ist er gestört, fehlt das Feld.
+  Future<J> _kartenknoepfe() async {
+    try {
+      return {'knoepfe': kartenknoepfeAlt(await _get(_t('kartenknoepfe')) as J)};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static J kartenknoepfeAlt(J k) => {
+    'vorgaben': {
+      for (final v in (k['vorgaben'] as List? ?? [])) '${Ids.zahl((v as J)['einsatztypId'] as String)}': v['knoepfe'],
+    },
+    'handy': k['handy'],
+    'computer': k['computer'],
+  };
 
   /// Kürzel für die letzte Sichtung (Issue #129) aus den Einstellungen der Organisation (darf jedes Mitglied lesen).
   /// Dazu ice_lead: ob die Einsatzleitung Notfallkontakte ohne eigenes Recht abrufen darf.
@@ -4705,6 +4723,11 @@ class Bruecke {
     'place/code/show': (b, body, _) async {
       final r = await b._post(b._t('lage/standortcodes/${Ids.muss(body['id'])}/abrufen'), {'einsatzId': b.einsatz}) as J;
       return {'ok': true, 'code': r['code'], 'label': r['bezeichnung'], 'note': r['bemerkung']};
+    },
+    'me/knoepfe': (b, _, _) async => {'knoepfe': kartenknoepfeAlt(await b._get(b._t('kartenknoepfe')) as J)},
+    'me/knoepfe/set': (b, body, _) async {
+      final daten = {'zusaetzlich': body['zusaetzlich'], 'entfernt': body['entfernt'], 'reihenfolge': body['reihenfolge']};
+      return {'wahl': await b._put(b._t('kartenknoepfe/${body['geraet'] == 'computer' ? 'computer' : 'handy'}'), daten)};
     },
     'me/password': (b, body, _) async {
       await b._post('api/konto/passwort', {'aktuell': body['old'], 'neu': body['new'], 'andereAbmelden': body['keep'] == 0});

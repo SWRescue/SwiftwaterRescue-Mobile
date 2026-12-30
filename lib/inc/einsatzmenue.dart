@@ -28,7 +28,25 @@ class Einsatzfunktion {
   final MenuePlatz platz;
   final int zahl;
   final bool dringend; // rote Zahl, sonst grau
+
+  /// Code beim Server, wenn sich die Funktion an die Karte heften lässt; null = steht immer auf der Karte
+  String? get code => _codes[fenster];
 }
+
+const _codes = {
+  'hw': 'hochwasser',
+  'cmd': 'fuehrung',
+  'see': 'see',
+  'abf': 'abfangplan',
+  'abl': 'abloesungen',
+  'mat': 'material',
+  'vx': 'funk',
+  'pois': 'markierungen',
+  'photos': 'fotos',
+  'docs': 'dokumente',
+  'hyd': 'messstationen',
+  'rd': 'distanz',
+};
 
 int kraefteZahl(IncStore s) => s.participants.where((p) => p['left_at'] == null && p['mode'] != 'declined' && jb(s.modeOf(js(p['mode']))['counts'])).length;
 int vermisstZahl(IncStore s) => s.rescuees.where((r) => r['rescued_at'] == null && r['removed'] != 1 && r['removed'] != true).length;
