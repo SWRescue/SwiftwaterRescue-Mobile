@@ -11,6 +11,7 @@ import 'ctx.dart';
 import 'flaeche.dart' show tiefenText;
 import 'gefahren.dart' show gefahrText;
 import 'hochwasser_regeln.dart';
+import 'kartenblatt.dart';
 import 'kontrolle.dart';
 import 'kontrolle_regeln.dart';
 import 'stellen.dart';
@@ -41,7 +42,7 @@ List<Widget> stellenEbene(IncStore s, MapCtl map, MapCamera k) {
       // die dringendste zuletzt, damit sie zuoberst liegt
       for (final g in stellenBuendel(s.stellen, hwPixel(k)).reversed)
         hwMarke(punktVon(g.first)!, hwSchild(buendelMarke(g), hexColor(stellenFarbe(g.first))),
-            () => g.length == 1 || k.zoom >= 18 ? stelleOeffnen(s, map, js(g.first['id'])) : map.fitPts([for (final x in g) punktVon(x)!]),
+            () => g.length == 1 || k.zoom >= 18 ? _stelleBlatt(s, map, js(g.first['id'])) : map.fitPts([for (final x in g) punktVon(x)!]),
             key: Key('stelle-marke-${g.first['id']}')),
     ]),
   ];
@@ -88,7 +89,7 @@ List<Widget> kontrolleEbene(IncStore s, MapCtl map, MapCamera k) {
                 alignment: Alignment.topCenter,
                 child: Center(
                     child: GestureDetector(
-                        onTap: () => kontrolleOeffnen(s, map, js(g['id'])),
+                        onTap: () => _gebietBlatt(s, map, js(g['id'])),
                         child: hwSchild('${js(g['kuerzel'])} · ${tr('${h.where((x) => x['stand'] != null).length} von ${h.length}')}', hexColor(gebietsFarbe))))),
       if (k.zoom >= _hausZoom)
         for (final h in s.haeuser)
@@ -102,7 +103,7 @@ List<Widget> kontrolleEbene(IncStore s, MapCtl map, MapCamera k) {
                     width: 28,
                     height: 28,
                     child: GestureDetector(
-                        onTap: () => kontrolleOeffnen(s, map, js(h['gebietId']), js(h['id'])),
+                        onTap: () => _hausBlatt(s, map, js(h['id'])),
                         child: Container(
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: hexColor(m.farbe), border: Border.all(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(7)),
@@ -163,7 +164,7 @@ List<Widget> sperrenEbene(IncStore s, MapCtl map) {
     ]),
     MarkerLayer(markers: [
       for (final (x, p) in l)
-        hwMarke(p[(p.length - 1) ~/ 2], hwSchild('⛔ ${tr(sperrTafel[x['fuer']] ?? 'gesperrt')}', rot), () => hwOeffnen(s, map, 'sperren'),
+        hwMarke(p[(p.length - 1) ~/ 2], hwSchild('⛔ ${tr(sperrTafel[x['fuer']] ?? 'gesperrt')}', rot), () => _sperreBlatt(s, map, js(x['id'])),
             breite: 170, alignment: p.length > 1 ? Alignment.bottomCenter : Alignment.center, key: Key('sperre-marke-${x['id']}')),
     ]),
   ];
@@ -193,7 +194,7 @@ List<Widget> gefahrenEbene(IncStore s, MapCtl map, MapCamera k) {
               child: Align(
                   alignment: x.unterStelle ? Alignment.bottomCenter : Alignment.center,
                   child: GestureDetector(
-                      onTap: () => hwOeffnen(s, map, 'gefahren'),
+                      onTap: () => _gefahrBlatt(s, map, [for (final g in x.gefahren) js(g['id'])]),
                       child: Semantics(
                           label: [for (final g in x.gefahren) [trn(gefahrenArten[g['art']] ?? 'Gefahr'), if (js(g['bemerkung']).isNotEmpty) js(g['bemerkung'])].join(' · ')].join(', '),
                           child: hwSchild(arten.length == 1 ? gefahrText(arten.first) : arten.map(gefahrSymbol).join(' '), farbe))))),
@@ -212,10 +213,124 @@ List<Widget> pegelEbene(IncStore s, MapCtl map) {
       MarkerLayer(markers: [
         for (final p in l)
           if (punktVon(p) case final x?)
-            hwMarke(x, hwSchild('${js(p['kuerzel'])} ${vorzeichen(jn(p['zentimeter']))} ${pegelPfeil(p)}'.trim(), hexColor(pegelstand(p, s.now).farbe)), () {
-              s.hwWahl.punkt = js(p['id']);
-              hwOeffnen(s, map, 'pegel');
-            }, key: Key('pegel-marke-${p['id']}')),
+            hwMarke(x, hwSchild('${js(p['kuerzel'])} ${vorzeichen(jn(p['zentimeter']))} ${pegelPfeil(p)}'.trim(), hexColor(pegelstand(p, s.now).farbe)), () => _pegelBlatt(s, map, js(p['id'])), key: Key('pegel-marke-${p['id']}')),
       ]),
   ];
 }
+
+// ---------- Blätter zu den Elementen (SWRescue/SwiftwaterRescue#344): kurz auf der Karte, bearbeitet wird im Fenster ----------
+
+J? _mit(Iterable<J> l, String id) => l.where((x) => js(x['id']) == id).firstOrNull;
+
+void _stelleBlatt(IncStore s, MapCtl map, String id) => blattZeigen(map.ctx, s, () {
+      final x = _mit(s.stellen, id), p = x == null ? null : punktVon(x);
+      if (x == null) return null;
+      final farbe = hexColor(stellenFarbe(x)), name = stellenName(x, s.csys), alter = ((s.now - (zeitS(x['gemeldet']) ?? s.now)) / 60).floor().clamp(0, 1 << 30);
+      return Blatt(
+          titel: name,
+          art: '${tr('Einsatzstelle')} ${js(x['kuerzel'])}',
+          farbe: farbe,
+          zeichen: blattSchild(js(x['kuerzel']), farbe),
+          chips: [(dringlichkeiten[x['dringlichkeit']] ?? '', farbe), (stellenStand[x['stand']] ?? '', null)],
+          warnung: stelleDringt(x, s.now) ? 'Seit $alter min ohne Auftrag' : '',
+          angaben: [('Bedarf', stellenAnzahl(x)), ('Objekt', name == js(x['objekt']) ? '' : js(x['objekt'])), ('Zusatz', js(x['zusatz'])), ('Gemeldet', 'vor $alter min')],
+          lat: p?.latitude,
+          lon: p?.longitude,
+          navName: name,
+          aktionen: [BlattAktion('Einsatzstelle öffnen', () => stelleOeffnen(s, map, id), icon: Icons.open_in_full)]);
+    }, karte: map);
+
+void _gebietBlatt(IncStore s, MapCtl map, String id) => blattZeigen(map.ctx, s, () {
+      final g = _mit(s.kontrollgebiete, id);
+      if (g == null) return null;
+      final h = s.haeuserIn(g['id']), farbe = hexColor(gebietsFarbe), l = punkteVon(g['flaeche']);
+      return Blatt(
+          titel: js(g['name']).isEmpty ? js(g['kuerzel']) : js(g['name']),
+          art: '${tr('Kontrollgebiet')} ${js(g['kuerzel'])}',
+          farbe: farbe,
+          zeichen: blattSchild(js(g['kuerzel']), farbe),
+          werte: [('${h.where((x) => x['stand'] != null).length} von ${h.length}', 'Häuser kontrolliert'), ('${h.where(nochmalsHin).length}', 'nochmals hin')],
+          lat: l.isEmpty ? null : LatLngBounds.fromPoints(l).center.latitude,
+          lon: l.isEmpty ? null : LatLngBounds.fromPoints(l).center.longitude,
+          haupt: BlattAktion('Kontrolle öffnen', () => kontrolleOeffnen(s, map, id), icon: Icons.open_in_full));
+    }, karte: map);
+
+void _hausBlatt(IncStore s, MapCtl map, String id) => blattZeigen(map.ctx, s, () {
+      final h = _mit(s.haeuser, id), p = h == null ? null : punktVon(h);
+      if (h == null) return null;
+      final m = hausMarke(h, s.stellen), farbe = hexColor(m.farbe), nochmals = zeitS(h['nochmalsUm']);
+      return Blatt(
+          titel: js(h['adresse']).isEmpty ? 'Gebäude ohne Adresse' : js(h['adresse']),
+          art: '${tr('Kontrollgebiet')} ${js(_mit(s.kontrollgebiete, js(h['gebietId']))?['kuerzel'])}',
+          farbe: farbe,
+          zeichen: blattSchild(m.zeichen, farbe),
+          chips: [(ergebnisVon(h['stand']).name, farbe)],
+          warnung: nochmalsFaellig(h, s.now) ? 'Nochmals hin: jetzt fällig' : '',
+          angaben: [('Nochmals hin', nochmals == null ? '' : zeitText(nochmals, s.now))],
+          lat: p?.latitude,
+          lon: p?.longitude,
+          haupt: BlattAktion('Kontrolle öffnen', () => kontrolleOeffnen(s, map, js(h['gebietId']), id), icon: Icons.open_in_full));
+    }, karte: map);
+
+void _sperreBlatt(IncStore s, MapCtl map, String id) => blattZeigen(map.ctx, s, () {
+      final x = _mit([...s.sperren, ...s.sperrenWartend], id), l = punkteVon(x?['punkte']);
+      if (x == null || l.isEmpty) return null;
+      const rot = Color(0xFFC62828);
+      final p = l[(l.length - 1) ~/ 2];
+      return Blatt(
+          titel: js(x['bemerkung']).isEmpty ? (sperrGruende[x['grund']] ?? 'Gesperrte Strasse') : js(x['bemerkung']),
+          art: 'Gesperrte Strasse',
+          farbe: rot,
+          zeichen: blattSchild('⛔', rot),
+          chips: [(sperrTafel[x['fuer']] ?? 'gesperrt', rot)],
+          angaben: [('Grund', sperrGruende[x['grund']] ?? ''), ('Gesperrt für', sperrGeltung[x['fuer']] ?? '')],
+          lat: p.latitude,
+          lon: p.longitude,
+          navigieren: false,
+          aktionen: [BlattAktion('Sperren öffnen', () => hwOeffnen(s, map, 'sperren'), icon: Icons.open_in_full)]);
+    }, karte: map);
+
+void _gefahrBlatt(IncStore s, MapCtl map, List<String> ids) => blattZeigen(map.ctx, s, () {
+      final l = [for (final g in [...s.gefahrstellen, ...s.gefahrstellenWartend]) if (ids.contains(js(g['id']))) g];
+      if (l.isEmpty) return null;
+      final farbe = hexColor(gefahrFarbe), p = punktVon(l.first), eine = l.length == 1;
+      return Blatt(
+          titel: {for (final g in l) tr(gefahrenArten[g['art']] ?? 'Gefahr')}.join(', '),
+          art: eine ? 'Gefahr' : '${l.length} Gefahren an dieser Stelle',
+          farbe: farbe,
+          zeichen: blattSchild(gefahrSymbol(l.first['art']), farbe),
+          angaben: [
+            for (final g in l) ...[
+              (eine ? 'Bemerkung' : (gefahrenArten[g['art']] ?? 'Gefahr'), js(g['bemerkung'])),
+              if ((ji(g['abstandM']) ?? 0) > 0) ('Abstand halten', '${ji(g['abstandM'])} m'),
+              ('Gemeldet', zeitText(zeitS(g['gemeldet']), s.now)),
+            ],
+          ],
+          lat: p?.latitude,
+          lon: p?.longitude,
+          navigieren: false,
+          aktionen: [BlattAktion('Gefahren öffnen', () => hwOeffnen(s, map, 'gefahren'), icon: Icons.open_in_full)]);
+    }, karte: map);
+
+void _pegelBlatt(IncStore s, MapCtl map, String id) => blattZeigen(map.ctx, s, () {
+      final x = _mit(s.pegelpunkte, id), p = x == null ? null : punktVon(x);
+      if (x == null) return null;
+      final stand = pegelstand(x, s.now), farbe = hexColor(stand.farbe), trend = jn(x['cmProStunde']);
+      return Blatt(
+          titel: js(x['name']),
+          art: '${tr('Eigener Pegelpunkt')} ${js(x['kuerzel'])}',
+          farbe: farbe,
+          zeichen: blattSchild(js(x['kuerzel']), farbe),
+          warnung: x['warnung'] == null ? '' : (x['warnung'] == 'schwelle' ? 'Schwelle erreicht' : 'Wasser steigt rasch'),
+          werte: [
+            ('${vorzeichen(jn(x['zentimeter']))} cm ${pegelPfeil(x)}'.trim(), 'seit der ersten Ablesung'),
+            if (trend != null) ('${vorzeichen(trend.round())} cm/h', 'Trend'),
+          ],
+          lat: p?.latitude,
+          lon: p?.longitude,
+          haupt: BlattAktion('Pegelpunkt öffnen', () {
+            s.hwWahl.punkt = id;
+            hwOeffnen(s, map, 'pegel');
+          }, icon: Icons.open_in_full),
+          stand: x['zeit'] == null ? '' : tr('abgelesen ${zeitText(zeitS(x['zeit']), s.now)}'));
+    }, karte: map);

@@ -45,6 +45,7 @@ import 'fuehrungsuhr.dart';
 import 'hochwasser.dart';
 import 'hochwasser_karte.dart';
 import 'hydro.dart';
+import 'kartenblatt.dart';
 import 'kartenrahmen.dart';
 import 'meteo.dart';
 import 'menu.dart';
@@ -152,7 +153,7 @@ class IncPage extends StatefulWidget {
   State<IncPage> createState() => _IncPageState();
 }
 
-class _IncPageState extends State<IncPage> implements MapCtl {
+class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
   late final IncStore s = IncStore.leihen(widget.account);
   final mc = MapController();
   late final geo = GeoLayer(s); // Geodaten-Ebene (Issue #182)
@@ -484,6 +485,16 @@ class _IncPageState extends State<IncPage> implements MapCtl {
   void centerOn(LatLng p, {double? zoom}) {
     _stopFollow();
     mc.move(p, zoom ?? math.max(mc.camera.zoom, 15));
+  }
+
+  /// Element im oberen Teil der Karte zeigen, wenn das Blatt es sonst verdeckt (SWRescue/SwiftwaterRescue#344)
+  @override
+  void freistellen(LatLng p) {
+    if (!_mapReady) return;
+    final h = mc.camera.nonRotatedSize.height, y = mc.camera.latLngToScreenOffset(p).dy;
+    if (y >= 0 && y < h * .35) return;
+    _stopFollow();
+    mc.move(p, mc.camera.zoom, offset: Offset(0, -h * .28));
   }
 
   @override
