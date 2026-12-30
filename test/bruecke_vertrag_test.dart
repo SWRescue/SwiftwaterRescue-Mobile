@@ -14,6 +14,14 @@ void main() {
     expect(felder('VerfuegbarkeitsantwortAnfrage'), unorderedEquals(['antwort', 'von', 'bis']));
   });
 
+  test('Felder der Kartenknöpfe stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('KartenknoepfeDto'), containsAll(['vorgaben', 'handy', 'computer']));
+    expect(felder('KartenknopfVorgabeDto'), containsAll(['einsatztypId', 'knoepfe']));
+    expect(felder('KartenknopfwahlDto'), containsAll(['zusaetzlich', 'entfernt', 'reihenfolge']));
+  });
+
   test('Felder der Vorwarnungen stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;

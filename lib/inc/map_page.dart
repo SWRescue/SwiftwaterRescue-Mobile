@@ -35,6 +35,7 @@ import 'ctx.dart';
 import 'spaeter.dart';
 import 'dman.dart';
 import 'einsatzmenue.dart';
+import 'kartenknoepfe.dart';
 import 'einsatzort.dart';
 import 'einsatzort_regeln.dart';
 import 'fach.dart';

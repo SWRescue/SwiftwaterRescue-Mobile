@@ -5,6 +5,7 @@
 // MCard (ctx.dart) zeigt «buttons» unter «children»; die Reihenfolge der Argumente folgt der Anzeige.
 // ignore_for_file: sort_child_properties_last
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import 'ctx.dart';
 import 'spaeter.dart';
 import 'docs.dart';
 import 'einsatzmenue.dart';
+import 'kartenknoepfe.dart' show knoepfeAnpassen;
 import 'einsatzort.dart';
 import 'einsatzort_regeln.dart';
 import 'flow.dart';
@@ -56,6 +58,14 @@ List<int> _ints(dynamic v) => v is List ? v.map(ji).whereType<int>().toList() : 
 
 /// Zuletzt gewählter Reiter je Einsatz; das Menü baut sich bei jedem Öffnen neu auf
 final _reiter = Expando<Map<int, String>>();
+
+/// Zeile, die das Menü beim nächsten Öffnen zeigt und aufklappt (Kartenknopf einer Funktion ohne eigenes Fenster)
+final _sprung = Expando<String>();
+void menueSprung(IncStore s, String reiter, String zeile) {
+  if (ji(s.inc?['id']) case final int id) (_reiter[s] ??= {})[id] = reiter;
+  _sprung[s] = zeile;
+}
+
 bool _details = false; // Kopf aufgeklappt, für alle Einsätze gleich
 
 class IncMenu extends StatefulWidget {
@@ -83,6 +93,12 @@ class _IncMenuState extends State<IncMenu> {
   @override
   void initState() {
     super.initState();
+    if (_sprung[s] case final z?) {
+      _sprung[s] = null;
+      _ziel = z;
+      _offen.add(z);
+      _hinrollen();
+    }
     updateLater().then((v) {
       if (mounted) setState(() => _updLater = v);
     });
@@ -90,11 +106,28 @@ class _IncMenuState extends State<IncMenu> {
 
   @override
   void dispose() {
+    _rolle.dispose();
     _fl.dispose();
     _jm.dispose();
     _flFocus.dispose();
     super.dispose();
   }
+
+  String? _ziel;
+  final _zielKey = GlobalKey(), _rolle = ScrollController();
+
+  /// Zur Zeile des Kartenknopfs rollen; weiter unten entstehen die Zeilen erst beim Rollen
+  void _hinrollen([int versuch = 0]) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_zielKey.currentContext case final c?) {
+          Scrollable.ensureVisible(c, alignment: .2);
+        } else if (_rolle.hasClients && versuch < 12) {
+          final p = _rolle.position;
+          p.jumpTo(math.min(p.pixels + p.viewportDimension * .8, p.maxScrollExtent));
+          setState(() {});
+          _hinrollen(versuch + 1);
+        }
+      });
 
   /// Aktion mit gesperrtem Knopf (b.disabled während der Anfrage)
   Future<J?> _run(String key, String route, [J? body, String? ok]) async {
@@ -581,7 +614,7 @@ class _IncMenuState extends State<IncMenu> {
       'uebung' => _ex(c, i, inj),
       _ => _ich(c, i),
     };
-    return CustomScrollView(slivers: [
+    return CustomScrollView(controller: _rolle, slivers: [
       SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 12), sliver: SliverList.list(children: [...top, _head(c, i)])),
       SliverPersistentHeader(pinned: true, delegate: _TabsDelegate(_tabBar(c, tabs, tab), MediaQuery.textScalerOf(c).scale(12) + 48)),
       SliverPadding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), sliver: SliverList.list(children: content)),
@@ -631,11 +664,22 @@ class _IncMenuState extends State<IncMenu> {
   Widget? _klapp(String code, IconData bild, Widget? karte, {String? name, String stand = '', int zahl = 0}) {
     if (karte is! MCard) return null;
     final offen = _offen.contains(code);
-    return MZeile(name ?? karte.title ?? '', Icon(bild), key: Key('zeile-$code'), stand: stand, zahl: zahl, offen: offen, tippen: () => setState(() => offen ? _offen.remove(code) : _offen.add(code)), inhalt: [
+    final z = MZeile(name ?? karte.title ?? '', Icon(bild), key: Key('zeile-$code'), stand: stand, zahl: zahl, offen: offen, tippen: () => setState(() => offen ? _offen.remove(code) : _offen.add(code)), inhalt: [
       ...karte.children,
       if (karte.buttons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 6, children: karte.buttons)),
     ]);
+    return code == _ziel ? KeyedSubtree(key: _zielKey, child: z) : z;
   }
+
+  /// Kartenknöpfe auswählen und sortieren; braucht Netz und einen Server, der sie kennt
+  Widget? _anpassen(BuildContext c) => !s.knoepfeDa
+      ? null
+      : Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: MZeile('Kartenknöpfe anpassen', const Icon(Icons.edit), key: const Key('zeile-knoepfe'), stand: s.offline ? 'braucht Netz' : '', tippen: s.offline ? null : () => knoepfeAnpassen(c, s))));
 
   Widget _head(BuildContext c, J i) {
     final st = s.st!, k = s.kindOf(i), kind = jm(i['kind']);
@@ -847,11 +891,9 @@ class _IncMenuState extends State<IncMenu> {
         if (log)
           MZeile('Einsatzlog', const Icon(Icons.list),
               key: const Key('zeile-log'),
-              tippen: () => Navigator.of(c).push(MaterialPageRoute<void>(
-                  builder: (_) => ListenableBuilder(
-                      listenable: s,
-                      builder: (c, _) => Scaffold(appBar: AppBar(title: const Text('Einsatzlog')), body: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: _log(c)))))))),
+              tippen: () => logOeffnen(c, s)),
       ]),
+      ?_anpassen(c),
     ];
   }
 
@@ -874,6 +916,7 @@ class _IncMenuState extends State<IncMenu> {
         ?_klapp('unterlagen', Icons.menu_book, docCard(c, s, map), name: 'Unterlagen'), // Dokumente (Issue #229)
         if (aiSit) MZeile('Lagezusammenfassung', const Icon(Icons.auto_awesome), key: const Key('zeile-ki'), tippen: () => _aiSit(c, i)),
       ]),
+      ?_anpassen(c),
     ];
   }
 
@@ -1183,6 +1226,7 @@ class _IncMenuState extends State<IncMenu> {
         if (s.feat('pub')) ?_klapp('oeffentlich', Icons.public, _pubSec(c, i), stand: jb(i['public']) ? 'an' : 'aus'),
         ?_klapp('extern', Icons.folder_shared, docExtCard(c, s), name: 'Dokumente für Externe'), // Issue #229
       ]),
+      ?_anpassen(c),
       MGruppe('Einsatz steuern', [
         if (s.feat('rec')) ?_klapp('aufzeichnung', Icons.fiber_manual_record, MCard(title: 'Aufzeichnung', children: [
           Mkv([('Stand', recS.$1)]),
@@ -1481,30 +1525,6 @@ class _IncMenuState extends State<IncMenu> {
     return d < 0 ? 0 : d;
   }
 
-  // ---------- Einsatzlog ----------
-  List<Widget> _log(BuildContext c) {
-    final l = jl(s.st?['log']).toList()..sort((a, b) => ((jn(b['ts']) ?? 0).compareTo(jn(a['ts']) ?? 0)));
-    if (l.isEmpty) return const [Padding(padding: EdgeInsets.only(top: 8), child: Mut('Noch keine Einträge.'))];
-    final t = Theme.of(c);
-    return [
-      for (final x in l.take(300))
-        Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                  child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '${fmtT(jn(x['ts']))}  ', style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()])),
-                        TextSpan(text: js(x['name']).isEmpty ? 'System' : js(x['name']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                        TextSpan(text: ' ${js(x['text'])}'),
-                      ]),
-                      style: const TextStyle(fontSize: 13))),
-              ?voiceLogBtn(s, x), // Durchsage abspielen (Funk, Issue #113)
-            ])),
-      if (l.length > 300) const Mut('Ältere Einträge im Log der Verwaltung.'),
-    ];
-  }
-
   // ---------- Meine Rechte ----------
   String _leadWhy(J i, J? m, bool joined) {
     final why = <String>[], r = joined && m != null ? s.roleOf(m['role_id']) : null;
@@ -1614,7 +1634,7 @@ class _InvPick extends StatelessWidget {
       // eigene Organisation und Partner getrennt (Issue #60, wie invPick in index.html)
       if (xo.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Eigene Organisation', style: TextStyle(fontWeight: FontWeight.w600))),
       if (allowed == null) ...[
-        _WahlKarte(jl(o['groups']).isNotEmpty ? 'Alle aufbietbaren Personen alarmieren' : 'Alle Personen dieser Organisation alarmieren', an: v.all, tippen: () => ss(() => v.all = !v.all)),
+        WahlKarte(jl(o['groups']).isNotEmpty ? 'Alle aufbietbaren Personen alarmieren' : 'Alle Personen dieser Organisation alarmieren', an: v.all, tippen: () => ss(() => v.all = !v.all)),
         if (na > 0) Mut('$na ${na == 1 ? 'Person ist' : 'Personen sind'} abwesend und ${na == 1 ? 'wird' : 'werden'} nicht alarmiert.'),
       ],
       Opacity(
@@ -1622,7 +1642,7 @@ class _InvPick extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           if (gs.isEmpty && (jl(o['groups']).isNotEmpty || nurPersonen)) Mut('Du darfst bei «${js(k['name'])}» keine Einsatzgruppe aufbieten.'),
           for (final g in gs)
-            _WahlKarte(js(g['name']),
+            WahlKarte(js(g['name']),
                 zusatz: zahl(g),
                 farbe: hexColor(g['color']),
                 an: v.groups.contains(ji(g['id'])),
@@ -1680,7 +1700,7 @@ class _InvPick extends StatelessWidget {
               TextSpan(text: '  Einsatztyp dort: ${js(jm(x['kinds'])['${ji(k['id'])}'])}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ]))),
         for (final g in jl(x['groups']))
-          _WahlKarte(js(g['name']),
+          WahlKarte(js(g['name']),
               zusatz: zahl(g),
               farbe: hexColor(g['color']),
               an: v.ext['${x['org']}']?.contains(ji(g['id'])) ?? false,
@@ -1695,11 +1715,40 @@ class _InvPick extends StatelessWidget {
   }
 }
 
-/// Eintrag des Aufgebots als antippbare Karte: Farbe, Name, Zusatz, Haken
-class _WahlKarte extends StatelessWidget {
-  const _WahlKarte(this.name, {required this.an, required this.tippen, this.zusatz = '', this.farbe});
+/// Einsatzlog als eigene Seite, aus dem Menü und vom Kartenknopf
+Future<void> logOeffnen(BuildContext c, IncStore s) => Navigator.of(c).push(MaterialPageRoute<void>(
+    builder: (_) => ListenableBuilder(
+        listenable: s, builder: (c, _) => Scaffold(appBar: AppBar(title: const Text('Einsatzlog')), body: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: _log(c, s)))))));
+
+List<Widget> _log(BuildContext c, IncStore s) {
+  final l = jl(s.st?['log']).toList()..sort((a, b) => ((jn(b['ts']) ?? 0).compareTo(jn(a['ts']) ?? 0)));
+  if (l.isEmpty) return const [Padding(padding: EdgeInsets.only(top: 8), child: Mut('Noch keine Einträge.'))];
+  final t = Theme.of(c);
+  return [
+    for (final x in l.take(300))
+      Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+                child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${fmtT(jn(x['ts']))}  ', style: TextStyle(color: t.colorScheme.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()])),
+                      TextSpan(text: js(x['name']).isEmpty ? 'System' : js(x['name']), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      TextSpan(text: ' ${js(x['text'])}'),
+                    ]),
+                    style: const TextStyle(fontSize: 13))),
+            ?voiceLogBtn(s, x), // Durchsage abspielen (Funk, Issue #113)
+          ])),
+    if (l.length > 300) const Mut('Ältere Einträge im Log der Verwaltung.'),
+  ];
+}
+
+/// Antippbare Karte einer Auswahl (Aufgebot, Kartenknöpfe): Farbe oder Bild, Name, Zusatz, Haken
+class WahlKarte extends StatelessWidget {
+  const WahlKarte(this.name, {super.key, required this.an, required this.tippen, this.zusatz = '', this.farbe, this.bild});
   final String name, zusatz;
   final Color? farbe;
+  final Widget? bild;
   final bool an;
   final VoidCallback? tippen; // null = gesperrt
   @override
@@ -1722,6 +1771,7 @@ class _WahlKarte extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: Row(children: [
                           if (farbe != null) Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 10), decoration: BoxDecoration(color: farbe, shape: BoxShape.circle)),
+                          if (bild != null) Container(width: 26, margin: const EdgeInsets.only(right: 10), alignment: Alignment.center, child: IconTheme.merge(data: IconThemeData(size: 20, color: an ? f.onPrimaryContainer : f.onSurfaceVariant), child: bild!)),
                           Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Text(name, style: TextStyle(fontWeight: FontWeight.w600, color: an ? f.onPrimaryContainer : null)),

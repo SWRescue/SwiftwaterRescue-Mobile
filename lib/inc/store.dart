@@ -55,6 +55,7 @@ import 'einsatzort_regeln.dart' show Ort;
 import 'heading.dart' show headingWatch;
 import 'hochwasser_regeln.dart';
 import 'hydro.dart' show hyRise;
+import 'kartenknoepfe_regeln.dart';
 import 'kontrolle_regeln.dart';
 import 'meteo.dart' show mtName, mtWhen;
 import 'raenge.dart';
@@ -83,6 +84,7 @@ part 'store_anfahrt.dart';
 part 'store_dienst.dart';
 part 'store_hochwasser.dart';
 part 'store_hydro.dart';
+part 'store_knoepfe.dart';
 part 'store_meteo.dart';
 part 'store_pos.dart';
 part 'store_rueckzug.dart';
@@ -803,7 +805,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       roles = jl((await api.call('roles'))['data']);
       modes = jl((await api.call('modes'))['data']);
       await voraussetzungenLaden();
-      unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes, 'ranks': ?_raengeRoh, 'quals': ?_ausbildungenRoh})));
+      await _knoepfeBehalten();
+      _bootMerken();
       offline = false;
     } on ApiError catch (e) {
       if (e.unauth) {
@@ -847,10 +850,15 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _poll = Timer.periodic(const Duration(seconds: 4), (_) => poll());
   }
 
+  /// Anmeldung für den Start ohne Netz merken
+  void _bootMerken() => unawaited(_merken('boot_${acc.id}', jsonEncode({'me': me, 'roles': roles, 'modes': modes, 'ranks': ?_raengeRoh, 'quals': ?_ausbildungenRoh})));
+
   /// Nach geänderten persönlichen Einstellungen
   Future<void> reloadMe() async {
     try {
+      final knoepfe = me?['knoepfe'];
       me = jm((await api.call('me'))['me']);
+      if (knoepfe != null) me!.putIfAbsent('knoepfe', () => knoepfe);
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
       unawaited(voraussetzungenLaden());
       notifyListeners();
