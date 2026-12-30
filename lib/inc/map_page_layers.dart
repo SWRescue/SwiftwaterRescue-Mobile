@@ -26,12 +26,6 @@ extension _IncLayers on _IncPageState {
 
   Marker _ortMk(LatLng p, Widget bild, VoidCallback onTap) => Marker(point: p, width: 34, height: 34, child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.translucent, child: Center(child: bild)));
 
-  /// Blatt schliessen, dann ausführen
-  void _zu(BuildContext c, VoidCallback f) {
-    Navigator.pop(c);
-    f();
-  }
-
   /// Markierung mit Einsatzsymbol (Issue #146): Symbol mit der Mitte bzw. dem unteren Rand (sym_foot, z. B. Einsatzleitung) auf dem Punkt, Name darunter
   Marker _symMk(LatLng p, J m, VoidCallback onTap) {
     const sz = 32.0, h = 96.0;
@@ -55,7 +49,7 @@ extension _IncLayers on _IncPageState {
     final i = s.inc, out = <Widget>[];
     Widget? placeMks; // Marker der festen Standorte, erst nach den Fahrzeugen eingefügt (sonst verdeckt)
     // Unwetterwarnungen (Issue #247): Warngebiete zuunterst, ⚠ öffnet die Warnungen des Gebiets
-    out.addAll(meteoLayers(s, (name, ws) => _sheet(name, const [mtSrc], extra: (c) => ws.map((w) => mtRow(s, w)).toList())));
+    out.addAll(meteoLayers(s, (name, ws) => _blatt(() => Blatt(titel: name, art: 'Unwetterwarnung', zeichen: const Icon(Icons.warning_amber, size: 32, color: Color(0xFFE07B00)), weiteres: (c) => ws.map((w) => mtRow(s, w)).toList(), stand: mtSrc))));
     if (i != null) out.addAll(flutEbene(s)); // SWRescue/SwiftwaterRescue#248
     // feste Standorte
     if (s.vis('place')) {
@@ -83,20 +77,12 @@ extension _IncLayers on _IncPageState {
       }
       placeMks = MarkerLayer(
           markers: pl.map((p) {
-        final ll = llOf(p)!, col = hexColor(p['color']), area = placeArea(p), line = placeLine(p);
+        final ll = llOf(p)!, area = placeArea(p), line = placeLine(p);
         return _dotMk(
             ll,
             area || line
                 ? _noDot
-                : Container(
-                    width: 28,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.white, width: 2)),
-                    child: switch (standortSvg(p['pic'] as String?, fgOn(col))) {
-                      final bild? => svgBild(bild, width: 16, height: 16), // Piktogramm statt Kürzel, wie in der Web-App
-                      _ => Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: 10, fontWeight: FontWeight.bold)),
-                    }),
+                : _placeSchild(p),
             lbl ? '${placeBadge(s, p)}${js(p['name'])}' : null,
             () => _placeSheet(p));
       }).toList());
@@ -129,17 +115,38 @@ extension _IncLayers on _IncPageState {
     }
     // Messstationen Pegel & Abfluss (Issue #165), auch ohne Einsatz (persönliche)
     final hy = hydroLayer(s, (id) {
-      final st = s.hyStation(id);
-      if (st != null) {
-        _sheet(hyName(st), hyPopLines(s, id),
+      _blatt(() {
+        final st = s.hyStation(id);
+        if (st == null) return null;
+        final v = s.hyData[id], g = ji(v?['danger']), f = s.hyFlow[id], fq = hyFqLine(s, id);
+        final abfluss = jd(v?['flow']), pegel = jd(v?['height']) ?? jd(v?['level']), temp = jd(v?['temp']);
+        return Blatt(
+            titel: hyName(st),
+            art: 'Messstation BAFU $id',
+            farbe: hyColor(g),
+            zeichen: svgBild(stationSvg(g), width: 30, height: 40),
+            chips: [if (g != null) ('Gefahrenstufe $g', hyColor(g)), if (js(v?['cls']).isNotEmpty) (js(v!['cls']), null)],
+            warnung: v == null ? hyNow(s, id) : '',
+            werte: [
+              if (f != null) (s.spd(f['v']), 'Fliessgeschwindigkeit'),
+              if (abfluss != null) ('${abfluss.toStringAsFixed(abfluss < 1 ? 3 : (abfluss < 10 ? 2 : 1))} m³/s', 'Abfluss'),
+              if (pegel != null) ('${pegel.toStringAsFixed(2)} ${jd(v?['height']) != null ? 'm ü. M.' : 'm'}', 'Pegel'),
+              if (temp != null) ('${temp.toStringAsFixed(1)} °C', 'Wassertemperatur'),
+            ],
+            angaben: [
+              ('Entfernung', hyDist(s, id)),
+            ],
+            texte: [?fq, ...hyPh(s, id)],
             lat: jd(st['lat']),
             lon: jd(st['lon']),
-            actions: (c) => [
-              OutlinedButton(onPressed: () => hyOpenBafu(id), child: const Text('Stationsseite BAFU')),
-              if (s.hyFlow[id] != null && !s.demo) OutlinedButton(onPressed: () => openWeb(c, s, 'kennlinie.html?st=$id'), child: const Text('Kennlinie')),
+            navName: hyName(st),
+            aktionen: [
+              BlattAktion('Stationsseite BAFU', () => hyOpenBafu(id), icon: Icons.open_in_new),
+              if (f != null && !s.demo) BlattAktion('Kennlinie', () => openWeb(context, s, 'kennlinie.html?st=$id'), icon: Icons.show_chart),
             ],
-            extra: (c) => hyFpExtra(c, s, id, hyName(st), (v, src) => s.act('incident/flow', {'flow_ms': v, 'src': src}, 'Fliessgeschwindigkeit übernommen')));
-      }
+            weiteres: (c) => hyFpExtra(c, s, id, hyName(st), (v, src) => s.act('incident/flow', {'flow_ms': v, 'src': src}, 'Fliessgeschwindigkeit übernommen')),
+            stand: v?['at'] == null ? '' : 'Messung ${fmtT(jn(v!['at']))} · BAFU');
+      });
     });
     out.addAll(flowLayers(s)); // Fliessgeschwindigkeit je Abschnitt (Issue #254), unter den Stationen
     if (hy != null) out.add(hy);
@@ -156,9 +163,7 @@ extension _IncLayers on _IncPageState {
             height: 14.0 + 28 * g.length,
             alignment: Alignment.topCenter, // Spitze unten am Standort
             child: GestureDetector(
-                onTap: () => _sheet(cs.map((c) => [c.$1, ...c.$2].map((v) => js(v['name'])).join(' + ')).join(' · '),
-                    [for (final c in cs) ...vehSheetLines(s, c.$1, c.$2), if (g.length > 1) 'Getrennt am selben Ort'],
-                    lat: jd(r['lat']), lon: jd(r['lon']), actions: (c) => [for (final v in all) ...vehBtns(context, s, v, before: () => Navigator.pop(c))]),
+                onTap: () => _fahrzeugBlatt([for (final v in all) ji(v['id'])], g.length > 1),
                 child: Align(alignment: Alignment.bottomCenter, child: vehGroupChip(s, g))));
       }).toList()));
     }
@@ -271,7 +276,7 @@ extension _IncLayers on _IncPageState {
                 width: 64,
                 height: 26,
                 child: GestureDetector(
-                    onTap: () => openPanel('task'),
+                    onTap: () => _auftragBlatt(js(a['id'])),
                     child: Center(
                         child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -321,7 +326,15 @@ extension _IncLayers on _IncPageState {
                   width: 26,
                   height: 26,
                   child: GestureDetector(
-                      onTap: () => _navAsk(p.lat, p.lon, p.label, ['Beginn der Drift ${fmtDT(p.at ?? jn(i['alarm_at']))}', if (!p.on) 'zählt nicht fürs Suchgebiet']),
+                      onTap: () => _blatt(() => Blatt(
+                          titel: p.label,
+                          art: 'Letzte Sichtung',
+                          farbe: accRed,
+                          zeichen: blattSchild('✕', accRed, rund: true),
+                          chips: [if (!p.on) ('zählt nicht fürs Suchgebiet', null)],
+                          angaben: [('Beginn der Drift', fmtDT(p.at ?? jn(i['alarm_at'])))],
+                          lat: p.lat,
+                          lon: p.lon)),
                       child: Opacity(
                           opacity: p.on ? 1 : .45,
                           child: Container(
@@ -333,29 +346,43 @@ extension _IncLayers on _IncPageState {
     // Einsatzort und mit «Adresse suchen» gefundener Punkt
     if (s.vis('ort')) {
       if (llOf(s.ort) case final p?) {
-        final o = s.ort!;
         out.add(MarkerLayer(markers: [
-          _ortMk(p, svgBild(einsatzortSvg(ortFarbe), width: 32, height: 32), () => _sheet('Einsatzort', [ortText(o, s.csys), ortRest(o, s.csys)], actions: (c) => [
-                if (s.feat('nav')) FilledButton(onPressed: () => _zu(c, () => ortNavigieren(s, p)), child: const Text('🧭 Navigieren')),
-                if (s.canManage) OutlinedButton(onPressed: () => _zu(c, () => ortAendern(context, s, this)), child: const Text('Ändern')),
-              ])),
+          _ortMk(p, svgBild(einsatzortSvg(ortFarbe), width: 32, height: 32), () => _blatt(() {
+                final o = s.ort, p = llOf(o);
+                if (p == null) return null;
+                return Blatt(
+                    titel: ortText(o, s.csys),
+                    art: 'Einsatzort',
+                    farbe: ortFarbe,
+                    zeichen: svgBild(einsatzortSvg(ortFarbe), width: 36, height: 36),
+                    texte: [ortRest(o, s.csys)],
+                    lat: p.latitude,
+                    lon: p.longitude,
+                    navigieren: false,
+                    haupt: s.feat('nav') ? BlattAktion('Navigieren', () => ortNavigieren(s, p), icon: Icons.navigation_outlined) : null,
+                    aktionen: [if (s.canManage) BlattAktion('Ändern', () => ortAendern(context, s, this), icon: Icons.edit_outlined)]);
+              })),
         ]));
       }
     }
     if (s.gesucht case final g? when g.p != null) {
       final p = g.p!;
       out.add(MarkerLayer(markers: [
-        _ortMk(p, const Icon(Icons.location_searching, size: 32, color: ortFarbe, shadows: [Shadow(color: Colors.white, blurRadius: 4)]), () => _sheet('Gesuchte Adresse', [g.adr], actions: (c) => [
-              if (s.feat('nav')) FilledButton(onPressed: () => _zu(c, () => navGo(s, p.latitude, p.longitude, g.adr)), child: const Text('🧭 Navigieren')),
+        _ortMk(p, const Icon(Icons.location_searching, size: 32, color: ortFarbe, shadows: [Shadow(color: Colors.white, blurRadius: 4)]), () => _blatt(() => Blatt(
+            titel: g.adr,
+            art: 'Gesuchte Adresse',
+            farbe: ortFarbe,
+            zeichen: const Icon(Icons.location_searching, size: 32, color: ortFarbe),
+            lat: p.latitude,
+            lon: p.longitude,
+            aktionen: [
               if (s.ortOn && s.canManage)
-                OutlinedButton(
-                    onPressed: () => _zu(c, () {
-                          s.setGesucht(null);
-                          ortAendern(context, s, this, vorlage: g);
-                        }),
-                    child: const Text('Als Einsatzort übernehmen')),
-              OutlinedButton(onPressed: () => _zu(c, () => s.setGesucht(null)), child: const Text('Marke entfernen')),
-            ])),
+                BlattAktion('Als Einsatzort übernehmen', () {
+                  s.setGesucht(null);
+                  ortAendern(context, s, this, vorlage: g);
+                }, icon: Icons.flag_outlined),
+              BlattAktion('Marke entfernen', () => s.setGesucht(null), icon: Icons.close),
+            ]))),
       ]));
     }
     // Rettlinge und frühere Rettling-Markierungen
@@ -372,11 +399,22 @@ extension _IncLayers on _IncPageState {
                   decoration: BoxDecoration(color: ok ? okGreen : accOrange, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
                   child: Text(ok ? '✓' : 'R', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
               js(r['name']),
-              () => _sheet(js(r['name']), [js(r['description']), ok ? 'Gerettet ${fmtT(jn(r['rescued_at']))}' : 'Standort bekannt'],
-                  lat: ll.latitude, lon: ll.longitude, actions: (c) => [OutlinedButton(onPressed: () {
-                        Navigator.pop(c);
-                        openPanel('res');
-                      }, child: const Text('Rettlinge'))]),
+              () => _blatt(() {
+                    final x = s.rescuees.where((x) => ji(x['id']) == ji(r['id'])).firstOrNull, ll = llOf(x);
+                    if (x == null || ll == null) return null;
+                    final ok = x['rescued_at'] != null;
+                    return Blatt(
+                        titel: js(x['name']),
+                        art: 'Rettling',
+                        farbe: ok ? okGreen : accOrange,
+                        zeichen: blattSchild(ok ? '✓' : 'R', ok ? okGreen : accOrange, rund: true),
+                        chips: [(ok ? 'Gerettet' : 'Standort bekannt', ok ? okGreen : accOrange)],
+                        texte: [js(x['description'])],
+                        angaben: [if (ok) ('Gerettet', fmtT(jn(x['rescued_at'])))],
+                        lat: ll.latitude,
+                        lon: ll.longitude,
+                        aktionen: [BlattAktion('Rettlinge', () => openPanel('res'), icon: Icons.list)]);
+                  }),
               w: 130);
         }),
         ...jl(s.st?['marks']).where((x) => x['lat'] != null).map((x) {
@@ -390,7 +428,14 @@ extension _IncLayers on _IncPageState {
                   decoration: BoxDecoration(color: accRed, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
                   child: const Text('R', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
               null,
-              () => _navAsk(ll.latitude, ll.longitude, 'Rettling', ['Rettling – ${jb(x['manual']) ? 'manuell (Einsatzleitung)' : js(x['name'])} · ${fmtT(jn(x['ts']))}']));
+              () => _blatt(() => Blatt(
+                  titel: 'Rettling',
+                  art: 'Markierung',
+                  farbe: accRed,
+                  zeichen: blattSchild('R', accRed, rund: true),
+                  angaben: [('Gemeldet von', jb(x['manual']) ? tr('manuell (Einsatzleitung)') : js(x['name'])), ('Zeit', fmtT(jn(x['ts'])))],
+                  lat: ll.latitude,
+                  lon: ll.longitude)));
         }),
       ]));
     }
@@ -403,21 +448,21 @@ extension _IncLayers on _IncPageState {
                   width: 30,
                   height: 30,
                   child: GestureDetector(
-                      onTap: () => _sheet(js(x['from_name']), ['Nachricht · ${fmtT(jn(x['created']))}', js(x['text'])],
-                          lat: jd(x['lat']),
-                          lon: jd(x['lon']),
-                          navName: 'Markierung von ${js(x['from_name'])}',
-                          actions: (c) => [
-                                if (ji(x['from_user']) == s.uid || s.canManage)
-                                  OutlinedButton(
-                                      onPressed: () async {
-                                        Navigator.pop(c);
-                                        if (await confirmDlg(context, 'Kartenmarkierung dieser Nachricht entfernen? Die Nachricht selbst bleibt erhalten.')) {
-                                          await s.act('incident/message/unmark', {'id': x['id']});
-                                        }
-                                      },
-                                      child: const Text('Markierung entfernen'))
-                              ]),
+                      onTap: () => _blatt(() => jl(s.st?['msg_marks']).every((y) => y['id'] != x['id'])
+                          ? null
+                          : Blatt(
+                              titel: js(x['from_name']),
+                              art: 'Nachricht · ${fmtT(jn(x['created']))}',
+                              farbe: const Color(0xFF1D7FD1),
+                              zeichen: blattSchild('✉', const Color(0xFF1D7FD1)),
+                              texte: [js(x['text'])],
+                              lat: jd(x['lat']),
+                              lon: jd(x['lon']),
+                              navName: 'Markierung von ${js(x['from_name'])}',
+                              aktionen: [
+                                BlattAktion('Nachrichten', () => openPanel('msgs'), icon: Icons.chat_outlined),
+                                if (ji(x['from_user']) == s.uid || s.canManage) BlattAktion('Kartenmarkierung entfernen', () => s.act('incident/message/unmark', {'id': x['id']}), gefahr: true),
+                              ])),
                       child: Container(
                           alignment: Alignment.center,
                           decoration: BoxDecoration(color: const Color(0xFF1D7FD1), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white, width: 2)),
@@ -442,12 +487,18 @@ extension _IncLayers on _IncPageState {
             width: 120,
             height: 50,
             child: GestureDetector(
-                onTap: () => _sheet(name, [
-                      resc ? 'Rettungshelikopter' : (heli ? 'Helikopter' : 'Luftfahrzeug'),
-                      [js(x['type']), js(x['reg'])].where((e) => e.isNotEmpty).join(' · '),
-                      'Höhe $alt${x['gs'] != null ? ' · ${s.kmh(((jd(x['gs']) ?? 0) * 1.852).round())}' : ''}',
-                      if (x['at'] != null) 'Stand ${fmtT(jn(x['at']))}',
-                    ], lat: jd(x['lat']), lon: jd(x['lon'])),
+                onTap: () => _blatt(() => Blatt(
+                    titel: name,
+                    art: resc ? 'Rettungshelikopter' : (heli ? 'Helikopter' : 'Luftfahrzeug'),
+                    farbe: col,
+                    zeichen: Icon(heli ? Icons.navigation : Icons.flight, color: col, size: 32),
+                    chips: [if (old) ('Standort veraltet', null)],
+                    werte: [(alt, 'Höhe'), if (x['gs'] != null) (s.kmh(((jd(x['gs']) ?? 0) * 1.852).round()), 'Geschwindigkeit')],
+                    angaben: [('Typ', js(x['type'])), ('Kennzeichen', js(x['reg']))],
+                    lat: jd(x['lat']),
+                    lon: jd(x['lon']),
+                    navigieren: false,
+                    stand: x['at'] == null ? '' : 'Stand ${fmtT(jn(x['at']))}')),
                 child: Opacity(
                     opacity: old ? .5 : 1,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -491,24 +542,70 @@ extension _IncLayers on _IncPageState {
     ]));
   }
 
-  void _poiSheet(J p, LatLng ll) {
-    final what = p['sym'] != null ? js(p['sym_name']) : poiKindName(p); // Einsatzsymbol (Issue #146): Name des Symbols
-    _sheet(js(p['label']).isEmpty ? js(p['name']) : js(p['label']), [what, js(p['by_name']).isNotEmpty ? 'von ${js(p['by_name'])}' : ''],
-        lat: ll.latitude,
-        lon: ll.longitude,
-        eta: s.etaTxt(p['kind'] == 'point' ? poiPts(p) : [poiPt(p), ...poiPts(p)]),
-        actions: (c) => [
-              if (s.canManage)
-                OutlinedButton(
-                    onPressed: () async {
-                      Navigator.pop(c);
-                      if (await confirmDlg(context, '$what entfernen?', danger: true, ok: 'Entfernen')) {
-                        await s.act('incident/poi/remove', {'id': p['id']});
-                      }
-                    },
-                    child: const Text('Entfernen')),
-            ]);
-  }
+  void _poiSheet(J alt, LatLng _) => _blatt(() {
+        final p = s.pois.where((x) => '${x['id']}' == '${alt['id']}' && !jb(x['removed'])).firstOrNull, ll = p == null ? null : poiPt(p);
+        if (p == null || ll == null) return null;
+        final what = p['sym'] != null ? js(p['sym_name']) : poiKindName(p), col = hexColor(p['color']); // Einsatzsymbol (Issue #146): Name des Symbols
+        return Blatt(
+            titel: js(p['label']).isEmpty ? js(p['name']) : js(p['label']),
+            art: what,
+            farbe: col,
+            zeichen: p['sym'] != null
+                ? symPic(s, js(p['sym']), size: 36)
+                : Icon(switch (js(p['kind'])) { 'area' => Icons.pentagon_outlined, 'line' => Icons.polyline, _ => Icons.circle }, size: 32, color: col),
+            angaben: [('Von', js(p['by_name'])), ('Erstellt', p['created'] == null ? '' : fmtT(jn(p['created']))), ..._etaZeile(p['kind'] == 'point' ? poiPts(p) : [poiPt(p), ...poiPts(p)])],
+            lat: ll.latitude,
+            lon: ll.longitude,
+            aktionen: [if (s.canManage) BlattAktion('Entfernen', () => s.act('incident/poi/remove', {'id': p['id']}), gefahr: true)]);
+      });
+
+  void _fahrzeugBlatt(List<int?> ids, bool getrennt) => _blatt(() {
+        final alle = [for (final id in ids) ?vehById(s, id)], r = alle.firstOrNull;
+        if (r == null) return null;
+        final acc = jd(r['acc']), col = js(r['color']).isEmpty ? const Color(0xFF335C67) : hexColor(r['color']);
+        return Blatt(
+            titel: alle.map((v) => js(v['name'])).join(' + '),
+            art: alle.length == 1 ? js(vehKind(s, r)['name']) : '${alle.length} Fahrzeuge an dieser Stelle',
+            farbe: col,
+            zeichen: blattSchild(js(r['abbr']).isEmpty ? js(vehKind(s, r)['sym']) : js(r['abbr']), col),
+            warnung: [for (final v in alle) for (final w in vehWarn(v)) alle.length == 1 ? w : '${js(v['name'])}: $w'].join('\n'),
+            angaben: [
+              for (final v in alle) ...[
+                (alle.length == 1 ? 'Stand' : js(v['name']), vehInfo(s, v)),
+                ('Beschreibung', js(v['descr'])),
+                ('An Bord', vehCrew(s, v).join(', ')),
+              ],
+              if (getrennt) ('Hinweis', tr('Getrennt am selben Ort')),
+              if (acc != null && acc > 50) ('Genauigkeit', 'ca. ${acc.round()} m'),
+            ],
+            weiteres: (c) => [
+                  for (final v in alle)
+                    if (vehBtns(context, s, v, before: () => Navigator.pop(c)) case final k when k.isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [if (alle.length > 1) Mut(js(v['name'])), ...k])),
+                ],
+            lat: jd(r['lat']),
+            lon: jd(r['lon']));
+      });
+
+  void _auftragBlatt(String id) => _blatt(() {
+        final a = s.tasks.where((x) => js(x['id']) == id).firstOrNull;
+        if (a == null) return null;
+        final col = hexColor(a['color'], hexColor(taskColor)), z = taskZiel(s, a);
+        return Blatt(
+            titel: js(a['title']),
+            art: 'Auftrag ${js(a['code'])}',
+            farbe: col,
+            zeichen: blattSchild(js(a['code']), col),
+            chips: [(taskStName[a['st']] ?? '', col)],
+            texte: [js(a['note'])],
+            angaben: [('An', taskTo(s, a)), ('Ort', taskPlaceTxt(s, a))],
+            lat: z?.p.latitude,
+            lon: z?.p.longitude,
+            navName: z?.name,
+            aktionen: [BlattAktion('Aufträge', () => openPanel('task'), icon: Icons.assignment_outlined)]);
+      });
 
   // ---------- Parallele Einsätze (Issue #167, drawOthers in index.html) ----------
   /// Lage der übrigen laufenden Einsätze: blass, Rand in der Farbe des Einsatztyps; Antippen → «Diesen Einsatz anzeigen»
@@ -524,15 +621,15 @@ extension _IncLayers on _IncPageState {
       // verknüpfter Einsatz einer Partnerorganisation (Issue #60): Angaben stehen im Eintrag selbst, nicht in incidents
       final jt = jb(o['joint']), id = ji(o['id'])!, x = jt ? o : (s.incOf(id) ?? {}), col = hexColor(js(x['kind_color']).isEmpty ? '#888888' : x['kind_color']);
       final nm = '${jt ? '${js(o['org_name'])} · ' : ''}${js(x['kind_name']).isEmpty ? 'Einsatz' : js(x['kind_name'])}${js(x['message']).isNotEmpty ? ': ${js(x['message'])}' : ''}';
-      void tap(String t, LatLng p) => _sheet(t, [nm, if (jt) 'Partnerorganisation (eigener verknüpfter Einsatz)'], lat: p.latitude, lon: p.longitude, actions: (c) => [
-            if (!jt)
-              OutlinedButton(
-                  onPressed: () {
-                    Navigator.pop(c);
-                    s.setSel(id);
-                  },
-                  child: const Text('Diesen Einsatz anzeigen')),
-          ]);
+      void tap(String t, LatLng p) => _blatt(() => Blatt(
+          titel: t,
+          art: jt ? 'Partnerorganisation (eigener verknüpfter Einsatz)' : 'Weiterer laufender Einsatz',
+          farbe: col,
+          zeichen: blattSchild('⚑', col),
+          texte: [nm],
+          lat: p.latitude,
+          lon: p.longitude,
+          aktionen: [if (!jt) BlattAktion('Diesen Einsatz anzeigen', () => s.setSel(id), icon: Icons.swap_horiz)]));
       Widget chip(String t, {bool sq = false, Widget? bild}) => Opacity(
           opacity: .8,
           child: Container(

@@ -4,46 +4,14 @@ part of 'map_page.dart';
 extension _IncInfo on _IncPageState {
   bool get _picking => _pick != null || _draw != null;
 
-  // ---------- Info-Blatt (statt Popup) ----------
-  Future<void> _sheet(String title, List<String> lines, {double? lat, double? lon, String? navName, String eta = '', List<Widget> Function(BuildContext)? actions, List<Widget> Function(BuildContext)? extra}) async {
+  // ---------- Blatt zu einem Kartenelement (SWRescue/SwiftwaterRescue#344), Aufbau in kartenblatt.dart ----------
+  Future<void> _blatt(Blatt? Function() bau) async {
     if (_picking) return;
-    await showModalBottomSheet(
-        context: context,
-        showDragHandle: true,
-        // im Querformat höher als die halbe Seite, sonst rollt der Inhalt
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(title, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  ...lines.where((l) => l.isNotEmpty).map((l) => Padding(padding: const EdgeInsets.only(top: 2), child: Text(l))),
-                  if (lat != null && lon != null && s.fc(lat, lon).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Mut(s.fc(lat, lon))),
-                  if (eta.isNotEmpty) // wann das Suchgebiet diese Stelle erreicht (Issue #258)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(children: [
-                          const Icon(Icons.timer_outlined, size: 16, color: Color(0xFFE07B00)),
-                          const SizedBox(width: 4),
-                          Expanded(child: Text(eta, style: const TextStyle(color: Color(0xFFE07B00), fontWeight: FontWeight.w600))),
-                        ])),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 6, children: [
-                    if (lat != null && lon != null && s.feat('nav'))
-                      FilledButton(
-                          onPressed: () {
-                            Navigator.pop(c);
-                            navGo(s, lat, lon, navName ?? title);
-                          },
-                          child: Text('🧭 Mit ${navApps[navApp(s)]} navigieren')),
-                    ...?actions?.call(c),
-                  ]),
-                  ...?extra?.call(c),
-                ]))));
+    await blattZeigen(context, s, bau, karte: this);
   }
 
-  void _navAsk(double lat, double lon, String name, [List<String> lines = const []]) => _sheet(name, lines, lat: lat, lon: lon);
+  /// Angabe, wann das Suchgebiet diese Stelle erreicht (Issue #258); fällt weg, wenn unbekannt
+  List<(String, String)> _etaZeile(Iterable<LatLng?> pts) => [('Suchgebiet', s.etaTxt(pts))];
 
   /// abgesuchte Strecken (Issue #243, swPop in web/einsatz/abgesucht.js): Antippen eines Abschnitts im Ufergebiet zeigt Stand und, für die Einsatzleitung, Knöpfe
   /// Angaben der eingeblendeten Fachkarten an dieser Stelle (Issue #184): direkt bei geo.admin.ch, ohne Anmeldung und ohne
@@ -60,22 +28,35 @@ extension _IncInfo on _IncPageState {
       if (r.statusCode != 200 || !mounted) return;
       final t = fachTreffer(jsonDecode(utf8.decode(r.bodyBytes)), s.fachSichtbar, lang);
       if (t.isEmpty || !mounted) return;
-      await _sheet(t.length == 1 ? t.first.$1.name : 'Fachkarten (swisstopo)', [], extra: (c) => [
-            for (final (e, z) in t) ...[
-              if (t.length > 1) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-              for (final (k, v) in z)
-                Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text.rich(TextSpan(children: [TextSpan(text: '${fachFelder[k] ?? k}: ', style: const TextStyle(fontWeight: FontWeight.w500)), TextSpan(text: v)]))),
-              Mut(e.attr, size: 11),
-            ],
-          ]);
+      if (t.length == 1) {
+        final (e, z) = t.first;
+        await _blatt(() => Blatt(titel: e.name, art: 'Fachkarte', zeichen: _fachZeichen, angaben: [for (final (k, v) in z) (fachFelder[k] ?? k, v)], lat: p.latitude, lon: p.longitude, stand: e.attr));
+        return;
+      }
+      await _blatt(() => Blatt(
+          titel: 'Fachkarten (swisstopo)',
+          art: '${t.length} Treffer an dieser Stelle',
+          zeichen: _fachZeichen,
+          lat: p.latitude,
+          lon: p.longitude,
+          weiteres: (c) => [
+                for (final (e, z) in t) ...[
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  for (final (k, v) in z)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text.rich(TextSpan(children: [TextSpan(text: '${fachFelder[k] ?? k}: ', style: const TextStyle(fontWeight: FontWeight.w500)), TextSpan(text: v)]))),
+                  Mut(e.attr, size: 11),
+                ],
+              ]));
     } catch (_) {
       // ohne Verbindung oder bei einer Störung von geo.admin.ch keine Meldung, die Karte bleibt bedienbar
     } finally {
       _fachBusy = false;
     }
   }
+
+  static const Widget _fachZeichen = Icon(Icons.layers_outlined, size: 32);
 
   /// true, wenn eine abgesuchte Strecke getroffen wurde (dann keine Abfrage der Fachkarten)
   bool _sweptTap(LatLng p) {
@@ -90,20 +71,21 @@ extension _IncInfo on _IncPageState {
       }
     }
     if (x == null) return false;
-    final seg = x, k = seg.k, g = s.swRuns[k], w = s.swWho(seg.uid);
+    _streckeBlatt(x, p);
+    return true;
+  }
+
+  void _streckeBlatt(SwSeg seg, LatLng p) {
+    final k = seg.k, g = s.swRuns[k], w = s.swWho(seg.uid);
     String tm(num t) => s.now - t > 72000 ? fmtDT(t) : fmtHM(t);
-    final t = seg.at != null
-        ? 'Abgesucht ${tm(seg.at!)} (vor ${durS((s.now - seg.at!).toDouble())})${w.isNotEmpty ? ' · $w' : ''}${seg.man ? ' · von der Einsatzleitung markiert' : ''}'
-        : 'Nicht abgesucht${seg.rst != null ? ' (zurückgesetzt ${tm(seg.rst!)})' : ''}';
     // Stand je Uferseite in Fliessrichtung (SWRescue/SwiftwaterRescue#117)
     String sideTxt(String u) {
       final z = seg.sides[u]!, n = s.swWho(z.uid);
-      return '${tr(swSideName[u]!)}: ${z.at != null ? '${tr('abgesucht')} ${tm(z.at!)}${n.isNotEmpty ? ' · $n' : ''}${z.man ? ' · ${tr('von Hand markiert')}' : ''}' : tr('offen')}';
+      return z.at != null ? '${tr('abgesucht')} ${tm(z.at!)}${n.isNotEmpty ? ' · $n' : ''}${z.man ? ' · ${tr('von Hand markiert')}' : ''}' : tr('offen');
     }
     final run = g != null && g.keys.length > 1;
-    Future<void> mark(BuildContext c, int v, bool all) async {
+    Future<void> mark(int v, bool all) async {
       final keys = all ? g!.keys : [k], len = all ? g!.len : seg.len;
-      Navigator.pop(c);
       if (all &&
           len >= 500 &&
           !await confirmDlg(context,
@@ -113,82 +95,105 @@ extension _IncInfo on _IncPageState {
       await s.sweptMark(keys, v, len);
     }
 
-    Future<void> markSide(BuildContext c, String u) async {
-      Navigator.pop(c);
+    Future<void> markSide(String u) async {
       await s.sweptMark([k], seg.sides[u]!.at != null ? 0 : 1, seg.len, u);
     }
 
-    _sheet('Abschnitt im Suchgebiet', [
-      t,
-      for (final u in swSides) sideTxt(u),
-      '${swKm(seg.len)}${run ? ' · zusammenhängend ${g.on ? 'abgesucht' : 'nicht abgesucht'}: ${swKm(g.len)}' : ''}',
-    ], extra: (c) => [
-          if (s.swBewertung case final b?) if (s.swQual?[k] case final q? when q.values.any((x) => x.stufe != null)) ...stufenJeSeite(b, q),
+    final ab = seg.at != null, wer = [if (w.isNotEmpty) w, if (seg.man) tr('von der Einsatzleitung markiert')].join(' · ');
+    _blatt(() => Blatt(
+        titel: 'Strecke ${swKm(seg.len)}',
+        art: 'Abschnitt im Suchgebiet',
+        farbe: ab ? const Color(0xFF16A34A) : const Color(0xFF8A8F98),
+        zeichen: Icon(Icons.timeline, size: 32, color: ab ? const Color(0xFF16A34A) : const Color(0xFF8A8F98)),
+        chips: [(ab ? 'Abgesucht' : 'Nicht abgesucht', ab ? const Color(0xFF16A34A) : const Color(0xFF8A8F98))],
+        angaben: [
+          if (ab) ('Zuletzt', '${tm(seg.at!)} (vor ${durS((s.now - seg.at!).toDouble())})'),
+          if (ab) ('Abgesucht von', wer),
+          if (!ab && seg.rst != null) ('Zurückgesetzt', tm(seg.rst!)),
+          for (final u in swSides) (swSideName[u]!, sideTxt(u)),
+          if (run) ('Zusammenhängend', '${swKm(g.len)} ${tr(g.on ? 'abgesucht' : 'nicht abgesucht')}'),
         ],
-        actions: !s.canManage
-        ? null
-        : (c) => [
-              if (seg.at != null)
-                OutlinedButton(onPressed: () => mark(c, 0, false), child: const Text('Nicht abgesucht'))
-              else
-                FilledButton(onPressed: () => mark(c, 1, false), child: const Text('Abgesucht')),
-              if (!seg.man && seg.at != null) OutlinedButton(onPressed: () => mark(c, 1, false), child: const Text('Jetzt abgesucht')),
-              if (run) OutlinedButton(onPressed: () => mark(c, g.on ? 0 : 1, true), child: Text(g.on ? 'Ganze Strecke: nicht abgesucht' : 'Ganze Strecke: abgesucht')),
-              for (final u in swSides) OutlinedButton(onPressed: () => markSide(c, u), child: Text('${tr(swSideName[u]!)}: ${tr(seg.sides[u]!.at != null ? 'zurücksetzen' : 'abgesucht')}')),
-            ]);
-    return true;
+        weiteres: (c) => [
+              if (s.swBewertung case final b?) if (s.swQual?[k] case final q? when q.values.any((x) => x.stufe != null)) ...stufenJeSeite(b, q),
+            ],
+        lat: p.latitude,
+        lon: p.longitude,
+        navName: 'Abschnitt im Suchgebiet',
+        haupt: !s.canManage || ab ? null : BlattAktion('Abgesucht', () => mark(1, false), icon: Icons.check),
+        aktionen: !s.canManage
+            ? const []
+            : [
+                if (ab) BlattAktion('Nicht abgesucht', () => mark(0, false), icon: Icons.undo),
+                if (!seg.man && ab) BlattAktion('Jetzt abgesucht', () => mark(1, false), icon: Icons.check),
+                if (run) BlattAktion(g.on ? 'Ganze Strecke: nicht abgesucht' : 'Ganze Strecke: abgesucht', () => mark(g.on ? 0 : 1, true)),
+                for (final u in swSides) BlattAktion('${tr(swSideName[u]!)}: ${tr(seg.sides[u]!.at != null ? 'zurücksetzen' : 'abgesucht')}', () => markSide(u)),
+              ]));
   }
 
   // fester Standort (Issue #182): Eigenschaften, Quelle, Navigationspunkte (mehrere: Auswahl), Sperre für die Einsatzleitung
-  void _placeSheet(J p) {
-    final n = placeNav(p), ll = llOf(p)!;
-    _sheet('${placeBadge(s, p)}${js(p['name'])}', [js(p['descr']), placeInfo(s, p), placePropsText(s, p), if (js(p['src_ref']).isNotEmpty) '© OpenStreetMap-Mitwirkende'],
-        lat: n.length > 1 ? null : (n.isEmpty ? ll.latitude : n[0].lat),
-        lon: n.length > 1 ? null : (n.isEmpty ? ll.longitude : n[0].lon),
-        navName: n.length == 1 && n[0].note.isNotEmpty ? '${js(p['name'])} – ${n[0].note}' : js(p['name']),
-        eta: s.etaTxt([ll, ...placePts(p)]),
-        actions: (c) => [
-              if (n.length > 1 && s.feat('nav'))
-                FilledButton(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      placeNavGo(context, s, p);
-                    },
-                    child: Text('🧭 Navigieren (${n.length} Ziele)')),
-              if (stopToggleOk(s, p))
-                OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      stopToggle(s, p);
-                    },
-                    child: Text(stopOn(s, p) ? '⛔ Sperre aufheben (Einsatz)' : '⛔ Sperre wieder berücksichtigen')),
-            ],
-        extra: (c) => [...placeDocsBox(context, c, s, p), ...placeCodesBox(context, c, s, p)]); // Dokumente (Issue #229) und Codes (Issue #331) zum Standort
+  void _placeSheet(J alt) => _blatt(() {
+        final p = s.places.where((x) => ji(x['id']) == ji(alt['id'])).firstOrNull;
+        if (p == null) return null;
+        final n = placeNav(p), ll = llOf(p)!, col = hexColor(p['color']), flaeche = placeArea(p) || placeLine(p);
+        final kat = s.placeCats.where((x) => ji(x['id']) == ji(p['cat_id'])).firstOrNull;
+        return Blatt(
+            titel: '${placeBadge(s, p)}${js(p['name'])}',
+            art: js(kat?['name']).isEmpty ? 'Fester Standort' : js(kat!['name']),
+            farbe: col,
+            zeichen: flaeche ? Icon(placeLine(p) ? Icons.polyline : Icons.pentagon_outlined, size: 32, color: col) : _placeSchild(p, gross: true),
+            warnung: stopOn(s, p) ? 'Gesperrt: Die Routen im Einsatz meiden diese Stelle.' : '',
+            texte: [js(p['descr'])],
+            angaben: [('Eigenschaften', placePropsText(s, p)), ..._etaZeile([ll, ...placePts(p)])],
+            lat: n.length == 1 ? n[0].lat : ll.latitude,
+            lon: n.length == 1 ? n[0].lon : ll.longitude,
+            navName: n.length == 1 && n[0].note.isNotEmpty ? '${js(p['name'])} – ${n[0].note}' : js(p['name']),
+            navigieren: n.length < 2,
+            haupt: n.length > 1 && s.feat('nav') ? BlattAktion('Navigieren (${n.length} Ziele)', () => placeNavGo(context, s, p), icon: Icons.navigation_outlined) : null,
+            aktionen: [if (stopToggleOk(s, p)) BlattAktion(stopOn(s, p) ? 'Sperre aufheben (Einsatz)' : 'Sperre wieder berücksichtigen', () => stopToggle(s, p), icon: Icons.block)],
+            weiteres: (c) => [...placeDocsBox(context, c, s, p), ...placeCodesBox(context, c, s, p)], // Dokumente (Issue #229) und Codes (Issue #331) zum Standort
+            stand: js(p['src_ref']).isNotEmpty ? '© OpenStreetMap-Mitwirkende' : '');
+      });
+
+  /// Schild eines festen Standorts: Piktogramm statt Kürzel, wie in der Web-App
+  Widget _placeSchild(J p, {bool gross = false}) {
+    final col = hexColor(p['color']);
+    return Container(
+        width: gross ? 40 : 28,
+        height: gross ? 32 : 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.white, width: 2)),
+        child: switch (standortSvg(p['pic'] as String?, fgOn(col))) {
+          final bild? => svgBild(bild, width: gross ? 24 : 16, height: gross ? 24 : 16),
+          _ => Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: gross ? 13 : 10, fontWeight: FontWeight.bold)),
+        });
   }
 
   // Objekt der Geodaten-Ebene: Angaben, Quelle, 🧭; Einsatzleitung als Markierung, mit Recht geo als festen Standort übernehmen
   void _geoSheet(J it) {
     final k = geo.kindOf(js(it['kind'])), nm = geo.name(it), t = jm(it['tags']), pts = it['pts'] is List ? (it['pts'] as List) : null;
-    final tg = [if (js(t['operator']).isNotEmpty) 'Betreiber: ${js(t['operator'])}', if (js(t['ref']).isNotEmpty) 'Nr. ${js(t['ref'])}', if (js(t['height']).isNotEmpty) 'Höhe: ${js(t['height'])}'].join(' · ');
-    _sheet(nm, ['${js(k?['name'])}${js(it['water']).isNotEmpty ? ' · ${js(it['water'])}' : ''}', tg, 'Geodaten © OpenStreetMap-Mitwirkende, nicht geprüft'],
+    _blatt(() => Blatt(
+        titel: nm,
+        art: js(k?['name']),
+        farbe: const Color(0xFF5C677D),
+        zeichen: blattSchild(js(k?['abbr']), const Color(0xFF5C677D)),
+        angaben: [
+          ('Gewässer', js(it['water'])),
+          ('Betreiber', js(t['operator'])),
+          ('Nummer', js(t['ref'])),
+          ('Höhe', js(t['height'])),
+        ],
         lat: jd(it['lat']),
         lon: jd(it['lon']),
-        actions: (c) => [
-              if (s.inc != null && jb(s.st?['can_manage']) && s.feat('poi'))
-                OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      s.act('incident/poi', {'kind': pts != null ? (jb(it['line']) ? 'line' : 'area') : 'point', 'name': nm, 'color': '#ff9f1c', 'pts': pts ?? [[it['lat'], it['lon']]]}, 'Übernommen');
-                    },
-                    child: const Text('Als Markierung übernehmen')),
-              if (s.can('geo'))
-                OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      s.act('geo/import', {'items': [{...it, 'name': nm}]}, 'Als festen Standort übernommen');
-                    },
-                    child: const Text('Als festen Standort übernehmen')),
-            ]);
+        stand: 'Geodaten © OpenStreetMap-Mitwirkende, nicht geprüft',
+        aktionen: [
+          if (s.inc != null && jb(s.st?['can_manage']) && s.feat('poi'))
+            BlattAktion(
+                'Als Markierung übernehmen',
+                () => s.act('incident/poi', {'kind': pts != null ? (jb(it['line']) ? 'line' : 'area') : 'point', 'name': nm, 'color': '#ff9f1c', 'pts': pts ?? [[it['lat'], it['lon']]]}, 'Übernommen'),
+                icon: Icons.push_pin_outlined),
+          if (s.can('geo'))
+            BlattAktion('Als festen Standort übernehmen', () => s.act('geo/import', {'items': [{...it, 'name': nm}]}, 'Als festen Standort übernommen'), icon: Icons.add_location_alt_outlined),
+        ]));
   }
 
   // ---------- Personeninfo (Issue #105, Funktion «pinfo», wie pinfo in index.html) ----------
@@ -232,84 +237,52 @@ extension _IncInfo on _IncPageState {
     final gs = jl(s.st?['groups']), gids = p['groups'] is List ? (p['groups'] as List).map(ji).toList() : const <int?>[];
     final g = ext ? <J>[] : gids.map((id) => gs.where((x) => ji(x['id']) == id).firstOrNull).whereType<J>().toList(); // alle Gruppen, unabhängig von «Farbe beim Namen»
     final sub = [r != null ? js(r['name']) : 'Ohne Spezialrolle', ext ? 'Externe Einsatzkraft' : js(s.modeOf(js(p['mode']))['name'])].where((x) => x.isNotEmpty).join(' · ');
-    final loc = [ext ? 'Fester Standort' : 'Standort ${agoS(s.now, jn(p['loc_at']) ?? s.now)}', s.fc(p['lat'], p['lon'])].where((x) => x.isNotEmpty).join(' · ');
-    final nav = navBtn(s, p['lat'], p['lon'], js(p['name'])), tel = ext ? null : telBtn(s, p), telT = ext ? null : telTxt(s, p);
-    final eta = s.etaTxt([llOf(p)]); // wann das Suchgebiet diese Stelle erreicht (Issue #258)
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-        ext ? _personMk(p, ext: true) : avatar(p, r: 22, border: _roleCol(p)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(js(p['name']), style: const TextStyle(fontWeight: FontWeight.bold)),
-          Row(children: [
-            if (r != null) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.circle, size: 10, color: hexColor(r['color']))),
-            Expanded(child: Mut(sub)),
-          ]),
-        ])),
-      ]),
-      if (g.isNotEmpty)
-        Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: g
-                    .map((x) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white24)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(width: 10, height: 10, decoration: BoxDecoration(color: hexColor(x['color']), shape: BoxShape.circle, border: Border.all(color: Colors.black38))),
-                          const SizedBox(width: 4),
-                          Text(js(x['name']), style: const TextStyle(fontSize: 12)),
-                        ])))
-                    .toList())),
-      if (ext && js(p['descr']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(js(p['descr']))),
-      if (telT != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(telT)),
-      if (!ext) ?stLine(s, p), // Statusmeldungen (Issue #306)
-      if (!ext) ?wtLine(s, p), // Wasserzeit (Issue #241)
-      Padding(padding: const EdgeInsets.only(top: 4), child: Mut(loc)),
-      if (eta.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(eta, style: const TextStyle(fontSize: 12, color: Color(0xFFFFB35C)))), // Issue #258
-      if (!ext || nav != null)
-        Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(spacing: 6, runSpacing: 4, children: [
-              if (!ext && uid != null) smallBtn(f ? 'Folgt' : 'Folgen', () => follow(f ? null : uid), primary: f),
-              ?nav,
-              ?tel,
-              if (!ext) ?stBtn(context, s, this, p),
-              if (!ext) ?wtBtn(context, s, p),
-            ])),
-    ]);
+    final tel = ext ? '' : telOf(s, p), ruf = tel.isNotEmpty && telBtn(s, p) != null;
+    return BlattInhalt(
+        s,
+        Blatt(
+            titel: js(p['name']),
+            art: sub,
+            zeichen: ext ? _personMk(p, ext: true) : avatar(p, r: 22, border: _roleCol(p)),
+            chips: [if (r != null) (js(r['name']), hexColor(r['color'])), for (final x in g) (js(x['name']), hexColor(x['color']))], // Spezialrolle und alle Gruppen
+            texte: [if (ext) js(p['descr'])],
+            angaben: [
+              ('Telefon', ext || telTxt(s, p) == null ? '' : tel),
+              ('Standort', ext ? tr('Fester Standort') : agoS(s.now, jn(p['loc_at']) ?? s.now)),
+              ..._etaZeile([llOf(p)]),
+            ],
+            weiteres: ext ? null : (c) => [?stLine(s, p), ?wtLine(s, p)], // Statusmeldungen (Issue #306), Wasserzeit (Issue #241)
+            haupt: ext || uid == null ? null : BlattAktion(f ? 'Folgt' : 'Folgen', () => follow(f ? null : uid), icon: f ? Icons.gps_fixed : Icons.gps_not_fixed),
+            aktionen: [if (ruf) BlattAktion('Anrufen', () => telAnruf(s, tel), icon: Icons.phone_outlined)],
+            knoepfe: ext ? const [] : [?stBtn(context, s, this, p), ?wtBtn(context, s, p)],
+            lat: jd(p['lat']),
+            lon: jd(p['lon'])),
+        key: ValueKey(_pinfoK(p, ext)),
+        kompakt: true);
   }
 
   // Personeninfo einer Einsatzkraft bzw. Externen einer Partnerorganisation: Spezialrolle als Text, ohne Einsatzgruppen und Fahrzeug
   Widget _pinfoJ(J p, bool ext) {
     final k = js(p['jk']), f = _jfollow == k;
     final sub = [js(p['role']).isNotEmpty ? js(p['role']) : 'Ohne Spezialrolle', ext ? 'Externe Einsatzkraft' : js(p['mode']), js(p['org_name'])].where((x) => x.isNotEmpty).join(' · ');
-    final loc = [ext ? 'Fester Standort' : (jn(p['loc_at']) != null ? 'Standort ${agoS(s.now, jn(p['loc_at'])!)}' : 'Standort'), s.fc(p['lat'], p['lon'])].where((x) => x.isNotEmpty).join(' · ');
-    final nav = navBtn(s, p['lat'], p['lon'], js(p['name'])), tel = ext ? null : telBtn(s, p), telT = ext ? null : telTxt(s, p);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-        avatar(p, r: 22),
-        const SizedBox(width: 8),
-        Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(js(p['name']), style: const TextStyle(fontWeight: FontWeight.bold)),
-          Mut(sub),
-        ])),
-      ]),
-      if (ext && js(p['descr']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(js(p['descr']))),
-      if (telT != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(telT)),
-      Padding(padding: const EdgeInsets.only(top: 4), child: Mut(loc)),
-      Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Wrap(spacing: 6, runSpacing: 4, children: [
-            smallBtn(f ? 'Folgt' : 'Folgen', () => followJ(f ? null : k), primary: f),
-            ?nav,
-            ?tel,
-          ])),
-    ]);
+    final tel = ext ? '' : telOf(s, p), ruf = tel.isNotEmpty && telBtn(s, p) != null;
+    return BlattInhalt(
+        s,
+        Blatt(
+            titel: js(p['name']),
+            art: sub,
+            zeichen: avatar(p, r: 22),
+            texte: [if (ext) js(p['descr'])],
+            angaben: [
+              ('Telefon', ext || telTxt(s, p) == null ? '' : tel),
+              ('Standort', ext ? tr('Fester Standort') : (jn(p['loc_at']) != null ? agoS(s.now, jn(p['loc_at'])!) : '')),
+            ],
+            haupt: BlattAktion(f ? 'Folgt' : 'Folgen', () => followJ(f ? null : k), icon: f ? Icons.gps_fixed : Icons.gps_not_fixed),
+            aktionen: [if (ruf) BlattAktion('Anrufen', () => telAnruf(s, tel), icon: Icons.phone_outlined)],
+            lat: jd(p['lat']),
+            lon: jd(p['lon'])),
+        key: ValueKey(k),
+        kompakt: true);
   }
 
   /// Fenster über dem Marker; [rechts] = Breite des offenen Seitenfensters
@@ -434,10 +407,14 @@ extension _IncInfo on _IncPageState {
             child: GestureDetector(
                 onTap: () => s.feat('pinfo')
                     ? _pinfoOpen(g.$2)
-                    : _navAsk(ll.latitude, ll.longitude, js(a['name']), [
-                        [_roleName(a), if (ext) 'Externe Einsatzkraft' else js(s.modeOf(js(a['mode']))['name'])].where((x) => x.isNotEmpty).join(' · '),
-                        if (!ext && a['loc_at'] != null) 'Standort ${agoS(s.now, jn(a['loc_at'])!)}',
-                      ]),
+                    : _blatt(() => Blatt(
+                        titel: js(a['name']),
+                        art: [_roleName(a), if (ext) tr('Externe Einsatzkraft') else js(s.modeOf(js(a['mode']))['name'])].where((x) => x.isNotEmpty).join(' · '),
+                        farbe: _roleCol(a),
+                        zeichen: _personMk(a, ext: ext),
+                        angaben: [if (!ext && a['loc_at'] != null) ('Standort', agoS(s.now, jn(a['loc_at'])!))],
+                        lat: ll.latitude,
+                        lon: ll.longitude)),
                 child: Tooltip(
                     message: js(a['name']),
                     child: _altWrap(ext ? null : standortAlter(s.now, jn(a['loc_at'])),
@@ -450,7 +427,7 @@ extension _IncInfo on _IncPageState {
           width: 40,
           height: 40,
           child: GestureDetector(
-              onTap: () => same ? (s.feat('pinfo') ? _pinfoOpen(g.$2) : _navAsk(ll.latitude, ll.longitude, names)) : fitPts(g.$2.map((x) => llOf(x.$1)!).toList()),
+              onTap: () => same ? (s.feat('pinfo') ? _pinfoOpen(g.$2) : _blatt(() => Blatt(titel: names, art: '${g.$2.length} Einsatzkräfte an dieser Stelle', farbe: appBlue, lat: ll.latitude, lon: ll.longitude))) : fitPts(g.$2.map((x) => llOf(x.$1)!).toList()),
               child: wtWrap(
                   stWrap(
                       Container(
