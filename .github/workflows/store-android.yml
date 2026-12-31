@@ -106,7 +106,7 @@ jobs:
           packageName: ch.swiftwaterrescue.app
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           releaseName: ${{ inputs.version }} (${{ inputs.nummer }})
-          track: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
+          tracks: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
           status: completed
       # Laufen Test-Build und Release gleichzeitig, verfällt bei Google die Bearbeitung des einen («This edit has expired»)
       - name: Warten vor dem zweiten Versuch
@@ -122,5 +122,5 @@ jobs:
           packageName: ch.swiftwaterrescue.app
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           releaseName: ${{ inputs.version }} (${{ inputs.nummer }})
-          track: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
+          tracks: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
           status: completed
