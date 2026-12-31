@@ -56,3 +56,4 @@ key.properties
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+__pycache__/

@@ -1,0 +1,154 @@
+# iOS signieren und zu App Store Connect laden. Aufgerufen von ci.yml (main → TestFlight) und release.yml
+# (Release → zusätzlich im App Store zur Prüfung einreichen, nach der Freigabe automatisch veröffentlicht).
+# Läuft im Environment «store»: Die Geheimnisse gibt es nur dort, nur für main und nie für Pull Requests.
+#   IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD, IOS_TEAM_ID
+#   IOS_PROFILE_BASE64 (ch.swiftwaterrescue.app), IOS_PROFILE_EINSATZ_BASE64 (ch.swiftwaterrescue.app.Einsatz)
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (API-Schlüssel von App Store Connect)
+#   FCM_API_KEY, FCM_PROJECT_ID, FCM_SENDER_ID, FCM_APP_ID_IOS (Push)
+# Variablen des Repositorys (optional): IOS_AUTO_RELEASE (Standard true), ASC_LOCALE (Sprachen für «Neue Funktionen», leer = die
+# der veröffentlichten Version), IOS_RUNNER (Standard xcode-27), IOS_XCODE_MAJOR (Standard 27).
+name: iOS signieren und hochladen
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      nummer:
+        description: Build-Nummer, für Android und iOS gleich
+        type: string
+        required: true
+      release:
+        description: true = im App Store zur Prüfung einreichen, false = nur TestFlight
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: ${{ inputs.release && 'App Store' || 'TestFlight' }}
+    # App Store Connect verlangt ab April 2027 das iOS-27-SDK (ITMS-90725)
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    environment: store
+    # Nie abbrechen; getrennte Gruppen, damit ein Test-Build kein wartendes Release verdrängt
+    concurrency:
+      group: appstore-${{ inputs.release && 'release' || 'test' }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Geheimnisse prüfen
+        env:
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          IOS_PROFILE_EINSATZ_BASE64: ${{ secrets.IOS_PROFILE_EINSATZ_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          FCM_APP_ID_IOS: ${{ secrets.FCM_APP_ID_IOS }}
+        run: |
+          # Auch FCM ist Pflicht: Ohne Push kämen Alarme bei geschlossener App nicht an
+          fehlt=""
+          for n in IOS_CERT_P12_BASE64 IOS_PROFILE_BASE64 IOS_PROFILE_EINSATZ_BASE64 IOS_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 \
+                   FCM_API_KEY FCM_PROJECT_ID FCM_SENDER_ID FCM_APP_ID_IOS; do
+            [ -n "${!n}" ] || fehlt="$fehlt $n"
+          done
+          if [ -n "$fehlt" ]; then echo "::error::Im Environment «store» fehlt:$fehlt"; exit 1; fi
+      - uses: actions/checkout@v7
+      - name: Xcode wählen
+        env:
+          MAJOR: ${{ vars.IOS_XCODE_MAJOR || '27' }}
+        run: |
+          x=$(ls -d /Applications/Xcode_"$MAJOR"*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$x" ]; then echo "::error::Kein Xcode $MAJOR auf diesem Runner"; ls -d /Applications/Xcode*; exit 1; fi
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Zertifikat und Profile
+        env:
+          P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          P12_PW: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFIL: ${{ secrets.IOS_PROFILE_BASE64 }}
+          PROFIL_EINSATZ: ${{ secrets.IOS_PROFILE_EINSATZ_BASE64 }}
+          TEAM: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          s="${RUNNER_TEMP:?}/signatur"; mkdir -p "$s"
+          kc="$s/build.keychain-db"; kpw=$(uuidgen)
+          printf '%s' "$P12" | base64 -D > "$s/cert.p12"
+          printf '%s' "$PROFIL" | base64 -D > "$s/app.mobileprovision"
+          printf '%s' "$PROFIL_EINSATZ" | base64 -D > "$s/einsatz.mobileprovision"
+          security create-keychain -p "$kpw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kpw" "$kc"
+          security import "$s/cert.p12" -P "$P12_PW" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kpw" "$kc" > /dev/null
+          security list-keychain -d user -s "$kc"
+          for p in app einsatz; do security cms -D -i "$s/$p.mobileprovision" > "$s/$p.plist"; done
+          python3 tool/ios_signieren.py "$TEAM" "$s/app.plist" "$s/einsatz.plist" "$s/export.plist"
+          ziel="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$ziel"
+          for p in app einsatz; do
+            cp "$s/$p.mobileprovision" "$ziel/$(/usr/libexec/PlistBuddy -c 'Print UUID' "$s/$p.plist").mobileprovision"
+          done
+      - run: flutter pub get
+      - name: IPA bauen
+        env:
+          NAME: ${{ inputs.version }}
+          NUMMER: ${{ inputs.nummer }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          FCM_APP_ID_IOS: ${{ secrets.FCM_APP_ID_IOS }}
+        run: |
+          flutter build ipa --release "--build-name=$NAME" "--build-number=$NUMMER" \
+            "--dart-define=APP_VERSION=$NAME" "--dart-define=APP_BUILD=$NUMMER" \
+            "--dart-define=FCM_API_KEY=$FCM_API_KEY" "--dart-define=FCM_PROJECT_ID=$FCM_PROJECT_ID" \
+            "--dart-define=FCM_SENDER_ID=$FCM_SENDER_ID" "--dart-define=FCM_APP_ID_IOS=$FCM_APP_ID_IOS" \
+            --export-options-plist="${RUNNER_TEMP:?}/signatur/export.plist"
+          # Push im fertigen Paket prüfen: Für TestFlight und App Store muss die Berechtigung «production» sein
+          t=$(mktemp -d)
+          unzip -q build/ios/ipa/*.ipa -d "$t"
+          aps=$(codesign -d --entitlements :- "$t"/Payload/*.app 2>/dev/null | plutil -extract aps-environment raw -o - - || true)
+          if [ "$aps" != production ]; then echo "::error::aps-environment im IPA ist «$aps» statt «production»: kein Push"; exit 1; fi
+      - name: Zu App Store Connect hochladen
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          f=~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
+          # Inhalt der .p8-Datei direkt oder Base64
+          if [[ "$KEY" == *"BEGIN PRIVATE KEY"* ]]; then printf '%s\n' "$KEY" > "$f"; else printf '%s' "$KEY" | base64 -D > "$f"; fi
+          xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+      - name: Im App Store zur Prüfung einreichen
+        if: inputs.release
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          LOCALE: ${{ vars.ASC_LOCALE }}
+          AUTO: ${{ vars.IOS_AUTO_RELEASE || 'true' }}
+          VER: ${{ inputs.version }}
+          BUILD_NR: ${{ inputs.nummer }}
+        run: |
+          command -v fastlane > /dev/null || brew install fastlane
+          export P8=~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
+          export NOTES="$GITHUB_WORKSPACE/ios/fastlane/neue_funktionen.txt"
+          cd ios
+          fastlane einreichen
+      # Der Runner wird nach dem Lauf verworfen; der Schlüsselbund wird trotzdem sofort entfernt
+      - name: Schlüsselbund entfernen
+        if: always()
+        run: security delete-keychain "${RUNNER_TEMP:?}/signatur/build.keychain-db" 2>/dev/null || true

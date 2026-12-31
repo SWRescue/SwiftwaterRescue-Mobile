@@ -1,6 +1,7 @@
 # Prüfung und Builds der App für Android und iOS (ADR 0048 im Server-Repo).
-# Ohne Signierung: Android mit dem Debug-Schlüssel, iOS ohne Codesignatur. Signieren und Hochladen in die Stores folgt;
-# die Schlüssel liegen dann nur im Environment «store» (Freigabe nötig), nie im Repository und nie für PRs aus Forks.
+# Ohne Signierung: Android mit dem Debug-Schlüssel, iOS ohne Codesignatur. Ein Push auf main geht danach signiert in die
+# Testkanäle (Google Play «interner Test», TestFlight), sobald die Variablen ANDROID_SIGNIEREN bzw. IOS_SIGNIEREN = true sind.
+# Die Schlüssel liegen nur im Environment «store», nie im Repository und nie für Pull Requests.
 # Auch als wiederverwendbarer Workflow vom Release aufgerufen (Eingabe version).
 name: CI
 
@@ -15,13 +16,19 @@ on:
         description: 'Versionsnummer (sonst aus VERSION)'
         type: string
         required: false
+    outputs:
+      name:
+        value: ${{ jobs.version.outputs.name }}
+      nummer:
+        value: ${{ jobs.version.outputs.nummer }}
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}-${{ inputs.version || 'stand' }}
-  cancel-in-progress: true
+  # Auf main nicht abbrechen: Dort laufen die Uploads in die Testkanäle (wartende ältere Läufe ersetzt GitHub)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: '3.47.9'
@@ -40,6 +47,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - run: python3 -m unittest discover -s tool -p "*_test.py"
 
   version:
     name: Version und Build-Nummer
@@ -54,12 +62,8 @@ jobs:
       - id: v
         env:
           VERSION: ${{ inputs.version }}
-          BUILD_BASE: ${{ vars.BUILD_BASE || '611212000' }}
-        run: |
-          # Build-Nummer = BUILD_BASE + Anzahl Commits: steigt auf main, ist für CI und Release desselben Commits gleich.
-          # Google Play kennt schon Nummern um 611211921 und lehnt kleinere ab: BUILD_BASE nie verkleinern.
-          echo "name=${VERSION:-$(cat VERSION)}" >> "$GITHUB_OUTPUT"
-          echo "nummer=$((BUILD_BASE + $(git rev-list --count HEAD)))" >> "$GITHUB_OUTPUT"
+          BUILD_BASE: ${{ vars.BUILD_BASE }}
+        run: python3 tool/version.py "$VERSION" >> "$GITHUB_OUTPUT"
 
   android:
     name: Android (unsigniert)
@@ -145,3 +149,26 @@ jobs:
           name: ios-startprobe
           path: ${{ runner.temp }}/startprobe.xcresult
           retention-days: 7
+
+  # Nur ein Push auf main; vom Release aufgerufen (repository_dispatch, von Hand) laufen diese Jobs nicht
+  test-android:
+    name: Testkanal Android
+    needs: [version, android]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANDROID_SIGNIEREN == 'true'
+    uses: ./.github/workflows/store-android.yml
+    with:
+      version: ${{ needs.version.outputs.name }}
+      nummer: ${{ needs.version.outputs.nummer }}
+      release: false
+    secrets: inherit
+
+  test-ios:
+    name: Testkanal iOS
+    needs: [version, ios, ios-startprobe]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.IOS_SIGNIEREN == 'true'
+    uses: ./.github/workflows/store-ios.yml
+    with:
+      version: ${{ needs.version.outputs.name }}
+      nummer: ${{ needs.version.outputs.nummer }}
+      release: false
+    secrets: inherit
