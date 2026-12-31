@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../ausgang.dart' show voruebergehend;
 import '../tresor.dart';
 import 'ctx.dart';
 import 'store.dart';
@@ -65,6 +66,18 @@ Future<Directory> _offDir(IncStore s) async {
 
 bool _offBusy = false;
 
+/// Lädt jeden Eintrag für sich: Liefert der Server einen nicht (z. B. 404, 503), geht es mit dem nächsten weiter; der fehlende
+/// kommt beim nächsten Mal wieder dran. Ohne Verbindung, ohne Anmeldung und bei Überlast (429) endet der Durchgang.
+Future<void> jedenFuerSich<T>(Iterable<T> eintraege, Future<void> Function(T) laden) async {
+  for (final e in eintraege) {
+    try {
+      await laden(e);
+    } on ApiError catch (f) {
+      if (f.offline || f.unauth || f.status == 429) rethrow;
+    }
+  }
+}
+
 /// Offline-Liste von me.docs.off nachführen: fehlende Fassungen laden, alte und nicht mehr gewünschte löschen
 Future<void> docOffSync(IncStore s) async {
   if (_offBusy || s.demo || !jb(docMe(s)['on'])) return;
@@ -79,16 +92,16 @@ Future<void> docOffSync(IncStore s) async {
         await f.delete();
       }
     }
-    for (final e in want.entries) {
+    await jedenFuerSich(want.entries, (e) async {
       final mj = File('${dir.path}/${e.key}_${e.value}.json');
-      if (await mj.exists()) continue;
+      if (await mj.exists()) return;
       final d = await s.api.call('doc', query: {'id': '${e.key}'});
       // nur verschlüsselt (tresor.dart); ohne Schlüssel bleibt der Eintrag online
       if (js(d['kind']) == 'file' && d['file'] != null) await File('${dir.path}/${e.key}_${e.value}.bin').tresorSchreiben(await docBytes(s, e.key));
       await mj.tresorSchreibenText(jsonEncode(d));
-    }
+    });
   } catch (_) {
-    // ohne Verbindung oder Fehler einzelner Einträge: beim nächsten Mal erneut
+    // ohne Verbindung: beim nächsten Mal erneut
   } finally {
     _offBusy = false;
   }
@@ -113,6 +126,19 @@ Future<List<int>?> _offBytes(IncStore s, int id, int ver) async {
 /// Datei eines Eintrags (doc/get, kein JSON)
 Future<List<int>> docBytes(IncStore s, int id) async {
   return (await s.api.datei('doc/get', {'id': '$id', 'dl': '1'}, timeout: const Duration(seconds: 120))).daten;
+}
+
+/// Datei online laden; ohne Verbindung oder bei einer Störung des Servers (z. B. 503) dieselbe Fassung aus der Offline-Ablage.
+/// Fehlende Rechte und gelöschte Einträge (403, 404) bleiben Fehler.
+Future<List<int>> dateiOderAblage(Future<List<int>> Function() online, Future<List<int>?> Function() ablage) async {
+  try {
+    return await online();
+  } on ApiError catch (e) {
+    if (!voruebergehend(e)) rethrow;
+    final b = await ablage();
+    if (b == null) rethrow;
+    return b;
+  }
 }
 
 /// Eintrag laden: online, sonst aus der Offline-Ablage (off = 1)
@@ -868,14 +894,7 @@ class _DocPageState extends State<DocPage> {
       if (b == null) throw ApiError('Datei nicht offline gespeichert');
       return _bytes = b;
     }
-    try {
-      return _bytes = await docBytes(s, id);
-    } on ApiError catch (e) {
-      if (!e.offline) rethrow;
-      final b = await _offBytes(s, id, ji(d['ver']) ?? 1);
-      if (b == null) rethrow;
-      return _bytes = b;
-    }
+    return _bytes = await dateiOderAblage(() => docBytes(s, id), () => _offBytes(s, id, ji(d['ver']) ?? 1));
   }
 
   Future<void> _fetch() async {
