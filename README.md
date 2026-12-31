@@ -193,18 +193,47 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 ### Pipeline (GitHub Actions)
 
 - **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`, danach
-  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte, dazu eine Startprobe im iOS-Simulator. Version aus `VERSION`, Build-Nummer =
-  `BUILD_BASE` (Variable des Repositorys, Standard 611212000) plus Anzahl Commits; Android und iOS erhalten dieselbe Nummer.
+  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte, dazu eine Startprobe im iOS-Simulator.
+  Ein Push auf `main` geht danach signiert in die Testkanäle: Google Play «interner Test» und TestFlight.
 - **Release** (`.github/workflows/release.yml`): Server, Web und App haben eine gemeinsame Versionsnummer. Nach dem Release
   der Plattform startet das Server-Repo diesen Workflow mit der Version (`repository_dispatch`, Typ `release`); von Hand
-  über «Run workflow». Er baut mit dieser Version, setzt den Tag `v<Version>` und legt das GitHub-Release an. Ein Paket hängt nur daran, wenn
-  es signiert ist: Pakete mit Debug-Schlüssel oder ohne Signatur werden nicht veröffentlicht (Herkunft nicht prüfbar).
-- **Signierung (Android)**: Der Job «Android signiert» des Release läuft im Environment `store` (mit Freigabe, nur für
-  `main` und Tags), sobald die Variable `ANDROID_SIGNIEREN` = `true` gesetzt ist. Geheimnisse des Environments:
-  `ANDROID_KEYSTORE_BASE64` (Keystore, Base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-  Mit `ANDROID_SIGNIERT_PFLICHT=1` bricht der Build ohne Schlüssel ab. Die Schlüssel stehen nie im Repository und nie in
-  Workflows von Pull Requests. iOS und die Stores folgen.
-  Google Play kennt bereits Versionscodes um 611211921 und lehnt kleinere ab: `BUILD_BASE` darf nie verkleinert werden.
+  über «Run workflow». Er baut mit dieser Version und **veröffentlicht sie in den Stores**: Google Play «Produktion» für alle,
+  im App Store zur Prüfung eingereicht und nach der Freigabe durch Apple automatisch verteilt. Dazu setzt er den Tag
+  `v<Version>` und legt das GitHub-Release mit der signierten APK an. Pakete mit Debug-Schlüssel oder ohne Signatur werden
+  nicht veröffentlicht (Herkunft nicht prüfbar).
+- **Version und Build-Nummer** (`tool/version.py`): Test-Builds tragen die Version aus `VERSION`; ist sie schon veröffentlicht,
+  die nächste Patch-Version (App Store Connect nimmt zu veröffentlichten Versionen keine Builds mehr an). Build-Nummer =
+  `BUILD_BASE` (Standard 611213000) plus zweimal die Anzahl Commits und Releases, beim Release plus 1; Android und iOS erhalten
+  dieselbe. Beide Stores lehnen kleinere und doppelte Nummern ab: `BUILD_BASE` nie verkleinern.
+- **«Neue Funktionen» im App Store**: `ios/fastlane/neue_funktionen.txt`, vor einem Release bei Bedarf anpassen.
+- Scheitert ein Store, im Lauf «Re-run failed jobs» wählen, nicht den Release neu starten.
+
+### Stores einrichten
+
+Variablen des Repositorys (nicht des Environments):
+
+| Variable | Bedeutung |
+|---|---|
+| `ANDROID_SIGNIEREN`, `IOS_SIGNIEREN` | `true` schaltet den Upload je Store ein, für Test und Release |
+| `PLAY_TRACK`, `PLAY_TRACK_RELEASE` | Kanäle in Google Play, Standard `internal` und `production` |
+| `IOS_AUTO_RELEASE` | `false` = nach der Freigabe durch Apple von Hand veröffentlichen |
+| `ASC_LOCALE` | Sprachen für «Neue Funktionen», mit Komma; leer = die der veröffentlichten Version |
+| `IOS_RUNNER`, `IOS_XCODE_MAJOR` | Runner und Xcode, Standard `xcode-27` und `27` |
+
+Geheimnisse, **nur im Environment `store`** (nur `main`), nie im Repository und nie in Jobs für Pull Requests:
+
+| Geheimnis | Inhalt |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Upload-Schlüssel (Keystore als Base64) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Dienstkonto mit Zugriff in der Play Console |
+| `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_TEAM_ID` | Distribution-Zertifikat (Base64) und Team |
+| `IOS_PROFILE_BASE64` | Profil «App Store Connect» für `ch.swiftwaterrescue.app` (Base64) |
+| `IOS_PROFILE_EINSATZ_BASE64` | Profil «App Store Connect» für `ch.swiftwaterrescue.app.Einsatz` (Base64) |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | API-Schlüssel von App Store Connect |
+| `FCM_API_KEY`, `FCM_PROJECT_ID`, `FCM_SENDER_ID`, `FCM_APP_ID_ANDROID`, `FCM_APP_ID_IOS` | Push, siehe unten |
+
+Fehlt eines, bricht der Upload ab und nennt es. Das Profil der App muss jede Berechtigung aus `Runner.entitlements` enthalten;
+das prüft `tool/ios_signieren.py` vor dem Build.
 
 ### CarPlay und Live-Aktivität (iOS)
 

@@ -1,10 +1,10 @@
 # Release der App (VS-02, ADR 0048 im Server-Repo): Das Server-Repo startet ihn nach seinem Release mit
 # repository_dispatch (Typ «release», client_payload.version). Von Hand: «Run workflow» mit der Version.
-# Baut mit genau dieser Version, setzt den Tag vX.Y.Z auf den aktuellen Stand von main und legt das GitHub-Release
-# an. Als Paket hängt nur eine signierte APK am Release: Der Job «Android signiert» läuft im Environment «store» und nur,
-# wenn die Variable ANDROID_SIGNIEREN = true gesetzt ist (Geheimnisse ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Pakete mit Debug-Schlüssel oder ohne Signatur werden nicht veröffentlicht:
-# Ihre Herkunft liesse sich nicht prüfen. VERSION im Repo kommt über den PR «Abgleich mit dem Server», nicht von hier.
+# Baut mit genau dieser Version, lädt sie in die Stores (Google Play «Produktion», App Store samt Einreichung zur Prüfung),
+# setzt den Tag vX.Y.Z auf den aktuellen Stand von main und legt das GitHub-Release mit der signierten APK an.
+# Die Stores laufen nur mit den Variablen ANDROID_SIGNIEREN bzw. IOS_SIGNIEREN = true (Geheimnisse siehe store-android.yml und
+# store-ios.yml). Pakete mit Debug-Schlüssel oder ohne Signatur werden nicht veröffentlicht: Ihre Herkunft liesse sich nicht
+# prüfen. VERSION im Repo kommt über den PR «Abgleich mit dem Server», nicht von hier.
 name: Release
 
 on:
@@ -48,61 +48,41 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
-  android-signiert:
-    name: Android signiert
-    needs: [version, bauen]
+  android:
+    name: Google Play
+    needs: bauen
     if: vars.ANDROID_SIGNIEREN == 'true'
-    runs-on: ubuntu-latest
-    environment: store
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.9'
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: APK bauen und signieren
-        env:
-          NAME: ${{ needs.version.outputs.version }}
-          BUILD_BASE: ${{ vars.BUILD_BASE || '611212000' }}
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_SIGNIERT_PFLICHT: '1'
-        run: |
-          # Schlüssel nur in den Arbeitsordner des Laufs, nie ins Repository
-          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
-          NUMMER=$((BUILD_BASE + $(git rev-list --count HEAD)))
-          flutter build apk --release --build-name="$NAME" --build-number="$NUMMER" --dart-define=APP_VERSION="$NAME" --dart-define=APP_BUILD="$NUMMER"
-          rm -f "$ANDROID_KEYSTORE_PATH"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android-apk-signiert
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
+    uses: ./.github/workflows/store-android.yml
+    with:
+      version: ${{ needs.bauen.outputs.name }}
+      nummer: ${{ needs.bauen.outputs.nummer }}
+      release: true
+    secrets: inherit
+
+  ios:
+    name: App Store
+    needs: bauen
+    if: vars.IOS_SIGNIEREN == 'true'
+    uses: ./.github/workflows/store-ios.yml
+    with:
+      version: ${{ needs.bauen.outputs.name }}
+      nummer: ${{ needs.bauen.outputs.nummer }}
+      release: true
+    secrets: inherit
 
   veroeffentlichen:
     name: GitHub-Release
-    needs: [version, bauen, android-signiert]
-    # auch ohne Signierung (Job übersprungen): dann ohne Paket
-    if: ${{ !cancelled() && needs.bauen.result == 'success' && (needs.android-signiert.result == 'success' || needs.android-signiert.result == 'skipped') }}
+    # Ohne den App Store: Scheitert er, lässt sich sein Job allein wiederholen, ohne Tag und Release doppelt anzulegen.
+    # Auch ohne Signierung (Job übersprungen): dann ohne Paket
+    needs: [version, bauen, android]
+    if: ${{ !cancelled() && needs.bauen.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: needs.android-signiert.result == 'success'
+        if: needs.android.result == 'success'
         with:
           name: android-apk-signiert
           path: pakete

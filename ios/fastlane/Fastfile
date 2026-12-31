@@ -1,0 +1,44 @@
+# Aufgerufen von .github/workflows/store-ios.yml nach dem Upload. Texte und Bildschirmfotos der Store-Seite übernimmt
+# App Store Connect von der veröffentlichten Version; «Neue Funktionen» steht in neue_funktionen.txt.
+KENNUNG = 'ch.swiftwaterrescue.app'
+
+lane :einreichen do
+  app_store_connect_api_key(key_id: ENV['KEY_ID'], issuer_id: ENV['ISSUER'], key_filepath: ENV['P8'])
+  app = Spaceship::ConnectAPI::App.find(KENNUNG)
+  UI.user_error!("App #{KENNUNG} in App Store Connect nicht gefunden") unless app
+
+  # Direkt nach dem Upload ist der Build noch nicht sichtbar: alle 30 s nachfragen, höchstens 45 Minuten
+  ende = Time.now + 45 * 60
+  loop do
+    build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: ENV['VER'], build_number: ENV['BUILD_NR']).first
+    stand = build&.processing_state
+    break if stand == 'VALID'
+    UI.user_error!("Build #{ENV['BUILD_NR']} wurde von App Store Connect abgelehnt (#{stand})") if %w[FAILED INVALID].include?(stand)
+    UI.user_error!("Build #{ENV['BUILD_NR']} ist noch nicht verarbeitet (#{stand || 'nicht sichtbar'}): in App Store Connect von Hand einreichen") if Time.now > ende
+    UI.message("Warte auf Build #{ENV['BUILD_NR']} (#{stand || 'noch nicht sichtbar'}) …")
+    sleep 30
+  end
+
+  # Nur Sprachen der veröffentlichten Version: Andere legte deliver unvollständig an, und Apple lehnte ab
+  sprachen = ENV['LOCALE'].to_s.split(',').map(&:strip).reject(&:empty?)
+  if sprachen.empty?
+    live = app.get_live_app_store_version
+    sprachen = live ? live.get_app_store_version_localizations.map(&:locale) : []
+  end
+  UI.user_error!('Keine Sprache der Store-Seite gefunden: Variable ASC_LOCALE setzen (z. B. de-DE)') if sprachen.empty?
+  neu = File.read(ENV['NOTES'], encoding: 'UTF-8').strip[0, 4000]
+
+  deliver(
+    app_identifier: KENNUNG,
+    app_version: ENV['VER'],
+    build_number: ENV['BUILD_NR'],
+    skip_binary_upload: true,
+    skip_screenshots: true,
+    release_notes: sprachen.to_h { |s| [s, neu] },
+    submit_for_review: true,
+    automatic_release: ENV['AUTO'] == 'true',
+    submission_information: { export_compliance_uses_encryption: false, add_id_info_uses_idfa: false },
+    run_precheck_before_submit: false,
+    force: true
+  )
+end

@@ -1,0 +1,126 @@
+# Android signieren und in Google Play laden. Aufgerufen von ci.yml (main → interner Test) und release.yml (Release → Produktion).
+# Läuft im Environment «store»: Die Geheimnisse gibt es nur dort, nur für main und nie für Pull Requests.
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, PLAY_SERVICE_ACCOUNT_JSON
+#   FCM_API_KEY, FCM_PROJECT_ID, FCM_SENDER_ID, FCM_APP_ID_ANDROID (Push)
+# Variablen des Repositorys (optional): PLAY_TRACK (main, Standard internal), PLAY_TRACK_RELEASE (Release, Standard production).
+name: Android signieren und hochladen
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      nummer:
+        description: Build-Nummer (Versionscode), für Android und iOS gleich
+        type: string
+        required: true
+      release:
+        description: true = Produktion und signierte APK als Artefakt, false = Testkanal
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Google Play (${{ inputs.release && 'Produktion' || 'Test' }})
+    runs-on: ubuntu-latest
+    environment: store
+    # Nie abbrechen; getrennte Gruppen, damit ein Test-Build kein wartendes Release verdrängt
+    concurrency:
+      group: play-${{ inputs.release && 'release' || 'test' }}
+      cancel-in-progress: false
+    steps:
+      - name: Geheimnisse prüfen
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          FCM_APP_ID_ANDROID: ${{ secrets.FCM_APP_ID_ANDROID }}
+        run: |
+          # Auch FCM ist Pflicht: Ohne Push kämen Alarme bei geschlossener App verspätet an
+          fehlt=""
+          for n in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON \
+                   FCM_API_KEY FCM_PROJECT_ID FCM_SENDER_ID FCM_APP_ID_ANDROID; do
+            [ -n "${!n}" ] || fehlt="$fehlt $n"
+          done
+          if [ -n "$fehlt" ]; then echo "::error::Im Environment «store» fehlt:$fehlt"; exit 1; fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: AAB und APK bauen und signieren
+        env:
+          NAME: ${{ inputs.version }}
+          NUMMER: ${{ inputs.nummer }}
+          RELEASE: ${{ inputs.release }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNIERT_PFLICHT: '1'
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          FCM_APP_ID_ANDROID: ${{ secrets.FCM_APP_ID_ANDROID }}
+        run: |
+          # Schlüssel nur in den Arbeitsordner des Laufs, nie ins Repository
+          export ANDROID_KEYSTORE_PATH="${RUNNER_TEMP:?}/release.jks"
+          trap 'rm -f "${RUNNER_TEMP:?}/release.jks"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          args=(--release "--build-name=$NAME" "--build-number=$NUMMER"
+            "--dart-define=APP_VERSION=$NAME" "--dart-define=APP_BUILD=$NUMMER"
+            "--dart-define=FCM_API_KEY=$FCM_API_KEY" "--dart-define=FCM_PROJECT_ID=$FCM_PROJECT_ID"
+            "--dart-define=FCM_SENDER_ID=$FCM_SENDER_ID" "--dart-define=FCM_APP_ID_ANDROID=$FCM_APP_ID_ANDROID")
+          flutter build appbundle "${args[@]}"
+          # Die APK hängt am GitHub-Release, der Test-Build braucht sie nicht
+          if [ "$RELEASE" = true ]; then flutter build apk "${args[@]}"; fi
+      - uses: actions/upload-artifact@v7
+        if: inputs.release
+        with:
+          name: android-apk-signiert
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      # Fremde Action mit Zugang zu Google Play: auf den Commit festgelegt
+      - name: In Google Play hochladen
+        id: play
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ch.swiftwaterrescue.app
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseName: ${{ inputs.version }} (${{ inputs.nummer }})
+          track: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
+          status: completed
+      # Laufen Test-Build und Release gleichzeitig, verfällt bei Google die Bearbeitung des einen («This edit has expired»)
+      - name: Warten vor dem zweiten Versuch
+        if: steps.play.outcome == 'failure'
+        run: |
+          echo "::warning::Upload in Google Play fehlgeschlagen, zweiter Versuch in 90 Sekunden"
+          sleep 90
+      - name: In Google Play hochladen (zweiter Versuch)
+        if: steps.play.outcome == 'failure'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ch.swiftwaterrescue.app
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseName: ${{ inputs.version }} (${{ inputs.nummer }})
+          track: ${{ inputs.release && (vars.PLAY_TRACK_RELEASE || 'production') || (vars.PLAY_TRACK || 'internal') }}
+          status: completed
