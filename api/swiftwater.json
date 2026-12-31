@@ -4968,7 +4968,7 @@
         "tags": [
           "Einsatz"
         ],
-        "summary": "Ganzer Stand eines Einsatzes für die Einsatz-App; Daten ausgeschalteter Funktionen fehlen (FU-02).",
+        "summary": "Ganzer Stand eines Einsatzes für die Einsatz-App; Daten ausgeschalteter Funktionen fehlen (FU-02). Mit «If-None-Match» 304, wenn sich nichts geändert hat.",
         "operationId": "LageAbfragen",
         "parameters": [
           {
@@ -5029,6 +5029,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "Not Modified"
           }
         }
       }
@@ -35397,6 +35400,13 @@
               "$ref": "#/components/schemas/PeilungDto"
             },
             "description": "Gezeigte Richtungen zur letzten Sichtung (Issue #288), nur für Teilnehmende und die Leitung."
+          },
+          "stand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kennung des Inhalts ohne die Standorte (ADR 0115): Weicht sie von jener der Standorte ab, die Lage neu laden. Leer nach dem Ende."
           }
         },
         "description": "Ganze Lage eines Einsatzes für die Einsatz-App; Teile ausgeschalteter Funktionen sind leer (FU-02)."
