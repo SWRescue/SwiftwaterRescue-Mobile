@@ -66,6 +66,18 @@ Future<Directory> _offDir(IncStore s) async {
 
 bool _offBusy = false;
 
+/// Lädt jeden Eintrag für sich: Liefert der Server einen nicht (z. B. 404, 503), geht es mit dem nächsten weiter; der fehlende
+/// kommt beim nächsten Mal wieder dran. Ohne Verbindung, ohne Anmeldung und bei Überlast (429) endet der Durchgang.
+Future<void> jedenFuerSich<T>(Iterable<T> eintraege, Future<void> Function(T) laden) async {
+  for (final e in eintraege) {
+    try {
+      await laden(e);
+    } on ApiError catch (f) {
+      if (f.offline || f.unauth || f.status == 429) rethrow;
+    }
+  }
+}
+
 /// Offline-Liste von me.docs.off nachführen: fehlende Fassungen laden, alte und nicht mehr gewünschte löschen
 Future<void> docOffSync(IncStore s) async {
   if (_offBusy || s.demo || !jb(docMe(s)['on'])) return;
@@ -80,16 +92,16 @@ Future<void> docOffSync(IncStore s) async {
         await f.delete();
       }
     }
-    for (final e in want.entries) {
+    await jedenFuerSich(want.entries, (e) async {
       final mj = File('${dir.path}/${e.key}_${e.value}.json');
-      if (await mj.exists()) continue;
+      if (await mj.exists()) return;
       final d = await s.api.call('doc', query: {'id': '${e.key}'});
       // nur verschlüsselt (tresor.dart); ohne Schlüssel bleibt der Eintrag online
       if (js(d['kind']) == 'file' && d['file'] != null) await File('${dir.path}/${e.key}_${e.value}.bin').tresorSchreiben(await docBytes(s, e.key));
       await mj.tresorSchreibenText(jsonEncode(d));
-    }
+    });
   } catch (_) {
-    // ohne Verbindung oder Fehler einzelner Einträge: beim nächsten Mal erneut
+    // ohne Verbindung: beim nächsten Mal erneut
   } finally {
     _offBusy = false;
   }
