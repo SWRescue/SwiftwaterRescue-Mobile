@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../ausgang.dart' show voruebergehend;
 import '../tresor.dart';
 import 'ctx.dart';
 import 'store.dart';
@@ -113,6 +114,19 @@ Future<List<int>?> _offBytes(IncStore s, int id, int ver) async {
 /// Datei eines Eintrags (doc/get, kein JSON)
 Future<List<int>> docBytes(IncStore s, int id) async {
   return (await s.api.datei('doc/get', {'id': '$id', 'dl': '1'}, timeout: const Duration(seconds: 120))).daten;
+}
+
+/// Datei online laden; ohne Verbindung oder bei einer Störung des Servers (z. B. 503) dieselbe Fassung aus der Offline-Ablage.
+/// Fehlende Rechte und gelöschte Einträge (403, 404) bleiben Fehler.
+Future<List<int>> dateiOderAblage(Future<List<int>> Function() online, Future<List<int>?> Function() ablage) async {
+  try {
+    return await online();
+  } on ApiError catch (e) {
+    if (!voruebergehend(e)) rethrow;
+    final b = await ablage();
+    if (b == null) rethrow;
+    return b;
+  }
 }
 
 /// Eintrag laden: online, sonst aus der Offline-Ablage (off = 1)
@@ -868,14 +882,7 @@ class _DocPageState extends State<DocPage> {
       if (b == null) throw ApiError('Datei nicht offline gespeichert');
       return _bytes = b;
     }
-    try {
-      return _bytes = await docBytes(s, id);
-    } on ApiError catch (e) {
-      if (!e.offline) rethrow;
-      final b = await _offBytes(s, id, ji(d['ver']) ?? 1);
-      if (b == null) rethrow;
-      return _bytes = b;
-    }
+    return _bytes = await dateiOderAblage(() => docBytes(s, id), () => _offBytes(s, id, ji(d['ver']) ?? 1));
   }
 
   Future<void> _fetch() async {
