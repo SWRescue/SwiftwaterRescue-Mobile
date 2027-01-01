@@ -15176,6 +15176,96 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/regen": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Regen am Einsatzort: jetzt, in der nächsten Stunde alle zehn Minuten und in den nächsten sechs Stunden mit wahrscheinlichem Bereich.",
+        "operationId": "RegenAmEinsatzortAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegenAmOrtDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/rettlinge": {
       "post": {
         "tags": [
@@ -26807,6 +26897,375 @@
         }
       }
     },
+    "/api/t/{mandant}/umwelt/wetter": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Aktuelle Lage: Zeit des neusten Regenbildes und Blitzgebiete; Zugang wie bei den Unwetterwarnungen.",
+        "operationId": "WetterlageAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WetterlageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/blitze": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Blitzgebiete der 30 Minuten vor einer Zeit, höchstens sechs Stunden zurück.",
+        "operationId": "BlitzlageAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zeit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlitzlageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/regen": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Regenbild (PNG) zu einer Zeit, ohne Zeit das neuste; mit «prognose» jenes der Stunde bis zu dieser Zeit, mit «stand» das aus dem Radarbild von dann berechnete.",
+        "operationId": "RegenbildAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zeit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "prognose",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "stand",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/verlauf": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Zeitpunkte für «Verlauf und Prognose»: sechs Stunden zurück und voraus, die nächste Stunde in Schritten von zehn Minuten.",
+        "operationId": "WetterverlaufAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WetterverlaufDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/umwelt/windstationen": {
       "get": {
         "tags": [
@@ -33322,6 +33781,133 @@
           }
         },
         "description": "Beendeter Einsatz, auf den sich ein Folgeeinsatz beziehen kann (EI-28)."
+      },
+      "BildgrenzenDto": {
+        "required": [
+          "sued",
+          "west",
+          "nord",
+          "ost"
+        ],
+        "type": "object",
+        "properties": {
+          "sued": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Südrand.",
+            "format": "double"
+          },
+          "west": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Westrand.",
+            "format": "double"
+          },
+          "nord": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Nordrand.",
+            "format": "double"
+          },
+          "ost": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Ostrand.",
+            "format": "double"
+          }
+        },
+        "description": "Ausschnitt eines Wetterbildes in Grad (WGS84); das Bild liegt in Web-Mercator genau darin."
+      },
+      "BlitzgebietDto": {
+        "required": [
+          "alter",
+          "breite",
+          "laenge",
+          "ringe"
+        ],
+        "type": "object",
+        "properties": {
+          "alter": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "0, 10 oder 20: Mindestens so viele Minuten vor dem Stand.",
+            "format": "int32"
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Ort für das Zeichen.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Ort für das Zeichen.",
+            "format": "double"
+          },
+          "ringe": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "format": "double"
+                }
+              }
+            },
+            "description": "Umrisse als Listen von [Breite, Länge]; auch Löcher."
+          }
+        },
+        "description": "Fläche mit Blitzen."
+      },
+      "BlitzlageDto": {
+        "required": [
+          "zeit",
+          "blitze"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Stand.",
+            "format": "date-time"
+          },
+          "blitze": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlitzgebietDto"
+            },
+            "description": "Gebiete der 30 Minuten davor."
+          }
+        },
+        "description": "Blitzgebiete zu einem Zeitpunkt."
       },
       "BootsstandDto": {
         "required": [
@@ -53198,6 +53784,171 @@
         },
         "description": "Regel erfassen oder ändern."
       },
+      "RegenAmOrtDto": {
+        "required": [
+          "jetztMmH",
+          "radarZeit",
+          "naechste",
+          "ort",
+          "distanzM",
+          "prognoseStand",
+          "stunden"
+        ],
+        "type": "object",
+        "properties": {
+          "jetztMmH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Regenrate des Radars in mm/h; leer ohne Messung.",
+            "format": "double"
+          },
+          "radarZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit dazu.",
+            "format": "date-time"
+          },
+          "naechste": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegenschrittDto"
+            },
+            "description": "Nächste Stunde, auf dem Server aus diesem Radarbild berechnet; leer, wenn es fehlt oder zu alt ist."
+          },
+          "ort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ort der Prognose; leer, wenn keiner nahe genug liegt."
+          },
+          "distanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Abstand des Prognoseorts.",
+            "format": "double"
+          },
+          "prognoseStand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann die Prognose gerechnet wurde.",
+            "format": "date-time"
+          },
+          "stunden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegenstundeDto"
+            },
+            "description": "Die nächsten sechs Stunden."
+          }
+        },
+        "description": "Regen am Einsatzort."
+      },
+      "RegenschrittDto": {
+        "required": [
+          "zeit",
+          "mmH"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "mmH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Regenrate in mm/h.",
+            "format": "double"
+          }
+        },
+        "description": "Erwartete Regenrate zu einem Zeitpunkt."
+      },
+      "RegenstufeDto": {
+        "required": [
+          "ab",
+          "farbe"
+        ],
+        "type": "object",
+        "properties": {
+          "ab": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Untergrenze in mm/h, bei der Prognose in mm je Stunde.",
+            "format": "double"
+          },
+          "farbe": {
+            "type": "string",
+            "description": "Farbe (#RRGGBB)."
+          }
+        },
+        "description": "Farbstufe des Regens."
+      },
+      "RegenstundeDto": {
+        "required": [
+          "bis",
+          "mm",
+          "tief",
+          "hoch"
+        ],
+        "type": "object",
+        "properties": {
+          "bis": {
+            "type": "string",
+            "description": "Ende der Stunde.",
+            "format": "date-time"
+          },
+          "mm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Menge in mm.",
+            "format": "double"
+          },
+          "tief": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "10-Prozent-Wert oder leer.",
+            "format": "double"
+          },
+          "hoch": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "90-Prozent-Wert oder leer.",
+            "format": "double"
+          }
+        },
+        "description": "Regenmenge einer Stunde."
+      },
       "ReservationAnfrage": {
         "required": [
           "von",
@@ -59500,6 +60251,122 @@
           }
         },
         "description": "Webansicht der nativen App (NT-11): die bisherige Webansicht-Sitzung dieser App, die dabei endet."
+      },
+      "WetterlageDto": {
+        "required": [
+          "regenAn",
+          "blitzeAn",
+          "prognoseAn",
+          "regenZeit",
+          "blitzeZeit",
+          "grenzen",
+          "stufen",
+          "blitze",
+          "laedt"
+        ],
+        "type": "object",
+        "properties": {
+          "regenAn": {
+            "type": "boolean",
+            "description": "Das Regenradar ist auf der Plattform eingeschaltet."
+          },
+          "blitzeAn": {
+            "type": "boolean",
+            "description": "Die Blitzgebiete sind auf der Plattform eingeschaltet."
+          },
+          "prognoseAn": {
+            "type": "boolean",
+            "description": "Die Regenprognose ist auf der Plattform eingeschaltet."
+          },
+          "regenZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit des neusten Radarbildes; leer, wenn es keines oder nur ein über eine Stunde altes gibt.",
+            "format": "date-time"
+          },
+          "blitzeZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Stand der Blitzgebiete; leer, wenn es keinen oder nur einen über eine Stunde alten gibt.",
+            "format": "date-time"
+          },
+          "grenzen": {
+            "description": "Ausschnitt der Regenbilder.",
+            "$ref": "#/components/schemas/BildgrenzenDto"
+          },
+          "stufen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegenstufeDto"
+            },
+            "description": "Farbstufen der Regenbilder."
+          },
+          "blitze": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlitzgebietDto"
+            },
+            "description": "Blitzgebiete der letzten 30 Minuten vor dem Stand."
+          },
+          "laedt": {
+            "type": "boolean",
+            "description": "Eine Quelle lädt noch; in einigen Sekunden erneut fragen."
+          }
+        },
+        "description": "Aktuelle Lage von Regen und Blitzen (Issue #382)."
+      },
+      "WetterverlaufDto": {
+        "required": [
+          "gemessen",
+          "berechnet",
+          "prognose",
+          "prognoseStand",
+          "laedt"
+        ],
+        "type": "object",
+        "properties": {
+          "gemessen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Radarbilder der letzten sechs Stunden, ältestes zuerst."
+          },
+          "berechnet": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Nächste Stunde in Schritten von zehn Minuten, auf dem Server aus dem neusten Radarbild berechnet; leer, wenn es fehlt oder zu alt ist."
+          },
+          "prognose": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Ende der Prognosestunden nach dem Berechneten, nächste zuerst; leer ohne Prognose."
+          },
+          "prognoseStand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann die Prognose gerechnet wurde.",
+            "format": "date-time"
+          },
+          "laedt": {
+            "type": "boolean",
+            "description": "Berechnung oder Prognose lädt noch; in einigen Sekunden erneut fragen."
+          }
+        },
+        "description": "Zeitpunkte für «Verlauf und Prognose»."
       },
       "WiederherstellungscodesDto": {
         "required": [
