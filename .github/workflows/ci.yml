@@ -3,7 +3,8 @@
 # Testkanäle (Google Play «interner Test», TestFlight), sobald die Variablen ANDROID_SIGNIEREN bzw. IOS_SIGNIEREN = true sind.
 # Die Schlüssel liegen nur im Environment «store», nie im Repository und nie für Pull Requests.
 # Kurze Laufzeit: Die Builds warten nicht auf die Tests. Auf main entfallen die unsignierten Builds, wenn der signierte folgt.
-# In Pull Requests baut iOS nur bei Änderungen an nativem Code oder Abhängigkeiten für das Gerät, die Startprobe läuft sonst immer.
+# In Pull Requests laufen die iOS-Jobs (Build für das Gerät, Startprobe) nur bei Änderungen an nativem Code oder Abhängigkeiten.
+# Auf main läuft die Startprobe immer, TestFlight wartet darauf.
 # Der Abgleich mit dem Server (nur API-Vertrag, Demo-Szenarien, VERSION) braucht in Pull Requests nur Analyse und Tests.
 # Auch als wiederverwendbarer Workflow vom Release aufgerufen (Eingabe version).
 name: CI
@@ -173,7 +174,8 @@ jobs:
   ios-startprobe:
     name: iOS (Startprobe im Simulator)
     needs: version
-    if: needs.version.outputs.app == 'true'
+    # In Pull Requests nur bei nativen Änderungen, sonst (main, Release, von Hand) immer
+    if: needs.version.outputs.ios == 'true'
     # Intel: Bei den ARM-Macs (macos-latest, xcode-27) fehlen GitHub oft freie, Jobs warten oder verfallen nach 15 Minuten
     runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-26-intel' }}
     steps:

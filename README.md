@@ -192,9 +192,10 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 
 ### Pipeline (GitHub Actions)
 
-- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test` sowie
-  eine Startprobe im iOS-Simulator. In PRs gleichzeitig Android (APK, Debug-Schlüssel) als Artefakt; iOS (IPA ohne
-  Codesignatur) nur bei Änderungen an `ios/`, `packages/`, `pubspec.*` oder `ci.yml`, sonst ist der Job übersprungen.
+- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`.
+  In PRs gleichzeitig Android (APK, Debug-Schlüssel) als Artefakt; iOS (IPA ohne Codesignatur und Startprobe im Simulator)
+  nur bei Änderungen an `ios/`, `packages/`, `pubspec.*` oder `ci.yml`, sonst sind diese Jobs übersprungen. Auf `main` läuft
+  die Startprobe immer: Startfehler durch reinen Dart-Code zeigen sich erst dort, aber vor TestFlight.
   Ändert ein PR nur `api/swiftwater.json`, `assets/demo/` oder `VERSION` («Abgleich mit dem Server»), laufen bloss Analyse
   und Tests, ohne Builds und Startprobe.
   Ein Push auf `main` geht nach den Tests (iOS auch nach der Startprobe) signiert in die Testkanäle: Google Play «interner
