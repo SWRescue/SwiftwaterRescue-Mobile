@@ -15,6 +15,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'accounts.dart';
 import 'api.dart';
 import 'demo_szenario.dart';
+import 'demo_wetter.dart';
 import 'inc/hochwasser_regeln.dart';
 import 'inc/kontrolle_regeln.dart';
 import 'inc/rueckzug_regeln.dart' show rzArtName, rzArten, rzGrundName;
@@ -2475,9 +2476,27 @@ class Demo {
     return o is Map<String, dynamic> ? o : {'data': o};
   }
 
+  /// Datei einer Route wie Api.datei; im Demo gibt es nur das erfundene Regenbild
+  Future<({List<int> daten, String typ})> datei(String route, Map<String, String> q) async {
+    final zeit = DateTime.tryParse(q['zeit'] ?? '');
+    if (route != 'wetter/regen' || zeit == null) throw ApiError('Im Demo-Modus nicht verfügbar', 404);
+    return (daten: demoRegenbild(zeit), typ: 'image/png');
+  }
+
+  /// Das erfundene Wetter zieht über den Einsatz, ohne Einsatz über das Gebiet des Szenarios
+  LatLng get _wetterMitte => _inc?.lat != null && _inc?.lon != null ? LatLng(_inc!.lat!, _inc!.lon!) : LatLng(_sp[0], _sp[1]);
+
   dynamic _handle(String r, _J b, Map<String, String> q) {
     final t = _now();
     switch (r) {
+      case 'wetter':
+        return demoWetterlage(_wetterMitte, DateTime.now());
+      case 'wetter/verlauf':
+        return demoWetterverlauf(DateTime.now());
+      case 'wetter/blitze':
+        return demoBlitzlage(_wetterMitte, DateTime.parse(q['zeit']!));
+      case 'wetter/ort':
+        return demoRegenAmOrt(DateTime.now());
       case 'login':
         return {'token': 'demo'};
       case 'logout':

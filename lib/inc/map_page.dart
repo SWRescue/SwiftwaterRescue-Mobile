@@ -89,6 +89,7 @@ import 'verfuegbarkeit.dart';
 import 'voice.dart';
 import 'vorwarnung.dart';
 import 'web.dart' show webSpeicherLeeren;
+import 'wetter.dart';
 import 'status.dart';
 import 'wtime.dart';
 import '../i18n.dart';
@@ -901,11 +902,12 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                           maxNativeZoom: f.nat,
                           maxZoom: 19,
                           tileDisplay: TileDisplay.instantaneous(opacity: (s.fachDeck / 100 * f.deck).clamp(0.05, 1).toDouble())),
+                    Wetterebenen(s.wetter), // Regen und Blitze über den Fachkarten, unter allen Einsatzebenen
                     ..._layers(context),
                     // Quellenangabe der Grundkarte (und Luftbild); seit flutter_map 8.4 als ExpandableAttributionLayer
                     ExpandableAttributionLayer(
                         customButtonTooltipTextBuilder: (offen) => offen ? 'Quellen ausblenden' : 'Quellen anzeigen',
-                        expandedBuilder: (_) => Text([prov.attrText, ...{for (final f in s.fachSichtbar) f.attr}, if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | '))),
+                        expandedBuilder: (_) => ListenableBuilder(listenable: s.wetter, builder: (_, _) => Text([prov.attrText, ...{for (final f in s.fachSichtbar) f.attr}, ...wetterQuellen(s.wetter), if (_airOn && _air?['src'] is Map) js(jm(_air!['src'])['name'])].join(' | ')))),
                   ]),
               // neben dem offenen Fenster statt darunter
               Positioned(left: 0, top: 0, right: (pw != null && !narrow) ? 400 : 0, child: _topBar()),
@@ -931,7 +933,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                       _buttons(),
                     ]))),
               // Hinweis zum Suchgebiet unten links, nicht über dem offenen Menü «Kamerafokus»; die Sprechtaste (Funk, Issue #113) steht links darüber, der Hinweis bleibt an seinem Platz
-              if (!_camOpen && (note != null || stufen != null || (pw == null && voiceFab(context, s.vx) != null)))
+              if (!_camOpen && !(narrow && pw != null && note == null && stufen == null))
                 Positioned(
                     left: 10,
                     right: ((pw != null && !narrow) ? 402 : 0) + ((narrow && pw != null) ? 10 : _knopfBreite + 8),
@@ -941,6 +943,8 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                       if (pw == null && voiceFab(context, s.vx) != null) ...[voiceFab(context, s.vx)!, const SizedBox(height: 8)],
                       if (stufen != null) ...[stufen, if (note != null) const SizedBox(height: 6)],
                       if (note != null) Align(alignment: Alignment.bottomLeft, child: note),
+                      // Zeit der Wetterdaten, Leiste «Verlauf und Prognose» oder «Regen am Einsatzort»
+                      if (!_picking && !(narrow && pw != null)) Padding(padding: const EdgeInsets.only(top: 6), child: Wetterfuss(s.wetter)),
                     ]))),
               // Personeninfo über den Kartenknöpfen, ganz im Bild und neben dem Notruf (SWRescue/SwiftwaterRescue#278)
               if (!(narrow && pw != null)) ?_pinfoFenster((pw != null && !narrow) ? 400 : 0),

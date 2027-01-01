@@ -1022,6 +1022,8 @@ class Bruecke {
           pfad = _t('dokumente/eintraege/${Ids.muss(q['id'])}/datei');
         case 'voice/get':
           pfad = _e('funk/durchsagen/${Ids.muss(q['id'])}/audio');
+        case 'wetter/regen':
+          pfad = _t('umwelt/wetter/regen${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit'], 'prognose': q['prognose'] == '1' ? 'true' : null, 'stand': q['stand']})}');
         default:
           throw ApiError('Auf dem neuen Server noch nicht verfügbar', 501);
       }
@@ -3118,6 +3120,23 @@ class Bruecke {
     };
   }
 
+  // ---- Regenradar, Regenprognose und Blitzgebiete ----
+  // Kein Gegenstück in der PHP-Version: Die Antworten gehen unverändert weiter (Zeiten ISO 8601). Der Einsatz steht ausdrücklich in
+  // der Anfrage (inc), ohne ihn gilt die Übersicht «auch ohne Einsatz».
+
+  static String? _wetterEinsatz(Map<String, String> q) => q['inc'] == null ? null : Ids.muss(q['inc']);
+
+  /// «?a=1&b=2» aus den gesetzten Werten, leer ohne
+  static String _abfrage(Map<String, String?> w) {
+    final l = [for (final e in w.entries) if (e.value != null) '${e.key}=${Uri.encodeQueryComponent(e.value!)}'];
+    return l.isEmpty ? '' : '?${l.join('&')}';
+  }
+
+  Future<J> _wetter(Map<String, String> q) async => await _get(_t('umwelt/wetter${_abfrage({'einsatz': _wetterEinsatz(q)})}')) as J;
+  Future<J> _wetterverlauf(Map<String, String> q) async => await _get(_t('umwelt/wetter/verlauf${_abfrage({'einsatz': _wetterEinsatz(q)})}')) as J;
+  Future<J> _wetterblitze(Map<String, String> q) async => await _get(_t('umwelt/wetter/blitze${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}')) as J;
+  Future<J> _wetterOrt(Map<String, String> q) async => await _get(_t('einsaetze/${Ids.muss(q['inc'])}/regen')) as J;
+
   // ---- AI-Assistent ----
 
   static const _assistentModi = {'Aus': 'off', 'AufAbruf': 'cmd', 'Begleitend': 'comp'};
@@ -4288,6 +4307,10 @@ class Bruecke {
     'hydro/flow': (b, body, _) => b._stationsgeschwindigkeit(body),
     'hydro/reaches/map': (b, _, _) => b._fliessKarte(),
     'meteo': (b, _, _) => b._unwetter(),
+    'wetter': (b, _, q) => b._wetter(q),
+    'wetter/verlauf': (b, _, q) => b._wetterverlauf(q),
+    'wetter/blitze': (b, _, q) => b._wetterblitze(q),
+    'wetter/ort': (b, _, q) => b._wetterOrt(q),
     'ai/ask': (b, body, _) => b._assistentFragen(body),
     'hydro/along': (b, body, _) => b._fliessStrecke(body),
     'incident/flow/area': (b, body, _) => b._fliessBereich(body),

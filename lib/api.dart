@@ -119,6 +119,7 @@ class Api {
   /// Datei einer Route (photo/get, doc/get, voice/get): Inhalt und Content-Type; Fehler als [ApiError].
   /// Konten auf einem neuen Server laden über die Brücke (ADR 0043).
   Future<({List<int> daten, String typ})> datei(String route, Map<String, String> query, {Duration timeout = const Duration(seconds: 60)}) async {
+    if (isDemoBase(base)) return Demo.i.datei(route, query);
     if (istNeu(token)) {
       final b = Bruecke.fuer(base, token);
       if (b == null) throw ApiError('Bitte neu anmelden', 401);
