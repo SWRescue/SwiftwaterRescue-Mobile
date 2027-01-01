@@ -18923,6 +18923,96 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/wind": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Wind am Einsatzort: nächste Messstation und Böen der nächsten sechs Stunden mit wahrscheinlichem Bereich.",
+        "operationId": "WindAmEinsatzortAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindAmOrtDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/ziel": {
       "put": {
         "tags": [
@@ -27182,7 +27272,7 @@
         "tags": [
           "Sicherheit"
         ],
-        "summary": "Zeitpunkte für «Verlauf und Prognose»: sechs Stunden zurück und voraus, die nächste Stunde in Schritten von zehn Minuten.",
+        "summary": "Zeitpunkte für «Verlauf und Prognose»: sechs Stunden zurück und voraus, die nächste Stunde in Schritten von zehn Minuten; mit «wind» auch die Stunden der Windprognose.",
         "operationId": "WetterverlaufAbfragen",
         "parameters": [
           {
@@ -27191,6 +27281,110 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "wind",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WetterverlaufDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/wind": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Gemessener Wind der Stationen in m/s zu einer Zeit, höchstens sechs Stunden zurück; ohne Zeit der neuste.",
+        "operationId": "WindlageAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zeit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -27258,7 +27452,184 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WetterverlaufDto"
+                  "$ref": "#/components/schemas/WindlageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/wind/bild": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Prognose der Böen als Fläche (PNG) für die Stunde bis zu einer Zeit.",
+        "operationId": "WindbildAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zeit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/umwelt/wetter/wind/prognose": {
+      "get": {
+        "tags": [
+          "Sicherheit"
+        ],
+        "summary": "Windprognose der Stunde bis zu einer Zeit: Böen und Richtung als Raster.",
+        "operationId": "WindfeldAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zeit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "einsatz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindfeldDto"
                 }
               }
             }
@@ -60262,7 +60633,10 @@
           "grenzen",
           "stufen",
           "blitze",
-          "laedt"
+          "laedt",
+          "windAn",
+          "windZeit",
+          "windstufen"
         ],
         "type": "object",
         "properties": {
@@ -60315,6 +60689,25 @@
           "laedt": {
             "type": "boolean",
             "description": "Eine Quelle lädt noch; in einigen Sekunden erneut fragen."
+          },
+          "windAn": {
+            "type": "boolean",
+            "description": "Der Wind der Messstationen ist auf der Plattform eingeschaltet (Issue #398)."
+          },
+          "windZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messzeit des neusten Windes; leer, wenn es keinen oder nur einen über eine Stunde alten gibt.",
+            "format": "date-time"
+          },
+          "windstufen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WindstufeDto"
+            },
+            "description": "Farbstufen der Böen."
           }
         },
         "description": "Aktuelle Lage von Regen und Blitzen (Issue #382)."
@@ -60325,7 +60718,9 @@
           "berechnet",
           "prognose",
           "prognoseStand",
-          "laedt"
+          "laedt",
+          "windprognose",
+          "windprognoseStand"
         ],
         "type": "object",
         "properties": {
@@ -60364,6 +60759,22 @@
           "laedt": {
             "type": "boolean",
             "description": "Berechnung oder Prognose lädt noch; in einigen Sekunden erneut fragen."
+          },
+          "windprognose": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Ende der Stunden mit Windprognose, nächste zuerst; nur auf Verlangen, sonst leer (Issue #398)."
+          },
+          "windprognoseStand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann die Windprognose gerechnet wurde.",
+            "format": "date-time"
           }
         },
         "description": "Zeitpunkte für «Verlauf und Prognose»."
@@ -60382,6 +60793,268 @@
           }
         },
         "description": "Zehn einmal gültige Wiederherstellungscodes; werden nur jetzt angezeigt."
+      },
+      "WindAmOrtDto": {
+        "required": [
+          "station",
+          "stationDistanzM",
+          "zeit",
+          "ort",
+          "distanzM",
+          "prognoseStand",
+          "stunden",
+          "laedt"
+        ],
+        "type": "object",
+        "properties": {
+          "station": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Nächste Messstation mit einem aktuellen Wert; leer ohne Messung.",
+                "$ref": "#/components/schemas/WindpunktDto"
+              }
+            ]
+          },
+          "stationDistanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Abstand der Station.",
+            "format": "double"
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "ort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ort der Prognose; leer, wenn keiner nahe genug liegt."
+          },
+          "distanzM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Abstand des Prognoseorts.",
+            "format": "double"
+          },
+          "prognoseStand": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wann die Prognose gerechnet wurde.",
+            "format": "date-time"
+          },
+          "stunden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WindstundeDto"
+            },
+            "description": "Die nächsten sechs Stunden."
+          },
+          "laedt": {
+            "type": "boolean",
+            "description": "Die Prognose lädt noch; in einigen Sekunden erneut fragen."
+          }
+        },
+        "description": "Wind am Einsatzort."
+      },
+      "WindfeldDto": {
+        "required": [
+          "zeit",
+          "stand",
+          "grenzen",
+          "bildgrenzen",
+          "spalten",
+          "zeilen",
+          "boeen",
+          "richtungen"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Ende der Stunde.",
+            "format": "date-time"
+          },
+          "stand": {
+            "type": "string",
+            "description": "Wann die Prognose gerechnet wurde.",
+            "format": "date-time"
+          },
+          "grenzen": {
+            "description": "Ausschnitt des Rasters, in Web-Mercator gleichmässig geteilt.",
+            "$ref": "#/components/schemas/BildgrenzenDto"
+          },
+          "bildgrenzen": {
+            "description": "Ausschnitt des Bildes.",
+            "$ref": "#/components/schemas/BildgrenzenDto"
+          },
+          "spalten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Pfeile von West nach Ost.",
+            "format": "int32"
+          },
+          "zeilen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Pfeile von Nord nach Süd.",
+            "format": "int32"
+          },
+          "boeen": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
+            },
+            "description": "Böen in m/s, zeilenweise von Nordwesten; leer ohne Prognose."
+          },
+          "richtungen": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "Richtung in Grad, aus der der Wind kommt; leer ohne Prognose."
+          }
+        },
+        "description": "Windprognose einer Stunde als Raster von Pfeilen; das Bild der Böen dazu kommt getrennt."
+      },
+      "WindlageDto": {
+        "required": [
+          "zeit",
+          "stationen"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "stationen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WindpunktDto"
+            },
+            "description": "Stationen mit einem Wert."
+          }
+        },
+        "description": "Wind der Messstationen zu einer Messzeit."
+      },
+      "WindpunktDto": {
+        "required": [
+          "id",
+          "name",
+          "breite",
+          "laenge",
+          "hoeheM",
+          "mittel",
+          "boeen",
+          "richtung"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kürzel bei MeteoSchweiz."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Breite.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Länge.",
+            "format": "double"
+          },
+          "hoeheM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Höhe in Metern über Meer.",
+            "format": "double"
+          },
+          "mittel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Mittelwind über zehn Minuten in m/s.",
+            "format": "double"
+          },
+          "boeen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Böenspitze in m/s.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Richtung in Grad, aus der der Wind kommt.",
+            "format": "double"
+          }
+        },
+        "description": "Gemessener Wind einer Station."
       },
       "WindstandDto": {
         "required": [
@@ -60569,6 +61242,86 @@
           }
         },
         "description": "Messstation für den Wind mit Lage und letztem Wert."
+      },
+      "WindstufeDto": {
+        "required": [
+          "ab",
+          "farbe"
+        ],
+        "type": "object",
+        "properties": {
+          "ab": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Untergrenze in m/s.",
+            "format": "double"
+          },
+          "farbe": {
+            "type": "string",
+            "description": "Farbe (#RRGGBB)."
+          }
+        },
+        "description": "Farbstufe der Böen (Issue #398)."
+      },
+      "WindstundeDto": {
+        "required": [
+          "bis",
+          "boeen",
+          "tief",
+          "hoch",
+          "richtung"
+        ],
+        "type": "object",
+        "properties": {
+          "bis": {
+            "type": "string",
+            "description": "Ende der Stunde.",
+            "format": "date-time"
+          },
+          "boeen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Böenspitze.",
+            "format": "double"
+          },
+          "tief": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "10-Prozent-Wert oder leer.",
+            "format": "double"
+          },
+          "hoch": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "90-Prozent-Wert oder leer.",
+            "format": "double"
+          },
+          "richtung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Richtung in Grad, aus der der Wind kommt.",
+            "format": "int32"
+          }
+        },
+        "description": "Böen einer Stunde in m/s."
       },
       "Windwert": {
         "required": [

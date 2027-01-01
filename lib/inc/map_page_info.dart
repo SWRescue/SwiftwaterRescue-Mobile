@@ -10,6 +10,23 @@ extension _IncInfo on _IncPageState {
     await blattZeigen(context, s, bau, karte: this);
   }
 
+  /// Messstation der Windebene
+  void _windBlatt(J x, String? zeit) {
+    final boeen = jd(x['boeen']) ?? 0, mittel = jd(x['mittel']), r = jd(x['richtung']), hoehe = jd(x['hoeheM']);
+    final farbe = hexColor(windfarbe(s.wetter.windstufen, boeen));
+    _blatt(() => Blatt(
+        titel: js(x['name']),
+        art: 'Messstation Wind',
+        farbe: farbe,
+        zeichen: Windzeichen(boeen, r, farbe),
+        werte: [(windText(boeen), 'Böen'), if (mittel != null) (windText(mittel), 'Mittelwind')],
+        angaben: [('Wind aus', r == null ? '' : windrose(r)), ('Höhe', hoehe == null ? '' : tr('${hoehe.round()} m ü. M.'))],
+        lat: jd(x['breite']),
+        lon: jd(x['laenge']),
+        navigieren: false,
+        stand: zeit == null ? '' : 'Gemessen um ${wetterUhr(zeit)}'));
+  }
+
   /// Angabe, wann das Suchgebiet diese Stelle erreicht (Issue #258); fällt weg, wenn unbekannt
   List<(String, String)> _etaZeile(Iterable<LatLng?> pts) => [('Suchgebiet', s.etaTxt(pts))];
 

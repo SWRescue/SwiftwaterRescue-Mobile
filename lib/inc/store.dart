@@ -58,6 +58,7 @@ import 'hydro.dart' show hyRise;
 import 'kartenknoepfe_regeln.dart';
 import 'kontrolle_regeln.dart';
 import 'meteo.dart' show mtName, mtWhen;
+import 'wetter_stand.dart';
 import 'raenge.dart';
 import 'pois.dart' show poiPts, placePts, placeEff;
 import 'rd.dart' show durS;
@@ -91,6 +92,7 @@ part 'store_rueckzug.dart';
 part 'store_see.dart';
 part 'store_swept.dart';
 part 'store_task.dart';
+part 'store_wetter.dart';
 
 /// Kategorien auf der Karte (VIEW in common.js): Schlüssel, Bezeichnung, Funktion
 const viewCatsAll = [
@@ -532,6 +534,8 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   int _mtAt = 0;
   bool _mtBusy = false;
   String _mtMode = '';
+  /// Regenradar, Regenprognose, Blitzgebiete und Wind (wetter_stand.dart, store_wetter.dart); meldet sich selbst, unabhängig von diesem Stand
+  late final Wetterstand wetter = Wetterstand(api, sichtbar: () => _visible);
   bool flAll = false;
   List<J> flMap = [];
   String? _flMapV;
@@ -877,6 +881,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     geoOff = (p.getStringList('geo_off') ?? []).toSet();
     mtOff = (p.getStringList('mt_off') ?? []).toSet();
     viewOpen = (p.getStringList('view_open') ?? []).toSet();
+    wetter.wahlLaden(p);
     fachAn = (p.getStringList('fk_an') ?? []).toSet();
     fachDeck = fachDeckkraft(p.getInt('fk_deckkraft'));
     flAll = p.getBool('fl_all') ?? false;
@@ -1093,6 +1098,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       _baseSync();
       hyPoll();
       unawaited(meteoPoll());
+      wetterSync();
       unawaited(sweptSync());
       unawaited(phFlush()); // Fotos ohne Verbindung (Issue #305)
       unawaited(flMapSync());
@@ -1191,6 +1197,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       _visible = true;
       _beat();
       poll();
+      wetter.erwacht();
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       // Hintergrund: Überwachung und Standortdienst übernehmen (monitor.dart, track.dart)
       _visible = false;
@@ -1226,6 +1233,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _stopPos();
     if (!demo) setForeground(null);
     vx.dispose();
+    wetter.dispose();
     toasts.close();
     events.close();
     super.dispose();
