@@ -788,6 +788,14 @@ const nachsorgeFehler = {
   'nachsorge.kein_recht': 'Zurücknehmen kann die Kennzeichnung nur die letzte Einsatzleitung oder wer After Action Reviews erstellen darf.',
 };
 
+/// Fehler der Sicherheitsmeldungen in Worten (der Server nennt sie nur deutsch)
+const meldungFehler = {
+  'sicherheitsmeldung.code': 'Zu diesem Code gibt es keine Meldung. Prüfe die Schreibweise.',
+  'sicherheitsmeldung.abgeschlossen': 'Die Meldung ist abgeschlossen.',
+  'sicherheitsmeldung.foto': 'Ein Foto lässt sich nicht verwenden. Entferne es und versuche es nochmals.',
+  'sicherheitsmeldung.nachrichten_zahl': 'Zu dieser Meldung gibt es schon sehr viele Nachrichten.',
+};
+
 /// Text ohne Ränder, leer = null
 String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
@@ -1592,7 +1600,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
-    if (nachsorgeFehler[f.code] case final t?) return t;
+    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -4064,6 +4072,11 @@ class Bruecke {
     'notfall/bestaetigen': (b, _, _) async => await b._post('api/konto/notfallkontakte/bestaetigen') as J,
     'notfall/abruf': (b, body, _) async =>
         await b._post(b._t('notfallkontakte/${Ids.muss(body['user_id'])}/abruf'), {'grund': body['grund'], 'einsatzId': b._fuer(body)}) as J,
+    // Sicherheitsmeldungen: kein Gegenstück in der PHP-Version, darum in der Form der neuen API. Der Code steht nur im Inhalt, nie in der Adresse.
+    'sicherheit/melden': (b, body, _) async => await b._post(b._t('sicherheitsmeldungen'), body) as J,
+    'sicherheit/nachsehen': (b, body, _) async => await b._post(b._t('sicherheitsmeldungen/nachsehen'), {'code': body['code']}) as J,
+    'sicherheit/antworten': (b, body, _) async => await b._post(b._t('sicherheitsmeldungen/antworten'), {'code': body['code'], 'text': body['text']}) as J,
+    'sicherheit/erkenntnisse': (b, _, _) async => {'data': await b._get(b._t('erkenntnisse')) as List},
     'incident/status/nav': (b, body, _) async {
       // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
       try {
