@@ -153,28 +153,30 @@ extension _IncInfo on _IncPageState {
         if (p == null) return null;
         final n = placeNav(p), ll = llOf(p)!, col = hexColor(p['color']), flaeche = placeArea(p) || placeLine(p);
         final kat = s.placeCats.where((x) => ji(x['id']) == ji(p['cat_id'])).firstOrNull;
+        final u = stellenurteil(p), stelle = jm(p['stelle']); // Gefahrenkataster (SWRescue/SwiftwaterRescue#402)
         return Blatt(
             titel: '${placeBadge(s, p)}${js(p['name'])}',
             art: js(kat?['name']).isEmpty ? 'Fester Standort' : js(kat!['name']),
             farbe: col,
             zeichen: flaeche ? Icon(placeLine(p) ? Icons.polyline : Icons.pentagon_outlined, size: 32, color: col) : _placeSchild(p, gross: true),
-            warnung: stopOn(s, p) ? 'Gesperrt: Die Routen im Einsatz meiden diese Stelle.' : '',
+            chips: u == null ? const [] : stellenChips(stelle, u),
+            warnung: [if (stopOn(s, p)) 'Gesperrt: Die Routen im Einsatz meiden diese Stelle.', stellenHinweis(u)].where((x) => x.isNotEmpty).map(tr).join('\n'),
             texte: [js(p['descr'])],
-            angaben: [('Eigenschaften', placePropsText(s, p)), ..._etaZeile([ll, ...placePts(p)])],
+            angaben: [if (u != null) ...stellenAngaben(stelle), ('Eigenschaften', placePropsText(s, p)), ..._etaZeile([ll, ...placePts(p)])],
             lat: n.length == 1 ? n[0].lat : ll.latitude,
             lon: n.length == 1 ? n[0].lon : ll.longitude,
             navName: n.length == 1 && n[0].note.isNotEmpty ? '${js(p['name'])} – ${n[0].note}' : js(p['name']),
             navigieren: n.length < 2,
             haupt: n.length > 1 && s.feat('nav') ? BlattAktion('Navigieren (${n.length} Ziele)', () => placeNavGo(context, s, p), icon: Icons.navigation_outlined) : null,
             aktionen: [if (stopToggleOk(s, p)) BlattAktion(stopOn(s, p) ? 'Sperre aufheben (Einsatz)' : 'Sperre wieder berücksichtigen', () => stopToggle(s, p), icon: Icons.block)],
-            weiteres: (c) => [...placeDocsBox(context, c, s, p), ...placeCodesBox(context, c, s, p)], // Dokumente (Issue #229) und Codes (Issue #331) zum Standort
+            weiteres: (c) => [if (u != null) ...stellenTeile(s, p, u), ...placeDocsBox(context, c, s, p), ...placeCodesBox(context, c, s, p)], // Dokumente (Issue #229) und Codes (Issue #331) zum Standort
             stand: js(p['src_ref']).isNotEmpty ? '© OpenStreetMap-Mitwirkende' : '');
       });
 
   /// Schild eines festen Standorts: Piktogramm statt Kürzel, wie in der Web-App
   Widget _placeSchild(J p, {bool gross = false}) {
     final col = hexColor(p['color']);
-    return Container(
+    final schild = Container(
         width: gross ? 40 : 28,
         height: gross ? 32 : 22,
         alignment: Alignment.center,
@@ -183,6 +185,19 @@ extension _IncInfo on _IncPageState {
           final bild? => svgBild(bild, width: gross ? 24 : 16, height: gross ? 24 : 16),
           _ => Text(js(p['abbr']).isEmpty ? '⌂' : js(p['abbr']), style: TextStyle(color: fgOn(col), fontSize: gross ? 13 : 10, fontWeight: FontWeight.bold)),
         });
+    return stellenSchild(schild, stellenurteil(p));
+  }
+
+  /// Langer Druck auf die Karte ohne Einsatz: Stelle fürs Gefahrenkataster vorschlagen (SWRescue/SwiftwaterRescue#402)
+  void _langerDruck(LatLng p) {
+    if (_picking || !katasterAn(s)) return;
+    _blatt(() => Blatt(
+        titel: 'Ort auf der Karte',
+        zeichen: const Icon(Icons.add_location_alt_outlined, size: 32),
+        lat: p.latitude,
+        lon: p.longitude,
+        navName: 'Ort auf der Karte',
+        haupt: BlattAktion('Stelle vorschlagen', () => unawaited(stelleVorschlagen(context, s, p)), icon: Icons.report_outlined)));
   }
 
   // Objekt der Geodaten-Ebene: Angaben, Quelle, 🧭; Einsatzleitung als Markierung, mit Recht geo als festen Standort übernehmen

@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'area.dart' show SearchArea, bankM;
 import 'cc.dart';
 import 'ctx.dart';
+import 'gefahrenkataster_regeln.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -242,9 +243,15 @@ bool placeEff(IncStore s, J f, String e) => placePropsOf(s, f).any((p) => p['eff
 /// wirksame Flusssperre im laufenden Einsatz (stops aus incident/state)
 bool stopOn(IncStore s, J f) => s.inc != null && jl(s.st?['stops']).any((x) => ji(x['id']) == ji(f['id']));
 
+/// Stelle des Gefahrenkatasters, die jetzt gefährlich oder nicht benutzbar ist (SWRescue/SwiftwaterRescue#402)
+bool _stelleWarnt(J f) {
+  final u = stellenurteil(f);
+  return jetztGefaehrlich(f, u) || u?.ton == Stellenton.ernst;
+}
+
 /// Zeichen vor dem Namen: ⛔ wirksame Sperre, ⚠ Warnung bzw. nicht berücksichtigte Sperre
 /// Zeichen am Marker: ⛔ Flusssperre, ⚠ Warnung, 🌊 Schwallbetrieb (Issue #246)
-String placeBadge(IncStore s, J f) => stopOn(s, f) ? '⛔ ' : (placeEff(s, f, 'warn') || placeEff(s, f, 'stop') ? '⚠ ' : (placeEff(s, f, 'surge') ? '🌊 ' : ''));
+String placeBadge(IncStore s, J f) => stopOn(s, f) ? '⛔ ' : (placeEff(s, f, 'warn') || placeEff(s, f, 'stop') || _stelleWarnt(f) ? '⚠ ' : (placeEff(s, f, 'surge') ? '🌊 ' : ''));
 
 /// Eigenschaften als Text («⛔ Flusssperrung · 🛶 Einwasserung möglich»)
 String placePropsText(IncStore s, J f) => placePropsOf(s, f).map((p) => '${js(p['icon'])} ${js(p['name'])}'.trim()).join(' · ');
@@ -515,7 +522,7 @@ class _PoisPanelState extends State<PoisPanel> {
       check: Checkbox(value: !s.poiHide.contains('f${f['id']}'), onChanged: (v) => s.setPoiHidden(['f${f['id']}'], v != true)),
       sw: _swatch(js(f['color']).isEmpty ? _placeCol : js(f['color'])),
       name: '${placeBadge(s, f)}${js(f['name'])}',
-      info: [placeInfo(s, f), placePropsText(s, f)].where((x) => x.isNotEmpty).join(' · '),
+      info: [if (stellenurteil(f) case final u?) urteilTexte(u).map(tr).join(' · '), placeInfo(s, f), placePropsText(s, f)].where((x) => x.isNotEmpty).join(' · '),
       eta: s.etaTxt([llOf(f), ...placePts(f)]),
       acts: [
         smallBtn('Zeigen', () => _showPlace(f)),

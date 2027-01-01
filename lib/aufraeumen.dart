@@ -10,6 +10,7 @@ import 'ausgang.dart';
 import 'fahrten.dart';
 import 'fahrtwache.dart';
 import 'note_aktion.dart';
+import 'inc/gefahrenkataster_fotos.dart' show katasterBilderVergessen;
 import 'inc/schichten.dart' show schichtenSchluessel;
 import 'rueckzug_merker.dart';
 import 'standort_puffer.dart';
@@ -19,8 +20,11 @@ import 'auto/unterhaltung.dart';
 /// Schlüssel der gemerkten Stände eines Kontos (inc/store.dart: Anmeldung und letzter Einsatzstand für den Betrieb ohne Netz)
 List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id', 'anf_$id'];
 
-/// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart) und wartende Fotos (inc/photos.dart)
-List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id)]];
+/// Vorschaubilder des Gefahrenkatasters (inc/gefahrenkataster_fotos.dart)
+String katasterOrdner(String wurzel, String id) => '$wurzel/kataster/$id';
+
+/// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart), Vorschaubilder und wartende Fotos (inc/photos.dart)
+List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', katasterOrdner(wurzel, id), if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id)]];
 
 /// Gemerkte Stände und Dateien eines Kontos löschen. fotos: false behält die Fotos, die noch nicht gesendet sind
 /// (der Server hat abgemeldet, nach der neuen Anmeldung gehen sie hinaus).
@@ -47,6 +51,7 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     if (fotos) await p.schreiben(fahrtenSchluessel(id), null);
     await p.schreiben(schichtenSchluessel(id), null);
     Fahrtenpuffer.vergessen(id);
+    katasterBilderVergessen(id);
     await Fahrtwache.vergessen(id);
   } catch (_) {}
   try {

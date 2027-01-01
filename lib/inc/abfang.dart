@@ -120,6 +120,7 @@ class _AbfangPanelState extends State<AbfangPanel> {
                     for (final p in ppl) DropdownMenuItem(value: ji(p['user_id']), child: Text(js(p['name']), overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (v) => s.abfSetTeam(x.id, v)),
+              if (x.nichtBenutzbar) klein('⚠ Zugang jetzt nicht benutzbar', warn: true),
               if (z.reserve != null) klein('${tr(abfReserveTxt(z.reserve!))} · ${tr(z.fahrzeit ? 'Fahrzeit' : 'Luftlinie')}') else if (team != null) klein('Kein Standort bekannt, die Ankunft lässt sich nicht rechnen.', warn: true),
               if (z.alt) klein('Standort von ${fmtHM(jn(team?['loc_at']))}, die Ankunft ist unsicher.', warn: true),
               if (a != null) klein([js(a['code']), tr(taskStName[a['st']] ?? ''), if (ready != null) tr('Bereit bis ${taskReadyTxt(ready, DateTime.now())}')].join(' · ')),

@@ -31,6 +31,7 @@ import 'inc/wasser_regeln.dart' show dFunktionen, raeumTitel;
 
 part 'demo_dienst.dart';
 part 'demo_hochwasser.dart';
+part 'demo_kataster.dart';
 
 typedef _J = Map<String, dynamic>;
 typedef _P = List<double>; // [lat, lon]
@@ -392,8 +393,8 @@ class Demo {
       mode = mode == 'bsp' && szenarioVon(szenario) == null ? 'leer' : mode {
     final z = sz;
     if (z != null) {
-      _ps = _szPlaces(z);
       _hy = _szHydro(z);
+      _ps = _szKataster(z, _szPlaces(z), _hy);
       _bspStart(z, _now() - vorlauf);
     }
   }
@@ -431,6 +432,7 @@ class Demo {
   };
   static int pkNach = 180, pkAbstand = 1800; // Sekunden bis zur ersten und zwischen den weiteren Postenkontrollen
   _J? _last;
+  final _katFotos = <_J>[], _vorschlaege = <_J>[]; // Gefahrenkataster (demo_kataster.dart)
   final abs = <_J>[];
 
   // ---------- Vorgaben der eigenen Organisation (nur «ohne Daten», wie loadOrg in web/demo.js) ----------
@@ -1099,6 +1101,7 @@ class Demo {
     i.endedAt = t ?? _now();
     _logev(uid, 'end', 'hat den Einsatz beendet', t);
     _last = {'id': i.id, 'ended_at': i.endedAt};
+    _katasterFotosMerken(i);
     _inc = _neben; // Sicherungsdienst: der andere Einsatz läuft weiter
     _neben = null;
   }
@@ -2221,7 +2224,7 @@ class Demo {
         'my_abs': _absNow(),
         'blocked': 0,
         'last_ended': _last,
-        'places': _ps,
+        'places': _orteOut(),
         'place_cats': _pc,
         'place_codes': _codes,
         'kinds': _ks,
@@ -2325,7 +2328,7 @@ class Demo {
               ..['by_name'] = _uname(e['created_by'] as int),
           )
           .toList(),
-      'places': _ps,
+      'places': _orteOut(),
       'place_cats': _pc,
       'place_codes': _codes,
       ..._placeOut,
@@ -2478,6 +2481,10 @@ class Demo {
 
   /// Datei einer Route wie Api.datei; im Demo gibt es nur die erfundenen Bilder von Regen und Wind
   Future<({List<int> daten, String typ})> datei(String route, Map<String, String> q) async {
+    if (route == 'kataster/einsatzfoto') {
+      final d = _phM[int.tryParse(q['foto'] ?? '') ?? 0] ?? (throw ApiError('Das Foto ist im Demo-Modus nicht mehr verfügbar', 404));
+      return (daten: base64Decode(d), typ: 'image/jpeg');
+    }
     final zeit = DateTime.tryParse(q['zeit'] ?? '');
     final bild = switch (route) { 'wetter/regen' => demoRegenbild, 'wetter/wind/bild' => demoWindbild, _ => null };
     if (bild == null || zeit == null) throw ApiError('Im Demo-Modus nicht verfügbar', 404);
@@ -2492,6 +2499,12 @@ class Demo {
     switch (r) {
       case 'wetter':
         return demoWetterlage(_wetterMitte, DateTime.now());
+      case 'kataster/vorschlaege': // Gefahrenkataster (demo_kataster.dart)
+        return [..._vorschlaege];
+      case 'kataster/vorschlagen':
+        return _vorschlagen(b);
+      case 'kataster/einsatzfotos':
+        return {'fotos': [..._katFotos]};
       case 'wetter/verlauf':
         return demoWetterverlauf(DateTime.now(), mitWind: q['wind'] == '1');
       case 'wetter/blitze':

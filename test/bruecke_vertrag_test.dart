@@ -22,6 +22,16 @@ void main() {
     expect(felder('KartenknopfwahlDto'), containsAll(['zusaetzlich', 'entfernt', 'reihenfolge']));
   });
 
+  test('Felder des Gefahrenkatasters stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    final schemas = (j['components'] as Map)['schemas'] as Map;
+    Iterable<Object?> felder(String s) => ((schemas[s] as Map)['properties'] as Map).keys;
+    expect(felder('StellenvorschlagDto'), containsAll(['id', 'name', 'gruppe', 'art', 'vorgeschlagen', 'zustand', 'grund']));
+    expect(felder('StellenvorschlagAnfrage'), unorderedEquals(['name', 'beschreibung', 'breite', 'laenge', 'gruppe', 'art', 'ufer', 'fotos', 'einsatzfoto']));
+    final stelle = schemas.values.whereType<Map>().map((s) => (s['properties'] as Map?)?.keys ?? const <Object?>[]).where((f) => f.contains('messgroesse') && f.contains('stufen') && f.contains('messwert'));
+    expect(stelle.single, containsAll(['gruppe', 'art', 'abschnitt', 'ufer', 'beurteilung', 'stationId', 'kontrolliert', 'fotos']));
+  });
+
   test('Felder der Vorwarnungen stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;

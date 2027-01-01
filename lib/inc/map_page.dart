@@ -39,6 +39,8 @@ import 'kartenknoepfe.dart';
 import 'einsatzort.dart';
 import 'einsatzort_regeln.dart';
 import 'fach.dart';
+import 'gefahrenkataster.dart';
+import 'gefahrenkataster_regeln.dart';
 import 'geo.dart';
 import 'heading.dart';
 import 'docs.dart';
@@ -860,6 +862,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                       maxZoom: 19,
                       interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
                       onTap: (_, p) => _onTap(p),
+                      onLongPress: (_, p) => _langerDruck(p),
                       onMapReady: () {
                         _mapReady = true;
                         _onStore();

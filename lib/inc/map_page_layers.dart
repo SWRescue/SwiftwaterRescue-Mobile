@@ -56,12 +56,19 @@ extension _IncLayers on _IncPageState {
       final pl = s.places.where((p) => placeShown(s, p) && !s.poiHide.contains('f${p['id']}')).toList();
       final lbl = pcLbl(s);
       final areas = pl.where(placeArea).toList(), lines = pl.where(placeLine).toList();
+      // Stellen des Gefahrenkatasters: Was jetzt gefährlich ist, in der Farbe der Beurteilung, nicht Beurteiltes blass
+      Color farbe(J p) => switch (stellenurteil(p)?.ton) {
+            Stellenton.warnung => stellenfarbe(Stellenton.warnung),
+            Stellenton.ernst => stellenfarbe(Stellenton.ernst),
+            Stellenton.info => hexColor(p['color']).withValues(alpha: .55),
+            _ => hexColor(p['color']),
+          };
       // feste Linien (Issue #134, z. B. Fahrrinnen): breiter gestrichelter Strich, Marker und Navigation auf halber Länge
       if (lines.isNotEmpty) {
         out.add(PolylineLayer(
             polylines: lines
                 .map((p) =>
-                    Polyline(points: placePts(p), color: hexColor(p['color']), strokeWidth: 4, pattern: StrokePattern.dashed(segments: const [14, 7])))
+                    Polyline(points: placePts(p), color: farbe(p), strokeWidth: 4, pattern: StrokePattern.dashed(segments: const [14, 7])))
                 .toList()));
       }
       if (areas.isNotEmpty) {
@@ -69,8 +76,8 @@ extension _IncLayers on _IncPageState {
             polygons: areas
                 .map((p) => Polygon(
                     points: placePts(p),
-                    color: hexColor(p['color']).withValues(alpha: .15),
-                    borderColor: hexColor(p['color']),
+                    color: farbe(p).withValues(alpha: .15),
+                    borderColor: farbe(p),
                     borderStrokeWidth: 2,
                     pattern: StrokePattern.dashed(segments: const [8, 6])))
                 .toList()));
