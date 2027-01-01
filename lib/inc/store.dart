@@ -534,7 +534,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
   int _mtAt = 0;
   bool _mtBusy = false;
   String _mtMode = '';
-  /// Regenradar, Regenprognose und Blitzgebiete (wetter_stand.dart, store_wetter.dart); meldet sich selbst, unabhängig von diesem Stand
+  /// Regenradar, Regenprognose, Blitzgebiete und Wind (wetter_stand.dart, store_wetter.dart); meldet sich selbst, unabhängig von diesem Stand
   late final Wetterstand wetter = Wetterstand(api, sichtbar: () => _visible);
   bool flAll = false;
   List<J> flMap = [];

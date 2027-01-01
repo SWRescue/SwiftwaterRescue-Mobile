@@ -1,13 +1,13 @@
-// Regeln zu Regenradar, Regenprognose und Blitzgebieten (Gegenstück zu wetterebenen.ts und wetter-teile.ts der Web-App, gleich halten):
+// Regeln zu Regenradar, Regenprognose, Blitzgebieten und Wind (Gegenstück zu wetterebenen.ts und wetter-teile.ts der Web-App, gleich halten):
 // Zeitpunkte und Stellen der Leiste «Verlauf und Prognose», Alter der Daten, Aussage zur nächsten Stunde. Ohne Oberfläche.
 import 'dart:math' as math;
 
 import 'util.dart';
 
-const wetterArten = ['regen', 'blitze'];
+const wetterArten = ['regen', 'blitze', 'wind'];
 
 /// Ab diesem Alter in Minuten gilt ein Stand als veraltet, nach einer Stunde zeigt ihn die Karte nicht mehr.
-const _veraltetAb = {'regen': 15, 'blitze': 25};
+const _veraltetAb = {'regen': 15, 'blitze': 25, 'wind': 30};
 const _ausgeblendetAb = 60;
 
 /// Ab hier ist Regen auf der Karte sichtbar (mm/h)
@@ -37,13 +37,19 @@ List<Wetterzeit> wetterzeiten(J? v, String? neuste) {
   if (v == null) return const [];
   List<String> zeiten(String k) => [for (final z in v[k] as List? ?? const []) if (wetterZeit(z) != null) '$z'];
   final gemessen = zeiten('gemessen');
-  final bezug = wetterZeit(neuste) ?? wetterZeit(gemessen.lastOrNull) ?? wetterZeit(v['prognoseStand']);
+  final bezug = wetterZeit(neuste) ?? wetterZeit(gemessen.lastOrNull) ?? wetterZeit(v['prognoseStand']) ?? wetterZeit(v['windprognoseStand']);
   if (bezug == null) return const [];
   Wetterzeit als(String z, Zeitart art, [String? stand]) => (zeit: z, art: art, stand: stand, versatz: (wetterZeit(z)!.difference(bezug).inSeconds / 60).round());
+  // Der Wind hat eigene Stunden; wo das Radar rechnet, gelten dessen Schritte
+  final berechnet = zeiten('berechnet'), stunden = {for (final z in zeiten('prognose')) wetterZeit(z)!.toUtc(): z}, ab = wetterZeit(berechnet.lastOrNull);
+  for (final z in zeiten('windprognose')) {
+    final t = wetterZeit(z)!.toUtc();
+    if (ab == null || t.isAfter(ab)) stunden.putIfAbsent(t, () => z);
+  }
   return [
     for (final z in gemessen) als(z, Zeitart.gemessen),
-    for (final z in zeiten('berechnet')) als(z, Zeitart.berechnet, gemessen.lastOrNull),
-    for (final z in zeiten('prognose')) als(z, Zeitart.prognose),
+    for (final z in berechnet) als(z, Zeitart.berechnet, gemessen.lastOrNull),
+    for (final t in stunden.keys.toList()..sort()) als(stunden[t]!, Zeitart.prognose),
   ].where((z) => z.versatz >= -360 && z.versatz <= 420).toList();
 }
 
@@ -99,6 +105,23 @@ String? regenausblick(J o) {
   final danach = werte.lastIndexWhere((w) => w >= _nass) + 1;
   if (danach < werte.length) return 'Regen bis etwa ${wetterUhr(n[danach]['zeit'])}';
   return hoch > jetzt ? 'Regen hält an, am stärksten um $stark' : 'Regen hält in der nächsten Stunde an';
+}
+
+/// Messzeit des Winds zu einem Zeitpunkt: Die Stationen messen alle zehn Minuten, es gilt die letzte Messung davor.
+String windmesszeit(String zeit) {
+  const schritt = 10 * 60000;
+  final ms = wetterZeit(zeit)!.millisecondsSinceEpoch;
+  return DateTime.fromMillisecondsSinceEpoch(ms - ms % schritt, isUtc: true).toIso8601String();
+}
+
+/// Ende der Stunde mit Windprognose, in der ein Zeitpunkt liegt; null, wenn es keine gibt
+String? windstunde(J? verlauf, String zeit) {
+  const stunde = 3600000;
+  final ende = (wetterZeit(zeit)!.millisecondsSinceEpoch / stunde).ceil() * stunde;
+  for (final z in verlauf?['windprognose'] as List? ?? const []) {
+    if (wetterZeit(z)?.millisecondsSinceEpoch == ende) return '$z';
+  }
+  return null;
 }
 
 /// Farbe der Karte zu einer Regenrate (Stufen des Servers, aufsteigend)

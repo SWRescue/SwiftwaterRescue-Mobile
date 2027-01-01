@@ -90,6 +90,9 @@ import 'voice.dart';
 import 'vorwarnung.dart';
 import 'web.dart' show webSpeicherLeeren;
 import 'wetter.dart';
+import 'wetter_regeln.dart' show wetterUhr;
+import 'wind_ebene.dart';
+import 'wind_regeln.dart' show windfarbe;
 import 'status.dart';
 import 'wtime.dart';
 import '../i18n.dart';
@@ -902,7 +905,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                           maxNativeZoom: f.nat,
                           maxZoom: 19,
                           tileDisplay: TileDisplay.instantaneous(opacity: (s.fachDeck / 100 * f.deck).clamp(0.05, 1).toDouble())),
-                    Wetterebenen(s.wetter), // Regen und Blitze über den Fachkarten, unter allen Einsatzebenen
+                    Wetterebenen(s.wetter, tippen: _picking ? null : _windBlatt), // Regen, Blitze und Wind über den Fachkarten, unter allen Einsatzebenen
                     ..._layers(context),
                     // Quellenangabe der Grundkarte (und Luftbild); seit flutter_map 8.4 als ExpandableAttributionLayer
                     ExpandableAttributionLayer(
@@ -943,7 +946,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
                       if (pw == null && voiceFab(context, s.vx) != null) ...[voiceFab(context, s.vx)!, const SizedBox(height: 8)],
                       if (stufen != null) ...[stufen, if (note != null) const SizedBox(height: 6)],
                       if (note != null) Align(alignment: Alignment.bottomLeft, child: note),
-                      // Zeit der Wetterdaten, Leiste «Verlauf und Prognose» oder «Regen am Einsatzort»
+                      // Zeit der Wetterdaten, Leiste «Verlauf und Prognose» oder «Wetter am Einsatzort»
                       if (!_picking && !(narrow && pw != null)) Padding(padding: const EdgeInsets.only(top: 6), child: Wetterfuss(s.wetter)),
                     ]))),
               // Personeninfo über den Kartenknöpfen, ganz im Bild und neben dem Notruf (SWRescue/SwiftwaterRescue#278)
