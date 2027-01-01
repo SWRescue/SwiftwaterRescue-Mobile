@@ -144,8 +144,8 @@ jobs:
     needs: version
     # Auf main baut TestFlight signiert
     if: needs.version.outputs.ios == 'true' && (github.event_name != 'push' || vars.IOS_SIGNIEREN != 'true')
-    # Intel: Bei den ARM-Macs (macos-latest, xcode-27) fehlen GitHub oft freie, Jobs warten oder verfallen nach 15 Minuten
-    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-26-intel' }}
+    # ARM: Auf Intel (macos-26-intel) startet der Job sofort, baut aber rund dreimal so lange. Ausweichen über die Variable
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -154,6 +154,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Derselbe Cache wie in der Startprobe, gespeichert wird er nur dort
+      - name: Swift-Pakete aus dem Cache
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ios/SourcePackages
+          key: swift-pakete-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'packages/*/ios/**/Package.swift') }}
+          restore-keys: swift-pakete-${{ env.FLUTTER_VERSION }}-
       - name: App bauen (ohne Codesignatur)
         env:
           NAME: ${{ needs.version.outputs.name }}
@@ -176,8 +183,8 @@ jobs:
     needs: version
     # In Pull Requests nur bei nativen Änderungen, sonst (main, Release, von Hand) immer
     if: needs.version.outputs.ios == 'true'
-    # Intel: Bei den ARM-Macs (macos-latest, xcode-27) fehlen GitHub oft freie, Jobs warten oder verfallen nach 15 Minuten
-    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-26-intel' }}
+    # ARM: Auf Intel (macos-26-intel) startet der Job sofort, baut aber rund dreimal so lange. Ausweichen über die Variable
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
