@@ -225,7 +225,8 @@ Variablen des Repositorys (nicht des Environments):
 | `PLAY_TRACK`, `PLAY_TRACK_RELEASE` | Kanäle in Google Play, Standard `internal` und `production` |
 | `IOS_AUTO_RELEASE` | `false` = nach der Freigabe durch Apple von Hand veröffentlichen |
 | `ASC_LOCALE` | Sprachen für «Neue Funktionen», mit Komma; leer = die der veröffentlichten Version |
-| `IOS_RUNNER`, `IOS_XCODE_MAJOR` | Runner aller iOS-Jobs und Xcode des signierten Builds, Standard `xcode-27` und `27` |
+| `IOS_RUNNER`, `IOS_XCODE_MAJOR` | Runner und Xcode des signierten iOS-Builds, Standard `xcode-27` und `27` |
+| `IOS_RUNNER_PRUEFUNG` | Runner der iOS-Prüfungen in der CI (ohne Signierung), Standard `macos-26-intel` |
 
 Geheimnisse, **nur im Environment `store`** (nur `main`), nie im Repository und nie in Jobs für Pull Requests:
 

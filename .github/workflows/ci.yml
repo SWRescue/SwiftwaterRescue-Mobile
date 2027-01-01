@@ -143,8 +143,8 @@ jobs:
     needs: version
     # Auf main baut TestFlight signiert
     if: needs.version.outputs.ios == 'true' && (github.event_name != 'push' || vars.IOS_SIGNIEREN != 'true')
-    # Nicht macos-latest: Dort fehlen GitHub oft freie Macs (Jobs warten oder verfallen nach 15 Minuten)
-    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    # Intel: Bei den ARM-Macs (macos-latest, xcode-27) fehlen GitHub oft freie, Jobs warten oder verfallen nach 15 Minuten
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -174,8 +174,8 @@ jobs:
     name: iOS (Startprobe im Simulator)
     needs: version
     if: needs.version.outputs.app == 'true'
-    # Nicht macos-latest: Dort fehlen GitHub oft freie Macs (Jobs warten oder verfallen nach 15 Minuten)
-    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    # Intel: Bei den ARM-Macs (macos-latest, xcode-27) fehlen GitHub oft freie, Jobs warten oder verfallen nach 15 Minuten
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -200,10 +200,12 @@ jobs:
         run: |
           GERAET=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           echo "GERAET=$GERAET" >> "$GITHUB_ENV"
+          ARCH=$(uname -m) # x86_64 auf Intel, arm64 auf Apple Silicon
+          echo "ARCH=$ARCH" >> "$GITHUB_ENV"
           xcodebuild build-for-testing -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination "platform=iOS Simulator,id=$GERAET,arch=arm64" -derivedDataPath build/startprobe \
+            -destination "platform=iOS Simulator,id=$GERAET,arch=$ARCH" -derivedDataPath build/startprobe \
             -clonedSourcePackagesDirPath build/ios/SourcePackages -skipPackagePluginValidation -skipPackageSignatureValidation \
-            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO | tail -200
+            ONLY_ACTIVE_ARCH=YES ARCHS="$ARCH" COMPILER_INDEX_STORE_ENABLE=NO | tail -200
         shell: bash -eo pipefail {0}
       # Nicht in Pull Requests: Deren Cache sähe sonst niemand
       - name: Swift-Pakete speichern
@@ -218,7 +220,7 @@ jobs:
         run: |
           xcrun simctl bootstatus "$GERAET" -b
           xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination "platform=iOS Simulator,id=$GERAET,arch=arm64" -derivedDataPath build/startprobe \
+            -destination "platform=iOS Simulator,id=$GERAET,arch=$ARCH" -derivedDataPath build/startprobe \
             -clonedSourcePackagesDirPath build/ios/SourcePackages -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/startprobe.xcresult" | tail -200
         shell: bash -eo pipefail {0}
       - uses: actions/upload-artifact@v7
