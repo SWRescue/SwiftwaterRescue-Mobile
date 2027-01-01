@@ -138,7 +138,8 @@ jobs:
     needs: version
     # Auf main baut TestFlight signiert
     if: needs.version.outputs.ios == 'true' && (github.event_name != 'push' || vars.IOS_SIGNIEREN != 'true')
-    runs-on: macos-latest
+    # Nicht macos-latest: Dort fehlen GitHub oft freie Macs (Jobs warten oder verfallen nach 15 Minuten)
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -166,7 +167,8 @@ jobs:
 
   ios-startprobe:
     name: iOS (Startprobe im Simulator)
-    runs-on: macos-latest
+    # Nicht macos-latest: Dort fehlen GitHub oft freie Macs (Jobs warten oder verfallen nach 15 Minuten)
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
