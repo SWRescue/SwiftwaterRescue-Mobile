@@ -19467,6 +19467,90 @@
         }
       }
     },
+    "/api/t/{mandant}/erkenntnisse": {
+      "get": {
+        "tags": [
+          "Sicherheitsmeldungen"
+        ],
+        "summary": "«Gelernt aus Meldungen», neueste zuerst (Issue #404).",
+        "operationId": "ErkenntnisseAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ErkenntnisDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/fahrten": {
       "post": {
         "tags": [
@@ -26349,6 +26433,299 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AktendateiDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/sicherheitsmeldungen": {
+      "post": {
+        "tags": [
+          "Sicherheitsmeldungen"
+        ],
+        "summary": "Beinahe-Unfall melden, ab Werk ohne Namen; der Code erscheint nur in dieser Antwort (Issue #404).",
+        "operationId": "SicherheitsmeldungMelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SicherheitsmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SicherheitsmeldungCodeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/sicherheitsmeldungen/antworten": {
+      "post": {
+        "tags": [
+          "Sicherheitsmeldungen"
+        ],
+        "summary": "Auf eine Rückfrage antworten, nur mit dem Code (Issue #404).",
+        "operationId": "SicherheitsmeldungAntworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeldungsantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeldungsstandDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/sicherheitsmeldungen/nachsehen": {
+      "post": {
+        "tags": [
+          "Sicherheitsmeldungen"
+        ],
+        "summary": "Rückfragen und Ergebnis zur eigenen Meldung, nur mit dem Code (Issue #404).",
+        "operationId": "SicherheitsmeldungNachsehen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeldungscodeAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeldungsstandDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -38963,6 +39340,36 @@
         },
         "description": "Element freigeben (UE-03); ohne vorbereiteten PLS-Zeitpunkt gilt die Angabe hier, sonst jetzt."
       },
+      "ErkenntnisDto": {
+        "required": [
+          "id",
+          "titel",
+          "text",
+          "veroeffentlicht"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text."
+          },
+          "veroeffentlicht": {
+            "type": "string",
+            "description": "Tag der Veröffentlichung.",
+            "format": "date"
+          }
+        },
+        "description": "Veröffentlichte Erkenntnis."
+      },
       "ErneuernAnfrage": {
         "required": [
           "erneuerungstoken"
@@ -48261,6 +48668,110 @@
         },
         "description": "Material auf einem Fahrzeug, für eine Meldung im Einsatz."
       },
+      "MeldungsantwortAnfrage": {
+        "required": [
+          "code",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code der Meldung."
+          },
+          "text": {
+            "type": "string",
+            "description": "Antwort."
+          }
+        },
+        "description": "Auf eine Rückfrage antworten."
+      },
+      "MeldungscodeAnfrage": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code der Meldung."
+          }
+        },
+        "description": "Eigene Meldung mit dem Code öffnen. Der Code steht im Inhalt, nie in der Adresse."
+      },
+      "MeldungsnachrichtDto": {
+        "required": [
+          "id",
+          "vonMeldenden",
+          "text",
+          "tag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "vonMeldenden": {
+            "type": "boolean",
+            "description": "Von der meldenden Person, sonst eine Rückfrage."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text."
+          },
+          "tag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tag der Rückfrage; bei Antworten leer.",
+            "format": "date"
+          }
+        },
+        "description": "Nachricht zu einer Meldung."
+      },
+      "MeldungsstandDto": {
+        "required": [
+          "monat",
+          "text",
+          "stand",
+          "ergebnis",
+          "nachrichten"
+        ],
+        "type": "object",
+        "properties": {
+          "monat": {
+            "type": "string",
+            "description": "Erster Tag des Monats der Meldung.",
+            "format": "date"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text, allenfalls ohne Namen."
+          },
+          "stand": {
+            "type": "string",
+            "description": "«neu», «bearbeitung» oder «abgeschlossen»."
+          },
+          "ergebnis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ergebnis nach dem Abschluss."
+          },
+          "nachrichten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeldungsnachrichtDto"
+            },
+            "description": "Rückfragen und Antworten in ihrer Reihenfolge."
+          }
+        },
+        "description": "Was die meldende Person mit ihrem Code sieht."
+      },
       "MesseintragDto": {
         "required": [
           "id",
@@ -56853,6 +57364,78 @@
         },
         "description": "Selbst ausleihen nach einem Scan."
       },
+      "SicherheitsmeldungAnfrage": {
+        "required": [
+          "text",
+          "bereich",
+          "schwere"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Was ist passiert? Pflicht."
+          },
+          "bereich": {
+            "type": "string",
+            "description": "Wobei? «einsatz», «uebung», «sicherungsdienst», «material» oder «anderes»."
+          },
+          "schwere": {
+            "type": "string",
+            "description": "Wie schlimm hätte es ausgehen können? «gering», «ernst» oder «lebensgefahr»."
+          },
+          "vorschlag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was hätte geholfen?"
+          },
+          "ort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ort in eigenen Worten."
+          },
+          "material": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beteiligtes Material."
+          },
+          "fotos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Höchstens drei JPEG in Base64, je bis 4 MB; Metadaten entfernt der Server."
+          },
+          "mitNamen": {
+            "type": "boolean",
+            "description": "Mit dem eigenen Namen melden; ohne Angabe speichert der Server weder Konto noch Uhrzeit.",
+            "default": false
+          }
+        },
+        "description": "Beinahe-Unfall melden (Issue #404)."
+      },
+      "SicherheitsmeldungCodeDto": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code für Rückfragen und Ergebnis."
+          }
+        },
+        "description": "Code zur Meldung; er erscheint nur dieses eine Mal."
+      },
       "SicherheitsstandDto": {
         "required": [
           "notrufAn",
@@ -62910,6 +63493,9 @@
     },
     {
       "name": "Sicherheit"
+    },
+    {
+      "name": "Sicherheitsmeldungen"
     },
     {
       "name": "Mittel"
