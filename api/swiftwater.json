@@ -22327,6 +22327,90 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/stellenvorschlaege": {
+      "get": {
+        "tags": [
+          "Gefahrenkataster"
+        ],
+        "summary": "Eigene Vorschläge fürs Gefahrenkataster mit ihrem Stand, neuste zuerst.",
+        "operationId": "MeineStellenvorschlaegeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StellenvorschlagDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/verfuegbarkeit": {
       "get": {
         "tags": [
@@ -23435,6 +23519,184 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FesteStandorteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/lage/stellen/vorschlaege": {
+      "post": {
+        "tags": [
+          "Gefahrenkataster"
+        ],
+        "summary": "Gefahr oder Zugang fürs Gefahrenkataster vorschlagen, mit neuen Fotos oder der Kopie eines eigenen Fotos aus einem beendeten Einsatz; erscheint erst nach der Freigabe auf der Karte.",
+        "operationId": "StelleVorschlagen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StellenvorschlagAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellenvorschlagDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/lage/stellen/{id}/fotos/{foto}": {
+      "get": {
+        "tags": [
+          "Gefahrenkataster"
+        ],
+        "summary": "Foto einer freigegebenen Stelle oder eines eigenen Vorschlags als JPEG; mit «vorschau» klein.",
+        "operationId": "StellenfotoAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "foto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "vorschau",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
                 }
               }
             }
@@ -36670,6 +36932,26 @@
         },
         "description": "Stand der Einsatzfähigkeit einer Person in dieser Organisation."
       },
+      "EinsatzfotoVerweis": {
+        "required": [
+          "einsatzId",
+          "fotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "einsatzId": {
+            "type": "string",
+            "description": "Einsatz.",
+            "format": "uuid"
+          },
+          "fotoId": {
+            "type": "string",
+            "description": "Foto.",
+            "format": "uuid"
+          }
+        },
+        "description": "Eigenes Foto aus einem beendeten Einsatz; es wird kopiert."
+      },
       "EinsatzkonfigurationDto": {
         "required": [
           "einsatztypen",
@@ -41839,6 +42121,17 @@
               "string"
             ],
             "description": "Piktogramm im Marker statt des Kürzels (einstieg, ausstieg, sammelplatz, kommando, boot, sanitaet, landeplatz, gefahr)."
+          },
+          "stelle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Angaben im Gefahrenkataster oder leer (Issue #402).",
+                "$ref": "#/components/schemas/StelleDto"
+              }
+            ]
           }
         },
         "description": "Fester Standort (MB-03, MB-08, MB-11)."
@@ -45023,6 +45316,57 @@
           }
         },
         "description": "Ein Fahrzeug zum Reservieren."
+      },
+      "Katastergrund": {
+        "enum": [
+          "Immer",
+          "Gemessen",
+          "Geschaetzt",
+          "OhneMesswert"
+        ],
+        "description": "Worauf die Beurteilung beruht; ohne aktuellen Messwert gilt die strengste Stufe."
+      },
+      "Katastergruppe": {
+        "enum": [
+          "Gefahr",
+          "Zugang"
+        ],
+        "description": "Gruppe einer Stelle im Gefahrenkataster (Issue #402)."
+      },
+      "Katastermessgroesse": {
+        "enum": [
+          "Abfluss",
+          "Pegel",
+          "PegelMeereshoehe"
+        ],
+        "description": "Messgrösse der Stufen: m³/s, Meter über dem Nullpunkt der Station oder Meter über Meer."
+      },
+      "Katasterufer": {
+        "enum": [
+          "Links",
+          "Rechts",
+          "Beide",
+          null
+        ]
+      },
+      "Katasterurteil": {
+        "enum": [
+          "NichtBeurteilt",
+          "Gefaehrlich",
+          "Lebensgefaehrlich",
+          "Benutzbar",
+          "Schwierig",
+          "NichtBenutzbar"
+        ],
+        "description": "Beurteilung; je Gruppe vom mildesten zum strengsten. «Ungefährlich» gibt es nicht."
+      },
+      "Katasterzustand": {
+        "enum": [
+          "Vorgeschlagen",
+          "Freigegeben",
+          "Abgelehnt"
+        ],
+        "description": "Stand einer Stelle."
       },
       "KennzahlDto": {
         "required": [
@@ -57690,6 +58034,383 @@
         },
         "description": "Status setzen oder Eintreffen angeben (ST-05, ST-06)."
       },
+      "StelleDto": {
+        "required": [
+          "gruppe",
+          "art",
+          "abschnitt",
+          "ufer",
+          "beurteilung",
+          "stationId",
+          "messgroesse",
+          "stufen",
+          "kontrolliert",
+          "messwert",
+          "jetzt",
+          "grund",
+          "fotos"
+        ],
+        "type": "object",
+        "properties": {
+          "gruppe": {
+            "description": "Gefahr oder Zugang.",
+            "$ref": "#/components/schemas/Katastergruppe"
+          },
+          "art": {
+            "type": "string",
+            "description": "wehr, siphon, verklausung, unterspuelung, bauwerk, andere bzw. einstieg, ausstieg, bootseinwasserung, sicherungsplatz."
+          },
+          "abschnitt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gewässerabschnitt."
+          },
+          "ufer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ufer oder leer.",
+                "$ref": "#/components/schemas/Katasterufer"
+              }
+            ]
+          },
+          "beurteilung": {
+            "description": "Gilt immer, solange es keine Stufen gibt.",
+            "$ref": "#/components/schemas/Katasterurteil"
+          },
+          "stationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messstation der Stufen."
+          },
+          "messgroesse": {
+            "description": "Messgrösse der Stufen.",
+            "$ref": "#/components/schemas/Katastermessgroesse"
+          },
+          "stufen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StellenstufeDto"
+            },
+            "description": "Aufsteigend, höchstens fünf."
+          },
+          "kontrolliert": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tag der letzten Kontrolle.",
+            "format": "date"
+          },
+          "messwert": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Aktueller Messwert oder leer.",
+                "$ref": "#/components/schemas/StellenmesswertDto"
+              }
+            ]
+          },
+          "jetzt": {
+            "description": "Beurteilung beim Abruf.",
+            "$ref": "#/components/schemas/Katasterurteil"
+          },
+          "grund": {
+            "description": "Worauf «Jetzt» beruht.",
+            "$ref": "#/components/schemas/Katastergrund"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StellenfotoDto"
+            },
+            "description": "Fotos, älteste zuerst."
+          }
+        },
+        "description": "Angaben eines festen Standorts im Gefahrenkataster (Issue #402)."
+      },
+      "StellenfotoAnfrage": {
+        "required": [
+          "bild",
+          "vorschau",
+          "aufnahme"
+        ],
+        "type": "object",
+        "properties": {
+          "bild": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "JPEG als Base64, höchstens 3 MB."
+          },
+          "vorschau": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kleines JPEG als Base64; leer = das Bild."
+          },
+          "aufnahme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeitpunkt der Aufnahme; leer = jetzt.",
+            "format": "date-time"
+          }
+        },
+        "description": "Foto als JPEG; Metadaten mit Ort und Gerät entfernt der Server."
+      },
+      "StellenfotoDto": {
+        "required": [
+          "id",
+          "aufnahme",
+          "abfluss"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "aufnahme": {
+            "type": "string",
+            "description": "Zeitpunkt der Aufnahme.",
+            "format": "date-time"
+          },
+          "abfluss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Abfluss der Messstation bei der Aufnahme (m³/s), soweit bekannt.",
+            "format": "double"
+          }
+        },
+        "description": "Foto einer Stelle."
+      },
+      "StellenmesswertDto": {
+        "required": [
+          "wert",
+          "zeit",
+          "geschaetzt"
+        ],
+        "type": "object",
+        "properties": {
+          "wert": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Wert in der Messgrösse der Stufen.",
+            "format": "double"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "geschaetzt": {
+            "type": "boolean",
+            "description": "Ersatzwert statt einer Messung."
+          }
+        },
+        "description": "Messwert, mit dem das Gerät die Beurteilung nachführt, bis er veraltet ist (60 Minuten)."
+      },
+      "StellenstufeDto": {
+        "required": [
+          "ab",
+          "beurteilung"
+        ],
+        "type": "object",
+        "properties": {
+          "ab": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Messwert.",
+            "format": "double"
+          },
+          "beurteilung": {
+            "description": "Beurteilung.",
+            "$ref": "#/components/schemas/Katasterurteil"
+          }
+        },
+        "description": "Stufe: gilt ab diesem Messwert bis zur nächsten."
+      },
+      "StellenvorschlagAnfrage": {
+        "required": [
+          "name",
+          "beschreibung",
+          "breite",
+          "laenge",
+          "gruppe",
+          "art",
+          "ufer"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "gruppe": {
+            "description": "Gefahr oder Zugang.",
+            "$ref": "#/components/schemas/Katastergruppe"
+          },
+          "art": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Art der Gruppe."
+          },
+          "ufer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ufer oder leer.",
+                "$ref": "#/components/schemas/Katasterufer"
+              }
+            ]
+          },
+          "fotos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StellenfotoAnfrage"
+            },
+            "description": "Höchstens drei neue Fotos."
+          },
+          "einsatzfoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Eigenes Foto aus einem Einsatz.",
+                "$ref": "#/components/schemas/EinsatzfotoVerweis"
+              }
+            ]
+          }
+        },
+        "description": "Stelle vorschlagen; sie erscheint erst nach der Freigabe auf der Karte."
+      },
+      "StellenvorschlagDto": {
+        "required": [
+          "id",
+          "name",
+          "gruppe",
+          "art",
+          "breite",
+          "laenge",
+          "vorgeschlagen",
+          "zustand",
+          "grund"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "gruppe": {
+            "description": "Gruppe.",
+            "$ref": "#/components/schemas/Katastergruppe"
+          },
+          "art": {
+            "type": "string",
+            "description": "Art."
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "vorgeschlagen": {
+            "type": "string",
+            "description": "Zeitpunkt.",
+            "format": "date-time"
+          },
+          "zustand": {
+            "description": "Vorgeschlagen, freigegeben oder abgelehnt.",
+            "$ref": "#/components/schemas/Katasterzustand"
+          },
+          "grund": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Begründung einer Ablehnung."
+          }
+        },
+        "description": "Eigener Vorschlag mit seinem Stand."
+      },
       "StellvertretungAnfrage": {
         "required": [
           "kontoId"
@@ -62183,6 +62904,9 @@
     },
     {
       "name": "Lage"
+    },
+    {
+      "name": "Gefahrenkataster"
     },
     {
       "name": "Sicherheit"
