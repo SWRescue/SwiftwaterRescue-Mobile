@@ -169,34 +169,48 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      # Der erste Start dauert rund eine Minute: schon während der Vorbereitung
-      - name: Simulator starten
-        run: |
-          GERAET=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
-          xcrun simctl boot "$GERAET"
-          echo "GERAET=$GERAET" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
+      # Swift-Pakete (Firebase usw.) im Ordner, den Flutter dafür nutzt
+      - name: Swift-Pakete aus dem Cache
+        id: pakete
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ios/SourcePackages
+          key: swift-pakete-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'packages/*/ios/**/Package.swift') }}
+          restore-keys: swift-pakete-${{ env.FLUTTER_VERSION }}-
       # Nur das Xcode-Projekt vorbereiten: Gebaut wird einmal, von xcodebuild zusammen mit den Tests
       - name: Xcode-Projekt vorbereiten
         run: flutter build ios --simulator --debug --config-only
+      # Dieselben Swift-Pakete wie Flutter, sonst lädt xcodebuild alle nochmals
       - name: App bauen
         run: |
+          GERAET=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "GERAET=$GERAET" >> "$GITHUB_ENV"
           xcodebuild build-for-testing -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
             -destination "platform=iOS Simulator,id=$GERAET,arch=arm64" -derivedDataPath build/startprobe \
-            COMPILER_INDEX_STORE_ENABLE=NO | tail -200
+            -clonedSourcePackagesDirPath build/ios/SourcePackages -skipPackagePluginValidation -skipPackageSignatureValidation \
+            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO | tail -200
         shell: bash -eo pipefail {0}
-      # Ohne parallele Tests: Xcode startete dafür einen zweiten Simulator
+      # Nicht in Pull Requests: Deren Cache sähe sonst niemand
+      - name: Swift-Pakete speichern
+        if: github.event_name != 'pull_request' && steps.pakete.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: build/ios/SourcePackages
+          key: ${{ steps.pakete.outputs.cache-primary-key }}
+      # Der Simulator startet erst nach dem Build: Gleichzeitig bremst er den kleinen Runner um ein Vielfaches.
+      # Ohne parallele Tests: Xcode startete dafür einen zweiten Simulator.
       - name: App starten und prüfen
         run: |
           xcrun simctl bootstatus "$GERAET" -b
           xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
             -destination "platform=iOS Simulator,id=$GERAET,arch=arm64" -derivedDataPath build/startprobe \
-            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/startprobe.xcresult" | tail -200
+            -clonedSourcePackagesDirPath build/ios/SourcePackages -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/startprobe.xcresult" | tail -200
         shell: bash -eo pipefail {0}
       - uses: actions/upload-artifact@v7
         if: failure()
