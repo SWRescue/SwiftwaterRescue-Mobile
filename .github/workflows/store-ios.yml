@@ -103,6 +103,13 @@ jobs:
             cp "$s/$p.mobileprovision" "$ziel/$(/usr/libexec/PlistBuddy -c 'Print UUID' "$s/$p.plist").mobileprovision"
           done
       - run: flutter pub get
+      # Nur lesen: Gespeichert wird der Cache in der Startprobe von ci.yml, ohne Geheimnisse
+      - name: Swift-Pakete aus dem Cache
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ios/SourcePackages
+          key: swift-pakete-3.47.9-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'packages/*/ios/**/Package.swift') }}
+          restore-keys: swift-pakete-3.47.9-
       - name: IPA bauen
         env:
           NAME: ${{ inputs.version }}
