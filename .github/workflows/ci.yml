@@ -3,7 +3,8 @@
 # Testkanäle (Google Play «interner Test», TestFlight), sobald die Variablen ANDROID_SIGNIEREN bzw. IOS_SIGNIEREN = true sind.
 # Die Schlüssel liegen nur im Environment «store», nie im Repository und nie für Pull Requests.
 # Kurze Laufzeit: Die Builds warten nicht auf die Tests. Auf main entfallen die unsignierten Builds, wenn der signierte folgt.
-# In Pull Requests baut iOS nur bei Änderungen an nativem Code oder Abhängigkeiten für das Gerät; die Startprobe läuft immer.
+# In Pull Requests baut iOS nur bei Änderungen an nativem Code oder Abhängigkeiten für das Gerät, die Startprobe läuft sonst immer.
+# Der Abgleich mit dem Server (nur API-Vertrag, Demo-Szenarien, VERSION) braucht in Pull Requests nur Analyse und Tests.
 # Auch als wiederverwendbarer Workflow vom Release aufgerufen (Eingabe version).
 name: CI
 
@@ -59,7 +60,8 @@ jobs:
     outputs:
       name: ${{ steps.v.outputs.name }}
       nummer: ${{ steps.v.outputs.nummer }}
-      ios: ${{ steps.ios.outputs.noetig }}
+      app: ${{ steps.builds.outputs.app }}
+      ios: ${{ steps.builds.outputs.ios }}
       gradle-cache: ${{ steps.gradle.outputs.treffer }}
     steps:
       - uses: actions/checkout@v7
@@ -70,18 +72,21 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUILD_BASE: ${{ vars.BUILD_BASE }}
         run: python3 tool/version.py "$VERSION" >> "$GITHUB_OUTPUT"
-      - name: Braucht es den iOS-Build für das Gerät?
-        id: ios
+      - name: Welche Builds braucht es?
+        id: builds
         env:
           EREIGNIS: ${{ github.event_name }}
         run: |
-          noetig=true
+          app=true
+          ios=true
           # Ein Pull Request ist als Merge-Commit ausgecheckt: HEAD^1 ist der Stand des Zielbranches
           if [ "$EREIGNIS" = pull_request ]; then
             dateien=$(git diff --name-only HEAD^1 HEAD)
-            if ! grep -qE '^(ios/|packages/|pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$)' <<< "$dateien"; then noetig=false; fi
+            if ! grep -qE '^(ios/|packages/|pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$)' <<< "$dateien"; then ios=false; fi
+            # Abgleich mit dem Server: keine einzige Datei ausserhalb von API-Vertrag, Demo-Szenarien und VERSION
+            if ! grep -qvE '^(api/swiftwater\.json|assets/demo/[^/]+\.json|VERSION)$' <<< "$dateien"; then app=false; fi
           fi
-          echo "noetig=$noetig" | tee -a "$GITHUB_OUTPUT"
+          printf 'app=%s\nios=%s\n' "$app" "$ios" | tee -a "$GITHUB_OUTPUT"
       - name: Gibt es den Gradle-Cache?
         id: gradle
         uses: ./.github/actions/gradle-cache
@@ -93,7 +98,7 @@ jobs:
     name: Android (unsigniert)
     needs: version
     # Auf main baut der Testkanal signiert; dann nur, wenn der Gradle-Cache für neue Abhängigkeiten zu füllen ist
-    if: github.event_name != 'push' || vars.ANDROID_SIGNIEREN != 'true' || needs.version.outputs.gradle-cache != 'true'
+    if: needs.version.outputs.app == 'true' && (github.event_name != 'push' || vars.ANDROID_SIGNIEREN != 'true' || needs.version.outputs.gradle-cache != 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -167,6 +172,8 @@ jobs:
 
   ios-startprobe:
     name: iOS (Startprobe im Simulator)
+    needs: version
+    if: needs.version.outputs.app == 'true'
     # Nicht macos-latest: Dort fehlen GitHub oft freie Macs (Jobs warten oder verfallen nach 15 Minuten)
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     steps:
