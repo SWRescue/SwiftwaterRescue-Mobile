@@ -192,9 +192,14 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 
 ### Pipeline (GitHub Actions)
 
-- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`, danach
-  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte, dazu eine Startprobe im iOS-Simulator.
-  Ein Push auf `main` geht danach signiert in die Testkanäle: Google Play «interner Test» und TestFlight.
+- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test` sowie
+  eine Startprobe im iOS-Simulator. In PRs gleichzeitig Android (APK, Debug-Schlüssel) als Artefakt; iOS (IPA ohne
+  Codesignatur) nur bei Änderungen an `ios/`, `packages/`, `pubspec.*` oder `ci.yml`, sonst ist der Job übersprungen.
+  Ein Push auf `main` geht nach den Tests (iOS auch nach der Startprobe) signiert in die Testkanäle: Google Play «interner
+  Test» und TestFlight. Die unsignierten Builds entfallen dort; Android läuft nur, um nach geänderten Abhängigkeiten den
+  Gradle-Cache (`.github/actions/gradle-cache`) neu zu füllen.
+- Bricht ein iOS-Job nach rund 15 Minuten ohne einen Schritt ab («not acquired by Runner»), hatte GitHub keinen freien Mac:
+  «Re-run failed jobs».
 - **Release** (`.github/workflows/release.yml`): Server, Web und App haben eine gemeinsame Versionsnummer. Nach dem Release
   der Plattform startet das Server-Repo diesen Workflow mit der Version (`repository_dispatch`, Typ `release`); von Hand
   über «Run workflow». Er baut mit dieser Version und **veröffentlicht sie in den Stores**: Google Play «Produktion» für alle,

@@ -57,6 +57,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Nur lesen: Gespeichert wird der Cache in ci.yml, ohne Geheimnisse
+      - name: Gradle-Cache
+        uses: ./.github/actions/gradle-cache
+        with:
+          flutter-version: '3.47.9'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'
@@ -73,6 +78,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_SIGNIERT_PFLICHT: '1'
+          GRADLE_OPTS: -Dorg.gradle.caching=true -Dorg.gradle.parallel=true
           FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
           FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
           FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
