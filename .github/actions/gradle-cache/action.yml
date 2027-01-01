@@ -1,0 +1,35 @@
+# Gradle-Cache (Gradle selbst, Abhängigkeiten, übersetzte Plugins) wiederherstellen. Vor «flutter pub get» aufrufen: Der
+# Schlüssel rechnet mit den eingecheckten Dateien. Gespeichert wird nur im Job «Android (unsigniert)» von ci.yml, nie in
+# einem Job mit Geheimnissen: Den Cache von main können auch Pull Requests lesen.
+name: Gradle-Cache
+description: Stellt den Gradle-Cache wieder her oder prüft nur, ob es ihn gibt
+
+inputs:
+  flutter-version:
+    description: Flutter-Version (Teil des Schlüssels)
+    required: true
+  nur-pruefen:
+    description: true = nur nachsehen, nichts herunterladen
+    default: 'false'
+
+outputs:
+  treffer:
+    description: true, wenn es den Cache für genau diesen Stand gibt
+    value: ${{ steps.cache.outputs.cache-hit }}
+  schluessel:
+    description: Schlüssel zum Speichern
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache/restore@v5
+      with:
+        # Dieselben Pfade wie beim Speichern in ci.yml, sonst findet GitHub den Cache nicht
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ inputs.flutter-version }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'packages/*/android/**') }}
+        restore-keys: gradle-${{ runner.os }}-${{ inputs.flutter-version }}-
+        lookup-only: ${{ inputs.nur-pruefen == 'true' }}

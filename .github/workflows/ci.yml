@@ -2,6 +2,10 @@
 # Ohne Signierung: Android mit dem Debug-Schlüssel, iOS ohne Codesignatur. Ein Push auf main geht danach signiert in die
 # Testkanäle (Google Play «interner Test», TestFlight), sobald die Variablen ANDROID_SIGNIEREN bzw. IOS_SIGNIEREN = true sind.
 # Die Schlüssel liegen nur im Environment «store», nie im Repository und nie für Pull Requests.
+# Kurze Laufzeit: Die Builds warten nicht auf die Tests. Auf main entfallen die unsignierten Builds, wenn der signierte folgt.
+# In Pull Requests laufen die iOS-Jobs (Build für das Gerät, Startprobe) nur bei Änderungen an nativem Code oder Abhängigkeiten.
+# Auf main läuft die Startprobe immer, TestFlight wartet darauf.
+# Der Abgleich mit dem Server (nur API-Vertrag, Demo-Szenarien, VERSION) braucht in Pull Requests nur Analyse und Tests.
 # Auch als wiederverwendbarer Workflow vom Release aufgerufen (Eingabe version).
 name: CI
 
@@ -32,6 +36,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.47.9'
+  # Gradle: übersetzte Plugins aus dem Cache nehmen und Module gleichzeitig bauen
+  GRADLE_OPTS: -Dorg.gradle.caching=true -Dorg.gradle.parallel=true
 
 jobs:
   pruefen:
@@ -55,6 +61,9 @@ jobs:
     outputs:
       name: ${{ steps.v.outputs.name }}
       nummer: ${{ steps.v.outputs.nummer }}
+      app: ${{ steps.builds.outputs.app }}
+      ios: ${{ steps.builds.outputs.ios }}
+      gradle-cache: ${{ steps.gradle.outputs.treffer }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,10 +73,33 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUILD_BASE: ${{ vars.BUILD_BASE }}
         run: python3 tool/version.py "$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Welche Builds braucht es?
+        id: builds
+        env:
+          EREIGNIS: ${{ github.event_name }}
+        run: |
+          app=true
+          ios=true
+          # Ein Pull Request ist als Merge-Commit ausgecheckt: HEAD^1 ist der Stand des Zielbranches
+          if [ "$EREIGNIS" = pull_request ]; then
+            dateien=$(git diff --name-only HEAD^1 HEAD)
+            if ! grep -qE '^(ios/|packages/|pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$)' <<< "$dateien"; then ios=false; fi
+            # Abgleich mit dem Server: keine einzige Datei ausserhalb von API-Vertrag, Demo-Szenarien und VERSION
+            if ! grep -qvE '^(api/swiftwater\.json|assets/demo/[^/]+\.json|VERSION)$' <<< "$dateien"; then app=false; fi
+          fi
+          printf 'app=%s\nios=%s\n' "$app" "$ios" | tee -a "$GITHUB_OUTPUT"
+      - name: Gibt es den Gradle-Cache?
+        id: gradle
+        uses: ./.github/actions/gradle-cache
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          nur-pruefen: true
 
   android:
     name: Android (unsigniert)
-    needs: [pruefen, version]
+    needs: version
+    # Auf main baut der Testkanal signiert; dann nur, wenn der Gradle-Cache für neue Abhängigkeiten zu füllen ist
+    if: needs.version.outputs.app == 'true' && (github.event_name != 'push' || vars.ANDROID_SIGNIEREN != 'true' || needs.version.outputs.gradle-cache != 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -75,6 +107,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Gradle-Cache
+        id: gradle
+        uses: ./.github/actions/gradle-cache
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -86,6 +123,15 @@ jobs:
           NAME: ${{ needs.version.outputs.name }}
           NUMMER: ${{ needs.version.outputs.nummer }}
         run: flutter build apk --release --build-name="$NAME" --build-number="$NUMMER" --dart-define=APP_VERSION="$NAME" --dart-define=APP_BUILD="$NUMMER"
+      # Nicht in Pull Requests: Deren Cache sähe sonst niemand, er verdrängte nur den von main
+      - name: Gradle-Cache speichern
+        if: github.event_name != 'pull_request' && steps.gradle.outputs.treffer != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.schluessel }}
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk
@@ -95,8 +141,11 @@ jobs:
 
   ios:
     name: iOS (ohne Signierung)
-    needs: [pruefen, version]
-    runs-on: macos-latest
+    needs: version
+    # Auf main baut TestFlight signiert
+    if: needs.version.outputs.ios == 'true' && (github.event_name != 'push' || vars.IOS_SIGNIEREN != 'true')
+    # ARM: Auf Intel (macos-26-intel) startet der Job sofort, baut aber rund dreimal so lange. Ausweichen über die Variable
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -105,6 +154,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Derselbe Cache wie in der Startprobe, gespeichert wird er nur dort
+      - name: Swift-Pakete aus dem Cache
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ios/SourcePackages
+          key: swift-pakete-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'packages/*/ios/**/Package.swift') }}
+          restore-keys: swift-pakete-${{ env.FLUTTER_VERSION }}-
       - name: App bauen (ohne Codesignatur)
         env:
           NAME: ${{ needs.version.outputs.name }}
@@ -124,8 +180,11 @@ jobs:
 
   ios-startprobe:
     name: iOS (Startprobe im Simulator)
-    needs: pruefen
-    runs-on: macos-latest
+    needs: version
+    # In Pull Requests nur bei nativen Änderungen, sonst (main, Release, von Hand) immer
+    if: needs.version.outputs.ios == 'true'
+    # ARM: Auf Intel (macos-26-intel) startet der Job sofort, baut aber rund dreimal so lange. Ausweichen über die Variable
+    runs-on: ${{ vars.IOS_RUNNER_PRUEFUNG || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -134,14 +193,44 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: App für den Simulator bauen
-        run: flutter build ios --simulator --debug
-      - name: App starten und prüfen
+      # Swift-Pakete (Firebase usw.) im Ordner, den Flutter dafür nutzt
+      - name: Swift-Pakete aus dem Cache
+        id: pakete
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ios/SourcePackages
+          key: swift-pakete-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'packages/*/ios/**/Package.swift') }}
+          restore-keys: swift-pakete-${{ env.FLUTTER_VERSION }}-
+      # Nur das Xcode-Projekt vorbereiten: Gebaut wird einmal, von xcodebuild zusammen mit den Tests
+      - name: Xcode-Projekt vorbereiten
+        run: flutter build ios --simulator --debug --config-only
+      # Dieselben Swift-Pakete wie Flutter, sonst lädt xcodebuild alle nochmals
+      - name: App bauen
         run: |
           GERAET=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "GERAET=$GERAET" >> "$GITHUB_ENV"
+          ARCH=$(uname -m) # x86_64 auf Intel, arm64 auf Apple Silicon
+          echo "ARCH=$ARCH" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination "platform=iOS Simulator,id=$GERAET,arch=$ARCH" -derivedDataPath build/startprobe \
+            -clonedSourcePackagesDirPath build/ios/SourcePackages -skipPackagePluginValidation -skipPackageSignatureValidation \
+            ONLY_ACTIVE_ARCH=YES ARCHS="$ARCH" COMPILER_INDEX_STORE_ENABLE=NO | tail -200
+        shell: bash -eo pipefail {0}
+      # Nicht in Pull Requests: Deren Cache sähe sonst niemand
+      - name: Swift-Pakete speichern
+        if: github.event_name != 'pull_request' && steps.pakete.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: build/ios/SourcePackages
+          key: ${{ steps.pakete.outputs.cache-primary-key }}
+      # Der Simulator startet erst nach dem Build: Gleichzeitig bremst er den kleinen Runner um ein Vielfaches.
+      # Ohne parallele Tests: Xcode startete dafür einen zweiten Simulator.
+      - name: App starten und prüfen
+        run: |
           xcrun simctl bootstatus "$GERAET" -b
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination "platform=iOS Simulator,id=$GERAET" -resultBundlePath "$RUNNER_TEMP/startprobe.xcresult" | tail -200
+          xcodebuild test-without-building -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination "platform=iOS Simulator,id=$GERAET,arch=$ARCH" -derivedDataPath build/startprobe \
+            -clonedSourcePackagesDirPath build/ios/SourcePackages -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/startprobe.xcresult" | tail -200
         shell: bash -eo pipefail {0}
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -153,7 +242,7 @@ jobs:
   # Nur ein Push auf main; vom Release aufgerufen (repository_dispatch, von Hand) laufen diese Jobs nicht
   test-android:
     name: Testkanal Android
-    needs: [version, android]
+    needs: [version, pruefen]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANDROID_SIGNIEREN == 'true'
     uses: ./.github/workflows/store-android.yml
     with:
@@ -164,7 +253,7 @@ jobs:
 
   test-ios:
     name: Testkanal iOS
-    needs: [version, ios, ios-startprobe]
+    needs: [version, pruefen, ios-startprobe]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.IOS_SIGNIEREN == 'true'
     uses: ./.github/workflows/store-ios.yml
     with:

@@ -193,9 +193,17 @@ SWIFTWATER_URL=http://localhost:5080/ SWIFTWATER_BENUTZER=… SWIFTWATER_PASSWOR
 
 ### Pipeline (GitHub Actions)
 
-- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`, danach
-  Android (APK, Debug-Schlüssel) und iOS (IPA ohne Codesignatur) als Artefakte, dazu eine Startprobe im iOS-Simulator.
-  Ein Push auf `main` geht danach signiert in die Testkanäle: Google Play «interner Test» und TestFlight.
+- **CI** (`.github/workflows/ci.yml`): bei jedem Push auf `main` und jedem PR `flutter analyze` und `flutter test`.
+  In PRs gleichzeitig Android (APK, Debug-Schlüssel) als Artefakt; iOS (IPA ohne Codesignatur und Startprobe im Simulator)
+  nur bei Änderungen an `ios/`, `packages/`, `pubspec.*` oder `ci.yml`, sonst sind diese Jobs übersprungen. Auf `main` läuft
+  die Startprobe immer: Startfehler durch reinen Dart-Code zeigen sich erst dort, aber vor TestFlight.
+  Ändert ein PR nur `api/swiftwater.json`, `assets/demo/` oder `VERSION` («Abgleich mit dem Server»), laufen bloss Analyse
+  und Tests, ohne Builds und Startprobe.
+  Ein Push auf `main` geht nach den Tests (iOS auch nach der Startprobe) signiert in die Testkanäle: Google Play «interner
+  Test» und TestFlight. Die unsignierten Builds entfallen dort; Android läuft nur, um nach geänderten Abhängigkeiten den
+  Gradle-Cache (`.github/actions/gradle-cache`) neu zu füllen.
+- Bricht ein iOS-Job nach rund 15 Minuten ohne einen Schritt ab («not acquired by Runner»), hatte GitHub keinen freien Mac:
+  «Re-run failed jobs».
 - **Release** (`.github/workflows/release.yml`): Server, Web und App haben eine gemeinsame Versionsnummer. Nach dem Release
   der Plattform startet das Server-Repo diesen Workflow mit der Version (`repository_dispatch`, Typ `release`); von Hand
   über «Run workflow». Er baut mit dieser Version und **veröffentlicht sie in den Stores**: Google Play «Produktion» für alle,
@@ -219,7 +227,8 @@ Variablen des Repositorys (nicht des Environments):
 | `PLAY_TRACK`, `PLAY_TRACK_RELEASE` | Kanäle in Google Play, Standard `internal` und `production` |
 | `IOS_AUTO_RELEASE` | `false` = nach der Freigabe durch Apple von Hand veröffentlichen |
 | `ASC_LOCALE` | Sprachen für «Neue Funktionen», mit Komma; leer = die der veröffentlichten Version |
-| `IOS_RUNNER`, `IOS_XCODE_MAJOR` | Runner und Xcode, Standard `xcode-27` und `27` |
+| `IOS_RUNNER`, `IOS_XCODE_MAJOR` | Runner und Xcode des signierten iOS-Builds, Standard `xcode-27` und `27` |
+| `IOS_RUNNER_PRUEFUNG` | Runner der iOS-Prüfungen in der CI (ohne Signierung), Standard `macos-latest`; bei langen Wartezeiten `macos-26-intel` (startet sofort, baut rund dreimal so lange) |
 
 Geheimnisse, **nur im Environment `store`** (nur `main`), nie im Repository und nie in Jobs für Pull Requests:
 
