@@ -33,7 +33,7 @@ extension _IncBar on _IncPageState {
                                 children: s.maps.map((m) => RadioListTile<String>(dense: true, value: m.k, title: Text(m.label))).toList())),
                         // Fachkarten von geo.admin.ch (Issue #184), mehrere über der Grundkarte
                         if (s.fach.isNotEmpty) ...[const Divider(), ..._viewFach(c)],
-                        // Regenradar und Blitzgebiete; die Leiste steht auf der Karte, das Fenster geht dafür zu
+                        // Regenradar, Blitzgebiete und Wind; die Leiste steht auf der Karte, das Fenster geht dafür zu
                         Wetterwahl(s.wetter, verlauf: () {
                           Navigator.of(c).pop();
                           s.wetter.oeffnen();

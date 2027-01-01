@@ -2476,11 +2476,12 @@ class Demo {
     return o is Map<String, dynamic> ? o : {'data': o};
   }
 
-  /// Datei einer Route wie Api.datei; im Demo gibt es nur das erfundene Regenbild
+  /// Datei einer Route wie Api.datei; im Demo gibt es nur die erfundenen Bilder von Regen und Wind
   Future<({List<int> daten, String typ})> datei(String route, Map<String, String> q) async {
     final zeit = DateTime.tryParse(q['zeit'] ?? '');
-    if (route != 'wetter/regen' || zeit == null) throw ApiError('Im Demo-Modus nicht verfügbar', 404);
-    return (daten: demoRegenbild(zeit), typ: 'image/png');
+    final bild = switch (route) { 'wetter/regen' => demoRegenbild, 'wetter/wind/bild' => demoWindbild, _ => null };
+    if (bild == null || zeit == null) throw ApiError('Im Demo-Modus nicht verfügbar', 404);
+    return (daten: bild(zeit), typ: 'image/png');
   }
 
   /// Das erfundene Wetter zieht über den Einsatz, ohne Einsatz über das Gebiet des Szenarios
@@ -2492,11 +2493,17 @@ class Demo {
       case 'wetter':
         return demoWetterlage(_wetterMitte, DateTime.now());
       case 'wetter/verlauf':
-        return demoWetterverlauf(DateTime.now());
+        return demoWetterverlauf(DateTime.now(), mitWind: q['wind'] == '1');
       case 'wetter/blitze':
         return demoBlitzlage(_wetterMitte, DateTime.parse(q['zeit']!));
       case 'wetter/ort':
         return demoRegenAmOrt(DateTime.now());
+      case 'wetter/ort/wind':
+        return demoWindAmOrt(_wetterMitte, DateTime.now());
+      case 'wetter/wind':
+        return demoWindlage(_wetterMitte, DateTime.now(), DateTime.tryParse(q['zeit'] ?? ''));
+      case 'wetter/wind/prognose':
+        return demoWindfeld(_wetterMitte, DateTime.parse(q['zeit']!), DateTime.now());
       case 'login':
         return {'token': 'demo'};
       case 'logout':

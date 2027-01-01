@@ -1022,6 +1022,8 @@ class Bruecke {
           pfad = _t('dokumente/eintraege/${Ids.muss(q['id'])}/datei');
         case 'voice/get':
           pfad = _e('funk/durchsagen/${Ids.muss(q['id'])}/audio');
+        case 'wetter/wind/bild':
+          pfad = _t('umwelt/wetter/wind/bild${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}');
         case 'wetter/regen':
           pfad = _t('umwelt/wetter/regen${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit'], 'prognose': q['prognose'] == '1' ? 'true' : null, 'stand': q['stand']})}');
         default:
@@ -3120,7 +3122,7 @@ class Bruecke {
     };
   }
 
-  // ---- Regenradar, Regenprognose und Blitzgebiete ----
+  // ---- Regenradar, Regenprognose, Blitzgebiete und Wind ----
   // Kein Gegenstück in der PHP-Version: Die Antworten gehen unverändert weiter (Zeiten ISO 8601). Der Einsatz steht ausdrücklich in
   // der Anfrage (inc), ohne ihn gilt die Übersicht «auch ohne Einsatz».
 
@@ -3133,8 +3135,12 @@ class Bruecke {
   }
 
   Future<J> _wetter(Map<String, String> q) async => await _get(_t('umwelt/wetter${_abfrage({'einsatz': _wetterEinsatz(q)})}')) as J;
-  Future<J> _wetterverlauf(Map<String, String> q) async => await _get(_t('umwelt/wetter/verlauf${_abfrage({'einsatz': _wetterEinsatz(q)})}')) as J;
+  Future<J> _wetterverlauf(Map<String, String> q) async => await _get(_t('umwelt/wetter/verlauf${_abfrage({'einsatz': _wetterEinsatz(q), 'wind': q['wind'] == '1' ? 'true' : null})}')) as J;
   Future<J> _wetterblitze(Map<String, String> q) async => await _get(_t('umwelt/wetter/blitze${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}')) as J;
+  Future<J> _wetterwind(Map<String, String> q) async => await _get(_t('umwelt/wetter/wind${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}')) as J;
+  Future<J> _wetterwindprognose(Map<String, String> q) async =>
+      await _get(_t('umwelt/wetter/wind/prognose${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}')) as J;
+  Future<J> _windOrt(Map<String, String> q) async => await _get(_t('einsaetze/${Ids.muss(q['inc'])}/wind')) as J;
   Future<J> _wetterOrt(Map<String, String> q) async => await _get(_t('einsaetze/${Ids.muss(q['inc'])}/regen')) as J;
 
   // ---- AI-Assistent ----
@@ -4311,6 +4317,9 @@ class Bruecke {
     'wetter/verlauf': (b, _, q) => b._wetterverlauf(q),
     'wetter/blitze': (b, _, q) => b._wetterblitze(q),
     'wetter/ort': (b, _, q) => b._wetterOrt(q),
+    'wetter/ort/wind': (b, _, q) => b._windOrt(q),
+    'wetter/wind': (b, _, q) => b._wetterwind(q),
+    'wetter/wind/prognose': (b, _, q) => b._wetterwindprognose(q),
     'ai/ask': (b, body, _) => b._assistentFragen(body),
     'hydro/along': (b, body, _) => b._fliessStrecke(body),
     'incident/flow/area': (b, body, _) => b._fliessBereich(body),
