@@ -67,6 +67,7 @@ import 'material_basis.dart';
 import 'mein_material.dart' show matSeite;
 import 'massnahmen.dart';
 import 'terminumfragen.dart';
+import 'benachrichtigungen.dart';
 import 'mitteilungen.dart';
 import '../materiallink.dart';
 import 'res.dart';
@@ -158,6 +159,9 @@ class IncPage extends StatefulWidget {
   /// Konto, dessen Einsatz-App die eigenen Notfallkontakte öffnen soll (Meldung angetippt)
   static final notfallReq = ValueNotifier<String?>(null);
 
+  /// Liste der Benachrichtigungen öffnen: Konto-ID nach dem Antippen eines Hinweises ohne eigene Seite oder der gesammelten Meldung
+  static final glockeReq = ValueNotifier<String?>(null);
+
   /// Konto und Material, das die Einsatz-App öffnen soll (NFC-Tag oder Link aus dem Browser)
   static final materialReq = ValueNotifier<(String, MaterialLink)?>(null);
 
@@ -210,9 +214,13 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
   bool _airBusy = false;
   int _airLast = 0;
 
+  late final _glocke = Glocke.von(s);
+  late final _wieder = AppLifecycleListener(onResume: _glocke.laden); // im Hintergrund kamen vielleicht Hinweise
+
   @override
   void initState() {
     super.initState();
+    _wieder;
     s.naviFrage = (z) async => mounted ? sperrenFrage(context, s, z) : z;
     IncPage.openId = widget.account.id;
     IncPage.offen = s;
@@ -253,8 +261,10 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
     IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
     IncPage.notfallReq.addListener(_onNotfallReq);
+    IncPage.glockeReq.addListener(_onGlockeReq);
     IncPage.materialReq.addListener(_onMaterialReq);
     s.start();
+    _glocke.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAnfragenReq();
       _onVorwarnReq();
@@ -266,6 +276,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
       _onUnterstuetzungReq();
       _onNachsorgeReq();
       _onNotfallReq();
+      _onGlockeReq();
       _onMaterialReq();
       _askLocation();
       // Demo-Modus (Issue #74): Erklärung beim ersten Öffnen
@@ -296,6 +307,9 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
     IncPage.unterstuetzungReq.removeListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.removeListener(_onNachsorgeReq);
     IncPage.notfallReq.removeListener(_onNotfallReq);
+    IncPage.glockeReq.removeListener(_onGlockeReq);
+    _wieder.dispose();
+    _glocke.stop();
     s.removeListener(_onStore);
     s.vx.removeListener(_onVx);
     Disp.i.removeListener(_onDisp);
@@ -685,6 +699,20 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
   void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
   void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));
   void _onNotfallReq() => _seiteAusMeldung(IncPage.notfallReq, NotfallkontakteSeite.offen, notfallStand, () => NotfallkontakteSeite(s: s));
+
+  /// Liste der Benachrichtigungen; ein älterer Server hat keine, dann bleibt es bei der Karte
+  Future<void> _onGlockeReq() async {
+    if (!mounted || IncPage.glockeReq.value != widget.account.id) return;
+    IncPage.glockeReq.value = null;
+    await _glocke.laden();
+    if (!mounted || !_glocke.da || s.alarm != null || s.rzVollbild) return;
+    if (identical(BenachrichtigungenSeite.offen, s)) {
+      benachrichtigungStand.value++;
+      return;
+    }
+    closeMenu();
+    benachrichtigungenOeffnen(context, s);
+  }
 
   /// Material aus Tag oder Link: Erst wenn der Stand da ist, steht fest, ob die Person im Einsatz ist. Dann fragt die App zuerst.
   Future<void> _onMaterialReq() async {

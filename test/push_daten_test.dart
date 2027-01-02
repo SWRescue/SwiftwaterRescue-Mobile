@@ -170,6 +170,9 @@ void main() {
       expect(istUmfrage(pushSchluessel(d, 'm1')), isTrue);
       expect(istMassnahme(pushSchluessel(d, 'm1')), isFalse);
     }
+    String tag(String ziel) => pushSchluessel(pushDaten({'art': 'terminumfrage', 'mandant': 'dev', 'stufe': 'Leise', 'titel': 'T', 'text': 'x', 'ziel': ziel}), 'm1');
+    expect(istUmfrage(tag('meine-terminumfragen/1')), isTrue);
+    expect((istUmfrage(tag('uebersicht')), istTerminFest(tag('uebersicht')), istGlocke(tag('uebersicht'))), (false, true, true)); // Termin steht fest
     expect(istUmfrage('terminumfragen'), isFalse);
     expect(istUmfrage(null), isFalse);
   });

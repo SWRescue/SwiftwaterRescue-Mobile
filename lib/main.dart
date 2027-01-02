@@ -74,6 +74,8 @@ Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
     IncPage.nachsorgeReq.value = id;
   } else if (istNotfallkontakte(tag)) {
     IncPage.notfallReq.value = id; // eigene Notfallkontakte
+  } else if (istGlocke(tag)) {
+    IncPage.glockeReq.value = id; // übrige Hinweise und die gesammelte Meldung: Liste der Benachrichtigungen
   } else if (focus) {
     IncPage.focusReq.value = id;
   }

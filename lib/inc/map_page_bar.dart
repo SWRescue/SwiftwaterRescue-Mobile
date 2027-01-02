@@ -379,6 +379,23 @@ extension _IncBar on _IncPageState {
             ]))));
   }
 
+  /// ☰ mit der Zahl, die das Menü zeigt: im Einsatz rot, was zu tun ist, sonst blau die ungelesenen Benachrichtigungen
+  Widget _menueKnopf() {
+    final imEinsatz = s.inc != null && !jb(s.st?['blocked']), n = imEinsatz ? menueZahl(s) : _glocke.ungelesen ?? 0;
+    final knopf = _fabOf(
+        heroTag: 'menu',
+        tooltip: trn(n == 0 ? 'Menü' : (imEinsatz ? 'Menü, $n zu erledigen' : 'Menü, $n ungelesen')),
+        backgroundColor: appBlue,
+        onPressed: () => _sk.currentState?.openDrawer(),
+        child: const Icon(Icons.menu));
+    return n == 0
+        ? knopf
+        : Stack(clipBehavior: Clip.none, children: [
+            knopf,
+            Positioned(right: -4, top: -4, child: IgnorePointer(child: ExcludeSemantics(child: MZahl(n, key: const Key('menue-zahl'), farbe: imEinsatz ? null : glockenBlau, rand: true)))),
+          ]);
+  }
+
   Widget _topBar() {
     final i = s.inc, k = i != null ? s.kindOf(i) : null;
     final t = s.offline
@@ -389,7 +406,7 @@ extension _IncBar on _IncPageState {
             padding: const EdgeInsets.all(8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Column(children: [
-                _fabOf(heroTag: 'menu', tooltip: trn('Menü'), backgroundColor: appBlue, onPressed: () => _sk.currentState?.openDrawer(), child: const Icon(Icons.menu)),
+                ListenableBuilder(listenable: _glocke, builder: (_, _) => _menueKnopf()),
                 if (s.demo) Padding(padding: const EdgeInsets.only(top: 6), child: DemoBadge(onChanged: _demoChanged)), // Demo-Modus (Issue #74)
                 // Notruf (Issue #240), mit Abstand zum Menü; vorgemerkt auch, wenn der Stand ihn noch nicht erlaubt
                 if (sosMay(s) || s.sosWartet) Padding(padding: const EdgeInsets.only(top: 20), child: SosButton(s: s)),

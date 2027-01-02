@@ -130,8 +130,9 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['crit'] = r['stay'] = '0';
       r['silent'] = '1';
     case 'mitteilung' || 'massnahme' || 'terminumfrage':
-      // Mitteilung der Organisation, Hinweis auf eine eigene Massnahme oder zu einer Terminumfrage: nie wie ein Alarm, was auch immer der Server als Stufe nennt
-      r['tag'] = art;
+      // Mitteilung der Organisation, Hinweis auf eine eigene Massnahme oder zu einer Terminumfrage: nie wie ein Alarm, was auch immer der Server als Stufe nennt.
+      // Nennt der Server zur Terminumfrage eine andere Seite, steht der Termin fest: Unter den offenen gibt es sie dann nicht mehr.
+      r['tag'] = art == 'terminumfrage' && d['ziel'] is String && !(d['ziel'] as String).startsWith('meine-terminumfragen') ? 'termin_fest' : art;
       r['rep'] = '1';
       r['hinweis'] = '1';
       r['crit'] = r['stay'] = '0';
@@ -213,7 +214,8 @@ Future<void> _show(RemoteMessage m) async {
     return;
   }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
-  if ((istMitteilung(tag) || istMassnahme(tag) || istUmfrage(tag)) && imEinsatz()) return; // im Einsatz nie über der Karte; sie wartet im Menü
+  if (istGlocke(tag) && glockenKonten.contains(a.id) && await isForeground(a.id)) return; // die offene App zeigt nur die Zahl an der Glocke
+  if ((istMitteilung(tag) || istMassnahme(tag) || istUmfrage(tag) || istTerminFest(tag)) && imEinsatz()) return; // im Einsatz nie über der Karte; sie wartet im Menü
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
       kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
   await _zugestellt(a, m.data);
@@ -312,9 +314,10 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istReservation(tag)) reservationStand.value++;
     if (istMitteilung(tag)) mitteilungStand.value++;
     if (istMassnahme(tag)) massnahmeStand.value++;
-    if (istUmfrage(tag)) umfrageStand.value++;
+    if (istUmfrage(tag) || istTerminFest(tag)) umfrageStand.value++;
     if (ohneSpur(tag)) nachsorgeStand.value++;
     if (istNotfallkontakte(tag)) notfallStand.value++;
+    if (istGlocke(tag) || istAnfrage(tag) || istVorwarnung(tag)) benachrichtigungStand.value++; // stehen alle in der Liste
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {
