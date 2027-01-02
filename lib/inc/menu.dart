@@ -39,6 +39,7 @@ import 'notfallkontakte.dart';
 import 'raenge.dart';
 import 'reservationen.dart';
 import 'schichten.dart';
+import 'sicherheitsmeldung.dart';
 import 'store.dart';
 import 'tasks.dart';
 import 'uebergabe.dart';
@@ -230,6 +231,8 @@ class _IncMenuState extends State<IncMenu> {
                         },
                         child: const Text('Profil')),
                     if (my) PopupMenuItem(value: () => openWeb(context, s, 'admin.html#meine'), child: const Text('Meine Einsätze')),
+                    // Im Einsatz nur hier: Dort zählen Notruf und Rückzug
+                    if (meldungMoeglich(s)) PopupMenuItem(value: () => meldungOeffnen(context, s), child: const Text(meldungTitel)),
                     if (adm) PopupMenuItem(value: () => openWeb(context, s, 'admin.html'), child: const Text('Verwaltung')),
                     PopupMenuItem(value: () => openWeb(context, s, 'legal.html#impressum'), child: const Text('Impressum')),
                     PopupMenuItem(value: () => openWeb(context, s, 'legal.html#lizenzen'), child: const Text('Lizenzen')),
@@ -440,6 +443,7 @@ class _IncMenuState extends State<IncMenu> {
       ?fahrtenKarte(c, s),
       ?reservationenKarte(c, s),
       ?schichtenKarte(c, s),
+      ?meldungKarte(c, s),
       UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
       ?_sched(c),
       ?hydroCard(c, s, map, widget.openPrefs),
