@@ -23,7 +23,7 @@ extension IncDienst on IncStore {
   void _dienstPruefen() {
     final f = pkFrage;
     bool weg(String k) => istPk(k) && k != f?.$1;
-    alarmQ.removeWhere((q) => weg(q.key));
+    _ausReihe(weg);
     final a = alarm;
     if (a != null && weg(a.key)) {
       _ack(a.key);
@@ -40,14 +40,14 @@ extension IncDienst on IncStore {
     final r = raeumungFuer(dienst), alt = _raeumung;
     if (alt != null && r != alt) {
       final k = '${raeumTag(alt.$1)}:${alt.$2}';
-      alarmQ.removeWhere((q) => q.key == k);
+      _ausReihe((q) => q == k);
       if (alarm?.key == k) {
         _ack(k);
         alarm = null;
         unawaited(cancelNote(acc.id, raeumTag(alt.$1)).then((_) => _tonAus()));
         _showAlarm();
       } else {
-        unawaited(cancelNote(acc.id, raeumTag(alt.$1)));
+        unawaited(cancelNote(acc.id, raeumTag(alt.$1)).then((_) => _weiterklingeln()));
       }
       if (dRaeumung(dienst) == null && ji(dienst?['inc']) == alt.$1) notify(raeumEndeTitel, raeumEndeText, '${raeumEndeTag(alt.$1)}:${alt.$2}', 'high');
     }

@@ -179,7 +179,7 @@ class AutoAnzeige extends ChangeNotifier {
       if (!await frage('Du nimmst an einem anderen Einsatz teil. Diesen Einsatz annehmen und den anderen verlassen?')) return true;
     }
     if (await s.act('incident/join', {'mode': code}, null, true) == null) return false;
-    if (a != null && s.alarm?.key == a.key) await s.ackAlarm();
+    if (a != null) await s.alarmQuittieren(a);
     if (_e.mitbringen && matOn(s)) {
       await _mitbringenLaden(s);
       if (_mitbringen.isNotEmpty) unawaited(vorlesenNachRang('${tr('Bitte mitbringen')}: ${_mitbringen.join(', ')}'));
@@ -189,7 +189,7 @@ class AutoAnzeige extends ChangeNotifier {
 
   Future<bool> _rueckmelden(IncStore s, String route, [J? body]) async {
     final a = s.alarm, ok = await s.act(route, body, null, true) != null;
-    if ((ok || s.vorgemerkt) && a != null && s.alarm?.key == a.key) await s.ackAlarm();
+    if ((ok || s.vorgemerkt) && a != null) await s.alarmQuittieren(a);
     return ok;
   }
 
