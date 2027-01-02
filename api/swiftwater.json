@@ -21670,6 +21670,187 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/massnahmen": {
+      "get": {
+        "tags": [
+          "Massnahmen"
+        ],
+        "summary": "Massnahmen, für die man selbst zuständig ist, ohne Link zu Review oder Meldung (Issue #405).",
+        "operationId": "MeineMassnahmenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMassnahmenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/massnahmen/{id}/rueckmeldung": {
+      "post": {
+        "tags": [
+          "Massnahmen"
+        ],
+        "summary": "Als erledigt melden, zur Prüfung geben, mehr Zeit wünschen oder zurückgeben (Issue #405).",
+        "operationId": "MassnahmeRueckmelden",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MassnahmenrueckmeldungAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineMassnahmenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/mitteilungen": {
       "get": {
         "tags": [
@@ -47692,6 +47873,64 @@
         },
         "description": "Markierung, Bereich oder Linie der Einsatzleitung (MB-01, MB-12)."
       },
+      "MassnahmenbelegAnfrage": {
+        "required": [
+          "name",
+          "daten"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Dateiname."
+          },
+          "daten": {
+            "type": "string",
+            "description": "Inhalt als Base64: JPEG, PNG oder PDF bis 5 MB.",
+            "format": "byte"
+          }
+        },
+        "description": "Foto oder Dokument zur Rückmeldung."
+      },
+      "MassnahmenrueckmeldungAnfrage": {
+        "required": [
+          "art",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "art": {
+            "type": "string",
+            "description": "«erledigt», «pruefung» (erledigt, jemand anders schliesst ab), «zeit» (neue Frist vorschlagen) oder «zurueck» (nicht übernehmen)."
+          },
+          "text": {
+            "type": "string",
+            "description": "Was gemacht wurde bzw. der Grund."
+          },
+          "frist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gewünschte neue Frist bei «zeit».",
+            "format": "date"
+          },
+          "belege": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MassnahmenbelegAnfrage"
+            },
+            "description": "Freiwillig bei «erledigt» und «pruefung», höchstens fünf."
+          }
+        },
+        "description": "Rückmeldung der zuständigen Person."
+      },
       "MaterialkatalogDto": {
         "required": [
           "selbstbedienung",
@@ -48371,6 +48610,114 @@
           }
         },
         "description": "Offene Anfragen an die angemeldete Person samt Fragen (LO-17)."
+      },
+      "MeineMassnahmeDto": {
+        "required": [
+          "id",
+          "titel",
+          "beschreibung",
+          "herkunft",
+          "frist",
+          "stand",
+          "fristvorschlag",
+          "rueckmeldung",
+          "begruendung",
+          "darfAbschliessen",
+          "darfZurPruefung"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Was zu tun ist."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Worum es geht."
+          },
+          "herkunft": {
+            "type": "string",
+            "description": "«review», «sicherheitsmeldung» oder «frei»."
+          },
+          "frist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bis wann.",
+            "format": "date"
+          },
+          "stand": {
+            "type": "string",
+            "description": "«offen», «ueberfaellig» oder «bestaetigen»."
+          },
+          "fristvorschlag": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gewünschte neue Frist, noch nicht entschieden.",
+            "format": "date"
+          },
+          "rueckmeldung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigene Rückmeldung."
+          },
+          "begruendung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Warum sie noch nicht erledigt ist."
+          },
+          "darfAbschliessen": {
+            "type": "boolean",
+            "description": "«erledigt» setzt sie sofort um; sonst geht sie zur Prüfung."
+          },
+          "darfZurPruefung": {
+            "type": "boolean",
+            "description": "Jemand anders kann sie prüfen: «pruefung» ist möglich."
+          }
+        },
+        "description": "Massnahme für die zuständige Person, ohne Link zu Review oder Meldung."
+      },
+      "MeineMassnahmenDto": {
+        "required": [
+          "heute",
+          "bestaetigung",
+          "massnahmen"
+        ],
+        "type": "object",
+        "properties": {
+          "heute": {
+            "type": "string",
+            "description": "Tag, auf den sich die Fristen beziehen.",
+            "format": "date"
+          },
+          "bestaetigung": {
+            "type": "boolean",
+            "description": "Erledigtes bestätigt noch eine zweite Person."
+          },
+          "massnahmen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeineMassnahmeDto"
+            },
+            "description": "Nach Frist."
+          }
+        },
+        "description": "Eigene offene Massnahmen."
       },
       "MeineMitteilungenDto": {
         "required": [
@@ -63496,6 +63843,9 @@
     },
     {
       "name": "Sicherheitsmeldungen"
+    },
+    {
+      "name": "Massnahmen"
     },
     {
       "name": "Mittel"
