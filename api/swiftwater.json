@@ -27856,6 +27856,193 @@
         }
       }
     },
+    "/api/t/{mandant}/terminumfragen": {
+      "get": {
+        "tags": [
+          "Terminumfragen"
+        ],
+        "summary": "Offene Terminumfragen, zu denen die Person gefragt ist.",
+        "operationId": "MeineTerminumfragenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeineTerminumfrageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/terminumfragen/{id}/antwort": {
+      "put": {
+        "tags": [
+          "Terminumfragen"
+        ],
+        "summary": "Zu jedem Termin «Ja», «Wenn nötig» oder «Nein»; bis zum Schluss änderbar.",
+        "operationId": "TerminantwortenSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminantwortenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeineTerminumfrageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/testalarm": {
       "post": {
         "tags": [
@@ -39701,6 +39888,11 @@
               "type": "string"
             },
             "description": "Issue #352: Vorgabe der zusätzlich angehefteten Kartenknöpfe."
+          },
+          "terminumfrage": {
+            "type": "boolean",
+            "description": "Issue #411: in Terminumfragen wählbar (nur planbare Typen).",
+            "default": false
           }
         },
         "description": "Einsatztyp (EI-03, FU-03). Kategorie: «Primaer», «Sekundaer», «FreiesEreignis»; Stufen: «Kritisch», «Hoch», «Normal», «Leise», «Keine»; Bezug: «Kein», «Optional», «Pflicht»."
@@ -49226,6 +49418,99 @@
         },
         "description": "Eigener Posten am Handy."
       },
+      "MeinUmfrageterminDto": {
+        "required": [
+          "id",
+          "von",
+          "bis",
+          "antwort",
+          "abwesend",
+          "ja",
+          "wennNoetig",
+          "nein",
+          "jaNamen",
+          "wennNoetigNamen",
+          "neinNamen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "von": {
+            "type": "string",
+            "description": "Beginn.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": "string",
+            "description": "Ende.",
+            "format": "date-time"
+          },
+          "antwort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eigene Antwort: «ja», «wenn_noetig», «nein» oder leer."
+          },
+          "abwesend": {
+            "type": "boolean",
+            "description": "Die Person selbst ist dann nicht verfügbar."
+          },
+          "ja": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Personen mit «Ja».",
+            "format": "int32"
+          },
+          "wennNoetig": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Personen mit «Wenn nötig».",
+            "format": "int32"
+          },
+          "nein": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Personen mit «Nein».",
+            "format": "int32"
+          },
+          "jaNamen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Namen mit «Ja»; leer, wenn nur die Anzahl sichtbar ist."
+          },
+          "wennNoetigNamen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Namen mit «Wenn nötig»; leer, wenn nur die Anzahl sichtbar ist."
+          },
+          "neinNamen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Namen mit «Nein»; leer, wenn nur die Anzahl sichtbar ist."
+          }
+        },
+        "description": "Termin einer offenen Umfrage für eine gefragte Person."
+      },
       "MeineAusbildungDto": {
         "required": [
           "faehigkeiten",
@@ -49721,6 +50006,80 @@
           }
         },
         "description": "Persönliche Messstationen."
+      },
+      "MeineTerminumfrageDto": {
+        "required": [
+          "id",
+          "titel",
+          "typname",
+          "typfarbe",
+          "ort",
+          "von",
+          "schluss",
+          "offen",
+          "beantwortet",
+          "namenSichtbar",
+          "termine"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel."
+          },
+          "typname": {
+            "type": "string",
+            "description": "Einsatztyp."
+          },
+          "typfarbe": {
+            "type": "string",
+            "description": "Farbe des Typs."
+          },
+          "ort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ort oder leer."
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Person, die fragt, oder leer."
+          },
+          "schluss": {
+            "type": "string",
+            "description": "Schluss der Antworten.",
+            "format": "date-time"
+          },
+          "offen": {
+            "type": "boolean",
+            "description": "Antworten ist noch möglich."
+          },
+          "beantwortet": {
+            "type": "boolean",
+            "description": "Zu jedem Termin gibt es eine eigene Antwort."
+          },
+          "namenSichtbar": {
+            "type": "boolean",
+            "description": "Gefragte sehen die Namen der anderen."
+          },
+          "termine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeinUmfrageterminDto"
+            },
+            "description": "Termine nach Beginn."
+          }
+        },
+        "description": "Offene Terminumfrage für eine gefragte Person."
       },
       "MeineVerfuegbarkeitDto": {
         "required": [
@@ -61098,6 +61457,44 @@
         },
         "description": "Eine Tankung."
       },
+      "TerminantwortDto": {
+        "required": [
+          "terminId",
+          "antwort"
+        ],
+        "type": "object",
+        "properties": {
+          "terminId": {
+            "type": "string",
+            "description": "Termin.",
+            "format": "uuid"
+          },
+          "antwort": {
+            "type": "string",
+            "description": "«ja», «wenn_noetig» oder «nein»."
+          }
+        },
+        "description": "Antwort zu einem Termin."
+      },
+      "TerminantwortenAnfrage": {
+        "required": [
+          "antworten"
+        ],
+        "type": "object",
+        "properties": {
+          "antworten": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TerminantwortDto"
+            },
+            "description": "Je Termin eine Antwort."
+          }
+        },
+        "description": "Eigene Antworten zu allen Terminen einer Umfrage."
+      },
       "TestalarmAnfrage": {
         "required": [
           "stufe"
@@ -65114,6 +65511,9 @@
     },
     {
       "name": "Planungen"
+    },
+    {
+      "name": "Terminumfragen"
     },
     {
       "name": "Sicherungsdienst"
