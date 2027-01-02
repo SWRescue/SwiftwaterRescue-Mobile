@@ -8439,6 +8439,108 @@
         }
       }
     },
+    "/api/t/{mandant}/einsaetze/{id}/einsatzkraefte/{konto}/rufname": {
+      "put": {
+        "tags": [
+          "Einsatz"
+        ],
+        "summary": "Rufname einer Einsatzkraft für diesen Einsatz setzen oder entfernen; nur Einsatzleitung (Issue #432).",
+        "operationId": "RufnameSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "konto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RufnameAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/einsaetze/{id}/einsatzort": {
       "put": {
         "tags": [
@@ -10727,6 +10829,108 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EinsatzKanaeleAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/einsaetze/{id}/funk/kanaele/{kanalId}/funkgeraet": {
+      "put": {
+        "tags": [
+          "Kommunikation"
+        ],
+        "summary": "Kanal am Funkgerät für diesen Einsatz wechseln; meldet den neuen Kanal allen, die ihn hören; nur Einsatzleitung (Issue #432).",
+        "operationId": "FunkgeraetWechseln",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kanalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FunkgeraetAnfrage"
               }
             }
           },
@@ -41948,9 +42152,15 @@
                 "$ref": "#/components/schemas/Ausbildungsbedarf"
               }
             ]
+          },
+          "rufname": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "Fahrzeug anlegen oder ändern; ohne Verantwortliche bleiben sie und das Kontrollschild unverändert, ohne `Ausbildung` auch die nötigen Ausbildungen (Issue #261)."
+        "description": "Fahrzeug anlegen oder ändern; ohne Verantwortliche bleiben sie, das Kontrollschild und der Rufname unverändert, ohne `Ausbildung` auch die nötigen Ausbildungen (Issue #261)."
       },
       "FahrzeugBeaconAnfrage": {
         "required": [
@@ -42184,6 +42394,13 @@
             "type": "boolean",
             "description": "Partnerorganisationen dürfen es anfragen.",
             "default": false
+          },
+          "rufname": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Rufname am Funk oder leer (Issue #432)."
           }
         },
         "description": "Fahrzeug in der Verwaltung (FZ-03, FZ-15, CL-09)."
@@ -45007,7 +45224,9 @@
           "kanaele",
           "alleKanaele",
           "stumm",
-          "gaeste"
+          "gaeste",
+          "rufnamen",
+          "stand"
         ],
         "type": "object",
         "properties": {
@@ -45071,6 +45290,18 @@
               "$ref": "#/components/schemas/GastlinkDto"
             },
             "description": "Aktive Gastlinks (nur Leitung)."
+          },
+          "rufnamen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RufnameDto"
+            },
+            "description": "Rufnamen aller Einsatzkräfte (Issue #432)."
+          },
+          "stand": {
+            "type": "string",
+            "description": "Zeitpunkt dieser Angaben, für die Anzeige ohne Netz.",
+            "format": "date-time"
           }
         },
         "description": "Funk im Einsatz (FK-01 bis FK-18)."
@@ -45100,9 +45331,94 @@
           "sprechen": {
             "type": "boolean",
             "description": "Darf sprechen."
+          },
+          "funkgeraet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Einstellung am Funkgerät, wie sie in diesem Einsatz gilt, oder leer (Issue #432).",
+                "$ref": "#/components/schemas/FunkgeraetDto"
+              }
+            ]
+          },
+          "nurFunkgeraet": {
+            "type": "boolean",
+            "description": "Nur am Funkgerät: keine Durchsagen und keine Live-Konferenz.",
+            "default": false
+          },
+          "gewechselt": {
+            "type": "boolean",
+            "description": "Die Einsatzleitung hat die Einstellung in diesem Einsatz geändert.",
+            "default": false
           }
         },
         "description": "Kanal im Einsatz aus Sicht der Person."
+      },
+      "FunkgeraetAnfrage": {
+        "required": [
+          "funkgeraet"
+        ],
+        "type": "object",
+        "properties": {
+          "funkgeraet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Neue Einstellung mit Kanal; leer = wieder wie in der Verwaltung festgelegt.",
+                "$ref": "#/components/schemas/FunkgeraetDto"
+              }
+            ]
+          }
+        },
+        "description": "Einstellung am Funkgerät im laufenden Einsatz wechseln (Issue #432)."
+      },
+      "FunkgeraetDto": {
+        "required": [
+          "kanal"
+        ],
+        "type": "object",
+        "properties": {
+          "kanal": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kanal am Gerät, bis 30 Zeichen."
+          },
+          "ausweichkanal": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ausweichkanal, bis 30 Zeichen."
+          },
+          "zone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zone, bis 30 Zeichen."
+          },
+          "sprechgruppe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Sprechgruppe, bis 30 Zeichen."
+          },
+          "hinweis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hinweis, bis 200 Zeichen."
+          }
+        },
+        "description": "Einstellung am Funkgerät (Issue #432), nur zur Anzeige: nie Frequenzen oder Schlüssel."
       },
       "GastlinkAnfrage": {
         "required": [
@@ -57990,6 +58306,56 @@
         },
         "description": "Stand einer Person für die Einsatzleitung."
       },
+      "RufnameAnfrage": {
+        "required": [
+          "rufname"
+        ],
+        "type": "object",
+        "properties": {
+          "rufname": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bis 30 Zeichen; leer = Rufname des Fahrzeugs bzw. der Spezialrolle."
+          }
+        },
+        "description": "Rufname einer Einsatzkraft setzen (Issue #432)."
+      },
+      "RufnameDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "rufname",
+          "quelle"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Anzeigename."
+          },
+          "rufname": {
+            "type": "string",
+            "description": "Rufname, der im Einsatz gilt."
+          },
+          "quelle": {
+            "type": "string",
+            "description": "Leitung, Fahrzeug, Rolle oder Name."
+          },
+          "mehrfach": {
+            "type": "boolean",
+            "description": "Auch eine andere Person heisst so, ohne im selben Fahrzeug zu sitzen; nur für die Einsatzleitung.",
+            "default": false
+          }
+        },
+        "description": "Rufname einer Einsatzkraft (Issue #432)."
+      },
       "RundgangDto": {
         "required": [
           "id",
@@ -59763,6 +60129,13 @@
             ],
             "description": "Mindestdauer einer Pause in Minuten; leer = jede Pause genügt.",
             "format": "int32"
+          },
+          "rufname": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Rufname am Funk oder leer (Issue #432)."
           }
         },
         "description": "Spezialrolle im Einsatz (EI-09, KO-11)."
