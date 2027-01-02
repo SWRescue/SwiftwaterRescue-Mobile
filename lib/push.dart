@@ -129,8 +129,8 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['hinweis'] = '1';
       r['crit'] = r['stay'] = '0';
       r['silent'] = '1';
-    case 'mitteilung':
-      // Mitteilung der Organisation oder Erinnerung daran: nie wie ein Alarm, was auch immer der Server als Stufe nennt
+    case 'mitteilung' || 'massnahme':
+      // Mitteilung der Organisation oder Hinweis auf eine eigene Massnahme: nie wie ein Alarm, was auch immer der Server als Stufe nennt
       r['tag'] = art;
       r['rep'] = '1';
       r['hinweis'] = '1';
@@ -213,7 +213,7 @@ Future<void> _show(RemoteMessage m) async {
     return;
   }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
-  if (istMitteilung(tag) && imEinsatz()) return; // im Einsatz nie über der Karte; sie wartet im Menü
+  if ((istMitteilung(tag) || istMassnahme(tag)) && imEinsatz()) return; // im Einsatz nie über der Karte; sie wartet im Menü
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
       kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
   await _zugestellt(a, m.data);
@@ -311,6 +311,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istSchicht(tag)) schichtStand.value++;
     if (istReservation(tag)) reservationStand.value++;
     if (istMitteilung(tag)) mitteilungStand.value++;
+    if (istMassnahme(tag)) massnahmeStand.value++;
     if (ohneSpur(tag)) nachsorgeStand.value++;
     if (istNotfallkontakte(tag)) notfallStand.value++;
     _show(m);

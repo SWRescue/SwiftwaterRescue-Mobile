@@ -140,6 +140,7 @@ In den Einstellungen der App gibt es dazu Folgendes:
 | `inc/sicherheitsmeldung.dart` | Beinahe-Unfall melden, eigene Meldung mit dem Code nachsehen und beantworten, Erkenntnisse; Karte im Menü; Routen `sicherheit/*` der Brücke |
 | `inc/reservationen.dart` | Reservationen: eigene, Formular für Fahrzeuge und Material, Belegungsplan; Routen `res/*` der Brücke |
 | `inc/mitteilungen.dart` | Mitteilungen der Organisation: Hinweis und Karte im Menü, Leseseite mit «Zur Kenntnis genommen», Schalter für die Meldung im Profil; Routen `news` und `news/*` der Brücke |
+| `inc/massnahmen.dart` | «Meine Massnahmen»: Karte im Menü, Liste und Rückmeldung (erledigt mit Fotos, zur Prüfung, mehr Zeit, zurückgeben), auch nach dem Antippen des Hinweises; Routen `massnahmen` und `massnahmen/rueckmelden` der Brücke |
 | `inc/verfuegbarkeit.dart` | «Bist du verfügbar?»: Verfügbarkeitsanfragen der Organisation beantworten, im Profil und als Seite nach dem Antippen der Meldung; Routen `avail/requests` und `avail/answer` der Brücke |
 | `inc/nachsorge.dart` | Nachsorge: Rückfrage beim Beenden, Seiten «Nachsorge» und «Unterstützung», Karte im Menü; Routen `nachsorge/*` und `unterstuetzung` der Brücke |
 | `inc/notfallkontakte.dart` | Notfallkontakte: eigene Kontakte mit Abrufen, Karte im Profil, Hinweis im Menü, Abruf mit Grund bei den Einsatzkräften; Routen `notfall/*` der Brücke |

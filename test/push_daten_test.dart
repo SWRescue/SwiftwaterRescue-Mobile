@@ -147,6 +147,21 @@ void main() {
     expect(imEinsatz(), isFalse); // ohne offene Einsatz-App erscheint sie immer
   });
 
+  test('Massnahme: nie wie ein Alarm, jeder Hinweis einzeln, führt zu «Meine Massnahmen»', () {
+    for (final stufe in ['Leise', 'Kritisch', 'Hoch', 'Normal']) {
+      final d = pushDaten({'art': 'massnahme', 'mandant': 'dev', 'stufe': stufe, 'titel': 'Neue Massnahme', 'text': 'x'});
+      expect((d['silent'], d['crit'], d['stay'], d['hinweis']), ('1', '0', '0', '1'), reason: stufe);
+      final eins = pushSchluessel(d, 'm1');
+      expect(eins, isNot(pushSchluessel(d, 'm2')));
+      for (final k in ['massnahme', eins]) {
+        expect(istMassnahme(k), isTrue, reason: k);
+        expect(istMitteilung(k) || istAnfrage(k), isFalse, reason: k);
+      }
+    }
+    expect(istMassnahme('massnahmen'), isFalse);
+    expect(istMassnahme(null), isFalse);
+  });
+
   test('Hinweis an Verantwortliche ist keine Anfrage', () {
     final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
     expect(istAnfrage(d['tag'] as String), isFalse);
