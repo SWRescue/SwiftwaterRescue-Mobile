@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../auto/auto_stand.dart';
 import '../beacon.dart';
 import '../disp.dart';
-import '../monitor.dart' show anfragenStand;
+import '../monitor.dart' show anfragenStand, stellvertretungStand;
 import '../notify.dart';
 import '../push.dart';
 import '../sounds.dart';
@@ -29,6 +29,7 @@ import 'hydro.dart';
 import 'raenge.dart';
 import 'skills.dart';
 import 'notfallkontakte.dart';
+import 'stellvertretung.dart';
 import 'store.dart';
 import 'totp.dart';
 import 'util.dart';
@@ -89,6 +90,7 @@ class PrefsPage extends StatefulWidget {
 class _PrefsPageState extends State<PrefsPage> {
   IncStore get s => widget.s;
   List<J>? _abs; // null = wird geladen
+  List<J> _vertretung = []; // wer mich vertritt, je Abwesenheit
   List<J>? _rules; // regelmässige Einsatzzeiten (Issue #180), null = nicht verfügbar
   bool _absErr = false;
   List<J> _sess = [];
@@ -110,6 +112,7 @@ class _PrefsPageState extends State<PrefsPage> {
     _loadSnd();
     s.addListener(_onAlarm);
     anfragenStand.addListener(_loadAbs); // eine Zusage ändert die eigenen Abwesenheiten
+    stellvertretungStand.addListener(_loadVertretung);
     SharedPreferences.getInstance().then((p) {
       final v = p.getString('talvl');
       if (mounted && v != null && _taTxt.containsKey(v)) setState(() => _taLvl = v);
@@ -120,6 +123,7 @@ class _PrefsPageState extends State<PrefsPage> {
   void dispose() {
     s.removeListener(_onAlarm);
     anfragenStand.removeListener(_loadAbs);
+    stellvertretungStand.removeListener(_loadVertretung);
     if (_probe != null) alarmStop();
     _probeT?.cancel();
     _taT?.cancel();
@@ -256,7 +260,18 @@ class _PrefsPageState extends State<PrefsPage> {
     ];
   }
 
+  bool get _mitVertretung => s.api.neu && !s.demo;
+
+  Future<void> _loadVertretung() async {
+    if (!_mitVertretung) return;
+    try {
+      final l = jl((await stellvertretungenLaden(s.api))?['meine']);
+      if (mounted) setState(() => _vertretung = l);
+    } catch (_) {} // ohne Netz bleibt der letzte Stand; die Abwesenheiten melden den Fehler
+  }
+
   Future<void> _loadAbs() async {
+    unawaited(_loadVertretung());
     try {
       final r = jl((await s.api.call('absences'))['data']);
       if (mounted) setState(() => (_abs = r, _absErr = false));
@@ -438,6 +453,7 @@ class _PrefsPageState extends State<PrefsPage> {
 
   // ---------- Abwesenheiten ----------
   Future<void> _absDone() async {
+    stellvertretungStand.value++;
     await s.reloadMe();
     await _loadAbs();
     await s.poll();
@@ -463,6 +479,7 @@ class _PrefsPageState extends State<PrefsPage> {
     DateTime? until = a?['until_at'] != null ? tsDate(jn(a!['until_at'])!) : null;
     final note = TextEditingController(text: js(a?['note']));
     String? err;
+    J? vertretung;
     var busy = false;
     String fmt(DateTime d) => _absDT(d.millisecondsSinceEpoch / 1000);
     Future<DateTime?> pick(BuildContext c, DateTime init) async {
@@ -498,6 +515,7 @@ class _PrefsPageState extends State<PrefsPage> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                         DropdownButtonFormField<String>(
                             initialValue: kind,
+                            isExpanded: true,
                             decoration: InputDecoration(labelText: trn('Art')),
                             items: _absKind.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
                             onChanged: (v) => kind = v ?? 'abs'),
@@ -528,6 +546,10 @@ class _PrefsPageState extends State<PrefsPage> {
                           smallBtn('Bis auf Weiteres', () => quick('x')),
                         ]),
                         TextField(controller: note, maxLength: 200, decoration: InputDecoration(labelText: trn('Bemerkung (optional)'), hintText: trn('z. B. Ferien, Krankheit'))),
+                        if (_mitVertretung) ...[
+                          VertretungWunsch(api: s.api, abwesenheitId: a?['guid'] as String?, bis: until, onWunsch: (w) => vertretung = w),
+                          const SizedBox(height: 8),
+                        ],
                         if (err != null) Text(err!, style: const TextStyle(color: accRed)),
                       ])),
                   actions: [
@@ -544,6 +566,8 @@ class _PrefsPageState extends State<PrefsPage> {
                                     'until': until == null ? null : until!.millisecondsSinceEpoch ~/ 1000,
                                     'kind': kind,
                                     'note': note.text,
+                                    'mandanten': ?a?['mandanten'],
+                                    'stellvertretung': ?vertretung,
                                   });
                                   if (d.mounted) Navigator.pop(d);
                                   s.toast('Gespeichert.');
@@ -752,6 +776,8 @@ class _PrefsPageState extends State<PrefsPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_absKind[a['kind']] ?? _absKind['abs']!, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Mut('${jb(a['now']) ? 'seit' : 'ab'} ${_absDT(jn(a['from_at']) ?? 0)}, ${_absUntil(a)}${js(a['note']).isNotEmpty ? ' · ${a['note']}' : ''}', size: 12),
+                for (final v in _vertretung.where((v) => v['abwesenheitId'] != null && v['abwesenheitId'] == a['guid']))
+                  Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [const Mut('Vertretung:', size: 12), m.Text(js(v['vertretung']), style: const TextStyle(fontSize: 12)), VertretungStand(js(v['stand']))]),
               ])),
               smallBtn('Ändern', () => _absDialog(a)),
               const SizedBox(width: 4),
@@ -1139,12 +1165,14 @@ class _PrefsPageState extends State<PrefsPage> {
             return RefreshIndicator(
                 onRefresh: () async {
                   anfragenStand.value++; // Anfragen und Abwesenheiten
+                  stellvertretungStand.value++;
                   await Future.wait([s.reloadMe(), _loadSess(), _loadLoc()]);
                 },
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
                   _konto(me),
                   ?notfallKarte(context, s),
                   if (s.api.neu && !s.demo) Verfuegbarkeitsanfragen(api: s.api, onZugesagt: () => zugesagt(s)),
+                  if (_mitVertretung) Stellvertretungen(s: s),
                   _alarm(me),
                   if (s.api.neu && !s.demo && s.funktion('gewaesser.vorwarnung')) VorwarnSchalter(api: s.api),
                   if (s.api.neu && !s.demo) PushWahl(api: s.api),

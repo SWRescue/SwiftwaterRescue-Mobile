@@ -325,6 +325,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istMitteilung(tag)) mitteilungStand.value++;
     if (istMassnahme(tag)) massnahmeStand.value++;
     if (istUmfrage(tag) || istTerminFest(tag)) umfrageStand.value++;
+    if (istStellvertretung(tag)) stellvertretungStand.value++;
     if (ohneSpur(tag)) nachsorgeStand.value++;
     if (istNotfallkontakte(tag)) notfallStand.value++;
     if (istGlocke(tag) || istAnfrage(tag) || istVorwarnung(tag)) benachrichtigungStand.value++; // stehen alle in der Liste

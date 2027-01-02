@@ -147,6 +147,12 @@ bool istTerminFest(String? tag) => tag == 'termin_fest' || (tag?.startsWith('ter
 /// Zählt hoch, wenn sich Terminumfragen geändert haben (Hinweis bei offener App, Antwort): Offene Ansichten laden neu.
 final umfrageStand = ValueNotifier<int>(0);
 
+/// Hinweis zu einer Stellvertretung (Anfrage, Antwort, Rückkehr; push.dart): Antippen führt zur Seite «Stellvertretung».
+bool istStellvertretung(String? tag) => tag == 'stellvertretung' || (tag?.startsWith('stellvertretung:') ?? false);
+
+/// Zählt hoch, wenn sich Stellvertretungen geändert haben (Hinweis bei offener App, Antwort, Abwesenheit): Offene Ansichten laden neu.
+final stellvertretungStand = ValueNotifier<int>(0);
+
 /// Nimmt die Person in der offenen Einsatz-App an einem Einsatz teil oder steht ein Alarm an? Die Einsatz-App setzt es (IncPage).
 bool Function() imEinsatz = () => false;
 
@@ -171,7 +177,7 @@ final notfallStand = ValueNotifier<int>(0);
 /// Arten nicht dringender Hinweise, die an der Glocke stehen; «benachrichtigungen» ist die gesammelte Meldung vom Morgen.
 const _glockenArten = {
   'massnahme', 'mitteilung', 'schicht', 'fahrzeug', 'reservation', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', //
-  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'terminumfrage', 'termin_fest', 'benachrichtigungen',
+  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'terminumfrage', 'termin_fest', 'stellvertretung', 'benachrichtigungen',
 };
 
 /// Nicht dringender Hinweis (push.dart): Bei offener App ändert er nur die Zahl an der Glocke. Hat er keine eigene Seite, führt Antippen zur Liste.
