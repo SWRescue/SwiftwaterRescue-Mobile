@@ -12,6 +12,9 @@ import 'tresor.dart';
 /// Wie lange ein Eintrag höchstens wartet: Danach ist er für den Einsatz wertlos (ein Status von gestern hilft niemandem).
 const ausgangMaxAlter = Duration(hours: 24);
 
+/// Ergebnisse eines Rundgangs (inc/rundgang_ablage.dart) gelten auch Tage später noch.
+const ausgangRundgang = 'rundgang', ausgangRundgangAlter = Duration(days: 14);
+
 /// Fehler, nach dem sich ein neuer Versuch lohnt: kein Netz, Zeitüberschreitung, Überlast, Störung des Servers.
 /// 501 heisst «gibt es auf diesem Server nicht» und bleibt endgültig.
 bool voruebergehend(Object e) => e is ApiError && (e.status == 0 || e.status == 408 || e.status == 429 || (e.status >= 500 && e.status != 501));
@@ -115,8 +118,8 @@ class Ausgang {
   Future<void> _speichern() => _speicher.schreiben(ausgangSchluessel(konto), _liste.isEmpty ? null : jsonEncode(_liste));
 
   void _abgelaufeneEntfernen() {
-    final grenze = _uhr().subtract(ausgangMaxAlter).millisecondsSinceEpoch;
-    _liste.removeWhere((e) => e.erfasst < grenze);
+    final jetzt = _uhr();
+    _liste.removeWhere((e) => e.erfasst < jetzt.subtract(e.art == ausgangRundgang ? ausgangRundgangAlter : ausgangMaxAlter).millisecondsSinceEpoch);
   }
 
   /// Vormerken; ein Eintrag mit demselben Schlüssel ersetzt den älteren (neuster Status gilt). Ein Notruf rückt nach vorne, danach die Antwort auf einen Rückzugsalarm.

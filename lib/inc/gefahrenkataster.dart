@@ -73,6 +73,12 @@ String stellenHinweis(Stellenurteil? u) => switch (u?.grund) {
       _ => '',
     };
 
+/// Hinweis, wenn die Stelle seit einem Hochwasser nicht kontrolliert ist (SWRescue/SwiftwaterRescue#403)
+String stellenHochwasser(J stelle) {
+  final tag = _tagText(stelle['hochwasserOhneKontrolle']);
+  return tag.isEmpty ? '' : tr('Seit dem Hochwasser vom {0} nicht kontrolliert.').replaceAll('{0}', tag);
+}
+
 List<(String, String)> stellenAngaben(J stelle) {
   final m = jm(stelle['messwert']), wert = jd(m['wert']), zeit = DateTime.tryParse(js(m['zeit']));
   final tag = _tagText(stelle['kontrolliert']);

@@ -806,6 +806,12 @@ const massnahmeFehler = {
   'massnahme.niemand_prueft': 'Zurzeit kann niemand sonst diese Massnahme prüfen. Melde sie als erledigt.',
 };
 
+/// Fehler der Rundgänge in Worten (der Server nennt sie nur deutsch)
+const rundgangFehler = {
+  'rekognoszierung.nicht_gefunden': 'Diesen Rundgang gibt es nicht mehr, oder du bist nicht mehr eingeteilt.',
+  'rekognoszierung.bemerkung_fehlt': 'Kurz beschreiben, was anders ist oder warum die Stelle nicht erreichbar war.',
+};
+
 /// Text ohne Ränder, leer = null
 String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
@@ -1614,7 +1620,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
-    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] case final t?) return t;
+    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] ?? rundgangFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -4136,6 +4142,11 @@ class Bruecke {
     'massnahmen': (b, _, _) async => await b._get(b._t('ich/massnahmen')) as J,
     'massnahmen/rueckmelden': (b, body, _) async => await b._post(b._t('ich/massnahmen/${materialGuid(body['id'])}/rueckmeldung'),
         {'art': body['art'], 'text': body['text'], 'frist': body['frist'], 'belege': body['belege']}) as J,
+    // Rundgänge der Rekognoszierung (SWRescue/SwiftwaterRescue#403): ebenso in der Form der neuen API. Der Standort geht nie mit.
+    'rundgaenge': (b, _, _) async => {'data': await b._get(b._t('ich/rundgaenge')) as List},
+    'rundgang': (b, _, q) async => await b._get(b._t('lage/rundgaenge/${materialGuid(q['id'])}')) as J,
+    'rundgang/kontrolle': (b, body, _) async => await b._post(b._t('lage/rundgaenge/${materialGuid(body['rundgang'])}/kontrollen'),
+        {for (final k in const ['id', 'stelleId', 'ergebnis', 'bemerkung', 'zeit', 'fotos']) k: body[k]}) as J,
     'incident/status/nav': (b, body, _) async {
       // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
       try {
