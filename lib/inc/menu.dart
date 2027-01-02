@@ -35,6 +35,7 @@ import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
 import 'massnahmen.dart';
+import 'terminumfragen.dart';
 import 'benachrichtigungen.dart';
 import 'mitteilungen.dart';
 import 'nachsorge.dart';
@@ -455,6 +456,7 @@ class _IncMenuState extends State<IncMenu> {
       ?docCard(c, s, map), // Dokumente (Issue #229)
       ?katasterKarte(s, map), // SWRescue/SwiftwaterRescue#402
       ?_calCard(c),
+      TerminumfragenKarte(s: s), // SWRescue/SwiftwaterRescue#411
       ?mitteilungenKarte(c, s),
       ?matCard(c, s), // Mein Material (SWRescue/SwiftwaterRescue#200)
       ?fahrtenKarte(c, s),

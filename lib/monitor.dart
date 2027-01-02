@@ -137,6 +137,15 @@ bool istMassnahme(String? tag) => tag == 'massnahme' || (tag?.startsWith('massna
 /// Zählt hoch, wenn sich eigene Massnahmen geändert haben (Hinweis bei offener App, Rückmeldung): Offene Ansichten laden neu.
 final massnahmeStand = ValueNotifier<int>(0);
 
+/// Hinweis zu einer Terminumfrage (neu, geändert, Erinnerung; push.dart): Antippen führt zu «Offene Terminumfragen».
+bool istUmfrage(String? tag) => tag == 'terminumfrage' || (tag?.startsWith('terminumfrage:') ?? false);
+
+/// Der Termin einer Umfrage steht fest (push.dart): Antippen führt zur Liste der Benachrichtigungen.
+bool istTerminFest(String? tag) => tag == 'termin_fest' || (tag?.startsWith('termin_fest:') ?? false);
+
+/// Zählt hoch, wenn sich Terminumfragen geändert haben (Hinweis bei offener App, Antwort): Offene Ansichten laden neu.
+final umfrageStand = ValueNotifier<int>(0);
+
 /// Nimmt die Person in der offenen Einsatz-App an einem Einsatz teil oder steht ein Alarm an? Die Einsatz-App setzt es (IncPage).
 bool Function() imEinsatz = () => false;
 
@@ -161,7 +170,7 @@ final notfallStand = ValueNotifier<int>(0);
 /// Arten nicht dringender Hinweise, die an der Glocke stehen; «benachrichtigungen» ist die gesammelte Meldung vom Morgen.
 const _glockenArten = {
   'massnahme', 'mitteilung', 'schicht', 'fahrzeug', 'reservation', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', //
-  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen',
+  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'terminumfrage', 'termin_fest', 'benachrichtigungen',
 };
 
 /// Nicht dringender Hinweis (push.dart): Bei offener App ändert er nur die Zahl an der Glocke. Hat er keine eigene Seite, führt Antippen zur Liste.
