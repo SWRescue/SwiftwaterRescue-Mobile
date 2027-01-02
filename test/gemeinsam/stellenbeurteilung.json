@@ -1,0 +1,469 @@
+{
+  "faelle": [
+    {
+      "name": "Ohne Stufen gilt die Beurteilung immer",
+      "immer": "Gefaehrlich",
+      "stufen": [],
+      "messwert": null,
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Immer"
+      }
+    },
+    {
+      "name": "Ohne Stufen zählt auch ein Messwert nicht",
+      "immer": "NichtBeurteilt",
+      "stufen": [],
+      "messwert": {
+        "wert": 500,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "NichtBeurteilt",
+        "grund": "Immer"
+      }
+    },
+    {
+      "name": "Unter der ersten Stufe ist die Stelle nicht beurteilt",
+      "immer": "Gefaehrlich",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 19.99,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "NichtBeurteilt",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Genau an der ersten Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 20,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Knapp unter der zweiten Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 59.99,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Genau an der zweiten Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 60,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Weit über der letzten Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 900,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Ohne Messwert gilt die strengste Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": null,
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Genau 60 Minuten alt gilt noch",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 25,
+        "alterMinuten": 60,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Älter als 60 Minuten gilt die strengste Stufe",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 1,
+        "alterMinuten": 60.1,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Messzeit wegen der Uhr kurz in der Zukunft",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 25,
+        "alterMinuten": -5,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Messzeit weit in der Zukunft zählt nicht",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 1,
+        "alterMinuten": -6,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Ersatzwert gilt und heisst geschätzt",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 25,
+        "alterMinuten": 10,
+        "geschaetzt": true
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Geschaetzt"
+      }
+    },
+    {
+      "name": "Veralteter Ersatzwert gilt nicht",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        },
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 25,
+        "alterMinuten": 61,
+        "geschaetzt": true
+      },
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Zugang benutzbar",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 5,
+          "beurteilung": "Benutzbar"
+        },
+        {
+          "ab": 30,
+          "beurteilung": "Schwierig"
+        },
+        {
+          "ab": 80,
+          "beurteilung": "NichtBenutzbar"
+        }
+      ],
+      "messwert": {
+        "wert": 5,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Benutzbar",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Zugang schwierig",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 5,
+          "beurteilung": "Benutzbar"
+        },
+        {
+          "ab": 30,
+          "beurteilung": "Schwierig"
+        },
+        {
+          "ab": 80,
+          "beurteilung": "NichtBenutzbar"
+        }
+      ],
+      "messwert": {
+        "wert": 79.9,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Schwierig",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Zugang nicht benutzbar",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 5,
+          "beurteilung": "Benutzbar"
+        },
+        {
+          "ab": 30,
+          "beurteilung": "Schwierig"
+        },
+        {
+          "ab": 80,
+          "beurteilung": "NichtBenutzbar"
+        }
+      ],
+      "messwert": {
+        "wert": 80,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "NichtBenutzbar",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Zugang ohne Messwert",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 5,
+          "beurteilung": "Benutzbar"
+        },
+        {
+          "ab": 30,
+          "beurteilung": "Schwierig"
+        },
+        {
+          "ab": 80,
+          "beurteilung": "NichtBenutzbar"
+        }
+      ],
+      "messwert": null,
+      "erwartet": {
+        "beurteilung": "NichtBenutzbar",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Strengste Stufe muss nicht die höchste sein",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 10,
+          "beurteilung": "Lebensgefaehrlich"
+        },
+        {
+          "ab": 40,
+          "beurteilung": "Gefaehrlich"
+        }
+      ],
+      "messwert": null,
+      "erwartet": {
+        "beurteilung": "Lebensgefaehrlich",
+        "grund": "OhneMesswert"
+      }
+    },
+    {
+      "name": "Gefahr nimmt mit mehr Wasser ab",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 10,
+          "beurteilung": "Lebensgefaehrlich"
+        },
+        {
+          "ab": 40,
+          "beurteilung": "Gefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 45,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    },
+    {
+      "name": "Reihenfolge der Stufen ist egal",
+      "immer": "NichtBeurteilt",
+      "stufen": [
+        {
+          "ab": 60,
+          "beurteilung": "Lebensgefaehrlich"
+        },
+        {
+          "ab": 20,
+          "beurteilung": "Gefaehrlich"
+        }
+      ],
+      "messwert": {
+        "wert": 25,
+        "alterMinuten": 10,
+        "geschaetzt": false
+      },
+      "erwartet": {
+        "beurteilung": "Gefaehrlich",
+        "grund": "Gemessen"
+      }
+    }
+  ]
+}

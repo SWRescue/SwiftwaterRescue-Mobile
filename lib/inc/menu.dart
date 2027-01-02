@@ -26,6 +26,7 @@ import 'einsatzort_regeln.dart';
 import 'flow.dart';
 import 'fuehrungsuhr.dart';
 import 'fuehrungsuhr_regeln.dart';
+import 'gefahrenkataster.dart';
 import 'hydro.dart';
 import 'meteo.dart';
 import 'pois.dart';
@@ -435,6 +436,7 @@ class _IncMenuState extends State<IncMenu> {
           const Mut('Starten kannst du sie hier kurz vor dem Beginn, in der Web-App jederzeit auf der Seite der Planung.'),
         ]),
       ?docCard(c, s, map), // Dokumente (Issue #229)
+      ?katasterKarte(s, map), // SWRescue/SwiftwaterRescue#402
       ?_calCard(c),
       ?mitteilungenKarte(c, s),
       ?matCard(c, s), // Mein Material (SWRescue/SwiftwaterRescue#200)

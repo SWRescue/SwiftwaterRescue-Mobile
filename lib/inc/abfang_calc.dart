@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import 'area.dart';
+import 'gefahrenkataster_regeln.dart';
 import 'util.dart';
 
 /// Höchstens so viele Stellen in der Liste
@@ -24,11 +25,14 @@ const _anrueckend = {'travel', 'base', 'nopos'};
 
 /// Möglicher Posten am Gewässer: Konzeptposten (poi) oder fester Standort
 class AbfStelle {
-  const AbfStelle(this.id, this.name, this.p, {this.poi = false});
+  const AbfStelle(this.id, this.name, this.p, {this.poi = false, this.nichtBenutzbar = false});
   final int id;
   final String name;
   final LatLng p;
   final bool poi;
+
+  /// Zugang, der beim jetzigen Messwert nicht benutzbar ist (SWRescue/SwiftwaterRescue#402); vorgeschlagen wird er trotzdem
+  final bool nichtBenutzbar;
 }
 
 /// Stelle mit der Ankunft der Person: Flussdistanz ab der letzten Sichtung, frühestens und spätestens
@@ -72,13 +76,15 @@ class AbfZeile {
   final double? bereit, reserve;
 }
 
-/// Stellen zur Wahl: Konzeptposten (Punkte) und feste Standorte. Flusssperren (Wehre, Kraftwerke) sind keine Posten.
-List<AbfStelle> abfStellen(List<J> pois, List<J> places, bool Function(J) sperre) => [
+/// Stellen zur Wahl: Konzeptposten (Punkte) und feste Standorte. Flusssperren (Wehre, Kraftwerke) und Gefahren des
+/// Gefahrenkatasters sind keine Posten.
+List<AbfStelle> abfStellen(List<J> pois, List<J> places, bool Function(J) sperre, [DateTime? jetzt]) => [
       for (final p in pois)
         if (p['kind'] == 'point' && (p['cc_id'] != null || p['cc_role'] != null) && !jb(p['removed']) && ji(p['id']) != null)
           for (final q in _pts(p['pts']).take(1)) AbfStelle(ji(p['id'])!, js(p['name']), q, poi: true),
       for (final f in places)
-        if (ji(f['id']) != null && jd(f['lat']) != null && jd(f['lon']) != null && !sperre(f)) AbfStelle(ji(f['id'])!, js(f['name']), LatLng(jd(f['lat'])!, jd(f['lon'])!)),
+        if (ji(f['id']) != null && jd(f['lat']) != null && jd(f['lon']) != null && !sperre(f) && !istGefahr(f))
+          AbfStelle(ji(f['id'])!, js(f['name']), LatLng(jd(f['lat'])!, jd(f['lon'])!), nichtBenutzbar: stellenurteil(f, jetzt)?.beurteilung == 'NichtBenutzbar'),
     ];
 
 List<LatLng> _pts(Object? l) => [

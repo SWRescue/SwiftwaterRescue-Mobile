@@ -53,6 +53,7 @@ import 'ausbildungen.dart';
 import 'docs.dart';
 import 'einsatzort_regeln.dart' show Ort;
 import 'heading.dart' show headingWatch;
+import 'gefahrenkataster_fotos.dart' show katasterBilderSync;
 import 'hochwasser_regeln.dart';
 import 'hydro.dart' show hyRise;
 import 'kartenknoepfe_regeln.dart';
@@ -1101,6 +1102,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
       wetterSync();
       unawaited(sweptSync());
       unawaited(phFlush()); // Fotos ohne Verbindung (Issue #305)
+      unawaited(katasterBilderSync(this)); // Vorschaubilder für unterwegs (SWRescue/SwiftwaterRescue#402)
       unawaited(flMapSync());
       _poiHideLoad();
       _calcArea();

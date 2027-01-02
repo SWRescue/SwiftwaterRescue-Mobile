@@ -1030,6 +1030,10 @@ class Bruecke {
           pfad = _t('dokumente/eintraege/${Ids.muss(q['id'])}/datei');
         case 'voice/get':
           pfad = _e('funk/durchsagen/${Ids.muss(q['id'])}/audio');
+        case 'kataster/foto':
+          pfad = '${_t('lage/stellen/${materialGuid(q['stelle'])}/fotos/${materialGuid(q['foto'])}')}${q['t'] == '1' ? '?vorschau=true' : ''}';
+        case 'kataster/einsatzfoto':
+          pfad = '${_t('einsaetze/${materialGuid(q['einsatz'])}/fotos/${materialGuid(q['foto'])}/bild')}${q['t'] == '1' ? '?vorschau=true' : ''}';
         case 'wetter/wind/bild':
           pfad = _t('umwelt/wetter/wind/bild${_abfrage({'einsatz': _wetterEinsatz(q), 'zeit': q['zeit']})}');
         case 'wetter/regen':
@@ -2185,6 +2189,7 @@ class Bruecke {
         'kinds': typen,
         'features': {for (final t in typen) '${t['id']}': t['features']},
         'places': <J>[],
+        ...await _orteOhneEinsatz(typen),
         'docs': await _dokumenteEinsatz(null, const []),
         'flow_map': await _fliessKarteInfo(),
         ...await _unwetterOhneEinsatz(),
@@ -3538,15 +3543,16 @@ class Bruecke {
     };
   }
 
-  /// Feste Standorte des Einsatzes und Codes (60 s zwischengespeichert, sie ändern sich selten).
+  /// Feste Standorte des Einsatzes bzw. ohne Einsatz und Codes. 60 s zwischengespeichert, ohne Einsatz 5 min: Sie ändern sich selten,
+  /// die Messwerte der Stellen im Gefahrenkataster etwa alle 10 min.
   J? _orteCache;
   String? _orteFuer;
   DateTime _orteZeit = DateTime(2000);
 
   Future<J> _standorte() async {
     final id = einsatz;
-    if (_orteCache != null && _orteFuer == id && DateTime.now().difference(_orteZeit).inSeconds < 60) return _orteCache!;
-    final r = Map<String, dynamic>.of(await _get('${_t('lage/standorte')}?einsatz=$id') as J);
+    if (_orteCache != null && _orteFuer == id && DateTime.now().difference(_orteZeit).inSeconds < (id == null ? 300 : 60)) return _orteCache!;
+    final r = Map<String, dynamic>.of(await _get('${_t('lage/standorte')}${id == null ? '' : '?einsatz=$id'}') as J);
     try {
       r['codes'] = (await _get(_t('lage/standortcodes')) as J)['codes'];
     } on ApiFehler catch (f) {
@@ -3555,6 +3561,43 @@ class Bruecke {
     _orteFuer = id;
     _orteZeit = DateTime.now();
     return _orteCache = r;
+  }
+
+  /// Feste Standorte ohne Einsatz, sofern ein Einsatztyp sie zeigt
+  Future<J> _orteOhneEinsatz(List<J> typen) async {
+    if (typen.isNotEmpty && !typen.any((t) => (t['features'] as Map?)?['place'] == 1)) return const {};
+    try {
+      final o = _orte(await _standorte(), const {}, false);
+      return {for (final k in const ['places', 'place_cats', 'place_props', 'place_codes']) k: o[k]};
+    } on ApiFehler catch (f) {
+      if (f.status != 403 && f.status != 404) rethrow;
+      // gleich lange merken wie eine Antwort, sonst fragt die App bei jedem Stand erneut
+      _orteFuer = einsatz;
+      _orteZeit = DateTime.now();
+      _orteCache = const {};
+      return const {};
+    }
+  }
+
+  /// Eigene Fotos mit Standort aus den zuletzt beendeten Einsätzen (der Server nennt sie 24 Stunden), für Vorschläge ins Gefahrenkataster
+  Future<J> _katasterFotos() async {
+    if (_ich == null) await _me();
+    final ich = _ich?['id'], out = <J>[];
+    for (final e in (await _get(_t('einsaetze')) as List).cast<J>()) {
+      if (e['beendet'] == null || !wahr(e['teilnehmend'])) continue;
+      final J r;
+      try {
+        r = await _get(_t('einsaetze/${e['id']}/fotos')) as J;
+      } on ApiFehler catch (f) {
+        if (f.status != 403 && f.status != 404) rethrow;
+        continue;
+      }
+      for (final x in (r['fotos'] as List? ?? []).cast<J>()) {
+        if (x['kontoId'] != ich || x['breite'] == null || x['laenge'] == null) continue;
+        out.add({'einsatzId': e['id'], 'fotoId': x['id'], 'aufnahme': x['aufnahme'], 'lat': zahl(x['breite']), 'lon': zahl(x['laenge']), 'meldung': e['meldung'], 'bemerkung': x['bemerkung']});
+      }
+    }
+    return {'fotos': out};
   }
 
   static const _wirkungen = {'Anzeige': 'none', 'Warnung': 'warn', 'Sperre': 'stop', 'Schwall': 'surge'};
@@ -3589,6 +3632,8 @@ class Bruecke {
           for (final n in (f['navigation'] as List? ?? []).cast<J>()) {'lat': zahl(n['breite']), 'lon': zahl(n['laenge']), 'note': n['notiz'] ?? ''},
         ],
         'src_ref': (f['quelle'] as J?) == null ? null : 1,
+        // Gefahrenkataster: Form der neuen API, dazu die Kennung für die Fotos
+        if (f['stelle'] != null) ...{'stelle': f['stelle'], 'guid': f['id']},
       });
     }
     final sperren = bild['flusssperren'] as J?;
@@ -4327,6 +4372,10 @@ class Bruecke {
     'hydro/reaches/map': (b, _, _) => b._fliessKarte(),
     'meteo': (b, _, _) => b._unwetter(),
     'wetter': (b, _, q) => b._wetter(q),
+    // Gefahrenkataster (SWRescue/SwiftwaterRescue#402): eigene Vorschläge, Form der neuen API
+    'kataster/vorschlaege': (b, _, _) async => {'data': await b._get(b._t('ich/stellenvorschlaege'))},
+    'kataster/vorschlagen': (b, body, _) async => await b._post(b._t('lage/stellen/vorschlaege'), body) as J,
+    'kataster/einsatzfotos': (b, _, _) => b._katasterFotos(),
     'wetter/verlauf': (b, _, q) => b._wetterverlauf(q),
     'wetter/blitze': (b, _, q) => b._wetterblitze(q),
     'wetter/ort': (b, _, q) => b._wetterOrt(q),

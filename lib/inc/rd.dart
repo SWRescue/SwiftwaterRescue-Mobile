@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'area.dart';
 import 'ctx.dart';
 import 'flow.dart';
+import 'gefahrenkataster_regeln.dart';
+import 'pois.dart' show placeArea, placeEff, placePts;
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -385,6 +387,20 @@ class _RdPanelState extends State<RdPanel> {
     widget.rd.measure(widget.s, widget.map);
   }
 
+  /// Feste Standorte am Weg mit «Warnung» oder «Sperre» und Gefahren des Katasters, die jetzt gefährlich sind (SWRescue/SwiftwaterRescue#402)
+  List<Widget> _warnungen() {
+    final s = widget.s;
+    final l = warnungenAmWeg(s.places, widget.rd.path,
+        wirkung: (f) => placeEff(s, f, 'stop') ? 'begrenzt das Suchgebiet' : (placeEff(s, f, 'warn') ? 'Warnung' : null), form: (f) => (punkte: placePts(f), flaeche: placeArea(f)));
+    return [
+      for (final w in l)
+        Padding(
+            key: ValueKey('weg-${w.place['id']}'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('⚠ ${js(w.place['name'])}: ${[?w.wirkung, if (w.urteil case final u?) ...urteilTexte(u)].map(tr).join(', ')}', style: const TextStyle(fontWeight: FontWeight.w600))),
+    ];
+  }
+
   void _close() {
     widget.rd.reset();
     widget.map.openPanel(null);
@@ -415,6 +431,7 @@ class _RdPanelState extends State<RdPanel> {
               TextSpan(text: 'Flussdistanz A → B: ${kmT(rd.dist)}', style: const TextStyle(fontWeight: FontWeight.bold)),
               TextSpan(text: '  (Luftlinie ${kmT(rd.air)})', style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
             ])),
+            ..._warnungen(),
             const SizedBox(height: 4),
             Mut('${rd.dir}${s.fcs(rd.a?.latitude, rd.a?.longitude, ' · A ')}${s.fcs(rd.b?.latitude, rd.b?.longitude, ' · B ')}'),
             const SizedBox(height: 8),
