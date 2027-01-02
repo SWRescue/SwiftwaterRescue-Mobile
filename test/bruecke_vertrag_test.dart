@@ -14,6 +14,17 @@ void main() {
     expect(felder('VerfuegbarkeitsantwortAnfrage'), unorderedEquals(['antwort', 'von', 'bis']));
   });
 
+  test('Felder des Funkplans stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;
+    expect(felder('FunkDto'), containsAll(['rufnamen', 'stand']));
+    expect(felder('FunkKanalDto'), containsAll(['funkgeraet', 'nurFunkgeraet', 'gewechselt']));
+    expect(felder('FunkgeraetDto'), unorderedEquals(['kanal', 'ausweichkanal', 'zone', 'sprechgruppe', 'hinweis']));
+    expect(felder('RufnameDto'), containsAll(['kontoId', 'name', 'rufname', 'quelle', 'mehrfach']));
+    expect(felder('FunkgeraetAnfrage'), ['funkgeraet']);
+    expect(felder('RufnameAnfrage'), ['rufname']);
+  });
+
   test('Felder der Kartenknöpfe stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;

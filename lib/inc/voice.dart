@@ -22,6 +22,8 @@ import '../auto/auto_stand.dart';
 import '../monitor.dart' show prefs;
 import '../service.dart';
 import 'ctx.dart';
+import 'funkplan.dart';
+import 'funkplan_regeln.dart';
 import 'store.dart';
 import 'util.dart';
 import '../i18n.dart';
@@ -75,10 +77,17 @@ class VoiceStore extends ChangeNotifier {
   int? cc; // Kanal der Konferenz im Fenster
 
   J? get v => s.st?['voice'] is Map ? jm(s.st!['voice']) : null;
-  bool get on => s.inc != null && v != null && s.feat('voice') && chs.isNotEmpty && (ann || confAvail);
+  bool get on => s.inc != null && v != null && s.feat('voice') && (ann && annChs.isNotEmpty || confAvail && confChs.isNotEmpty || plan);
+
+  /// Ansicht «Funkplan»: was am Funkgerät einzustellen ist und wer wie gerufen wird
+  bool get plan => hatFunkplan(v);
   /// Durchsagen eingeschaltet (aus = nur Live-Konferenz, ohne Aufnahme); ältere Server ohne Angabe: an
   bool get ann => v?['ann'] == null || jb(v!['ann']);
   List<J> get chs => jl(v?['ch']);
+  J? kanal(int? id) => chs.where((c) => ji(c['id']) == id).firstOrNull;
+  /// Kanäle der Live-Konferenz bzw. der Durchsagen: ohne jene, die nur am Funkgerät bestehen (frühere Durchsagen bleiben hörbar)
+  List<J> get confChs => chs.where((c) => !nurFunkgeraet(c)).toList();
+  List<J> get annChs => chs.where((c) => !nurFunkgeraet(c) || items.values.any((x) => ji(x['ch']) == ji(c['id']))).toList();
   /// Kanäle der Durchsage-Sprechtaste
   List<J> get speakChs => ann ? chs.where((c) => jb(c['speak'])).toList() : <J>[];
   int get maxS => ji(v?['max_s']) ?? 60;
@@ -149,16 +158,50 @@ class VoiceStore extends ChangeNotifier {
         s.notify('Durchsage «${chName(ji(it['ch']))}»', '${js(it['name'])} (${vxDur(jn(it['dur']))})', 'v:${it['id']}', lv == 'none' ? 'low' : lv);
       }
     }
-    if (room != null && confCh != jointCh && (!confAvail || !chs.any((c) => ji(c['id']) == confCh))) await confLeave();
+    if (room != null && confCh != jointCh && (!confAvail || !confChs.any((c) => ji(c['id']) == confCh))) await confLeave();
     if (room != null && confMe.isNotEmpty) {
       final x = jl(vo['conf_list']).where((y) => js(y['ident']) == confMe && ji(y['ch']) == confCh).firstOrNull;
       if (x != null) _setMuted(jb(x['muted']));
     }
-    if (!chs.any((c) => ji(c['id']) == cc)) cc = confCh ?? ji((chs.where((c) => ji(c['id']) == _sp!.getInt('vx_cc')).firstOrNull ?? chs.firstOrNull)?['id']);
+    if (!confChs.any((c) => ji(c['id']) == cc)) cc = confCh ?? ji((confChs.where((c) => ji(c['id']) == _sp!.getInt('vx_cc')).firstOrNull ?? confChs.firstOrNull)?['id']);
     if (!speakChs.any((c) => ji(c['id']) == spk)) spk = ji((speakChs.where((c) => ji(c['id']) == _sp!.getInt('vx_spk')).firstOrNull ?? speakChs.firstOrNull)?['id']);
-    if (!chs.any((c) => ji(c['id']) == ch)) ch = ji((chs.where((c) => ji(c['id']) == spk).firstOrNull ?? chs.firstOrNull)?['id']);
+    if (!annChs.any((c) => ji(c['id']) == ch)) ch = ji((annChs.where((c) => ji(c['id']) == spk).firstOrNull ?? annChs.firstOrNull)?['id']);
+    unawaited(_wechsel = _wechsel.then((_) => _kanalwechsel(ji(i['id'])!, vo, lv)).catchError((_) {}));
     unawaited(_flush());
     notifyListeners();
+  }
+
+  // ---------- Funkgerät ----------
+  Future<void> _wechsel = Future.value(); // nacheinander, damit zwei Abfragen denselben Wechsel nicht doppelt melden
+  final _selbst = <int, DateTime>{}; // eben selbst gewechselt: Wer wechselt, erhält wie auf dem Server keine Meldung
+
+  Future<void> _kanalwechsel(int inc, J vo, String lvl) async {
+    if (s.demo) return;
+    for (final w in await kanalwechselPruefen(s.acc.id, inc, vo)) {
+      final t = _selbst.remove(w.ch);
+      if (t != null && DateTime.now().difference(t).inSeconds < 30) continue;
+      s.notify(w.titel, w.text, '${fwTag(inc, w.name)}:${DateTime.now().millisecondsSinceEpoch}', lvl == 'crit' ? 'crit' : 'high');
+    }
+  }
+
+  /// Einsatzleitung: Einstellung am Funkgerät für diesen Einsatz wechseln, null = wieder wie im Funkplan
+  Future<bool> geraetWechseln(int c, J? fg) async {
+    final alt = fgVon(kanal(c));
+    // nur Kanal und Zone melden etwas; sonst ginge in dieser Zeit ein fremder Wechsel unter
+    if (fg == null || js(fg['kanal']) != js(alt?['kanal']) || js(fg['zone']) != js(alt?['zone'])) _selbst[c] = DateTime.now();
+    if (await s.act('incident/voice/device', {'ch': c, 'fg': fg}, 'Gewechselt.') != null) return true;
+    _selbst.remove(c);
+    return false;
+  }
+
+  /// Einsatzleitung: Rufname für diesen Einsatz, leer = wieder Fahrzeug, Spezialrolle oder Name
+  Future<bool> rufnameSetzen(int user, String rufname) async => await s.act('incident/voice/callsign', {'uid': user, 'rufname': rufname}, 'Gespeichert.') != null;
+
+  /// Kanal nur am Funkgerät: sagen, warum hier nichts geht
+  bool _nurGeraet(int c) {
+    if (!nurFunkgeraet(kanal(c))) return false;
+    s.toast(nurGeraetText, 'info');
+    return true;
   }
 
   void _saveHeard() {
@@ -265,7 +308,7 @@ class VoiceStore extends ChangeNotifier {
   bool _live = false; // Durchsagen aus: Sprechtaste nur live in der Konferenz, ohne Aufnahme
 
   Future<void> recStart(int c, {String? btn}) async {
-    if (recording || recBusy) return;
+    if (recording || recBusy || _nurGeraet(c)) return;
     if (!ann) {
       if (room == null || confCh != c || !confSpeak) {
         s.toast('Durchsagen sind ausgeschaltet: der Konferenz beitreten, um zu sprechen.', 'info');
@@ -372,6 +415,7 @@ class VoiceStore extends ChangeNotifier {
         s.toast('Keine Verbindung: die Durchsage wird gesendet, sobald die Verbindung zurück ist.', 'info');
       } else {
         s.toast(e.message, 'err');
+        unawaited(s.poll()); // z. B. inzwischen nur noch am Funkgerät: die Tasten nachführen
       }
     } finally {
       pend--;
@@ -425,7 +469,7 @@ class VoiceStore extends ChangeNotifier {
   }
 
   Future<void> confJoin(int c) async {
-    if (confCh == c && room != null) return;
+    if (confCh == c && room != null || _nurGeraet(c)) return;
     if (room != null) await confLeave(sw: true);
     confCh = c;
     confState = 'connecting';
@@ -505,6 +549,7 @@ class VoiceStore extends ChangeNotifier {
     } catch (e) {
       s.toast('Konferenz: ${e is ApiError ? e.message : e}', 'err');
       await confLeave();
+      if (e is ApiError && !e.offline) unawaited(s.poll());
     }
     notifyListeners();
   }
@@ -734,7 +779,11 @@ Widget? voiceFab(BuildContext c, VoiceStore vx) {
   return SizedBox(
       width: 92,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (conf) ...[_confBtn(vx), const SizedBox(height: 6)],
+        if (conf) ...[
+          _confBtn(vx),
+          if (geraetPille(vx.kanal(vx.room != null ? vx.confCh : null), key: const Key('karte-konferenz-funkgeraet')) case final g?) ...[const SizedBox(height: 4), g],
+          const SizedBox(height: 6),
+        ],
         if (live) ...[
           _pill('LIVE', bg: okGreen, fg: const Color(0xFF06210F)),
           const SizedBox(height: 3),
@@ -763,6 +812,7 @@ Widget? voiceFab(BuildContext c, VoiceStore vx) {
                     onChanged: vx.recording ? null : (v) => v == null ? null : vx.setSpk(v)))
           else
             _pill(vx.chName(vx.spk)),
+          if (geraetPille(vx.kanal(vx.spk), key: const Key('karte-funkgeraet')) case final g?) ...[const SizedBox(height: 4), g],
         ],
       ]));
 }
@@ -913,11 +963,18 @@ class _VoicePanelState extends State<VoicePanel> {
       _chSel(
           'Kanal der Konferenz',
           cid,
-          vx.chs.map((x) {
+          vx.confChs.map((x) {
             final id = ji(x['id'])!, k = all.where((y) => ji(y['ch']) == id).length;
             return DropdownMenuItem(value: id, child: Text('${js(x['name'])}${vx.confCh == id ? ' ● verbunden' : k > 0 ? ' ($k)' : ''}', overflow: TextOverflow.ellipsis));
           }).toList(),
           vx.setCc),
+      if (fgVon(vx.kanal(cid)) != null)
+        Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FunkgeraetZeile(vx.kanal(cid)),
+              if (inC) const Mut('Wer nur ein Funkgerät hat, hört dich hier nicht.', size: 12),
+            ])),
       Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
           child: Row(children: [
@@ -958,7 +1015,8 @@ class _VoicePanelState extends State<VoicePanel> {
 
   Widget _build(BuildContext context) {
     if (!vx.on) return Column(children: [PanelHead('Funk', onClose: () => widget.map.openPanel(null)), const Padding(padding: EdgeInsets.all(12), child: Mut('Kein Funk in diesem Einsatz.'))]);
-    final tab = vx.confAvail ? (vx.ann ? (_tab ?? 'conf') : 'conf') : 'ann', its = vx.list(vx.ch), chs = vx.chs, cur = chs.where((c) => ji(c['id']) == vx.ch).firstOrNull, n = vx.unheard(null);
+    final tabs = [if (vx.confAvail && vx.confChs.isNotEmpty) 'conf', if (vx.ann && vx.annChs.isNotEmpty) 'ann', if (vx.plan) 'plan'];
+    final tab = tabs.contains(_tab) ? _tab! : tabs.first, its = vx.list(vx.ch), chs = vx.annChs, cur = chs.where((c) => ji(c['id']) == vx.ch).firstOrNull, n = vx.unheard(null);
     final hi = its.isEmpty ? 0 : ji(its.last['id'])!;
     if (tab == 'ann' && hi != _last) {
       _last = hi;
@@ -968,19 +1026,30 @@ class _VoicePanelState extends State<VoicePanel> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PanelHead('🎙 Funk', onClose: () => widget.map.openPanel(null)),
-      if (vx.confAvail && vx.ann)
+      if (tabs.length > 1)
         Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
             child: SegmentedButton<String>(
                 showSelectedIcon: false,
+                style: tabs.length > 2 ? SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)) : null,
                 segments: [
-                  ButtonSegment(value: 'conf', label: Text(vx.room != null ? '● Live-Konferenz' : 'Live-Konferenz')),
-                  ButtonSegment(value: 'ann', label: Text(n > 0 ? 'Durchsagen ($n)' : 'Durchsagen')),
+                  for (final t in tabs)
+                    ButtonSegment(
+                        value: t,
+                        label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(switch (t) {
+                              'conf' => vx.room != null ? '● Live-Konferenz' : 'Live-Konferenz',
+                              'ann' => n > 0 ? 'Durchsagen ($n)' : 'Durchsagen',
+                              _ => 'Funkplan',
+                            }))),
                 ],
                 selected: {tab},
                 onSelectionChanged: (x) => setState(() => _tab = x.first))),
       if (tab == 'conf')
         Expanded(child: _conf(context))
+      else if (tab == 'plan')
+        Expanded(child: FunkplanAnsicht(s: widget.s))
       else ...[
         _chSel(
             'Kanal der Durchsagen',
@@ -991,6 +1060,7 @@ class _VoicePanelState extends State<VoicePanel> {
             }).toList(),
             vx.setCh,
             trailing: Column(mainAxisSize: MainAxisSize.min, children: [SizedBox(height: 30, child: Switch(value: vx.listen, onChanged: vx.setListen)), const Mut('Mithören', size: 11)])),
+        if (fgVon(cur) != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: FunkgeraetZeile(cur)),
         const Divider(height: 1),
         Expanded(
             child: its.isEmpty
@@ -1012,14 +1082,15 @@ class _VoicePanelState extends State<VoicePanel> {
                       Mut('Durchsage «${js(cur['name'])}» · höchstens ${vx.maxS} s${vx.pend > 0 ? ' · wird gesendet …' : ''}${vx.confCh == vx.ch ? ' · geht auch live in die Konferenz' : ''}', size: 12),
                     ])),
                   ])
-                : Mut(cur == null ? 'Kein Kanal.' : 'In diesem Kanal darfst du nur zuhören.')),
+                : Mut(cur == null ? 'Kein Kanal.' : (nurFunkgeraet(cur) ? nurGeraetText : 'In diesem Kanal darfst du nur zuhören.'))),
       ],
-      CheckboxListTile(
-          dense: true,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: const Text('Sprechtaste auf der Karte'),
-          value: vx.pttMap,
-          onChanged: (v) => vx.setPref('vx_ptt', v == true)),
+      if (tab != 'plan')
+        CheckboxListTile(
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('Sprechtaste auf der Karte'),
+            value: vx.pttMap,
+            onChanged: (v) => vx.setPref('vx_ptt', v == true)),
     ]);
   }
 }
@@ -1029,6 +1100,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
   final v = s.vx.v;
   if (v == null || v['all_ch'] is! List) return [];
   final all = jl(v['all_ch']), on = all.where((x) => jb(x['on'])).toList(), links = jl(v['guest_links']);
+  final fuerExterne = on.where((x) => !nurFunkgeraet(x)).toList(); // nur am Funkgerät: kein Link möglich
   // Konten auf dem neuen Server: die Brücke liefert die Adresse der Gastseite mit (url), sonst funk.html der PHP-Version
   String url(String t, [Object? u]) => js(u).isNotEmpty ? js(u) : '${s.api.base}funk.html?k=$t';
   Future<void> share(String t, String label, [Object? u]) async {
@@ -1054,6 +1126,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
                       title: Text(js(x['name'])),
+                      subtitle: fgVon(x) == null && !nurFunkgeraet(x) ? null : FunkgeraetZeile(x),
                       value: sel.contains(ji(x['id'])),
                       onChanged: (b) => ss(() => b == true ? sel.add(ji(x['id'])!) : sel.remove(ji(x['id']))))),
                 ]));
@@ -1067,11 +1140,11 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
         ('Aufbewahrung', _keepTxt[js(v['keep'])] ?? js(v['keep'])),
       ]),
     ]),
-    if (jb(v['guests']))
+    if (jb(v['guests']) && (fuerExterne.isNotEmpty || links.isNotEmpty))
       MCard(title: 'Funk für Externe (Link)', buttons: [
-        smallBtn('+ Link für Externe', () async {
+        if (fuerExterne.isNotEmpty) smallBtn('+ Link für Externe', () async {
           final lb = TextEditingController();
-          int? chSel = ji(on.firstOrNull?['id']);
+          int? chSel = ji(fuerExterne.firstOrNull?['id']);
           bool speak = false;
           final ok = await formDlg(
               c,
@@ -1081,7 +1154,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
                     DropdownButtonFormField<int>(
                         initialValue: chSel,
                         decoration: InputDecoration(labelText: trn('Kanal')),
-                        items: on.map((x) => DropdownMenuItem(value: ji(x['id']), child: Text(js(x['name'])))).toList(),
+                        items: fuerExterne.map((x) => DropdownMenuItem(value: ji(x['id']), child: Text(js(x['name'])))).toList(),
                         onChanged: (x) => ss(() => chSel = x)),
                     if (jb(v['guest_speak']))
                       CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('darf auch sprechen'), value: speak, onChanged: (b) => ss(() => speak = b == true))
@@ -1100,7 +1173,7 @@ List<Widget> voiceLeadCards(BuildContext c, IncStore s) {
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(js(g['label']), style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Kanal «${s.vx.chName(ji(g['ch']))}» · ${jb(g['speak']) ? 'hören und sprechen' : 'nur hören'} · ${g['opened_at'] != null ? 'geöffnet ${fmtT(jn(g['opened_at']))}' : 'noch nicht geöffnet'}'),
+            subtitle: Text('Kanal «${s.vx.chName(ji(g['ch']))}» · ${jb(g['speak']) ? 'hören und sprechen' : 'nur hören'} · ${g['opened_at'] != null ? 'geöffnet ${fmtT(jn(g['opened_at']))}' : 'noch nicht geöffnet'}${all.any((x) => ji(x['id']) == ji(g['ch']) && nurFunkgeraet(x)) ? ' · ungültig, Kanal nur am Funkgerät' : ''}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               if (js(g['token']).isNotEmpty) IconButton(onPressed: () => share(js(g['token']), js(g['label']), g['url']), icon: const Icon(Icons.share), tooltip: trn('Link teilen')),
               IconButton(

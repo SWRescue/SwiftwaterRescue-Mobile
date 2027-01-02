@@ -124,7 +124,7 @@ Future<bool?> hasDndAccess() async => notes.resolvePlatformSpecificImplementatio
 /// Nachrichten und Einsatzende deshalb doppelt. Ist das Konto für Push angemeldet, meldet im Hintergrund nur noch Push, was der Server
 /// auch pusht (i:, m:, e:); andere Meldungen (z. B. «aus dem Einsatz entfernt») und alles im Vordergrund zeigt weiterhin die App.
 Future<bool> _pushShows(String acc, String tag) async {
-  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|raeumung|raeumung_ende|alarmfrage):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
+  if (!Platform.isIOS || !RegExp(r'^([imevtwxy]|pk|rueckzug|rueckzug_ende|raeumung|raeumung_ende|alarmfrage|funk_kanalwechsel):').hasMatch(tag)) return false; // v: Durchsage im Funk (Issue #113), t: Testalarm (Issue #218), w: Wasserzeit (Issue #241), x/y: Notruf und Quittung (Issue #240)
   // Mit CarPlay gilt die App für iOS als offen, dann zeigt das System eine Push-Nachricht unter Umständen nicht: lieber doppelt als gar nicht
   if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed || autoVerbunden.value) return false;
   try {
@@ -267,7 +267,7 @@ Future<void> showUnterhaltung(String acc, Unterhaltung u, NoteBezug b, String lv
 Future<void> cancelIncNotes(String acc, [int? inc]) async {
   await initNotes();
   // Hinweise zum Einsatz, die nur über Push kommen (push.dart)
-  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag|lagerapport|pendenz|gefahr|pegelpunkt_warnung|pegelpunkt_faellig';
+  const push = 'abloesung|fuehrung|ziel|unwetter|pa_warnung|fliess_meldung|sos|totmann|rueckzug_ende|mail_nachtrag|lagerapport|pendenz|gefahr|pegelpunkt_warnung|pegelpunkt_faellig|funk_kanalwechsel';
   const raeum = '$raeumArt|$raeumEndeArt';
   final re = inc == null ? RegExp('^([imkvxha]|pk|$raeum|$push):') : RegExp('^(i:$inc\$|(pk|$raeum):$inc\$|k:$inc:|([mvxha]|$push):)'); // x: Notrufe (Issue #240) enden mit dem Einsatz
   var stop = inc == null;
@@ -308,6 +308,18 @@ String? pushDoppel(String tag) => tag.startsWith('x:') ? 'sos:' : (tag.startsWit
 Future<bool> _steht(String art) async {
   try {
     return (await notes.getActiveNotifications()).any((n) => (n.tag ?? '').startsWith('$art:'));
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Zeigt das System sie über Push selbst (iOS im Hintergrund)?
+Future<bool> zeigtPush(String acc, String tag) => _pushShows(acc, tag);
+
+/// Steht genau diese Meldung schon auf dem Gerät, z. B. weil der Push schneller war als die Überwachung? Ohne Auskunft des Systems nein.
+Future<bool> meldungSteht(String tag, String text) async {
+  try {
+    return (await notes.getActiveNotifications()).any((n) => n.tag == tag && n.body == tr(text));
   } catch (_) {
     return false;
   }

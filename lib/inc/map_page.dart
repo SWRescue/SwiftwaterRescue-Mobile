@@ -228,6 +228,12 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
       final o = IncPage.offen;
       return o != null && (o.alarm != null || o.joined);
     };
+    kanalwechselInApp = (acc, inc) {
+      final o = IncPage.offen;
+      if (o == null || o.acc.id != acc || inc == null || ji(o.inc?['id']) != inc || o.vx.v?['rn'] is! List) return false;
+      unawaited(o.poll()); // der neue Stand bringt den Wechsel
+      return true;
+    };
     _homeAt = DateTime.now().millisecondsSinceEpoch;
     _tSub = s.toasts.stream.listen((t) {
       if (!mounted) return;

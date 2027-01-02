@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' show Color;
 
+import 'funkplan_regeln.dart' show istKanalwechsel;
 import 'util.dart';
 import 'wasser_regeln.dart' show istRaeum, leuchteText, windText;
 
@@ -53,7 +54,7 @@ const pkArt = 'kontrolle';
 String pkTag(int dienst) => 'pk:$dienst';
 String pkSchluessel(int dienst, num seit) => 'pk:$dienst:${seit.toInt()}';
 bool istPk(String tag) => tag.startsWith('pk:');
-String noteSchluessel(String key) => istPk(key) || istRaeum(key) ? key.split(':').take(2).join(':') : key;
+String noteSchluessel(String key) => istPk(key) || istRaeum(key) ? key.split(':').take(2).join(':') : (istKanalwechsel(key) ? key.split(':').take(3).join(':') : key);
 
 /// Offene Frage «Alles in Ordnung?» an die eigene Person: Schlüssel des Alarms und Text
 (String, String)? pkOffen(Object? dienst) {

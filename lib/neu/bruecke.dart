@@ -819,6 +819,38 @@ const rundgangFehler = {
   'rekognoszierung.bemerkung_fehlt': 'Kurz beschreiben, was anders ist oder warum die Stelle nicht erreichbar war.',
 };
 
+/// Fehler zum Funkplan in Worten (der Server nennt sie nur deutsch)
+const funkFehler = {
+  'funk.nur_funkgeraet': 'Dieser Kanal besteht nur am Funkgerät. In der App gibt es dort weder Durchsagen noch Live-Konferenz.',
+  'funk.funkgeraet_kanal': 'Der Kanal am Funkgerät fehlt.',
+  'funk.funkgeraet_laenge': 'Angaben zum Funkgerät sind zu lang: höchstens 30 Zeichen je Feld.',
+  'einsatz.rufname': 'Der Rufname ist zu lang: höchstens 30 Zeichen.',
+};
+
+/// Kanal im Funk in der Form der App, mit der Einstellung am Funkgerät (inc/funkplan_regeln.dart). Ohne Angaben fehlen die Felder.
+J funkKanal(Object? kanal) {
+  final k = kanal as J, g = k['funkgeraet'], nur = wahr(k['nurFunkgeraet']);
+  return {
+    'id': Ids.zahl(k['id'] as String),
+    'name': k['name'],
+    'speak': wahr(k['sprechen']) && !nur ? 1 : 0,
+    if (g is J) 'fg': {'kanal': g['kanal'], 'ausweich': g['ausweichkanal'], 'zone': g['zone'], 'gruppe': g['sprechgruppe'], 'hinweis': g['hinweis']},
+    if (nur) 'nur': 1,
+    if (wahr(k['gewechselt'])) 'gw': 1,
+  };
+}
+
+/// Rufnamen im Einsatz und Zeitpunkt der Angaben; leer bei einem älteren Server
+J funkRufnamen(J f) => {
+      if (f['rufnamen'] is List) ...{
+        'rn': [
+          for (final r in f['rufnamen'] as List)
+            {'uid': Ids.zahl((r as J)['kontoId'] as String), 'name': r['name'], 'rufname': r['rufname'], 'q': r['quelle'], if (wahr(r['mehrfach'])) 'mf': 1},
+        ],
+        'stand': sek(f['stand']),
+      },
+    };
+
 /// Text ohne Ränder, leer = null
 String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
@@ -1194,7 +1226,6 @@ class Bruecke {
   Future<J?> _funkZustand(bool mitDurchsagen) async {
     final f = _funk = await _get(_e('funk')) as J;
     if (!wahr(f['an'])) return null;
-    J kanal(Object? k) => {'id': Ids.zahl((k as J)['id'] as String), 'name': k['name'], 'speak': wahr(k['sprechen']) ? 1 : 0};
     final kanaele = [
       for (final k in (f['kanaele'] as List? ?? []))
         if (wahr((k as J)['hoeren']) || wahr(k['sprechen'])) k,
@@ -1224,7 +1255,8 @@ class Bruecke {
     final leitung = wahr(f['leitung']);
     final an = {for (final k in kanaele) k['id']};
     return {
-      'ch': [for (final k in kanaele) kanal(k)],
+      'ch': [for (final k in kanaele) funkKanal(k)],
+      ...funkRufnamen(f),
       'items': items,
       'v': letzte?['id'] ?? 0,
       'vu': letzte?['uid'],
@@ -1239,7 +1271,7 @@ class Bruecke {
       'keep': '',
       if (leitung) ...{
         'all_ch': [
-          for (final k in (f['alleKanaele'] as List? ?? [])) {...kanal(k), 'on': an.contains((k as J)['id']) ? 1 : 0},
+          for (final k in (f['alleKanaele'] as List? ?? [])) {...funkKanal(k), 'on': an.contains((k as J)['id']) ? 1 : 0},
         ],
         'inc_ch': 0,
         'guests': wahr(f['externe']) ? 1 : 0,
@@ -1632,7 +1664,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
-    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] ?? rundgangFehler[f.code] ?? umfrageFehler[f.code] case final t?) return t;
+    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] ?? rundgangFehler[f.code] ?? umfrageFehler[f.code] ?? funkFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -4384,6 +4416,19 @@ class Bruecke {
     },
     'incident/voice/mute': (b, body, _) async {
       await b._put(b._e('funk/stumm'), {'kanalId': Ids.muss(body['ch']), 'identitaet': '${body['ident']}', 'stumm': wahr(body['on'])});
+      return _ok;
+    },
+    'incident/voice/device': (b, body, _) async {
+      final g = body['fg'];
+      String? t(String k) => '${(g as Map)[k] ?? ''}'.trim().isEmpty ? null : '${g[k]}'.trim();
+      await b._put(b._e('funk/kanaele/${Ids.muss(body['ch'])}/funkgeraet'), {
+        'funkgeraet': g is Map ? {'kanal': t('kanal'), 'ausweichkanal': t('ausweich'), 'zone': t('zone'), 'sprechgruppe': t('gruppe'), 'hinweis': t('hinweis')} : null,
+      });
+      return _ok;
+    },
+    'incident/voice/callsign': (b, body, _) async {
+      final n = '${body['rufname'] ?? ''}'.trim();
+      await b._put(b._e('einsatzkraefte/${Ids.muss(body['uid'])}/rufname'), {'rufname': n.isEmpty ? null : n});
       return _ok;
     },
     'incident/voice/channels': (b, body, _) async {

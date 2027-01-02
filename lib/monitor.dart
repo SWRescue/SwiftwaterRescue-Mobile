@@ -18,6 +18,7 @@ import 'beacon.dart';
 import 'fahrten.dart';
 import 'inc/alarmfrage_regeln.dart';
 import 'inc/dienst_regeln.dart';
+import 'inc/funkplan_regeln.dart';
 import 'inc/rueckzug_regeln.dart';
 import 'inc/wasser_regeln.dart';
 import 'neu/ids.dart';
@@ -262,6 +263,20 @@ Future<void> _raeumungMelden(Account a, Map<String, dynamic> j, Object? dienst) 
   if (await markTag(a.id, '${raeumTag(r.$1)}:${r.$2}') && !await isForeground(a.id)) await showNote(a.id, raeumTag(r.$1), raeumTitel, raeumText(d!), 'crit', sub: a.label);
 }
 
+/// Kanal am Funkgerät gewechselt: wie der Server nie leiser als «high». Die offene App meldet es selbst; zeigt sie einen anderen Einsatz,
+/// holt die Überwachung es nach, sobald die App im Hintergrund ist.
+Future<void> _kanalwechselMelden(Account a, int inc, Map voice, String lvl) async {
+  // iOS: Die nächste Meldung des Einsatzes ersetzt dort den Push. Darum nichts abhaken: Die App zeigt den Wechsel beim Öffnen nochmals.
+  if (await isForeground(a.id) || await zeigtPush(a.id, '$fwArt:')) return;
+  for (final w in await kanalwechselPruefen(a.id, inc, voice)) {
+    final tag = fwTag(inc, w.name);
+    if (!await meldungSteht(tag, w.text)) await showNote(a.id, tag, w.titel, w.text, lvl == 'crit' ? 'crit' : 'high', sub: a.label);
+  }
+}
+
+/// Push zum Kanalwechsel bei offener App: true, wenn sie diesen Einsatz zeigt und den Wechsel deshalb selbst meldet. Die Einsatz-App setzt es (IncPage).
+bool Function(String acc, int? inc) kanalwechselInApp = (_, _) => false;
+
 /// Rückfrage zu einem weiteren Alarm mit Weckton melden, auch bei offener App; je Frage nur einmal, gleich ob Push oder Abfrage schneller war
 Future<void> alarmfrageMelden(Account a, int id) => report(a, afTag(id), afTitel, afMeldung, 'crit', hinweis: true);
 
@@ -391,6 +406,7 @@ Future<AccState> pollOne(Account a) async {
         await report(a, 'v:$v', 'Neue Durchsage im Funk', 'Zum Abspielen die App öffnen', ml);
       }
       if (vx != null) j['vsee'] = v;
+      if (vx != null && joined) await _kanalwechselMelden(a, id, vx, ml);
       j.addAll({'inc': id, 'since': since, 'joined': joined, 'title': '${inc['message'] ?? ''}', 'kind': kind, 'color': inc['kind_color'], 'level': lvl, 'end_level': el});
     } else {
       // Issue #174: Alarm und übrige Meldungen des Einsatzes zurücknehmen; «beendet» erhalten nur Teilnehmende
