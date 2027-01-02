@@ -133,6 +133,12 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  testWidgets('nennt, dass sie aus einer Sitzung kommt', (t) async {
+    final m = {...massnahme(), 'herkunft': 'sitzung'};
+    await seite(t, api(m), m);
+    expect(find.text('Aus einer Sitzung'), findsOneWidget);
+  });
+
   testWidgets('ohne Netz bleibt die Eingabe stehen', (t) async {
     final m = massnahme();
     await seite(t, api(m, ApiError('Keine Verbindung zum Server', 0)), m);

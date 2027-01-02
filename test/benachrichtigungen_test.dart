@@ -96,7 +96,7 @@ void main() {
 
   test('Nicht Dringendes gehört an die Glocke, Alarme und Meldungen aus dem Einsatz nie', () {
     String tag(String art, {String titel = 'T'}) => pushSchluessel(pushDaten({'art': art, 'mandant': 'sw', 'stufe': 'Normal', 'titel': titel, 'text': 'x'}), 'n1');
-    for (final a in ['massnahme', 'terminumfrage', 'stellvertretung', 'mitteilung', 'schicht', 'fahrzeug', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', 'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen']) {
+    for (final a in ['massnahme', 'terminumfrage', 'stellvertretung', 'sitzung', 'mitteilung', 'schicht', 'fahrzeug', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', 'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen']) {
       expect(istGlocke(tag(a)), isTrue, reason: a);
     }
     expect(istGlocke(tag('fahrzeug', titel: 'Fahrzeug: Reservation freigegeben')), isTrue);
@@ -121,6 +121,7 @@ void main() {
     test('sonst die Seite des Servers, ohne Ziel nichts', () {
       expect((hinweisziel(hinweis(h1, 'fahrzeug', 'a', schluessel: 'fahrzeug_schaden', ziel: 'schaeden/$h2')) as WebZiel).seite, 'schaeden/$h2');
       expect((hinweisziel(hinweis(h1, 'terminumfrage', 'Termin steht fest', ziel: 'uebersicht')) as WebZiel).seite, 'uebersicht');
+      expect((hinweisziel(hinweis(h1, 'sitzung', 'a', schluessel: 'sitzung_freigabe', ziel: 'sitzungen/$h2')) as WebZiel).seite, 'sitzungen/$h2');
       expect(hinweisziel(hinweis(h1, 'budget', 'a')), isNull);
     });
   });
@@ -134,6 +135,18 @@ void main() {
     final u = {'text': '«Nachtübung»: bitte bis 20.04.2099 18:00 antworten.', 'textSchluessel': 'terminumfrage_text', 'werte': {'titel': 'Nachtübung', 'bis': '20.04.2099 18:00'}};
     expect(hinweisText(u, 'text'), allOf(contains('Nachtübung'), contains('20.04.2099 18:00'), isNot(contains('bitte'))));
     expect(hinweisText({'titel': 'Ausbildung', 'text': 'Boot: gültig bis 31.12.2026', 'textSchluessel': 'ausbildung_bis', 'werte': {'name': 'Boot', 'datum': '31.12.2026'}}, 'text'), allOf(contains('Boot'), contains('31.12.2026'), isNot(contains('gültig'))));
+  });
+
+  test('Texte zu Sitzungen stehen in jedem Wörterbuch', () {
+    for (final sprache in ['en', 'fr', 'it']) {
+      final d = jsonDecode(File('assets/i18n/$sprache.json').readAsStringSync()) as Map<String, dynamic>;
+      for (final text in [
+        'Einladung zu einer Sitzung', 'Eine Sitzung ist verschoben', 'Ein Protokoll ist freigegeben', 'Ein Protokoll wird korrigiert', //
+        'Neue Person in einer Sitzungsart', 'Du findest alles unter «Sitzungen».', 'Sitzungen', 'Aus einer Sitzung',
+      ]) {
+        expect(d[text], isNotNull, reason: '$sprache: $text');
+      }
+    }
   });
 
   test('Tage heissen heute, gestern oder wie das Datum', () {
@@ -227,9 +240,10 @@ void main() {
     }
 
     testWidgets('je Bereich; Gesperrtes lässt sich nicht ändern, Unbekanntes fehlt', (t) async {
-      final api = TestApi({'hinweise/push': {'bereiche': [wahl('mitteilungen', true, aenderbar: false), wahl('budget', false), wahl('bereitschaft', false, verwaltung: true), wahl('kuenftig', true)]}});
+      final api = TestApi({'hinweise/push': {'bereiche': [wahl('mitteilungen', true, aenderbar: false), wahl('budget', false), wahl('sitzungen', true), wahl('bereitschaft', false, verwaltung: true), wahl('kuenftig', true)]}});
       await zeigen(t, api);
-      expect(find.byType(SwitchListTile), findsNWidgets(3));
+      expect(find.byType(SwitchListTile), findsNWidgets(4));
+      expect(t.widget<SwitchListTile>(find.byKey(const ValueKey('push-sitzungen'))).onChanged, isNotNull);
       expect(find.text('Aufgaben in der Verwaltung'), findsOneWidget);
       expect(t.widget<SwitchListTile>(find.byKey(const ValueKey('push-mitteilungen'))).onChanged, isNull);
       api.antworten['hinweise/push'] = {'bereiche': [wahl('budget', true)]};
