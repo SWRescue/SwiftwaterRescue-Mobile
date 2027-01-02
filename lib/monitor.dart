@@ -158,6 +158,21 @@ bool istNotfallkontakte(String? tag) => tag == 'notfallkontakte' || (tag?.starts
 /// Zählt hoch, wenn sich die eigenen Notfallkontakte geändert haben oder jemand sie abgerufen hat: Offene Ansichten laden neu.
 final notfallStand = ValueNotifier<int>(0);
 
+/// Arten nicht dringender Hinweise, die an der Glocke stehen; «benachrichtigungen» ist die gesammelte Meldung vom Morgen.
+const _glockenArten = {
+  'massnahme', 'mitteilung', 'schicht', 'fahrzeug', 'reservation', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', //
+  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen',
+};
+
+/// Nicht dringender Hinweis (push.dart): Bei offener App ändert er nur die Zahl an der Glocke. Hat er keine eigene Seite, führt Antippen zur Liste.
+bool istGlocke(String? tag) => _glockenArten.contains(tag?.split(':').first);
+
+/// Konten, deren Server die Glocke kennt (inc/benachrichtigungen.dart); bei den übrigen erscheinen die Hinweise weiter als Meldung.
+final glockenKonten = <String>{};
+
+/// Zählt hoch, wenn ein Hinweis bei offener App kommt: Glocke und offene Liste laden neu.
+final benachrichtigungStand = ValueNotifier<int>(0);
+
 /// Rückzugsalarm über Push bei offener App (Konto, Kennung, Zeit): Die Einsatz-App fragt sofort ab und zeigt das Vollbild.
 final rueckzugStand = ValueNotifier<(String, String, int)?>(null);
 

@@ -34,6 +34,7 @@ import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
 import 'massnahmen.dart';
+import 'benachrichtigungen.dart';
 import 'mitteilungen.dart';
 import 'nachsorge.dart';
 import 'rundgang.dart';
@@ -199,7 +200,11 @@ class _IncMenuState extends State<IncMenu> {
     final me = s.me;
     final adm = me != null && (_adminPerms.any(s.can) || [1, true].contains((me['docs'] as Map?)?['edit']));
     final my = me != null && js(me['my_runs']).isNotEmpty && me['my_runs'] != 'off';
-    return Padding(
+    // Mit der Glocke stehen bis zu fünf Knöpfe neben dem Namen: auf schmalen Handys enger
+    final eng = MediaQuery.sizeOf(c).width < 400;
+    return IconButtonTheme(
+      data: IconButtonThemeData(style: eng ? IconButton.styleFrom(visualDensity: VisualDensity.compact) : null),
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 4, 4),
       child: Row(children: [
         // Servername antippen = zur Kontenliste (Auswahl der Backends); am iPhone gibt es keine Zurück-Taste
@@ -226,6 +231,8 @@ class _IncMenuState extends State<IncMenu> {
               icon: const Icon(Icons.more_horiz),
               onSelected: (f) => f(),
               itemBuilder: (_) => [
+                    if (Glocke.von(s).ungelesen case final n?)
+                      PopupMenuItem(value: () => benachrichtigungenOeffnen(context, s), child: Text(n > 0 ? 'Benachrichtigungen ($n)' : 'Benachrichtigungen')),
                     PopupMenuItem(
                         value: () {
                           map.closeMenu();
@@ -241,6 +248,7 @@ class _IncMenuState extends State<IncMenu> {
                     PopupMenuItem(value: () => openWeb(context, s, 'legal.html#datenschutz'), child: const Text('Datenschutz')),
                   ])
         else ...[
+        GlockenKnopf(s: s, tippen: () => benachrichtigungenOeffnen(context, s)),
         IconButton(
             tooltip: trn('Profil${me != null ? ' (${js(me['name'])})' : ''}'),
             icon: const Icon(Icons.person),
@@ -253,6 +261,7 @@ class _IncMenuState extends State<IncMenu> {
         ],
         IconButton(tooltip: trn('Menü schliessen'), icon: const Icon(Icons.close), onPressed: map.closeMenu),
       ]),
+      ),
     );
   }
 
@@ -605,7 +614,7 @@ class _IncMenuState extends State<IncMenu> {
 
   Widget _incView(BuildContext c, J i, List<Widget> top) {
     final st = s.st!;
-    final inj = jl(st['ex_injects']), xOpen = inj.where((j) => j['released'] == null || j['released'] == 0).length;
+    final inj = jl(st['ex_injects']), xOpen = uebungOffen(s);
     final z = reiterZahlen(s);
     final tabs = <(String, String, IconData, int)>[
       ('ich', 'Ich', Icons.person, 0),

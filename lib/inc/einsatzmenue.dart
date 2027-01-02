@@ -89,6 +89,15 @@ bool fliessFehlt(IncStore s) => s.feat('area') && jb(s.st?['can_flow']) && !s.am
   );
 }
 
+/// Übungselemente, die noch niemand freigegeben hat (rote Zahl am Reiter «Übung»)
+int uebungOffen(IncStore s) => jl(s.st?['ex_injects']).where((j) => j['released'] == null || j['released'] == 0).length;
+
+/// Summe der roten Zahlen an den sichtbaren Reitern, für den ☰-Knopf. Die fehlende Fliessgeschwindigkeit steht in zweien, zählt aber einmal.
+int menueZahl(IncStore s) {
+  final z = reiterZahlen(s);
+  return z.lage + z.werkzeuge + (s.canManage ? z.leitung - (fliessFehlt(s) ? 1 : 0) : 0) + uebungOffen(s);
+}
+
 /// Status, die nach dem jetzigen am wahrscheinlichsten folgen; Codes der eingebauten Status (sys)
 const _naechste = {
   'travel': ['site', 'base'],
@@ -178,13 +187,15 @@ class MZeile extends StatelessWidget {
 }
 
 class MZahl extends StatelessWidget {
-  const MZahl(this.n, {super.key, this.dringend = true});
+  const MZahl(this.n, {super.key, this.dringend = true, this.farbe, this.rand = false});
   final int n;
-  final bool dringend;
+  final bool dringend, rand;
+  final Color? farbe;
   @override
   Widget build(BuildContext context) => Container(
       constraints: const BoxConstraints(minWidth: 20),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: dringend ? const Color(0xFFCF3818) : const Color(0xFF546E7A), borderRadius: BorderRadius.circular(10)),
-      child: Text('$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)));
+      decoration: BoxDecoration(
+          color: farbe ?? (dringend ? const Color(0xFFCF3818) : const Color(0xFF546E7A)), borderRadius: BorderRadius.circular(10), border: rand ? Border.all(color: Colors.white, width: 1.5) : null),
+      child: Text(n > 99 ? '99+' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)));
 }
