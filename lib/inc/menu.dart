@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../org.dart';
+import '../ungelesen.dart';
 import '../version.dart';
 import 'abloesung.dart';
 import 'cc.dart';
@@ -104,6 +105,7 @@ class _IncMenuState extends State<IncMenu> {
       _offen.add(z);
       _hinrollen();
     }
+    if (!s.demo && s.inc == null) unawaited(ungelesenLaden(ohne: s.acc.id, abstand: const Duration(seconds: 10)));
     updateLater().then((v) {
       if (mounted) setState(() => _updLater = v);
     });
@@ -208,9 +210,12 @@ class _IncMenuState extends State<IncMenu> {
       padding: const EdgeInsets.fromLTRB(14, 6, 4, 4),
       child: Row(children: [
         // Servername antippen = zur Kontenliste (Auswahl der Backends); am iPhone gibt es keine Zurück-Taste
+        // Ein Punkt sagt ohne Einsatz, dass in einer anderen Organisation etwas ungelesen ist
         Expanded(
-            child: Tooltip(
-                message: 'Konten / Server wechseln',
+            child: ValueListenableBuilder(valueListenable: ungelesenJeKonto, builder: (_, _, _) {
+            final wartet = s.inc == null && !s.demo && ungelesenAnderswo(s.acc.id);
+            return Tooltip(
+                message: trn(wartet ? 'Konten / Server wechseln: Ungelesenes in einer anderen Organisation' : 'Konten / Server wechseln'),
                 child: InkWell(
                     borderRadius: BorderRadius.circular(8),
                     onTap: () => Navigator.of(c, rootNavigator: true).popUntil((r) => r.isFirst),
@@ -222,8 +227,9 @@ class _IncMenuState extends State<IncMenu> {
                               child: Text(s.acc.label.isEmpty ? 'Swiftwater Rescue' : s.acc.label,
                                   maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
                           const SizedBox(width: 4),
-                          const Icon(Icons.swap_horiz, size: 18),
-                        ]))))),
+                          Badge(key: const Key('wechsel-punkt'), isLabelVisible: wartet, smallSize: 9, backgroundColor: glockenBlau, child: const Icon(Icons.swap_horiz, size: 18)),
+                        ]))));
+            })),
         if (s.inc != null && !jb(s.st?['blocked']))
           PopupMenuButton<VoidCallback>(
               key: const Key('menue-mehr'),

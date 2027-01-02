@@ -10,6 +10,7 @@ import 'package:flutter/material.dart' as m show Text;
 import '../api.dart';
 import '../i18n.dart';
 import '../monitor.dart' show benachrichtigungStand, glockenKonten;
+import '../ungelesen.dart';
 import 'ctx.dart';
 import 'fahrten.dart' show fehlerText;
 import 'massnahmen.dart' show MassnahmenSeite;
@@ -68,6 +69,7 @@ class Glocke extends ChangeNotifier {
   void setzen(int? n) {
     _lauf++; // eine noch laufende Abfrage ist älter
     n == null ? glockenKonten.remove(_s.acc.id) : glockenKonten.add(_s.acc.id);
+    ungelesenSetzen(_s.acc.id, n);
     if (_ungelesen == n) return;
     _ungelesen = n;
     notifyListeners();

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:swiftwater_rescue/accounts.dart';
 import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/i18n.dart' show I18n;
 import 'package:swiftwater_rescue/inc/benachrichtigungen.dart';
@@ -21,6 +22,7 @@ import 'package:swiftwater_rescue/neu/api.dart';
 import 'package:swiftwater_rescue/neu/bruecke.dart';
 import 'package:swiftwater_rescue/neu/sitzung.dart';
 import 'package:swiftwater_rescue/push.dart';
+import 'package:swiftwater_rescue/ungelesen.dart';
 
 import 'karte_attrappe.dart';
 import 'schichten_test.dart' show TestApi, TestKonto, hoch;
@@ -46,10 +48,20 @@ class AbfrageApi extends TestApi {
   }
 }
 
+class Konto extends Account {
+  Konto(String id, this._api) : super(id: id, base: 'https://example.invalid/o/$id/', username: 'u', token: 't');
+  final Api _api;
+  @override
+  Api get api => _api;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   IncStore store(TestApi api) => IncStore(TestKonto(api));
-  setUp(glockenKonten.clear);
+  setUp(() {
+    glockenKonten.clear();
+    ungelesenJeKonto.value = const {};
+  });
 
   group('Anzahl', () {
     test('Neuer Server: Anzahl bekannt, Hinweise erscheinen nur noch an der Glocke', () async {
@@ -231,20 +243,20 @@ void main() {
     });
   });
 
-  group('Menü', () {
-    Future<IncStore> menue(WidgetTester t, {int? ungelesen, double breite = 360}) async {
-      t.view.physicalSize = Size(breite, 800);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      final s = store(TestApi({}));
-      s.me = {'name': 'Anna Muster', 'my_runs': 'own', 'perms': ['users']};
-      s.st = <String, dynamic>{};
-      Glocke.von(s).setzen(ungelesen);
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: SizedBox(width: breite * .92, child: IncMenu(s: s, map: KarteAttrappe(), openPrefs: () {}, plsPick: (_, {res}) async {})))));
-      await t.pump();
-      return s;
-    }
+  Future<IncStore> menue(WidgetTester t, {int? ungelesen, double breite = 360}) async {
+    t.view.physicalSize = Size(breite, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final s = store(TestApi({}));
+    s.me = {'name': 'Anna Muster', 'my_runs': 'own', 'perms': ['users']};
+    s.st = <String, dynamic>{};
+    Glocke.von(s).setzen(ungelesen);
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: SizedBox(width: breite * .92, child: IncMenu(s: s, map: KarteAttrappe(), openPrefs: () {}, plsPick: (_, {res}) async {})))));
+    await t.pump();
+    return s;
+  }
 
+  group('Menü', () {
     testWidgets('Glocke mit Anzahl in der Kopfzeile, auch auf schmalen Handys', (t) async {
       for (final b in <double>[320, 360, 800]) {
         await menue(t, ungelesen: 120, breite: b);
@@ -261,6 +273,53 @@ void main() {
       Glocke.von(s).setzen(null);
       await t.pump();
       expect(find.byKey(const Key('glocke')), findsNothing);
+    });
+  });
+
+  group('Andere Konten', () {
+    Future<void> laden(List<Account> l, {String? ohne, Duration abstand = Duration.zero}) => ungelesenLaden(ohne: ohne, abstand: abstand, konten: () async => l);
+
+    test('fragt nur aktive, angemeldete Konten, das offene nicht; ohne Netz bleibt der letzte Stand', () async {
+      final a = AbfrageApi({'hinweise': antwort([], ungelesen: 2)}), b = AbfrageApi({'hinweise': antwort([], ungelesen: 5)});
+      final aus = AbfrageApi({}), ab = AbfrageApi({}), offen = AbfrageApi({});
+      final l = [Konto('a', a), Konto('b', b), Konto('aus', aus)..active = false, Konto('ab', ab)..loggedOut = true, Konto('offen', offen)];
+      ungelesenJeKonto.value = {'offen': 1, 'entfernt': 9};
+      await laden(l, ohne: 'offen');
+      expect(ungelesenJeKonto.value, {'offen': 1, 'a': 2, 'b': 5});
+      expect([...aus.abfragen, ...ab.abfragen, ...offen.abfragen], isEmpty);
+      a.antworten['hinweise'] = ApiError('Keine Verbindung zum Server');
+      b.antworten['hinweise'] = ApiError('x', 404);
+      await laden(l, ohne: 'offen');
+      expect(ungelesenJeKonto.value, {'offen': 1, 'a': 2});
+      await laden(l, ohne: 'offen', abstand: const Duration(minutes: 1));
+      expect(a.abfragen, hasLength(2), reason: 'nicht öfter als nötig');
+    });
+
+    test('Ungelesenes im offenen Konto zählt nicht als anderswo', () {
+      ungelesenJeKonto.value = {'k': 3, 'a': 0};
+      expect(ungelesenAnderswo('k'), isFalse);
+      ungelesenSetzen('a', 1);
+      expect(ungelesenAnderswo('k'), isTrue);
+    });
+
+    testWidgets('Punkt am Wechselsymbol im Menü', (t) async {
+      await menue(t, ungelesen: 3);
+      bool punkt() => t.widget<Badge>(find.byKey(const Key('wechsel-punkt'))).isLabelVisible;
+      expect(punkt(), isFalse);
+      ungelesenSetzen('a', 1);
+      await t.pump();
+      expect(punkt(), isTrue);
+      expect(find.byTooltip('Konten / Server wechseln: Ungelesenes in einer anderen Organisation'), findsOneWidget);
+    });
+
+    testWidgets('Kontenliste nennt die Anzahl und öffnet die Liste', (t) async {
+      var n = 0;
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: UngeleseneZeile(konto: 'a', tippen: () => n++))));
+      expect(find.byType(Icon), findsNothing);
+      ungelesenSetzen('a', 4);
+      await t.pump();
+      await t.tap(find.text('Benachrichtigungen, 4 ungelesen'));
+      expect(n, 1);
     });
   });
 

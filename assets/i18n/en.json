@@ -4456,6 +4456,7 @@
 "Kontakte ansehen": "View contacts",
 "Konten": "Accounts",
 "Konten / Server wechseln": "Switch accounts / servers",
+"Konten / Server wechseln: Ungelesenes in einer anderen Organisation": "Switch accounts / servers: unread items in another organisation",
 "Konto": "Account",
 "Konto entfernen?": "Remove account?",
 "Konto und Einstellungen, Rollen und Gruppen, Geräte, Abwesenheiten, Einsatzzeiten, Ausbildung, Planungen, Teilnahmen mit Standorten, Einsatzlog, Nachrichten, Durchsagen, Feedback, Erfasstes, AI-Nutzung und Applikationslog. Das ZIP enthält zusätzlich das PDF, alle Daten als JSON und CSV, den Standortverlauf (GeoJSON), das Profilbild und die eigenen Sprachaufnahmen.": "Account and settings, roles and groups, devices, absences, availability times, training, plans, participations with locations, operation log, messages, announcements, feedback, recorded items, AI usage and application log. The ZIP additionally contains the PDF, all data as JSON and CSV, the location history (GeoJSON), the profile picture and the person's own voice recordings.",

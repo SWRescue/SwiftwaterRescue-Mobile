@@ -25,6 +25,7 @@ import 'service.dart';
 import 'sys.dart';
 import 'track.dart';
 import 'umzug.dart';
+import 'ungelesen.dart';
 import 'version.dart';
 import 'i18n.dart';
 
@@ -105,6 +106,8 @@ class _HomeState extends State<HomePage> {
       _loc = lo;
       _loaded = true;
     });
+    // Nur solange die Liste zu sehen ist; unter der Einsatz-App und im Hintergrund nicht
+    if ((ModalRoute.of(context)?.isCurrent ?? false) && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) unawaited(ungelesenLaden());
     if (!_newShown) {
       _newShown = true;
       _checkVersions();
@@ -130,6 +133,7 @@ class _HomeState extends State<HomePage> {
   Future<void> _refresh() async {
     await pollAll(track: Platform.isIOS); // Android: Standort teilt nur der Vordergrunddienst
     await syncService();
+    await ungelesenLaden(abstand: Duration.zero);
     await _load();
     await _checkVersions();
   }
@@ -241,6 +245,7 @@ class _HomeState extends State<HomePage> {
       } else {
         rows.add(const Text('Kein Einsatz'));
       }
+      rows.add(UngeleseneZeile(konto: a.id, tippen: () => openAccount(a.id, tag: 'benachrichtigungen')));
       rows.add(Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(s.err != null ? 'Fehler: ${s.err} · zuletzt erreicht ${_ago(s.at)}' : 'Abgefragt ${_ago(s.at)}',
