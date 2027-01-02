@@ -161,6 +161,15 @@ class AlarmItem {
   final String title, body, key, lvl;
   final int? kind; // Einsatztyp und Vorgabe des Tons (kritisch, Issue #171)
   final String? ksnd;
+
+  /// Stand schon im Vollbild und wurde von Dringenderem verdrängt: Seine Meldung auf dem Gerät steht noch
+  bool gezeigt = false;
+
+  /// Je höher, desto dringender: Räumung, Notruf, Rückfrage «Alles in Ordnung?», Alarm eines Einsatzes, alles Übrige
+  int get rang {
+    final r = vorRang(key);
+    return r >= vorTotmann ? r : (key.startsWith('i:') ? 1 : 0);
+  }
 }
 
 class Toast {
@@ -1070,7 +1079,10 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _dienstPruefen();
         _flowNote();
         // über den Knopf einer Meldung oder auf einem anderen Gerät angenommen: nicht weiter alarmieren
-        if (joined && alarm?.key == 'i:$id' && !ausgang.eintraege.any((e) => e.art == 'join')) unawaited(ackAlarm());
+        if (joined && !ausgang.eintraege.any((e) => e.art == 'join')) {
+          final a = [?alarm, ...alarmQ].where((q) => q.key == 'i:$id').firstOrNull;
+          if (a != null) unawaited(alarmQuittieren(a));
+        }
         unawaited(vx.onState(nx));
         final mine = myIncId; // Issue #167: Teilnahme an irgendeinem laufenden Einsatz
         if (_joinedSeen != mine && mine != null) _trackNow(); // angenommen: Teilen im Hintergrund sofort vorbereiten, nicht erst beim nächsten Polling

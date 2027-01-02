@@ -33,7 +33,7 @@ extension _IncAlarm on _IncPageState {
       _upd(() => s.alarmFehler = s.vorgemerkt ? null : (s.letzterFehler ?? 'Annehmen fehlgeschlagen'));
       return;
     }
-    if (s.alarm?.key == a.key) await s.ackAlarm();
+    await s.alarmQuittieren(a);
     if (mounted) focusArea();
   }
 
@@ -107,7 +107,7 @@ extension _IncAlarm on _IncPageState {
       _upd(() => s.alarmFehler = s.letzterFehler ?? 'Rückmeldung fehlgeschlagen');
       return;
     }
-    if (s.alarm?.key == a.key) await s.ackAlarm();
+    await s.alarmQuittieren(a);
     if (!mounted) return;
     final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     m.showSnackBar(SnackBar(

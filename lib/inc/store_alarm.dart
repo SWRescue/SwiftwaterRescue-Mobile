@@ -14,7 +14,7 @@ extension IncAlarm on IncStore {
     if (_acked.contains(key)) return;
     if (ia || lvl == 'crit' || lvl == 'high') {
       if (alarm?.key == key || alarmQ.any((q) => q.key == key)) return;
-      alarmQ.add(AlarmItem(t, b, key, lvl, kind, ksnd));
+      _einreihen(AlarmItem(t, b, key, lvl, kind, ksnd));
       _showAlarm();
       if (!ia) anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug, rang: rang);
       return;
@@ -29,10 +29,44 @@ extension IncAlarm on IncStore {
     anfVorlesen(vor ?? '${tr(t)}. ${tr(b)}', bezug: bezug, rang: rang);
   }
 
+  /// Dringenderes vor weniger Dringendes, sonst nach Eintreffen. Was den offenen Alarm übertrifft, etwa ein Notruf, kommt sofort; der
+  /// verdrängte erscheint danach wieder, vor den gleich dringenden.
+  void _einreihen(AlarmItem n) {
+    void vor(AlarmItem x, bool Function(AlarmItem) stelle) {
+      final i = alarmQ.indexWhere(stelle);
+      i < 0 ? alarmQ.add(x) : alarmQ.insert(i, x);
+    }
+
+    vor(n, (q) => q.rang < n.rang);
+    final a = alarm;
+    if (a == null || n.rang <= a.rang) return;
+    vor(a, (q) => q.rang <= a.rang);
+    alarm = null;
+    alarmFehler = null;
+  }
+
+  /// Erledigte Meldungen aus der Warteschlange nehmen. Verdrängte stehen noch als Meldung des Geräts da und werden geschlossen.
+  void _ausReihe(bool Function(String key) weg) {
+    for (final q in alarmQ.where((q) => q.gezeigt && weg(q.key)).toList()) {
+      _ack(q.key);
+      unawaited(cancelNote(acc.id, noteSchluessel(q.key)).then((_) => _weiterklingeln()));
+    }
+    alarmQ.removeWhere((q) => weg(q.key));
+  }
+
+  /// Ein geschlossener Alarm nimmt den Weckton mit: Der kritische im Vollbild beginnt ihn von Neuem
+  Future<void> _weiterklingeln() async {
+    final a = alarm;
+    if (a != null && a.lvl == 'crit' && !closed) await _geraetemeldung(a);
+  }
+
+  Future<void> _geraetemeldung(AlarmItem a) =>
+      showNote(acc.id, noteSchluessel(a.key), demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd, bezug: _alarmBezug(a.key));
+
   void _showAlarm() {
     if (alarm != null || alarmQ.isEmpty) return;
     alarm = alarmQ.removeAt(0);
-    final a = alarm!;
+    final a = alarm!..gezeigt = true;
     // Meldung des Geräts mit Weckton (kritisch) bzw. Alarmton; dieselbe Kennung wie die Überwachung, also nie doppelt.
     // Tiefere Stufen (Issue #226) wie bisher ihre Hinweise: normal sichtbar mit kurzem Ton, sonst Meldung; low nur still als Meldung; none nur das Vollbild
     final up = a.lvl == 'crit' || a.lvl == 'high';
@@ -41,7 +75,7 @@ extension IncAlarm on IncStore {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.mediumImpact();
     } else if (up || (a.lvl != 'none' && !_visible)) {
-      showNote(acc.id, noteSchluessel(a.key), demo ? 'DEMO – ${a.title}' : a.title, a.body, a.lvl, sub: acc.label, kind: a.kind, ksnd: a.ksnd, bezug: _alarmBezug(a.key));
+      _geraetemeldung(a);
     }
     if (a.lvl == 'crit' && Platform.isIOS) HapticFeedback.heavyImpact();
     _changed();
@@ -73,6 +107,7 @@ extension IncAlarm on IncStore {
     alarmFehler = null;
     await cancelNote(acc.id, noteSchluessel(a.key));
     await _tonAus();
+    await _weiterklingeln(); // inzwischen kam Neues, etwa ein Notruf
     _showAlarm();
     _changed();
   }
@@ -88,6 +123,9 @@ extension IncAlarm on IncStore {
     }
     await ackAlarm();
   }
+
+  /// Alarm eines Einsatzes im Vollbild oder dahinter, wenn ihn Dringenderes verdrängt hat
+  AlarmItem? get _einsatzAlarm => [?alarm, ...alarmQ].where((q) => q.gezeigt && q.key.startsWith('i:')).firstOrNull;
 
   void _ack(String k) {
     _acked.add(k);
@@ -158,7 +196,7 @@ extension IncAlarm on IncStore {
     }
     for (final id in known.difference(ids)) {
       final k = 'x:$id';
-      alarmQ.removeWhere((q) => q.key == k);
+      _ausReihe((q) => q == k);
       if (alarm?.key == k) {
         _ack(k);
         alarm = null;
@@ -182,7 +220,7 @@ extension IncAlarm on IncStore {
     final k = 'x:$id';
     if (alarm?.key == k) return ackAlarm();
     _ack(k);
-    alarmQ.removeWhere((q) => q.key == k);
+    _ausReihe((q) => q == k);
     await act('incident/sos/ack', {'id': id});
   }
 
@@ -214,7 +252,7 @@ extension IncAlarm on IncStore {
   void _dmPoll(J nx) {
     final d = nx['dman'] is Map ? jm(nx['dman']) : null, open = jl(d?['list']).where((x) => jb(x['mine'])).map((x) => 'd:${ji(x['id'])}').toSet();
     bool gone(String k) => RegExp(r'^d:\d+$').hasMatch(k) && !open.contains(k);
-    alarmQ.removeWhere((q) => gone(q.key));
+    _ausReihe(gone);
     final a = alarm;
     if (a != null && gone(a.key)) {
       _ack(a.key);
@@ -285,8 +323,8 @@ extension IncAlarm on IncStore {
       if (e.art == rzArt) unawaited(RzMerker.erledigt(acc.id, '${e.body['id']}', '${e.body['answer']}'));
       if (e.art == 'join') {
         alarmFehler = null;
-        final a = alarm;
-        if (a != null && a.key.startsWith('i:')) unawaited(ackAlarm()); // Annahme ist durch: Alarm schliessen
+        final a = _einsatzAlarm;
+        if (a != null) unawaited(alarmQuittieren(a)); // Annahme ist durch: Alarm schliessen
       }
     }
     for (final (e, m) in r.abgelehnt) {
@@ -324,11 +362,11 @@ extension IncAlarm on IncStore {
     }
     await ausgang.streichen((x) => identical(x, e));
     await _ausgangStand();
-    final a = alarm, imAlarm = e.art == 'join' && a != null && a.key.startsWith('i:');
+    final a = _einsatzAlarm, imAlarm = e.art == 'join' && a != null;
     if (fehler == null) {
       if (imAlarm) {
         alarmFehler = null;
-        unawaited(ackAlarm());
+        unawaited(alarmQuittieren(a));
       }
     } else {
       final m = fehler is ApiError ? fehler.message : 'Unerwarteter Fehler';
