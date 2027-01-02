@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swiftwater_rescue/accounts.dart';
 import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/inc/ctx.dart';
+import 'package:swiftwater_rescue/inc/benachrichtigungen.dart';
 import 'package:swiftwater_rescue/inc/einsatzmenue.dart';
 import 'package:swiftwater_rescue/inc/menu.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
@@ -145,6 +146,10 @@ void main() {
       s.st!['can_flow'] = 1;
       (s.st!['features'] as Map)['area'] = 1;
       expect(reiterZahlen(s), (lage: 1, werkzeuge: 1, leitung: 1));
+      expect(menueZahl(s), 2, reason: 'am Menüknopf zählt sie einmal');
+      s.st!['can_manage'] = false;
+      expect(menueZahl(s), 2, reason: 'ohne den Reiter «Leitung» steht sie unter «Werkzeuge»');
+      s.st!['can_manage'] = true;
       await tippe(t, 'reiter-leitung');
       await tippe(t, 'jetzt-fliess');
       expect(find.descendant(of: find.byKey(const Key('reiter-werkzeuge')), matching: find.text('1')), findsOneWidget);
@@ -152,6 +157,19 @@ void main() {
       expect(find.text('Setzen & berechnen'), findsOneWidget);
       (s.st!['incident'] as Map)['flow_ms'] = 1.2;
       expect(reiterZahlen(s), (lage: 1, werkzeuge: 0, leitung: 0));
+    });
+
+    testWidgets('Im Einsatz stehen die Benachrichtigungen nur unter «⋯»', (t) async {
+      await zeige(t);
+      await tippe(t, 'menue-mehr');
+      expect(find.textContaining('Benachrichtigungen'), findsNothing, reason: 'älterer Server');
+      await t.tapAt(const Offset(5, 1500));
+      await t.pumpAndSettle();
+      Glocke.von(s).setzen(3);
+      await t.pump();
+      expect(find.byKey(const Key('glocke')), findsNothing);
+      await tippe(t, 'menue-mehr');
+      expect(find.text('Benachrichtigungen (3)'), findsOneWidget);
     });
 
     testWidgets('Schmal und mit grosser Schrift läuft nichts über', (t) async {

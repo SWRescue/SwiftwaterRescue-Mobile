@@ -213,6 +213,7 @@ Future<void> _show(RemoteMessage m) async {
     return;
   }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
+  if (istGlocke(tag) && glockenKonten.contains(a.id) && await isForeground(a.id)) return; // die offene App zeigt nur die Zahl an der Glocke
   if ((istMitteilung(tag) || istMassnahme(tag)) && imEinsatz()) return; // im Einsatz nie über der Karte; sie wartet im Menü
   await report(a, tag, '${d['t'] ?? m.notification?.title ?? 'Swiftwater Rescue'}', '${d['b'] ?? m.notification?.body ?? ''}', _lvl(d),
       kind: int.tryParse('${d['kind'] ?? ''}'), ksnd: d['ksnd'] as String?, hinweis: d['hinweis'] == '1', bezug: pushBezug(m.data));
@@ -314,6 +315,7 @@ Future<void> initPush(void Function(String accId, String tag) onOpen) async {
     if (istMassnahme(tag)) massnahmeStand.value++;
     if (ohneSpur(tag)) nachsorgeStand.value++;
     if (istNotfallkontakte(tag)) notfallStand.value++;
+    if (istGlocke(tag) || istAnfrage(tag) || istVorwarnung(tag)) benachrichtigungStand.value++; // stehen alle in der Liste
     _show(m);
   });
   Future<void> open(RemoteMessage m) async {

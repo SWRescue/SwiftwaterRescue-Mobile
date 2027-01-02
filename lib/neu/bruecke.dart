@@ -1004,6 +1004,11 @@ class Bruecke {
   /// Seite der PHP-Version (admin.html#meine usw.) → Pfad der neuen Web-App.
   String webPfad(String page) {
     final m = Uri.encodeComponent(mandant);
+    // Ziel einer Benachrichtigung: Seite der Organisation, mit «/» am Anfang eine ausserhalb (z. B. das eigene Konto)
+    if (page.startsWith('ziel.html#')) {
+      final z = page.substring('ziel.html#'.length);
+      return z.startsWith('/') ? z.replaceFirst(RegExp('^/+'), '') : 'o/$m/$z';
+    }
     final teile = page.split('#'), datei = teile.first.split('?').first, anker = teile.length > 1 ? teile[1] : '';
     final q = Uri.splitQueryString(page.contains('?') ? page.split('?')[1].split('#').first : '');
     return switch (datei) {
@@ -4978,6 +4983,18 @@ class Bruecke {
     'news/bestaetigen': (b, body, _) async => await b._post(b._t('ich/mitteilungen/${materialGuid(body['id'])}/kenntnisnahme')) as J,
     'news/meldung': (b, body, _) async =>
         (body['an'] is bool ? await b._put(b._t('ich/mitteilungen/meldung'), {'eingeschaltet': body['an']}) : await b._get(b._t('ich/mitteilungen/meldung'))) as J,
+    // Persönliche Benachrichtigungen (Glocke): ebenfalls in der Form der neuen API, die Wahl als Liste unter «bereiche»
+    'hinweise': (b, _, q) async {
+      final p = [if (q['anzahl'] != null) 'anzahl=${int.parse(q['anzahl']!)}', if (q['ungelesen'] == '1') 'ungelesen=true', if (q['vor'] != null) 'vor=${Uri.encodeQueryComponent(q['vor']!)}'];
+      return await b._get('${b._t('ich/benachrichtigungen')}${p.isEmpty ? '' : '?${p.join('&')}'}') as J;
+    },
+    'hinweise/gelesen': (b, body, _) async =>
+        await b._post(b._t('ich/benachrichtigungen/gelesen'), {'ids': [for (final id in body['ids'] as List? ?? const []) materialGuid(id)], 'alle': body['alle'] == true}) as J,
+    'hinweise/push': (b, body, _) async => {
+          'bereiche': body['push'] is bool
+              ? await b._put(b._t('ich/benachrichtigungen/push'), {'bereich': body['bereich'], 'push': body['push']})
+              : await b._get(b._t('ich/benachrichtigungen/push')),
+        },
     'avail/rules': (b, _, _) async {
       final v = await b._get(b._t('ich/verfuegbarkeit')) as J;
       int min(Object? hm) {
