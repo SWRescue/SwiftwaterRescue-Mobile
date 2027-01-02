@@ -23339,6 +23339,160 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/stellvertretungen": {
+      "get": {
+        "tags": [
+          "Stellvertretungen"
+        ],
+        "summary": "Wofür man verantwortlich ist, wer einen vertritt, wen man vertritt und was in der Abwesenheit erledigt wurde (Issue #410).",
+        "operationId": "MeineStellvertretungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeineStellvertretungenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/stellvertretungen/{id}/antwort": {
+      "post": {
+        "tags": [
+          "Stellvertretungen"
+        ],
+        "summary": "Eine angefragte Stellvertretung zusagen oder ablehnen, auch nachträglich (Issue #410).",
+        "operationId": "StellvertretungBeantworten",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StellvertretungsantwortAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/verfuegbarkeit": {
       "get": {
         "tags": [
@@ -32631,6 +32785,17 @@
               "format": "uuid"
             },
             "description": "Nur für die eigenen: Organisationen, in denen sie gilt (leer = alle). Die Verwaltung erfasst immer nur für die eigene Organisation."
+          },
+          "stellvertretung": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Nur für die eigenen: wer in dieser Organisation vertritt (Issue #410). Fehlt die Angabe, bleibt es beim Bisherigen.",
+                "$ref": "#/components/schemas/StellvertretungswunschAnfrage"
+              }
+            ]
           }
         },
         "description": "Abwesenheit erfassen oder ändern."
@@ -50348,6 +50513,66 @@
         },
         "description": "Persönliche Messstationen."
       },
+      "MeineStellvertretungenDto": {
+        "required": [
+          "verantwortung",
+          "fristen",
+          "kandidaten",
+          "meine",
+          "fuer",
+          "erledigt"
+        ],
+        "type": "object",
+        "properties": {
+          "verantwortung": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerantwortungsbereichDto"
+            },
+            "description": "Wofür sie verantwortlich ist; leer = die Frage nach einer Vertretung entfällt."
+          },
+          "fristen": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "format": "date"
+            },
+            "description": "Fällige Tage ihrer offenen Punkte; leer = wartet auf einen Entscheid."
+          },
+          "kandidaten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VertretungskandidatDto"
+            },
+            "description": "Wer sie vertreten kann."
+          },
+          "meine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StellvertretungDto"
+            },
+            "description": "Wer sie vertritt oder angefragt ist."
+          },
+          "fuer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StellvertretungDto"
+            },
+            "description": "Wen sie vertritt oder vertreten soll."
+          },
+          "erledigt": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VertretungshandlungDto"
+            },
+            "description": "Was andere in den letzten 30 Tagen für sie erledigt haben."
+          }
+        },
+        "description": "Stellvertretungen aus Sicht der angemeldeten Person."
+      },
       "MeineTerminumfrageDto": {
         "required": [
           "id",
@@ -56214,6 +56439,13 @@
               "string"
             ],
             "description": "Wer geprüft hat."
+          },
+          "inVertretungVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Für wen geprüft wurde, wenn jemand in Vertretung gehandelt hat."
           }
         },
         "description": "Prüfung eines Gegenstands."
@@ -59017,6 +59249,13 @@
             ],
             "description": "Anzahl Fotos und Dokumente.",
             "format": "int32"
+          },
+          "inVertretungVon": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Für wen er behoben wurde, wenn jemand in Vertretung gehandelt hat."
           }
         },
         "description": "Schaden oder Mangel. Kosten, Versicherung und Dritte nur für Verantwortliche und Verwaltung."
@@ -61366,6 +61605,137 @@
         },
         "description": "Stellvertretung benennen."
       },
+      "StellvertretungDto": {
+        "required": [
+          "id",
+          "kontoId",
+          "name",
+          "vertretungId",
+          "vertretung",
+          "abwesenheitId",
+          "von",
+          "bis",
+          "laufend",
+          "stand",
+          "nurFaelliges",
+          "umfang",
+          "offen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "kontoId": {
+            "type": "string",
+            "description": "Verantwortliche Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Ihr Name."
+          },
+          "vertretungId": {
+            "type": "string",
+            "description": "Vertretung.",
+            "format": "uuid"
+          },
+          "vertretung": {
+            "type": "string",
+            "description": "Ihr Name."
+          },
+          "abwesenheitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Abwesenheit, für die sie gilt; leer = ständig.",
+            "format": "uuid"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beginn der Abwesenheit; leer bei ständigen, solange die Person da ist.",
+            "format": "date-time"
+          },
+          "bis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Ende; leer = bis auf Weiteres.",
+            "format": "date-time"
+          },
+          "laufend": {
+            "type": "boolean",
+            "description": "Die Person ist jetzt abwesend."
+          },
+          "stand": {
+            "type": "string",
+            "description": "«angefragt», «zugesagt» oder «abgelehnt»."
+          },
+          "nurFaelliges": {
+            "type": "boolean",
+            "description": "Nur, was fällig wird oder einen Entscheid braucht."
+          },
+          "umfang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerantwortungsbereichDto"
+            },
+            "description": "Bereiche und wofür die Person darin heute verantwortlich ist."
+          },
+          "offen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Offene Punkte, nur bei laufenden.",
+            "format": "int32"
+          }
+        },
+        "description": "Stellvertretung, ohne Art und Bemerkung der Abwesenheit."
+      },
+      "StellvertretungsantwortAnfrage": {
+        "required": [
+          "zusage"
+        ],
+        "type": "object",
+        "properties": {
+          "zusage": {
+            "type": "boolean"
+          }
+        },
+        "description": "Antwort auf eine Anfrage; eine Zusage lässt sich so auch zurücknehmen."
+      },
+      "StellvertretungswunschAnfrage": {
+        "required": [
+          "kontoId"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer vertreten soll; leer = niemand, eine bisherige Vertretung für diese Abwesenheit entfällt.",
+            "format": "uuid"
+          },
+          "nurFaelliges": {
+            "type": "boolean",
+            "description": "Nur, was fällig wird oder einen Entscheid braucht.",
+            "default": true
+          }
+        },
+        "description": "Wunsch beim Erfassen der eigenen Abwesenheit."
+      },
       "StummAnfrage": {
         "required": [
           "kanalId",
@@ -63353,6 +63723,27 @@
         },
         "description": "Hinweis auf ein geplantes Update für Web und App; leer, wenn es nichts zu zeigen gibt."
       },
+      "VerantwortungsbereichDto": {
+        "required": [
+          "bereich",
+          "namen"
+        ],
+        "type": "object",
+        "properties": {
+          "bereich": {
+            "type": "string",
+            "description": "«fahrzeuge», «material» oder «budget»."
+          },
+          "namen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wofür, alphabetisch."
+          }
+        },
+        "description": "Verantwortung einer Person in einem Bereich."
+      },
       "VerbleibDto": {
         "required": [
           "art",
@@ -63566,6 +63957,78 @@
           }
         },
         "description": "Version einer Datei."
+      },
+      "VertretungshandlungDto": {
+        "required": [
+          "zeit",
+          "person",
+          "bereich",
+          "art",
+          "text",
+          "ziel"
+        ],
+        "type": "object",
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "description": "Wann.",
+            "format": "date-time"
+          },
+          "person": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Wer gehandelt hat; leer = gelöschte Person."
+          },
+          "bereich": {
+            "type": "string",
+            "description": "Bereich."
+          },
+          "art": {
+            "type": "string",
+            "description": "«freigegeben», «abgelehnt», «erledigt» oder «bearbeitet»."
+          },
+          "text": {
+            "type": "string",
+            "description": "Worum es ging."
+          },
+          "ziel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Seite in der Organisation."
+          }
+        },
+        "description": "Was in der eigenen Abwesenheit erledigt wurde."
+      },
+      "VertretungskandidatDto": {
+        "required": [
+          "kontoId",
+          "name",
+          "bereiche"
+        ],
+        "type": "object",
+        "properties": {
+          "kontoId": {
+            "type": "string",
+            "description": "Person.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "bereiche": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bereiche, die sie übernehmen kann; Material braucht das Recht «Material verwalten»."
+          }
+        },
+        "description": "Person, die vertreten kann."
       },
       "VorhersagepunktDto": {
         "required": [
@@ -65885,6 +66348,9 @@
     },
     {
       "name": "Massnahmen"
+    },
+    {
+      "name": "Stellvertretungen"
     },
     {
       "name": "Mittel"
