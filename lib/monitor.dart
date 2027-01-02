@@ -131,6 +131,12 @@ bool istMitteilung(String? tag) => tag == 'mitteilung' || (tag?.startsWith('mitt
 /// Zählt hoch, wenn sich Mitteilungen geändert haben (Meldung bei offener App, gelesen, bestätigt): Offene Ansichten laden neu.
 final mitteilungStand = ValueNotifier<int>(0);
 
+/// Hinweis auf eine eigene Massnahme (neu, bald fällig, überfällig; push.dart): Antippen führt zu «Meine Massnahmen».
+bool istMassnahme(String? tag) => tag == 'massnahme' || (tag?.startsWith('massnahme:') ?? false);
+
+/// Zählt hoch, wenn sich eigene Massnahmen geändert haben (Hinweis bei offener App, Rückmeldung): Offene Ansichten laden neu.
+final massnahmeStand = ValueNotifier<int>(0);
+
 /// Nimmt die Person in der offenen Einsatz-App an einem Einsatz teil oder steht ein Alarm an? Die Einsatz-App setzt es (IncPage).
 bool Function() imEinsatz = () => false;
 

@@ -796,6 +796,16 @@ const meldungFehler = {
   'sicherheitsmeldung.nachrichten_zahl': 'Zu dieser Meldung gibt es schon sehr viele Nachrichten.',
 };
 
+/// Fehler der Massnahmen in Worten (der Server nennt sie nur deutsch)
+const massnahmeFehler = {
+  'massnahme.nicht_gefunden': 'Diese Massnahme ist nicht mehr dir zugeteilt.',
+  'massnahme.stand': 'Jemand hat die Massnahme inzwischen geändert.',
+  'massnahme.beleg': 'Ein Foto lässt sich nicht verwenden. Entferne es und versuche es nochmals.',
+  'massnahme.zu_viele_belege': 'Zu dieser Massnahme gibt es schon fünf Belege.',
+  'massnahme.fristvorschlag': 'Die neue Frist muss nach der bisherigen liegen.',
+  'massnahme.niemand_prueft': 'Zurzeit kann niemand sonst diese Massnahme prüfen. Melde sie als erledigt.',
+};
+
 /// Text ohne Ränder, leer = null
 String? _leer(Object? v) => switch ('${v ?? ''}'.trim()) { '' => null, final t => t };
 
@@ -1604,7 +1614,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
-    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] case final t?) return t;
+    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -4122,6 +4132,10 @@ class Bruecke {
     'sicherheit/nachsehen': (b, body, _) async => await b._post(b._t('sicherheitsmeldungen/nachsehen'), {'code': body['code']}) as J,
     'sicherheit/antworten': (b, body, _) async => await b._post(b._t('sicherheitsmeldungen/antworten'), {'code': body['code'], 'text': body['text']}) as J,
     'sicherheit/erkenntnisse': (b, _, _) async => {'data': await b._get(b._t('erkenntnisse')) as List},
+    // Eigene Massnahmen: kein Gegenstück in der PHP-Version, darum in der Form der neuen API
+    'massnahmen': (b, _, _) async => await b._get(b._t('ich/massnahmen')) as J,
+    'massnahmen/rueckmelden': (b, body, _) async => await b._post(b._t('ich/massnahmen/${materialGuid(body['id'])}/rueckmeldung'),
+        {'art': body['art'], 'text': body['text'], 'frist': body['frist'], 'belege': body['belege']}) as J,
     'incident/status/nav': (b, body, _) async {
       // Navigationsabsprung: eigenes Ziel auf den Punkt setzen (wie stNav der PHP-Version)
       try {

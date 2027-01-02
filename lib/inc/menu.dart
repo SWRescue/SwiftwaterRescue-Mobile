@@ -33,6 +33,7 @@ import 'pois.dart';
 import 'skills.dart';
 import 'fahrten.dart';
 import 'mein_material.dart';
+import 'massnahmen.dart';
 import 'mitteilungen.dart';
 import 'nachsorge.dart';
 import 'notfallkontakte.dart';
@@ -443,6 +444,7 @@ class _IncMenuState extends State<IncMenu> {
       ?fahrtenKarte(c, s),
       ?reservationenKarte(c, s),
       ?schichtenKarte(c, s),
+      MassnahmenKarte(s: s),
       ?meldungKarte(c, s),
       UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
       ?_sched(c),

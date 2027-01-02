@@ -39,7 +39,7 @@ final navKey = GlobalKey<NavigatorState>();
 /// tag: Schlüssel der Meldung; bei einem Alarm (`i:<Einsatz>`) zeigt die Einsatz-App diesen Einsatz (parallele Einsätze, Issue #167),
 /// bei einer Verfügbarkeitsanfrage die Antwortseite (IncPage.anfragenReq), bei einer Vorwarnung die laufenden Vorwarnungen (IncPage.vorwarnReq),
 /// bei einer Schicht «Meine Schichten» (IncPage.schichtReq), bei einer Reservation die eigenen Reservationen (IncPage.reservationReq),
-/// bei einer Mitteilung der Organisation «Mitteilungen» (IncPage.mitteilungReq),
+/// bei einer Mitteilung der Organisation «Mitteilungen» (IncPage.mitteilungReq), bei einer Massnahme «Meine Massnahmen» (IncPage.massnahmeReq),
 /// bei einem Hinweis der Nachsorge «Unterstützung» (IncPage.unterstuetzungReq), bei deren Anfrage die eigenen Einsätze (IncPage.nachsorgeReq).
 Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
   if (id == demoId) return openDemo(); // Meldung aus dem Demo-Modus angetippt (Issue #74)
@@ -63,6 +63,8 @@ Future<void> openAccount(String id, {bool focus = false, String? tag}) async {
     IncPage.reservationReq.value = id;
   } else if (istMitteilung(tag)) {
     IncPage.mitteilungReq.value = id;
+  } else if (istMassnahme(tag)) {
+    IncPage.massnahmeReq.value = id;
   } else if (istNachsorge(tag)) {
     IncPage.unterstuetzungReq.value = id;
   } else if (istNachsorgeAnfrage(tag)) {
