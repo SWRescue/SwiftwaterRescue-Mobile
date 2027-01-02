@@ -806,6 +806,13 @@ const massnahmeFehler = {
   'massnahme.niemand_prueft': 'Zurzeit kann niemand sonst diese Massnahme prüfen. Melde sie als erledigt.',
 };
 
+/// Fehler der Terminumfragen in Worten (der Server nennt sie nur deutsch)
+const umfrageFehler = {
+  'terminumfrage.nicht_gefunden': 'Diese Umfrage ist abgeschlossen, oder du bist nicht mehr gefragt.',
+  'terminumfrage.geschlossen': 'Die Umfrage nimmt keine Antworten mehr an.',
+  'terminumfrage.unvollstaendig': 'Die Termine haben sich geändert. Bitte zu jedem Termin antworten.',
+};
+
 /// Fehler der Rundgänge in Worten (der Server nennt sie nur deutsch)
 const rundgangFehler = {
   'rekognoszierung.nicht_gefunden': 'Diesen Rundgang gibt es nicht mehr, oder du bist nicht mehr eingeteilt.',
@@ -1620,7 +1627,7 @@ class Bruecke {
     if (f.status == 0) return 'Keine Verbindung zum Server';
     if (f.status == 401) return 'Bitte neu anmelden';
     if (rangFehler[f.code] ?? ausbildungFehlerText(f.code, f.mangel) case final t?) return t;
-    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] ?? rundgangFehler[f.code] case final t?) return t;
+    if (nachsorgeFehler[f.code] ?? meldungFehler[f.code] ?? massnahmeFehler[f.code] ?? rundgangFehler[f.code] ?? umfrageFehler[f.code] case final t?) return t;
     if (f.status == 403) return f.titel ?? 'Keine Berechtigung';
     return f.titel ?? 'Fehler ${f.status} (${f.code})';
   }
@@ -4142,6 +4149,10 @@ class Bruecke {
     'massnahmen': (b, _, _) async => await b._get(b._t('ich/massnahmen')) as J,
     'massnahmen/rueckmelden': (b, body, _) async => await b._post(b._t('ich/massnahmen/${materialGuid(body['id'])}/rueckmeldung'),
         {'art': body['art'], 'text': body['text'], 'frist': body['frist'], 'belege': body['belege']}) as J,
+    // Terminumfragen, zu denen die Person gefragt ist (SWRescue/SwiftwaterRescue#411), in der Form der neuen API
+    'terminumfragen': (b, _, _) async => {'data': await b._get(b._t('terminumfragen')) as List},
+    'terminumfragen/antwort': (b, body, _) async =>
+        {'data': await b._put(b._t('terminumfragen/${materialGuid(body['id'])}/antwort'), {'antworten': body['antworten']}) as List},
     // Rundgänge der Rekognoszierung (SWRescue/SwiftwaterRescue#403): ebenso in der Form der neuen API. Der Standort geht nie mit.
     'rundgaenge': (b, _, _) async => {'data': await b._get(b._t('ich/rundgaenge')) as List},
     'rundgang': (b, _, q) async => await b._get(b._t('lage/rundgaenge/${materialGuid(q['id'])}')) as J,

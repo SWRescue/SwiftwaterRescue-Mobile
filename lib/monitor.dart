@@ -137,6 +137,12 @@ bool istMassnahme(String? tag) => tag == 'massnahme' || (tag?.startsWith('massna
 /// Zählt hoch, wenn sich eigene Massnahmen geändert haben (Hinweis bei offener App, Rückmeldung): Offene Ansichten laden neu.
 final massnahmeStand = ValueNotifier<int>(0);
 
+/// Hinweis zu einer Terminumfrage (neu, geändert, Erinnerung, festgelegt; push.dart): Antippen führt zu «Offene Terminumfragen».
+bool istUmfrage(String? tag) => tag == 'terminumfrage' || (tag?.startsWith('terminumfrage:') ?? false);
+
+/// Zählt hoch, wenn sich Terminumfragen geändert haben (Hinweis bei offener App, Antwort): Offene Ansichten laden neu.
+final umfrageStand = ValueNotifier<int>(0);
+
 /// Nimmt die Person in der offenen Einsatz-App an einem Einsatz teil oder steht ein Alarm an? Die Einsatz-App setzt es (IncPage).
 bool Function() imEinsatz = () => false;
 

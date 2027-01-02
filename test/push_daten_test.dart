@@ -162,6 +162,18 @@ void main() {
     expect(istMassnahme(null), isFalse);
   });
 
+  test('Terminumfrage: nie wie ein Alarm, jeder Hinweis einzeln, führt zu den Umfragen', () {
+    for (final stufe in ['Leise', 'Kritisch']) {
+      final d = pushDaten({'art': 'terminumfrage', 'mandant': 'dev', 'stufe': stufe, 'titel': 'Neue Terminumfrage', 'text': 'x'});
+      expect((d['silent'], d['crit'], d['stay'], d['hinweis']), ('1', '0', '0', '1'), reason: stufe);
+      expect(pushSchluessel(d, 'm1'), isNot(pushSchluessel(d, 'm2')));
+      expect(istUmfrage(pushSchluessel(d, 'm1')), isTrue);
+      expect(istMassnahme(pushSchluessel(d, 'm1')), isFalse);
+    }
+    expect(istUmfrage('terminumfragen'), isFalse);
+    expect(istUmfrage(null), isFalse);
+  });
+
   test('Hinweis an Verantwortliche ist keine Anfrage', () {
     final d = pushDaten({'art': 'bereitschaft', 'mandant': 'dev', 'stufe': 'Normal', 'titel': 'Lücke'});
     expect(istAnfrage(d['tag'] as String), isFalse);
