@@ -12,6 +12,7 @@ import 'fahrtwache.dart';
 import 'note_aktion.dart';
 import 'inc/gefahrenkataster_fotos.dart' show katasterBilderVergessen;
 import 'inc/rundgang_ablage.dart';
+import 'inc/funkplan_regeln.dart' show funkStandSchluessel;
 import 'inc/schichten.dart' show schichtenSchluessel;
 import 'rueckzug_merker.dart';
 import 'standort_puffer.dart';
@@ -47,6 +48,7 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     await AutoAuftraege.vergessen(id);
     await LiveAnzeige.ende(id);
     await p.schreiben(pufferSchluessel(id), null);
+    await p.schreiben(funkStandSchluessel(id), null);
     // Fahrten: der Zwischenstand geht immer, noch nicht gesendete Fahrten und Schäden wie die Fotos nur beim eigenen Abmelden
     await p.schreiben(fahrtenStandSchluessel(id), null);
     if (fotos) await p.schreiben(fahrtenSchluessel(id), null);

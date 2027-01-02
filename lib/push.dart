@@ -23,6 +23,7 @@ import 'notify.dart';
 import 'reach.dart';
 import 'inc/alarmfrage_regeln.dart';
 import 'inc/dienst_regeln.dart';
+import 'inc/funkplan_regeln.dart';
 import 'inc/wasser_regeln.dart';
 import 'rueckzug_merker.dart';
 import 'sounds.dart';
@@ -122,6 +123,10 @@ Map<String, dynamic> pushDaten(Map<String, dynamic> d) {
       r['tag'] = st == 'Kritisch' ? raeumTag(e ?? 0) : raeumEndeTag(e ?? 0);
       r['raeum'] = st == 'Kritisch' ? '1' : '0';
       r['rep'] = '1';
+    case fwArt:
+      // Kanal am Funkgerät gewechselt: je Kanal eine Meldung, dieselbe wie in der App und der Überwachung; der neuere Wechsel ersetzt sie
+      r['tag'] = fwTag(e ?? 0, fwKanal('${d['titel'] ?? ''}'));
+      r['fw'] = '1';
     case 'nachsorge' || 'nachsorge_anfrage':
       // Hinweis auf die Kontakte für Unterstützung bzw. Anfrage einer Partnerorganisation: immer leise, nur über Push, auch bei offener App
       r['tag'] = art;
@@ -211,6 +216,11 @@ Future<void> _show(RemoteMessage m) async {
     final e = Ids.zahl(m.data['einsatzId'] as String?) ?? 0;
     if (d['raeum'] == '0') await cancelNote(a.id, raeumTag(e));
     if (!await isForeground(a.id)) await showNote(a.id, '${d['tag']}', '${d['t'] ?? ''}', '${d['b'] ?? ''}', _lvl(d), sub: a.label);
+    return;
+  }
+  if (d['fw'] == '1') {
+    if (await isForeground(a.id) && kanalwechselInApp(a.id, Ids.zahl(m.data['einsatzId'] as String?))) return;
+    await showNote(a.id, tag, '${d['t'] ?? ''}', '${d['b'] ?? ''}', _lvl(d), sub: a.label);
     return;
   }
   if (d['rz'] == '0') await cancelNote(a.id, rzTag(int.parse('${d['rzid']}'))); // aufgehoben: Alarm schliessen, dann die Nachricht zeigen
