@@ -218,7 +218,7 @@ List<Widget> stellenTeile(IncStore s, J place, Stellenurteil u) {
 // ---------- Vorschlagen ----------
 
 /// Vorschlagen geht ohne laufenden Einsatz, auf dem neuen Server und im Demo
-bool katasterAn(IncStore s) => s.inc == null && s.st != null && s.feat('place') && (s.demo || s.api.neu);
+bool katasterAn(IncStore s) => s.inc == null && s.st != null && s.feat('place') && s.funktion('org.gefahrenkataster') && (s.demo || s.api.neu);
 
 /// Nach jedem gesendeten Vorschlag erhöht
 final vorschlagStand = ValueNotifier(0);

@@ -22,17 +22,21 @@ const matBlau = Color(0xFF1D7FD1);
 
 /// Konto, Organisation und Rechte für die Materialseiten. Die Rechte blenden nur aus, prüfen tut der Server.
 class MatZugang {
-  const MatZugang(this.api, {this.organisation, this.rechte = const {}});
+  const MatZugang(this.api, {this.organisation, this.rechte = const {}, this.ausleihe = true, this.reservation = true, this.pruefung = true});
   factory MatZugang.von(IncStore s) =>
-      MatZugang(s.api, organisation: NeuToken.aus(s.api.token)?.mandant, rechte: {for (final r in const ['mat', 'mat_out', 'mat_chk']) if (s.can(r)) r});
+      MatZugang(s.api, organisation: NeuToken.aus(s.api.token)?.mandant, rechte: {for (final r in const ['mat', 'mat_out', 'mat_chk']) if (s.can(r)) r},
+          ausleihe: s.funktion('material.ausleihe'), reservation: s.funktion('material.reservation'), pruefung: s.funktion('material.pruefung'));
 
   final Api api;
   final String? organisation;
   final Set<String> rechte;
 
+  /// Für die ganze Organisation eingeschaltet
+  final bool ausleihe, reservation, pruefung;
+
   bool get verwalten => rechte.contains('mat');
-  bool get ausgeben => verwalten || rechte.contains('mat_out');
-  bool get pruefen => verwalten || rechte.contains('mat_chk');
+  bool get ausgeben => ausleihe && (verwalten || rechte.contains('mat_out'));
+  bool get pruefen => pruefung && (verwalten || rechte.contains('mat_chk'));
 
   /// Inventur, Buchen am Lagerfach und Tags beschreiben: jedes der drei Rechte genügt
   bool get einRecht => rechte.isNotEmpty;

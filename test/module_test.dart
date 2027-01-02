@@ -7,7 +7,14 @@ import 'package:swiftwater_rescue/accounts.dart';
 import 'package:swiftwater_rescue/api.dart';
 import 'package:swiftwater_rescue/fahrtwache.dart';
 import 'package:swiftwater_rescue/inc/fahrten.dart';
+import 'package:swiftwater_rescue/inc/massnahmen.dart';
+import 'package:swiftwater_rescue/inc/material_basis.dart';
 import 'package:swiftwater_rescue/inc/mein_material.dart';
+import 'package:swiftwater_rescue/inc/mitteilungen.dart';
+import 'package:swiftwater_rescue/inc/notfallkontakte.dart';
+import 'package:swiftwater_rescue/inc/reservationen.dart';
+import 'package:swiftwater_rescue/inc/schichten.dart';
+import 'package:swiftwater_rescue/inc/sicherheitsmeldung.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
 import 'package:swiftwater_rescue/monitor.dart' show prefs;
 
@@ -50,6 +57,56 @@ void main() {
     expect(karten([]), [false, false]);
   });
 
+  testWidgets('einzelne Funktionen: Karten fehlen, wenn die Organisation sie ausschaltet; ohne Angabe des Servers sind sie da', (t) async {
+    await t.pumpWidget(const SizedBox());
+    final c = t.element(find.byType(SizedBox)), s = IncStore(_Konto(_Api(const <String, dynamic>{})));
+    final karten = <String, bool Function()>{
+      'org.mitteilungen': () => mitteilungenKarte(c, s) != null,
+      'org.sicherheitsmeldungen': () => meldungKarte(c, s) != null && meldungMoeglich(s),
+      'planungen.schichtplan': () => schichtenKarte(c, s) != null,
+      'fahrzeugakte.fahrtenbuch': () => fahrtenKarte(c, s) != null,
+      'material.ausleihe': () => MatZugang.von(s).ausgeben,
+      'material.pruefung': () => MatZugang.von(s).pruefen,
+      'material.reservation': () => MatZugang.von(s).reservation,
+    };
+    void stand(List<String>? funktionen) => s.me = {
+          'module': ['material', 'fahrzeuge', 'fahrzeugakte', 'planungen'],
+          'perms': ['mat'],
+          'funktionen': ?funktionen,
+        };
+    stand(null);
+    for (final k in karten.entries) {
+      expect(k.value(), isTrue, reason: k.key);
+    }
+    for (final k in karten.entries) {
+      stand([k.key]);
+      for (final x in karten.entries) {
+        expect(x.value(), x.key == k.key, reason: 'nur ${k.key} an, geprüft ${x.key}');
+      }
+    }
+  });
+
+  testWidgets('Reservationen: eine der beiden Arten genügt', (t) async {
+    await t.pumpWidget(const SizedBox());
+    final c = t.element(find.byType(SizedBox)), s = IncStore(_Konto(_Api(const <String, dynamic>{})));
+    bool da(List<String> module, List<String> funktionen) {
+      s.me = {'module': module, 'funktionen': funktionen};
+      return reservationenKarte(c, s) != null;
+    }
+
+    expect(da(['fahrzeuge', 'material'], ['fahrzeuge.reservation']), isTrue);
+    expect(da(['fahrzeuge', 'material'], ['material.reservation']), isTrue);
+    expect(da(['fahrzeuge', 'material'], []), isFalse);
+    expect(da(['fahrzeuge'], ['material.reservation']), isFalse);
+  });
+
+  testWidgets('ausgeschaltete Mitteilungen und Massnahmen fragt das Menü gar nicht ab', (t) async {
+    final api = _Api(const <String, dynamic>{}), s = IncStore(_Konto(api))..me = {'funktionen': <String>[]};
+    await t.pumpWidget(MaterialApp(home: Column(children: [MitteilungenHinweis(s: s), MassnahmenKarte(s: s), NotfallHinweis(s: s)])));
+    await t.pump();
+    expect(api.aufrufe, 0);
+  });
+
   test('ohne das Modul endet die Erkennung von Fahrten, bei anderen Fehlern gilt der letzte Stand', () async {
     const an = {'ausserhalbErlaubt': true, 'ausserhalbZugestimmt': true};
     final api = _Api(ApiError('Keine Verbindung')), konto = _Konto(api);
@@ -65,5 +122,9 @@ void main() {
     expect(await Fahrtwache.an(konto), isFalse);
     expect(await Fahrtwache.an(konto), isFalse);
     expect(api.aufrufe, 2, reason: 'erst nach 30 min wieder fragen');
+
+    await veraltet();
+    api.antwort = ApiError('Ausgeschaltet', 403, null, 'funktion.ausgeschaltet');
+    expect(await Fahrtwache.an(konto), isFalse, reason: 'für die ganze Organisation ausgeschaltet');
   });
 }

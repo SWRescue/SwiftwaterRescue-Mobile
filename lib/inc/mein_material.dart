@@ -209,7 +209,7 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
       final m = await api.call('material/mine');
       if (!mounted) return;
       setState(() => (_meins = m, _err = null));
-      if (m['selbstbedienung'] == true) await _katalogLaden();
+      if (z.reservation && m['selbstbedienung'] == true) await _katalogLaden();
     } catch (e) {
       if (mounted) setState(() => _err = e is ApiError ? e.message : tr('Unerwarteter Fehler'));
     }
@@ -421,9 +421,9 @@ class _MeinMaterialSeiteState extends State<MeinMaterialSeite> {
                 if (aus.isEmpty) const Mut('Du hast kein Material.'),
                 for (final a in aus) _ausleihe(Map<String, dynamic>.from(a)),
                 if (res.isNotEmpty) ...[_h('Meine Reservationen'), for (final r in res) _reservation(Map<String, dynamic>.from(r))],
-                if (m['selbstbedienung'] == true)
+                if (z.reservation && m['selbstbedienung'] == true)
                   ..._katalogTeil()
-                else ...[
+                else if (z.reservation) ...[
                   _h('Katalog'),
                   const Mut('Material für freie Zwecke zu reservieren ist in deiner Organisation ausgeschaltet. Das erlaubt die Verwaltung in den Einstellungen für Material.'),
                 ],
@@ -540,7 +540,7 @@ class _MatScanSeiteState extends State<MatScanSeite> {
                         if (await matZurueckgeben(context, api, _s(g['ausleiheId']), '${_s(g['artikel'])} ${_s(g['nummer'])}', einzel: true)) await _laden();
                       },
                       child: const Text('Zurückgeben')))
-            else if (g['ausleihbar'] == true || g['rangAusnahme'] == true) ...[
+            else if (z.ausleihe && (g['ausleihbar'] == true || g['rangAusnahme'] == true)) ...[
               if (g['rangAusnahme'] == true)
                 Mut(g['grund'] == 'faehigkeit'
                     ? '⚠ Dir fehlt die nötige Ausbildung. Als zuständige Person kannst du die Ausnahme selbst bestätigen.'
@@ -555,7 +555,7 @@ class _MatScanSeiteState extends State<MatScanSeite> {
                       style: const TextStyle(fontSize: 16),
                       decoration: InputDecoration(labelText: trn('Zweck'), border: const OutlineInputBorder(), isDense: true))),
               Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: _busy ? null : _ausleihen, child: const Text('Jetzt ausleihen'))),
-            ] else if (_s(g['grund']).isNotEmpty && _s(g['ausleiheId']).isEmpty)
+            ] else if (z.ausleihe && _s(g['grund']).isNotEmpty && _s(g['ausleiheId']).isEmpty)
               Text(tr(matGruende[g['grund']] ?? _s(g['grund'])), style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
             if (z.einRecht) _verwaltung(g),
           ],

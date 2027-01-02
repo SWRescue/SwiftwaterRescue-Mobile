@@ -16,7 +16,7 @@ const matErgebnisse = {'bestanden': 'bestanden', 'auflage': 'mit Auflage', 'nich
 
 /// Karte «Materialverwaltung» auf «Mein Material»: jeder Knopf nur mit dem passenden Recht; null ohne Recht
 Widget? matVerwaltungKarte(BuildContext c, MatZugang z, Future<void> Function() danach, {required bool nfc}) {
-  if (!z.einRecht) return null;
+  if (!z.einRecht || !(z.ausgeben || z.pruefung || nfc)) return null;
   Widget b(IconData i, String t, Widget Function() seite) => OutlinedButton.icon(
       onPressed: () async {
         await Navigator.of(c).push(MaterialPageRoute(builder: (_) => seite()));
@@ -27,7 +27,7 @@ Widget? matVerwaltungKarte(BuildContext c, MatZugang z, Future<void> Function() 
   return MCard(title: 'Materialverwaltung', buttons: [
     if (z.ausgeben) ...[b(Icons.logout, 'Ausgeben', () => MatAusgabeSeite(z: z)), b(Icons.login, 'Material zurücknehmen', () => MatRuecknahmeSeite(z: z))],
     if (z.pruefen) b(Icons.fact_check, 'Prüfen', () => MatPruefSeite(z: z)),
-    b(Icons.inventory, 'Inventur', () => MatInventurSeite(z: z)),
+    if (z.pruefung) b(Icons.inventory, 'Inventur', () => MatInventurSeite(z: z)),
     if (nfc) b(Icons.contactless, 'NFC-Tags beschreiben', () => MatTagsSeite(z: z)),
   ]);
 }

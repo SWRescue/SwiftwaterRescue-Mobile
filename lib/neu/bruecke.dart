@@ -1781,6 +1781,7 @@ class Bruecke {
         'totp': {'on': wahr(ich['zweiFaktorAktiv']) ? 1 : 0},
         'perms': _rechte,
         'module': r['module'],
+        if (r['funktionen'] != null) 'funktionen': r['funktionen'], // ein älterer Server liefert das Feld nicht
         // Rangsystem eingeschaltet: Nur dann lädt die App die Ränge; ein älterer Server liefert das Feld nicht
         if (r['rangsystem'] == true) 'ranks': 1,
         if (r['ausbildungen'] == true) 'quals': 1, // ebenso die Ausbildungen

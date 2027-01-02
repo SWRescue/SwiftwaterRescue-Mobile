@@ -697,6 +697,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  DateTime? _meAt;
   Future<void> voraussetzungenLaden() async {
     _voraussetzungenAt = DateTime.now();
     await Future.wait([raengeLaden(), ausbildungenLaden()]);
@@ -704,8 +705,17 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Ränge, Ausbildungen und Vorgaben ändern sich selten: alle fünf Minuten und bei einem neuen Einsatz
   void _voraussetzungenFrisch() {
+    _umfangFrisch();
     final t = _voraussetzungenAt;
     if ((jb(me?['ranks']) || jb(me?['quals'])) && (t == null || DateTime.now().difference(t).inMinutes >= 5)) unawaited(voraussetzungenLaden());
+  }
+
+  /// Was die Organisation ein- und ausschaltet, gilt in der offenen App spätestens nach einer Viertelstunde; nie während eines Einsatzes
+  void _umfangFrisch() {
+    final t = _meAt;
+    if (demo || inc != null || t == null || DateTime.now().difference(t).inMinutes < 15) return;
+    _meAt = DateTime.now();
+    unawaited(reloadMe());
   }
 
   J? roleOf(dynamic id) => id == null ? null : roles.where((r) => '${r['id']}' == '$id').firstOrNull;
@@ -713,6 +723,9 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Modul der Lizenz eingeschaltet? Ohne Angabe (älterer Server) gelten alle.
   bool modul(String m) => switch (me?['module']) { final List l => l.contains(m), _ => true };
+
+  /// Einzelne Funktion für die ganze Organisation eingeschaltet, z. B. «org.mitteilungen»? Ohne Angabe (älterer Server) gelten alle.
+  bool funktion(String f) => switch (me?['funktionen']) { final List l => l.contains(f), _ => true };
 
   /// Fahrzeugdisplay (CarPlay, Android Auto) eingeschaltet? Anders als [modul] nur, wenn der Server es ausdrücklich nennt.
   bool get autoOn => me?['module'] is List && (me!['module'] as List).contains(autoModul);
@@ -806,6 +819,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_ausgangStand()); // vorgemerkte Aktionen aus der letzten Sitzung
     try {
       me = jm((await api.call('me'))['me']);
+      _meAt = DateTime.now();
       unawaited(lsAusMe(acc.id, me)); // Kürzel der letzten Sichtung (Issue #129)
       unawaited(Beacons.putMe(acc.id, me)); // Fahrzeuge (Issue #177)
       unawaited(sperreMerken(acc.id, me)); // Sperrbildschirm der Meldungen (Einstellung der Organisation)
@@ -853,6 +867,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
         _lastIncId = ji(inc?['id']);
         _msgInit = true;
       }
+      _meAt = DateTime.now(); // gemerkter Stand: mit Netz nach einer Viertelstunde neu laden
       offline = true;
       offAt ??= _sp?.getInt('lastAt_${acc.id}') ?? DateTime.now().millisecondsSinceEpoch;
     }

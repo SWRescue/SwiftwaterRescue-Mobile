@@ -544,6 +544,7 @@ class _IncMenuState extends State<IncMenu> {
       if (jb(x['cancelled'])) continue;
       if (schichten > 0) {
         // Anmeldung je Schicht: eigene Seite, die einfache Antwort lehnt der Server ab
+        if (!s.funktion('planungen.schichtplan')) continue;
         ws.add(Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Align(

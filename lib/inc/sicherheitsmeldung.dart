@@ -38,7 +38,7 @@ String _tag(Object? iso) => switch (DateTime.tryParse(js(iso))) { null => '', fi
 void meldungOeffnen(BuildContext c, IncStore s) => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeldungSeite(s: s)));
 
 /// Gibt es das Melden auf diesem Konto?
-bool meldungMoeglich(IncStore s) => s.api.neu && !s.demo;
+bool meldungMoeglich(IncStore s) => s.api.neu && !s.demo && s.funktion('org.sicherheitsmeldungen');
 
 /// Karte im Menü ohne Einsatz
 Widget? meldungKarte(BuildContext c, IncStore s) => !meldungMoeglich(s)

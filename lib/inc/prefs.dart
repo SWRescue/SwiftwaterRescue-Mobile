@@ -1146,7 +1146,7 @@ class _PrefsPageState extends State<PrefsPage> {
                   ?notfallKarte(context, s),
                   if (s.api.neu && !s.demo) Verfuegbarkeitsanfragen(api: s.api, onZugesagt: () => zugesagt(s)),
                   _alarm(me),
-                  if (s.api.neu && !s.demo) VorwarnSchalter(api: s.api),
+                  if (s.api.neu && !s.demo && s.funktion('gewaesser.vorwarnung')) VorwarnSchalter(api: s.api),
                   if (s.api.neu && !s.demo) PushWahl(api: s.api),
                   if (!s.demo && (ji(jm(me['skills'])['n']) ?? 0) > 0) SkillPrefs(s: s), // Ausbildung (Issue #117)
                   _anzeige(me),

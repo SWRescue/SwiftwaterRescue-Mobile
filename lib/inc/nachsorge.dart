@@ -101,7 +101,7 @@ class _UnterstuetzungKarteState extends State<UnterstuetzungKarte> {
   }
 
   Future<void> _laden() async {
-    if (!s.api.neu || s.demo) return;
+    if (!s.api.neu || s.demo || !s.funktion('org.nachsorge')) return;
     try {
       final an = jb((await s.api.call('unterstuetzung', query: {'sprache': I18n.lang}))['aktiv']);
       _aktiv[s] = an;
@@ -112,7 +112,7 @@ class _UnterstuetzungKarteState extends State<UnterstuetzungKarte> {
   void _oeffnen(Widget seite) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => seite));
 
   @override
-  Widget build(BuildContext context) => _aktiv[s] != true
+  Widget build(BuildContext context) => _aktiv[s] != true || !s.funktion('org.nachsorge')
       ? const SizedBox.shrink()
       : MCard(title: _unterstuetzung, buttons: [
           OutlinedButton(onPressed: () => _oeffnen(UnterstuetzungSeite(s: s, openPrefs: widget.openPrefs)), child: const Text('Kontakte ansehen')),

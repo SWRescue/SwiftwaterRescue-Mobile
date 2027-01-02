@@ -243,7 +243,7 @@ class Fahrtwache {
       return await standMerken(a.id, await a.api.call('trips/mine'));
     } on ApiError catch (e) {
       // Organisation ohne das Modul: nicht mehr erkennen und erst nach 30 min wieder fragen
-      return e.code == 'lizenz.modul_fehlt' ? await standMerken(a.id, const {}) : s?['an'] == true;
+      return e.umfangFehlt ? await standMerken(a.id, const {}) : s?['an'] == true;
     } catch (_) {
       return s?['an'] == true;
     }
