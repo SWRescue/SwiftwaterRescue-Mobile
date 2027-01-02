@@ -66,6 +66,7 @@ import 'material.dart';
 import 'material_basis.dart';
 import 'mein_material.dart' show matSeite;
 import 'massnahmen.dart';
+import 'stellvertretung.dart' show StellvertretungSeite;
 import 'terminumfragen.dart';
 import 'benachrichtigungen.dart';
 import 'mitteilungen.dart';
@@ -152,6 +153,9 @@ class IncPage extends StatefulWidget {
 
   /// Konto, dessen Einsatz-App «Offene Terminumfragen» öffnen soll (Hinweis angetippt)
   static final umfrageReq = ValueNotifier<String?>(null);
+
+  /// Hinweis zu einer Stellvertretung angetippt (main.dart openAccount): Konto-ID, öffnet «Stellvertretung»
+  static final stellvertretungReq = ValueNotifier<String?>(null);
 
   /// Konto, dessen Einsatz-App «Unterstützung» bzw. die eigenen Einsätze der Nachsorge öffnen soll (Meldung angetippt)
   static final unterstuetzungReq = ValueNotifier<String?>(null), nachsorgeReq = ValueNotifier<String?>(null);
@@ -264,6 +268,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
     IncPage.mitteilungReq.addListener(_onMitteilungReq);
     IncPage.massnahmeReq.addListener(_onMassnahmeReq);
     IncPage.umfrageReq.addListener(_onUmfrageReq);
+    IncPage.stellvertretungReq.addListener(_onStellvertretungReq);
     IncPage.unterstuetzungReq.addListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.addListener(_onNachsorgeReq);
     IncPage.notfallReq.addListener(_onNotfallReq);
@@ -279,6 +284,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
       _onMitteilungReq();
       _onMassnahmeReq();
       _onUmfrageReq();
+      _onStellvertretungReq();
       _onUnterstuetzungReq();
       _onNachsorgeReq();
       _onNotfallReq();
@@ -310,6 +316,7 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
     IncPage.mitteilungReq.removeListener(_onMitteilungReq);
     IncPage.massnahmeReq.removeListener(_onMassnahmeReq);
     IncPage.umfrageReq.removeListener(_onUmfrageReq);
+    IncPage.stellvertretungReq.removeListener(_onStellvertretungReq);
     IncPage.unterstuetzungReq.removeListener(_onUnterstuetzungReq);
     IncPage.nachsorgeReq.removeListener(_onNachsorgeReq);
     IncPage.notfallReq.removeListener(_onNotfallReq);
@@ -701,6 +708,8 @@ class _IncPageState extends State<IncPage> implements MapCtl, BlattKarte {
   void _onReservationReq() => _seiteAusMeldung(IncPage.reservationReq, ReservationenSeite.offen, reservationStand, () => ReservationenSeite(s: s));
   void _onMassnahmeReq() => _seiteAusMeldung(IncPage.massnahmeReq, MassnahmenSeite.offen, massnahmeStand, () => MassnahmenSeite(s: s));
   void _onUmfrageReq() => _seiteAusMeldung(IncPage.umfrageReq, TerminumfragenSeite.offen, umfrageStand, () => TerminumfragenSeite(s: s));
+
+  void _onStellvertretungReq() => _seiteAusMeldung(IncPage.stellvertretungReq, StellvertretungSeite.offen, stellvertretungStand, () => StellvertretungSeite(s: s));
   void _onMitteilungReq() => _seiteAusMeldung(IncPage.mitteilungReq, MitteilungenSeite.offen, mitteilungStand, () => MitteilungenSeite(s: s));
   void _onUnterstuetzungReq() => _seiteAusMeldung(IncPage.unterstuetzungReq, UnterstuetzungSeite.offen, nachsorgeStand, () => UnterstuetzungSeite(s: s, openPrefs: _openPrefs));
   void _onNachsorgeReq() => _seiteAusMeldung(IncPage.nachsorgeReq, NachsorgeSeite.offen, nachsorgeStand, () => NachsorgeSeite(s: s, openPrefs: _openPrefs));

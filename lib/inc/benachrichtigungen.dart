@@ -19,6 +19,7 @@ import 'notfallkontakte.dart' show NotfallkontakteSeite;
 import 'reservationen.dart' show ReservationenSeite;
 import 'schichten.dart' show AlarmSchliesst, MeineSchichtenSeite;
 import 'store.dart';
+import 'stellvertretung.dart' show StellvertretungSeite;
 import 'terminumfragen.dart' show TerminumfragenSeite;
 import 'util.dart';
 import 'verfuegbarkeit.dart' show AnfragenSeite;
@@ -137,6 +138,8 @@ Hinweisziel? hinweisziel(J x) {
       return AppZiel((s) => MassnahmenSeite(s: s));
     case 'terminumfrage' when ziel.startsWith('meine-terminumfragen'): // sonst steht der Termin fest
       return AppZiel((s) => TerminumfragenSeite(s: s));
+    case 'stellvertretung':
+      return AppZiel((s) => StellvertretungSeite(s: s));
     case 'mitteilung':
       return AppZiel((s) => MitteilungenSeite(s: s));
     case 'schicht':
@@ -156,6 +159,7 @@ Hinweisziel? hinweisziel(J x) {
 const _symbole = {
   'massnahme': Icons.task_alt,
   'terminumfrage': Icons.how_to_vote,
+  'stellvertretung': Icons.swap_horiz,
   'mitteilung': Icons.campaign,
   'schicht': Icons.calendar_month,
   'fahrzeug': Icons.directions_car,
@@ -380,6 +384,7 @@ class _PushWahlSeiteState extends State<PushWahlSeite> with AlarmSchliesst {
 const _bereiche = {
   'massnahmen': 'Massnahmen',
   'terminumfragen': 'Terminumfragen',
+  'stellvertretung': 'Stellvertretungen',
   'mitteilungen': 'Mitteilungen',
   'schichten': 'Schichten',
   'fahrzeuge': 'Fahrzeuge',

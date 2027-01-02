@@ -4974,6 +4974,8 @@ class Bruecke {
           for (final a in (v['abwesenheiten'] as List? ?? []).cast<J>())
             {
               'id': Ids.zahl(a['id'] as String),
+              'guid': a['id'], // für die Stellvertretung
+              'mandanten': a['mandanten'],
               'kind': a['art'] == 'ausgesetzt' ? 'sus' : 'abs',
               'from_at': sek(a['von']),
               'until_at': sek(a['bis']),
@@ -4992,7 +4994,8 @@ class Bruecke {
         'von': iso(body['from']),
         'bis': iso(body['until']),
         'bemerkung': '${body['note'] ?? ''}'.trim().isEmpty ? null : '${body['note']}'.trim(),
-        'mandanten': null,
+        'mandanten': body['mandanten'], // leer = alle; was nur in gewählten Organisationen gilt, bleibt beim Ändern dort
+        'stellvertretung': ?body['stellvertretung'], // fehlt die Angabe, bleibt es beim Bisherigen
       };
       final id = Ids.guid(body['id']);
       if (id == null) {
@@ -5019,6 +5022,12 @@ class Bruecke {
       }) as J;
       b._fliess.remove('meine:verfuegbarkeit'); // eine Zusage ändert die eigenen Abwesenheiten
       return r;
+    },
+    // Stellvertretung in der eigenen Abwesenheit: ebenfalls in der Form der neuen API
+    'stellvertretung': (b, _, _) async => await b._get(b._t('ich/stellvertretungen')) as J,
+    'stellvertretung/antwort': (b, body, _) async {
+      await b._post(b._t('ich/stellvertretungen/${materialGuid(body['id'])}/antwort'), {'zusage': body['zusage'] == true});
+      return _ok;
     },
     // Vorwarnung ohne Einsatz: laufende, freiwillige Antwort (null nimmt sie zurück) und Abschalten; in der Form der neuen API
     'vorwarn/laufend': (b, _, _) async => {'data': await b._get(b._t('ich/vorwarnungen/laufend')) as List},

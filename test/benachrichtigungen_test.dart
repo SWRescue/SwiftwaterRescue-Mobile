@@ -17,6 +17,7 @@ import 'package:swiftwater_rescue/inc/menu.dart';
 import 'package:swiftwater_rescue/inc/mitteilungen.dart';
 import 'package:swiftwater_rescue/inc/reservationen.dart';
 import 'package:swiftwater_rescue/inc/schichten.dart';
+import 'package:swiftwater_rescue/inc/stellvertretung.dart';
 import 'package:swiftwater_rescue/inc/store.dart';
 import 'package:swiftwater_rescue/monitor.dart';
 import 'package:swiftwater_rescue/neu/api.dart';
@@ -95,7 +96,7 @@ void main() {
 
   test('Nicht Dringendes gehört an die Glocke, Alarme und Meldungen aus dem Einsatz nie', () {
     String tag(String art, {String titel = 'T'}) => pushSchluessel(pushDaten({'art': art, 'mandant': 'sw', 'stufe': 'Normal', 'titel': titel, 'text': 'x'}), 'n1');
-    for (final a in ['massnahme', 'terminumfrage', 'mitteilung', 'schicht', 'fahrzeug', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', 'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen']) {
+    for (final a in ['massnahme', 'terminumfrage', 'stellvertretung', 'mitteilung', 'schicht', 'fahrzeug', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', 'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'benachrichtigungen']) {
       expect(istGlocke(tag(a)), isTrue, reason: a);
     }
     expect(istGlocke(tag('fahrzeug', titel: 'Fahrzeug: Reservation freigegeben')), isTrue);
@@ -111,6 +112,7 @@ void main() {
       final s = store(TestApi({}));
       expect(seite(hinweis(h1, 'massnahme', 'a', ziel: 'meine-massnahmen'), s), isA<MassnahmenSeite>());
       expect(seite(hinweis(h1, 'terminumfrage', 'a', ziel: 'meine-terminumfragen/$h2'), s), isA<TerminumfragenSeite>());
+      expect(seite(hinweis(h1, 'stellvertretung', 'a', ziel: 'stellvertretung'), s), isA<StellvertretungSeite>());
       expect(seite(hinweis(h1, 'mitteilung', 'a', ziel: 'mitteilungen'), s), isA<MitteilungenSeite>());
       expect(seite(hinweis(h1, 'schicht', 'a', ziel: 'uebersicht'), s), isA<MeineSchichtenSeite>());
       expect(seite(hinweis(h1, 'fahrzeug', 'a', schluessel: 'fahrzeug_reservation_ja', ziel: 'fahrzeuge/x'), s), isA<ReservationenSeite>());
