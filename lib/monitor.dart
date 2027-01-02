@@ -177,7 +177,7 @@ final notfallStand = ValueNotifier<int>(0);
 /// Arten nicht dringender Hinweise, die an der Glocke stehen; «benachrichtigungen» ist die gesammelte Meldung vom Morgen.
 const _glockenArten = {
   'massnahme', 'mitteilung', 'schicht', 'fahrzeug', 'reservation', 'material', 'dokument', 'ausbildung', 'budget', 'notfallkontakte', //
-  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'terminumfrage', 'termin_fest', 'stellvertretung', 'benachrichtigungen',
+  'sicherheitsmeldung', 'bereitschaft', 'einrichtung', 'terminumfrage', 'termin_fest', 'stellvertretung', 'sitzung', 'benachrichtigungen',
 };
 
 /// Nicht dringender Hinweis (push.dart): Bei offener App ändert er nur die Zahl an der Glocke. Hat er keine eigene Seite, führt Antippen zur Liste.

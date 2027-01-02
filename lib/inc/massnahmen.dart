@@ -29,7 +29,7 @@ const massnahmeFotos = 5;
 /// So viele Titel stehen auf der Karte im Menü.
 const _hoechstens = 3;
 
-const _herkunft = {'review': 'Aus einem Review', 'sicherheitsmeldung': 'Aus einer Sicherheitsmeldung', 'frei': 'Direkt erfasst'};
+const _herkunft = {'review': 'Aus einem Review', 'sicherheitsmeldung': 'Aus einer Sicherheitsmeldung', 'sitzung': 'Aus einer Sitzung', 'frei': 'Direkt erfasst'};
 
 enum _Art { erledigt, zeit, zurueck }
 
