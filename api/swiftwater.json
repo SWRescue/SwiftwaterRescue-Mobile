@@ -21670,6 +21670,381 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/benachrichtigungen": {
+      "get": {
+        "tags": [
+          "Benachrichtigungen"
+        ],
+        "summary": "Eigene Benachrichtigungen, neueste zuerst; «vor» holt ältere, «anzahl=0» nur die Zahl der Ungelesenen (Issue #421).",
+        "operationId": "BenachrichtigungenAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ungelesen",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "vor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "anzahl",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenachrichtigungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/benachrichtigungen/gelesen": {
+      "post": {
+        "tags": [
+          "Benachrichtigungen"
+        ],
+        "summary": "Einzelne oder alle eigenen Benachrichtigungen als gelesen merken (Issue #421).",
+        "operationId": "BenachrichtigungenGelesen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenachrichtigungenGelesenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenachrichtigungsstandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/ich/benachrichtigungen/push": {
+      "get": {
+        "tags": [
+          "Benachrichtigungen"
+        ],
+        "summary": "Je Bereich, ob zusätzlich eine Meldung aufs Handy kommt (Issue #421).",
+        "operationId": "PushwahlAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PushwahlDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Benachrichtigungen"
+        ],
+        "summary": "Push eines Bereichs ein- oder ausschalten; der Eintrag in der Liste bleibt (Issue #421).",
+        "operationId": "PushwahlSetzen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushwahlAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PushwahlDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/massnahmen": {
       "get": {
         "tags": [
@@ -34969,6 +35344,155 @@
           }
         },
         "description": "Zeile des Belegungsplans."
+      },
+      "BenachrichtigungDto": {
+        "required": [
+          "id",
+          "art",
+          "titel",
+          "text",
+          "titelSchluessel",
+          "textSchluessel",
+          "werte",
+          "ziel",
+          "erstellt",
+          "gelesen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "art": {
+            "type": "string",
+            "description": "Art, z. B. «fahrzeug»."
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel auf Deutsch; gilt ohne Schlüssel."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text auf Deutsch; gilt ohne Schlüssel."
+          },
+          "titelSchluessel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Schlüssel des Titels unter `push.*`."
+          },
+          "textSchluessel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Schlüssel des Texts unter `push.*`."
+          },
+          "werte": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Werte der Platzhalter."
+          },
+          "ziel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Seite innerhalb der Organisation, mit «/» am Anfang ausserhalb; leer = keine."
+          },
+          "erstellt": {
+            "type": "string",
+            "description": "Eingetroffen am.",
+            "format": "date-time"
+          },
+          "gelesen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Gelesen am.",
+            "format": "date-time"
+          }
+        },
+        "description": "Eine persönliche Benachrichtigung (Issue #421)."
+      },
+      "BenachrichtigungenDto": {
+        "required": [
+          "ungelesen",
+          "weitere",
+          "benachrichtigungen"
+        ],
+        "type": "object",
+        "properties": {
+          "ungelesen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Zahl aller Ungelesenen, unabhängig von der Seite.",
+            "format": "int32"
+          },
+          "weitere": {
+            "type": "boolean",
+            "description": "Es gibt ältere."
+          },
+          "benachrichtigungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenachrichtigungDto"
+            },
+            "description": "Einträge."
+          }
+        },
+        "description": "Seite der eigenen Benachrichtigungen, neueste zuerst."
+      },
+      "BenachrichtigungenGelesenAnfrage": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Einträge; fremde und unbekannte bleiben ohne Wirkung."
+          },
+          "alle": {
+            "type": "boolean",
+            "description": "Alle eigenen.",
+            "default": false
+          }
+        },
+        "description": "Benachrichtigungen als gelesen merken."
+      },
+      "BenachrichtigungsstandDto": {
+        "required": [
+          "ungelesen"
+        ],
+        "type": "object",
+        "properties": {
+          "ungelesen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Zahl der Ungelesenen nach einer Änderung."
       },
       "BenutzerrolleKurzDto": {
         "required": [
@@ -55063,6 +55587,50 @@
         },
         "description": "Wert eines Punkts setzen; leer = zurücksetzen."
       },
+      "PushwahlAnfrage": {
+        "required": [
+          "bereich",
+          "push"
+        ],
+        "type": "object",
+        "properties": {
+          "bereich": {
+            "type": "string"
+          },
+          "push": {
+            "type": "boolean"
+          }
+        },
+        "description": "Push eines Bereichs ein- oder ausschalten."
+      },
+      "PushwahlDto": {
+        "required": [
+          "bereich",
+          "push",
+          "aenderbar",
+          "verwaltung"
+        ],
+        "type": "object",
+        "properties": {
+          "bereich": {
+            "type": "string",
+            "description": "Bereich, z. B. «fahrzeuge»."
+          },
+          "push": {
+            "type": "boolean",
+            "description": "Zusätzlich zur Liste eine Meldung aufs Handy."
+          },
+          "aenderbar": {
+            "type": "boolean",
+            "description": "Die Person darf wählen; sonst verlangt die Organisation den Push."
+          },
+          "verwaltung": {
+            "type": "boolean",
+            "description": "Betrifft nur Personen mit Aufgaben in der Verwaltung."
+          }
+        },
+        "description": "Push-Wahl eines Bereichs."
+      },
       "QuellstandDto": {
         "required": [
           "ref",
@@ -64558,6 +65126,9 @@
     },
     {
       "name": "Mitteilungen"
+    },
+    {
+      "name": "Benachrichtigungen"
     },
     {
       "name": "Assistent"
