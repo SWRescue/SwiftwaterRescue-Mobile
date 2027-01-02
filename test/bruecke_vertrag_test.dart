@@ -32,6 +32,19 @@ void main() {
     expect(stelle.single, containsAll(['gruppe', 'art', 'abschnitt', 'ufer', 'beurteilung', 'stationId', 'kontrolliert', 'fotos']));
   });
 
+  test('Felder der Rundgänge stehen im Vertrag', () {
+    final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
+    final schemas = (j['components'] as Map)['schemas'] as Map;
+    Iterable<Object?> felder(String s) => ((schemas[s] as Map)['properties'] as Map).keys;
+    expect(felder('RundgangDto'), containsAll(['id', 'name', 'beginn', 'bemerkung', 'stand', 'stellen', 'erledigt', 'personen']));
+    expect(felder('RundgangdetailDto'), containsAll(['rundgang', 'stellen', 'eingeteilt']));
+    expect(felder('RundgangstelleDto'),
+        containsAll(['id', 'name', 'beschreibung', 'gruppe', 'art', 'ufer', 'breite', 'laenge', 'abfluss', 'abflussZeit', 'ueberSchwelle', 'hochwasserOhneKontrolle', 'letztesFoto', 'kontrolle']));
+    expect(felder('StellenkontrolleAnfrage'), unorderedEquals(['id', 'stelleId', 'ergebnis', 'bemerkung', 'zeit', 'fotos']));
+    expect(felder('StellenfotoAnfrage'), unorderedEquals(['bild', 'vorschau', 'aufnahme']));
+    expect((schemas['Rekoergebnis'] as Map)['enum'], ['Unveraendert', 'Veraendert', 'NichtMehrDa', 'NichtErreichbar']);
+  });
+
   test('Felder der Vorwarnungen stehen im Vertrag', () {
     final j = jsonDecode(File('api/swiftwater.json').readAsStringSync()) as Map;
     Iterable<Object?> felder(String s) => (((j['components'] as Map)['schemas'] as Map)[s]['properties'] as Map).keys;

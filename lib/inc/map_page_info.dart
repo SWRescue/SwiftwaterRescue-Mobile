@@ -160,7 +160,7 @@ extension _IncInfo on _IncPageState {
             farbe: col,
             zeichen: flaeche ? Icon(placeLine(p) ? Icons.polyline : Icons.pentagon_outlined, size: 32, color: col) : _placeSchild(p, gross: true),
             chips: u == null ? const [] : stellenChips(stelle, u),
-            warnung: [if (stopOn(s, p)) 'Gesperrt: Die Routen im Einsatz meiden diese Stelle.', stellenHinweis(u)].where((x) => x.isNotEmpty).map(tr).join('\n'),
+            warnung: [if (stopOn(s, p)) 'Gesperrt: Die Routen im Einsatz meiden diese Stelle.', stellenHinweis(u), stellenHochwasser(stelle)].where((x) => x.isNotEmpty).map(tr).join('\n'),
             texte: [js(p['descr'])],
             angaben: [if (u != null) ...stellenAngaben(stelle), ('Eigenschaften', placePropsText(s, p)), ..._etaZeile([ll, ...placePts(p)])],
             lat: n.length == 1 ? n[0].lat : ll.latitude,

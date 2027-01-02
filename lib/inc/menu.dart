@@ -36,6 +36,7 @@ import 'mein_material.dart';
 import 'massnahmen.dart';
 import 'mitteilungen.dart';
 import 'nachsorge.dart';
+import 'rundgang.dart';
 import 'notfallkontakte.dart';
 import 'raenge.dart';
 import 'reservationen.dart';
@@ -445,6 +446,7 @@ class _IncMenuState extends State<IncMenu> {
       ?reservationenKarte(c, s),
       ?schichtenKarte(c, s),
       MassnahmenKarte(s: s),
+      RundgaengeKarte(s: s), // SWRescue/SwiftwaterRescue#403
       ?meldungKarte(c, s),
       UnterstuetzungKarte(s: s, openPrefs: widget.openPrefs),
       ?_sched(c),

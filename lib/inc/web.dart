@@ -17,6 +17,7 @@ import '../aufraeumen.dart';
 import '../api.dart';
 import '../push.dart';
 import '../service.dart';
+import 'rundgang.dart';
 import 'store.dart';
 import '../i18n.dart';
 import '../neu/bruecke.dart';
@@ -37,6 +38,12 @@ Future<void> webSpeicherLeeren() async {
   } catch (_) {}
 }
 
+/// Rundgang aus einer Adresse der Web-App (`o/{Organisation}/rundgang/{Kennung}`), z. B. aus dem Kalender; sonst null
+String? rundgangAusAdresse(Uri u) {
+  final t = u.pathSegments.where((x) => x.isNotEmpty).toList(), n = t.length;
+  return n >= 4 && t[n - 4] == 'o' && t[n - 2] == 'rundgang' && RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(t[n - 1]) ? t[n - 1] : null;
+}
+
 class WebPage extends StatefulWidget {
   const WebPage({super.key, required this.s, required this.page});
   final IncStore s;
@@ -48,7 +55,8 @@ class WebPage extends StatefulWidget {
 class _WebState extends State<WebPage> {
   InAppWebViewController? _c;
   double _prog = 0;
-  bool _gone = false;
+  bool _gone = false, _rundgang = false;
+  ModalRoute<dynamic>? _route;
   late final Uri _origin = Uri.parse(widget.s.acc.base);
   late final Object? _alarm0 = widget.s.alarm;
 
@@ -62,6 +70,12 @@ class _WebState extends State<WebPage> {
     super.initState();
     widget.s.addListener(_onStore);
     if (_neu != null) _neuLaden();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
   }
 
   Future<void> _neuLaden() async {
@@ -88,7 +102,22 @@ class _WebState extends State<WebPage> {
   void _close() {
     if (_gone || !mounted) return;
     _gone = true;
-    Navigator.of(context).pop();
+    final r = _route;
+    if (r == null || !r.isActive) return;
+    // Ein Rundgang aus dem Kalender liegt darüber und schliesst mit
+    Navigator.of(context)
+      ..popUntil((x) => identical(x, r))
+      ..pop();
+  }
+
+  /// Ein Rundgang aus dem Kalender öffnet sich in der App: Nur dort geht die Kontrolle auch ohne Netz.
+  Future<void> _besucht(InAppWebViewController c, Uri? u) async {
+    final id = u == null || !_same(u) ? null : rundgangAusAdresse(u);
+    if (id == null || _rundgang || _gone || _neu == null) return;
+    _rundgang = true;
+    if (await c.canGoBack()) await c.goBack(); // darunter bleibt der Kalender
+    if (mounted && !_gone) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RundgangSeite(s: widget.s, id: id)));
+    _rundgang = false;
   }
 
   bool _same(Uri u) => u.scheme == _origin.scheme && u.host == _origin.host && u.port == _origin.port;
@@ -195,6 +224,8 @@ class _WebState extends State<WebPage> {
                         c.addJavaScriptHandler(handlerName: 'swUnauth', callback: (_) => _close());
                         c.addJavaScriptHandler(handlerName: 'swSave', callback: _save);
                       },
+                      // Die Web-App wechselt Seiten ohne neues Laden, darum hier und nicht in shouldOverrideUrlLoading
+                      onUpdateVisitedHistory: (c, u, _) => _besucht(c, u),
                       onProgressChanged: (_, p) => setState(() => _prog = p / 100),
                       shouldOverrideUrlLoading: (c, nav) async {
                         final u = nav.request.url;

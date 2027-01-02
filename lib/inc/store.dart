@@ -66,6 +66,7 @@ import 'rd.dart' show durS;
 import 'alarmfrage_regeln.dart';
 import 'dienst_regeln.dart';
 import 'rueckzug_regeln.dart';
+import 'rundgang_ablage.dart' show Rundgangspeicher;
 import 'see.dart';
 import 'sos.dart' show sosList, sosDist;
 import 'stellen_regeln.dart';
@@ -998,6 +999,14 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     _sp?.setInt('msgseen_${acc.id}_${_poiInc ?? 0}', id);
   }
 
+  /// Ergebnisse eines Rundgangs, die auf das Netz warten; was der Server ablehnt, soll auch auf der Karte auffallen
+  Future<void> _rundgangSenden() async {
+    try {
+      final r = await Rundgangspeicher.fuer(acc.id).nachsenden(api);
+      if (r.abgelehnt.isNotEmpty) toast('Ergebnis eines Rundgangs abgelehnt: ${r.abgelehnt.first.$2}', 'err');
+    } catch (_) {}
+  }
+
   // ---------- Polling ----------
   Future<void> poll() async {
     if (_polling || closed || mustChange) return;
@@ -1005,6 +1014,7 @@ class IncStore extends ChangeNotifier with WidgetsBindingObserver {
     final g = _selGen;
     unawaited(ausgangSenden()); // Funkloch: vorgemerkte Aktionen, unabhängig vom Stand
     if (api.neu && !demo) unawaited(Fahrtenpuffer.fuer(acc.id).nachsenden(api).then((_) {}, onError: (_) {})); // Fahrten und Schäden
+    if (api.neu && !demo) unawaited(_rundgangSenden()); // Ergebnisse eines Rundgangs (SWRescue/SwiftwaterRescue#403)
     final rzStand = await _rzVorher() ? _rzGen : -1; // seither beantwortet: Dieser Stand kennt die Antwort noch nicht
     try {
       var nx = await api.call('incident/state', query: {'since': '$_lastMsg', ...vx.query(), 'oth': '1', ..._jmQ()});

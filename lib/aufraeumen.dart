@@ -11,6 +11,7 @@ import 'fahrten.dart';
 import 'fahrtwache.dart';
 import 'note_aktion.dart';
 import 'inc/gefahrenkataster_fotos.dart' show katasterBilderVergessen;
+import 'inc/rundgang_ablage.dart';
 import 'inc/schichten.dart' show schichtenSchluessel;
 import 'rueckzug_merker.dart';
 import 'standort_puffer.dart';
@@ -24,7 +25,7 @@ List<String> kontoSchluessel(String id) => ['boot_$id', 'last_$id', 'anf_$id'];
 String katasterOrdner(String wurzel, String id) => '$wurzel/kataster/$id';
 
 /// Ordner eines Kontos unter dem Datenordner der App: Offline-Dokumente (inc/docs.dart), Vorschaubilder und wartende Fotos (inc/photos.dart)
-List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', katasterOrdner(wurzel, id), if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id)]];
+List<String> kontoOrdner(String wurzel, String id, {bool fotos = true}) => ['$wurzel/docs/$id', katasterOrdner(wurzel, id), rundgangBilderOrdner(wurzel, id), if (fotos) ...['$wurzel/phq_$id', fahrtenFotoOrdner(wurzel, id), rundgangFotoOrdner(wurzel, id)]];
 
 /// Gemerkte Stände und Dateien eines Kontos löschen. fotos: false behält die Fotos, die noch nicht gesendet sind
 /// (der Server hat abgemeldet, nach der neuen Anmeldung gehen sie hinaus).
@@ -50,6 +51,10 @@ Future<void> kontoDatenLoeschen(String id, {bool fotos = true, String? wurzel}) 
     await p.schreiben(fahrtenStandSchluessel(id), null);
     if (fotos) await p.schreiben(fahrtenSchluessel(id), null);
     await p.schreiben(schichtenSchluessel(id), null);
+    // Rundgänge: ebenso, nicht gesendete Ergebnisse gehen nur beim eigenen Abmelden
+    await p.schreiben(rundgangStandSchluessel(id), null);
+    if (fotos) await p.schreiben(ausgangSchluessel(rundgangAusgangKonto(id)), null);
+    Rundgangspeicher.vergessen(id);
     Fahrtenpuffer.vergessen(id);
     katasterBilderVergessen(id);
     await Fahrtwache.vergessen(id);

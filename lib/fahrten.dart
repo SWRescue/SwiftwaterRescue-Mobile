@@ -246,10 +246,11 @@ String fahrtenStandSchluessel(String konto) => 'fahrtenstand_$konto';
 String fahrtenFotoOrdner(String wurzel, String konto) => '$wurzel/fpq_$konto';
 
 class FotoDateien implements FotoAblage {
-  FotoDateien(this.konto);
+  FotoDateien(this.konto, {this.ordner = fahrtenFotoOrdner});
   final String konto;
+  final String Function(String wurzel, String konto) ordner;
   Future<File> _datei(String name) async {
-    final d = Directory(fahrtenFotoOrdner((await getApplicationSupportDirectory()).path, konto));
+    final d = Directory(ordner((await getApplicationSupportDirectory()).path, konto));
     if (!d.existsSync()) d.createSync(recursive: true);
     return File('${d.path}/$name');
   }
@@ -260,6 +261,11 @@ class FotoDateien implements FotoAblage {
   Future<String?> lesen(String name) async {
     final f = await _datei(name);
     return f.existsSync() ? f.tresorLesenText() : null;
+  }
+
+  Future<List<String>> namen() async {
+    final d = Directory(ordner((await getApplicationSupportDirectory()).path, konto));
+    return [if (d.existsSync()) for (final f in d.listSync().whereType<File>()) f.uri.pathSegments.last];
   }
 
   @override
