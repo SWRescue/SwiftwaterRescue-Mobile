@@ -14039,12 +14039,12 @@
           }
         }
       },
-      "post": {
+      "delete": {
         "tags": [
           "Nachsorge"
         ],
-        "summary": "Beendeten Einsatz oder eine Schicht als belastend kennzeichnen, bis 30 Tage nach dem Ende. Wer es war, wird nicht gespeichert (Issue #127).",
-        "operationId": "NachsorgeKennzeichnen",
+        "summary": "Kennzeichnung zurücknehmen oder die Anfrage eines Partners ablehnen; letzte Leitung oder AAR-Recht (Issue #127).",
+        "operationId": "NachsorgeZuruecknehmen",
         "parameters": [
           {
             "name": "mandant",
@@ -14135,12 +14135,12 @@
           }
         }
       },
-      "delete": {
+      "post": {
         "tags": [
           "Nachsorge"
         ],
-        "summary": "Kennzeichnung zurücknehmen oder die Anfrage eines Partners ablehnen; letzte Leitung oder AAR-Recht (Issue #127).",
-        "operationId": "NachsorgeZuruecknehmen",
+        "summary": "Beendeten Einsatz oder eine Schicht als belastend kennzeichnen, bis 30 Tage nach dem Ende. Wer es war, wird nicht gespeichert (Issue #127).",
+        "operationId": "NachsorgeKennzeichnen",
         "parameters": [
           {
             "name": "mandant",
@@ -38708,7 +38708,7 @@
           "funktionen",
           "toene",
           "benutzerrollen",
-          "gesperrteFunktionen"
+          "fehlendeFunktionen"
         ],
         "type": "object",
         "properties": {
@@ -38742,7 +38742,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Schlüssel aller Funktionen, die die Lizenz enthält."
+            "description": "Schlüssel der Funktionen, die gekauft und für die ganze Organisation eingeschaltet sind (Issue #424)."
           },
           "toene": {
             "type": "array",
@@ -38758,12 +38758,24 @@
             },
             "description": "Benutzerrollen für die Auswahl der Startrollen (ohne Systemadministrator, er darf immer)."
           },
-          "gesperrteFunktionen": {
-            "type": "array",
+          "fehlendeFunktionen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Anzahl Funktionen, die nicht gekauft oder für die ganze Organisation ausgeschaltet sind.",
+            "format": "int32"
+          },
+          "gruppen": {
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
-              "$ref": "#/components/schemas/GesperrteFunktionDto"
+              "$ref": "#/components/schemas/FunktionsgruppeDto"
             },
-            "description": "Funktionen ausgeschalteter Module zum Anzeigen; leer, wenn die Plattform sie ausblendet."
+            "description": "Dieselben Funktionen nach Modulen gegliedert, in der Reihenfolge der Oberfläche."
           }
         },
         "description": "Alles für die Verwaltung der Einsatzkonfiguration auf einmal."
@@ -40206,7 +40218,7 @@
               "null",
               "boolean"
             ],
-            "description": "Mitglieder dürfen ihren Kalender abonnieren (Issue #309); leer = unverändert (anfangs aus)."
+            "description": "Mitglieder dürfen ihren Kalender abonnieren (Issue #309); nur zum Lesen, geschaltet wird unter «Funktionen» (Issue #424)."
           },
           "verlaufFristMonate": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -45420,6 +45432,27 @@
         },
         "description": "Einstellung am Funkgerät (Issue #432), nur zur Anzeige: nie Frequenzen oder Schlüssel."
       },
+      "FunktionsgruppeDto": {
+        "required": [
+          "modul",
+          "funktionen"
+        ],
+        "type": "object",
+        "properties": {
+          "modul": {
+            "type": "string",
+            "description": "Schlüssel des Moduls, auch aus der Grundlage."
+          },
+          "funktionen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Schlüssel der verfügbaren Funktionen."
+          }
+        },
+        "description": "Funktionen je Einsatztyp, die zu einem Modul gehören (Issue #424)."
+      },
       "GastlinkAnfrage": {
         "required": [
           "kanalId",
@@ -45969,24 +46002,6 @@
           }
         },
         "description": "Externe Gesamtleitung, z. B. «Polizei, Name»."
-      },
-      "GesperrteFunktionDto": {
-        "required": [
-          "funktion",
-          "modul"
-        ],
-        "type": "object",
-        "properties": {
-          "funktion": {
-            "type": "string",
-            "description": "Schlüssel der Funktion."
-          },
-          "modul": {
-            "type": "string",
-            "description": "Schlüssel des Moduls."
-          }
-        },
-        "description": "Funktion, deren Modul in der Lizenz der Organisation fehlt (Issue #210)."
       },
       "Grenzwert": {
         "required": [
@@ -50289,7 +50304,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Eingeschaltete Module der Lizenz (Issue #210), z. B. «funk»; was fehlt, blendet die Oberfläche aus."
+            "description": "Gekaufte und eingeschaltete Module (Issue #210, #424), z. B. «funk»; was fehlt, blendet die Oberfläche aus."
           },
           "rangsystem": {
             "type": [
@@ -50304,6 +50319,16 @@
               "boolean"
             ],
             "description": "Wahr, wenn die Ausbildungen eingeschaltet sind (Issue #261), sonst leer."
+          },
+          "funktionen": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Gekaufte und für die ganze Organisation eingeschaltete Funktionen (Issue #424), z. B. «org.mitteilungen»."
           }
         },
         "description": "Rechte des angemeldeten Kontos in einer Organisation; die Oberfläche blendet danach aus (BE-08)."
