@@ -22592,6 +22592,90 @@
         }
       }
     },
+    "/api/t/{mandant}/ich/rundgaenge": {
+      "get": {
+        "tags": [
+          "Rekognoszierung"
+        ],
+        "summary": "Rundgänge, auf denen die Person eingeteilt ist: offene und in den letzten 30 Tagen erledigte.",
+        "operationId": "MeineRundgaengeAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RundgangDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/t/{mandant}/ich/stellenvorschlaege": {
       "get": {
         "tags": [
@@ -23514,6 +23598,196 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LageeinstellungenDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/lage/rundgaenge/{id}": {
+      "get": {
+        "tags": [
+          "Rekognoszierung"
+        ],
+        "summary": "Rundgang mit seinen Stellen entlang des Gewässers; für Eingeteilte und mit dem Recht «hazards».",
+        "operationId": "RundgangAbfragen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RundgangdetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/t/{mandant}/lage/rundgaenge/{id}/kontrollen": {
+      "post": {
+        "tags": [
+          "Rekognoszierung"
+        ],
+        "summary": "Ergebnis einer Stelle festhalten, nur für Eingeteilte; das Gerät vergibt die Kennung und darf später und mehrmals senden.",
+        "operationId": "StellenkontrolleErfassen",
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StellenkontrolleAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellenkontrolleDto"
                 }
               }
             }
@@ -55522,6 +55796,34 @@
         },
         "description": "Regenmenge einer Stunde."
       },
+      "Rekoergebnis": {
+        "enum": [
+          "Unveraendert",
+          "Veraendert",
+          "NichtMehrDa",
+          "NichtErreichbar"
+        ],
+        "description": "Ergebnis einer Kontrolle."
+      },
+      "RekopersonDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Konto.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          }
+        },
+        "description": "Person, die eingeteilt ist oder werden kann."
+      },
       "ReservationAnfrage": {
         "required": [
           "von",
@@ -56760,6 +57062,251 @@
           }
         },
         "description": "Stand einer Person für die Einsatzleitung."
+      },
+      "RundgangDto": {
+        "required": [
+          "id",
+          "name",
+          "beginn",
+          "bemerkung",
+          "stand",
+          "streckeM",
+          "stellen",
+          "erledigt",
+          "personen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "beginn": {
+            "type": "string",
+            "description": "Termin.",
+            "format": "date-time"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Treffpunkt und Hinweise."
+          },
+          "stand": {
+            "description": "Stand.",
+            "$ref": "#/components/schemas/Rundgangstand"
+          },
+          "streckeM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Weg von der ersten zur letzten Stelle in Metern.",
+            "format": "double"
+          },
+          "stellen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Stellen entlang des Gewässers."
+          },
+          "erledigt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "So viele haben ein Ergebnis.",
+            "format": "int32"
+          },
+          "personen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RekopersonDto"
+            },
+            "description": "Eingeteilte."
+          }
+        },
+        "description": "Rundgang in einer Liste."
+      },
+      "RundgangdetailDto": {
+        "required": [
+          "rundgang",
+          "stellen",
+          "eingeteilt"
+        ],
+        "type": "object",
+        "properties": {
+          "rundgang": {
+            "description": "Rundgang.",
+            "$ref": "#/components/schemas/RundgangDto"
+          },
+          "stellen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RundgangstelleDto"
+            },
+            "description": "In der Reihenfolge entlang des Gewässers."
+          },
+          "eingeteilt": {
+            "type": "boolean",
+            "description": "Die Person darf kontrollieren."
+          }
+        },
+        "description": "Rundgang mit seinen Stellen."
+      },
+      "Rundgangstand": {
+        "enum": [
+          "Geplant",
+          "Begonnen",
+          "Erledigt"
+        ],
+        "description": "Stand eines Rundgangs."
+      },
+      "RundgangstelleDto": {
+        "required": [
+          "id",
+          "name",
+          "beschreibung",
+          "gruppe",
+          "art",
+          "ufer",
+          "breite",
+          "laenge",
+          "abfluss",
+          "abflussZeit",
+          "ueberSchwelle",
+          "zuletzt",
+          "hochwasserOhneKontrolle",
+          "letztesFoto",
+          "kontrolle"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung des festen Standorts.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "beschreibung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Beschreibung."
+          },
+          "gruppe": {
+            "description": "Gefahr oder Zugang.",
+            "$ref": "#/components/schemas/Katastergruppe"
+          },
+          "art": {
+            "type": "string",
+            "description": "Art der Gruppe."
+          },
+          "ufer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ufer.",
+                "$ref": "#/components/schemas/Katasterufer"
+              }
+            ]
+          },
+          "breite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "laenge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "WGS84.",
+            "format": "double"
+          },
+          "abfluss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Jetziger Abfluss der Messstation (m³/s).",
+            "format": "double"
+          },
+          "abflussZeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Messzeit.",
+            "format": "date-time"
+          },
+          "ueberSchwelle": {
+            "type": "boolean",
+            "description": "An der Station herrscht Hochwasser: nicht hingehen."
+          },
+          "zuletzt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tag der letzten Kontrolle.",
+            "format": "date"
+          },
+          "hochwasserOhneKontrolle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tag des Hochwassers, seit dem sie nicht kontrolliert ist.",
+            "format": "date"
+          },
+          "letztesFoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Zum Vergleich.",
+                "$ref": "#/components/schemas/StellenfotoDto"
+              }
+            ]
+          },
+          "kontrolle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Ergebnis auf diesem Rundgang.",
+                "$ref": "#/components/schemas/StellenkontrolleDto"
+              }
+            ]
+          }
+        },
+        "description": "Stelle auf einem Rundgang, mit allem für die Kontrolle ohne Netz."
       },
       "ScanDto": {
         "required": [
@@ -59063,6 +59610,24 @@
               "$ref": "#/components/schemas/StellenfotoDto"
             },
             "description": "Fotos, älteste zuerst."
+          },
+          "fristMonate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Eigene Frist zwischen zwei Kontrollen; leer = Vorgabe der Art (Issue #403).",
+            "format": "int32"
+          },
+          "hochwasserOhneKontrolle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tag des Hochwassers, seit dem die Stelle nicht kontrolliert ist; leer = keines.",
+            "format": "date"
           }
         },
         "description": "Angaben eines festen Standorts im Gefahrenkataster (Issue #402)."
@@ -59130,6 +59695,114 @@
           }
         },
         "description": "Foto einer Stelle."
+      },
+      "StellenkontrolleAnfrage": {
+        "required": [
+          "id",
+          "stelleId",
+          "ergebnis"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Vom Gerät vergeben: Ein zweites Mal gesendet zählt die Kontrolle nur einmal.",
+            "format": "uuid"
+          },
+          "stelleId": {
+            "type": "string",
+            "description": "Stelle des Rundgangs.",
+            "format": "uuid"
+          },
+          "ergebnis": {
+            "description": "Ergebnis.",
+            "$ref": "#/components/schemas/Rekoergebnis"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nötig bei «verändert» und «nicht erreichbar», höchstens 500 Zeichen."
+          },
+          "zeit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Zeit am Gerät; leer = jetzt.",
+            "format": "date-time"
+          },
+          "fotos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StellenfotoAnfrage"
+            },
+            "description": "Höchstens drei; sie gehen zur Freigabe."
+          }
+        },
+        "description": "Ergebnis einer Stelle festhalten."
+      },
+      "StellenkontrolleDto": {
+        "required": [
+          "id",
+          "stelleId",
+          "zeit",
+          "von",
+          "ergebnis",
+          "bemerkung",
+          "abfluss"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kennung.",
+            "format": "uuid"
+          },
+          "stelleId": {
+            "type": "string",
+            "description": "Stelle.",
+            "format": "uuid"
+          },
+          "zeit": {
+            "type": "string",
+            "description": "Zeit am Gerät.",
+            "format": "date-time"
+          },
+          "von": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name der Person; leer nach ihrem Austritt."
+          },
+          "ergebnis": {
+            "description": "Ergebnis.",
+            "$ref": "#/components/schemas/Rekoergebnis"
+          },
+          "bemerkung": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Was anders ist."
+          },
+          "abfluss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Abfluss bei der Kontrolle (m³/s), soweit bekannt.",
+            "format": "double"
+          }
+        },
+        "description": "Kontrolle einer Stelle."
       },
       "StellenmesswertDto": {
         "required": [
@@ -63837,6 +64510,9 @@
     },
     {
       "name": "Gefahrenkataster"
+    },
+    {
+      "name": "Rekognoszierung"
     },
     {
       "name": "Sicherheit"
