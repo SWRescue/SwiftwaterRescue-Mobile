@@ -428,7 +428,7 @@ extension _IncBar on _IncPageState {
                                 key: const Key('ausgang-anzahl'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                         ]))),
                 ?_joinBan(),
-                if (s.ready && s.inc == null && s.api.neu && !s.demo) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
+                if (s.ready && s.inc == null && s.api.neu && !s.demo && s.funktion('gewaesser.vorwarnung')) Vorwarnungen(api: s.api, onOeffnen: _vorwarnungen),
                 ?rzBand(context, s, this, _panel),
                 ?dienstBand(context, s, this, _panel),
                 ?windAnzeige(s, this, deg2rad(_rot)),

@@ -64,7 +64,7 @@ void main() {
     Iterable<Object?> felder(String n) => ((s[n] as Map)['properties'] as Map).keys;
     expect(felder('PlaneintragDto'), containsAll(['id', 'schichten', 'abgesagt']));
     expect(felder('MeinePlanungenDto'), contains('geleitet'));
-    expect(felder('MeineRechteDto'), contains('module'));
+    expect(felder('MeineRechteDto'), containsAll(['module', 'funktionen']));
     expect(felder('EinsatzDto'), containsAll(['unterbrochen', 'unterbrochenBis']));
     expect(felder('EinsatzKurzDto'), containsAll(['unterbrochen', 'unterbrochenBis']));
     expect(felder('RueckmeldungDto'), contains('imSekundaereinsatz'));

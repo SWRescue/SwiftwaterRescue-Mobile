@@ -52,7 +52,7 @@ Future<List<J>> _abfragen(IncStore s) async {
   try {
     return jl((await s.api.call('terminumfragen'))['data']);
   } on ApiError catch (e) {
-    if (e.status == 404 || e.status == 501 || e.code == 'lizenz.modul_fehlt') return const [];
+    if (e.status == 404 || e.status == 501 || e.umfangFehlt) return const [];
     rethrow;
   }
 }

@@ -89,19 +89,20 @@ class RundgaengeKarte extends StatefulWidget {
 class _RundgaengeKarteState extends State<RundgaengeKarte> {
   IncStore get s => widget.s;
   late final Rundgangspeicher _sp = widget.speicher ?? Rundgangspeicher.fuer(s.acc.id);
-  bool get _an => s.api.neu && !s.demo;
+  bool get _an => s.api.neu && !s.demo && s.funktion('org.gefahrenkataster');
+  late final bool _hoert = _an; // der Umfang kann sich ändern, solange die Karte offen ist
 
   @override
   void initState() {
     super.initState();
-    if (!_an) return;
+    if (!_hoert) return;
     _sp.stand.addListener(_neu);
     unawaited(_laden());
   }
 
   @override
   void dispose() {
-    if (_an) _sp.stand.removeListener(_neu);
+    if (_hoert) _sp.stand.removeListener(_neu);
     super.dispose();
   }
 

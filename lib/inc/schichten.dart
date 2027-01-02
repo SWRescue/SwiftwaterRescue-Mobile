@@ -102,7 +102,7 @@ mixin AlarmSchliesst<T extends StatefulWidget> on State<T> {
 }
 
 /// Karte im Menü: ohne Einsatz und in einem Sekundäreinsatz; nur mit dem Modul «Planungen»
-Widget? schichtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('planungen')
+Widget? schichtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('planungen') || !s.funktion('planungen.schichtplan')
     ? null
     : MCard(title: 'Meine Schichten', buttons: [
         OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MeineSchichtenSeite(s: s))), child: const Text('🗓 Meine Schichten öffnen')),

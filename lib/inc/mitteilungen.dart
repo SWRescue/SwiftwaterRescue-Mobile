@@ -34,7 +34,7 @@ bool mitteilungOffen(J m) => jb(m['kenntnisnahme']) ? m['bestaetigt'] == null : 
 void _oeffnen(BuildContext c, IncStore s) => Navigator.of(c).push(MaterialPageRoute(builder: (_) => MitteilungenSeite(s: s)));
 
 /// Karte im Menü ohne Einsatz: führt immer zur Seite
-Widget? mitteilungenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo
+Widget? mitteilungenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.funktion('org.mitteilungen')
     ? null
     : MCard(title: _titel, buttons: [
         OutlinedButton(onPressed: () => _oeffnen(c, s), child: const Text('Mitteilungen lesen')),
@@ -68,7 +68,7 @@ class _MitteilungenHinweisState extends State<MitteilungenHinweis> {
   }
 
   Future<void> _laden() async {
-    if (!s.api.neu || s.demo) return;
+    if (!s.api.neu || s.demo || !s.funktion('org.mitteilungen')) return;
     try {
       final l = jl((await s.api.call('news'))['mitteilungen']).where(mitteilungOffen).toList();
       if (mounted) setState(() => _offen = l);
@@ -76,7 +76,7 @@ class _MitteilungenHinweisState extends State<MitteilungenHinweis> {
   }
 
   @override
-  Widget build(BuildContext context) => _offen.isEmpty
+  Widget build(BuildContext context) => _offen.isEmpty || !s.funktion('org.mitteilungen')
       ? const SizedBox.shrink()
       : MCard(title: 'Neue Mitteilungen (${_offen.length})', buttons: [
           FilledButton(onPressed: () => _oeffnen(context, s), child: const Text('Mitteilungen lesen')),

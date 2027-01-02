@@ -165,7 +165,7 @@ class _MatOrtSeiteState extends State<MatOrtSeite> {
                 ],
                 if (z.einRecht)
                   MCard(title: 'Materialverwaltung', buttons: [
-                    OutlinedButton.icon(onPressed: () => _zu(MatInventurSeite(z: z, ortId: matS(o['id']))), icon: const Icon(Icons.inventory, size: 18), label: const Text('Fach zählen')),
+                    if (z.pruefung) OutlinedButton.icon(onPressed: () => _zu(MatInventurSeite(z: z, ortId: matS(o['id']))), icon: const Icon(Icons.inventory, size: 18), label: const Text('Fach zählen')),
                     if (o['art'] != 'set')
                       OutlinedButton.icon(
                           onPressed: () => _zu(MatTagSchreiben(z: z, ziel: MatTagZiel.ort({...o, 'name': o['pfad']}))),

@@ -67,7 +67,7 @@ class _NotfallHinweisState extends State<NotfallHinweis> {
   }
 
   Future<void> _laden() async {
-    if (!s.api.neu || s.demo) return;
+    if (!s.api.neu || s.demo || !s.funktion('org.notfallkontakte')) return;
     try {
       final d = await s.api.call('notfall/meine');
       final text = jb(d['unlesbar'])
@@ -78,7 +78,7 @@ class _NotfallHinweisState extends State<NotfallHinweis> {
   }
 
   @override
-  Widget build(BuildContext context) => _text == null
+  Widget build(BuildContext context) => _text == null || !s.funktion('org.notfallkontakte')
       ? const SizedBox.shrink()
       : MCard(title: _titel, buttons: [
           FilledButton(onPressed: () => _oeffnen(context, s), child: const Text('Jetzt prüfen')),
@@ -323,7 +323,7 @@ class _NotfallkontakteSeiteState extends State<NotfallkontakteSeite> with AlarmS
 /// Darf die angemeldete Person die Notfallkontakte einer Einsatzkraft abrufen? Mit dem Recht dazu, sonst als Einsatzleitung, sofern die
 /// Organisation es erlaubt. Massgebend prüft der Server; der Knopf fehlt nur, wo er sicher nichts nützt.
 bool notfallAbrufbar(IncStore s, int? person) =>
-    s.api.neu && !s.demo && person != null && person != s.uid && s.inc != null && (s.can('ice') || (s.canManage && ji(s.me?['ice_lead']) != 0));
+    s.api.neu && !s.demo && s.funktion('org.notfallkontakte') && person != null && person != s.uid && s.inc != null && (s.can('ice') || (s.canManage && ji(s.me?['ice_lead']) != 0));
 
 /// Knopf bei einer Einsatzkraft
 Widget? notfallKnopf(BuildContext c, IncStore s, J p) {

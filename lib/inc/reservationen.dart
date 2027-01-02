@@ -43,13 +43,16 @@ bool fahrzeugWaehlbar(J f) => f['stand'] == 'frei' || f['stand'] == 'freigabe';
 /// Zeitraum eines Tages für den Belegungsplan
 ({DateTime von, DateTime bis}) belegungstag(DateTime d) => (von: DateTime(d.year, d.month, d.day), bis: DateTime(d.year, d.month, d.day + 1));
 
-/// Karte im Menü (ohne Einsatz): mit dem Modul «Fahrzeuge» oder «Material»
-Widget? reservationenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !(s.modul('fahrzeuge') || s.modul('material'))
+bool _fahrzeugeAn(IncStore s) => s.modul('fahrzeuge') && s.funktion('fahrzeuge.reservation');
+bool _materialAn(IncStore s) => s.modul('material') && s.funktion('material.reservation');
+
+/// Karte im Menü (ohne Einsatz): mit Reservationen für Fahrzeuge oder Material
+Widget? reservationenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !(_fahrzeugeAn(s) || _materialAn(s))
     ? null
     : MCard(title: 'Reservationen', buttons: [
         OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => ReservationenSeite(s: s))), child: const Text('📅 Reservationen öffnen')),
       ], children: [
-        Mut(s.modul('fahrzeuge') ? 'Fahrzeuge und Material reservieren, eigene Reservationen und Belegungsplan.' : 'Material reservieren und eigene Reservationen ansehen.'),
+        Mut(_fahrzeugeAn(s) ? 'Fahrzeuge und Material reservieren, eigene Reservationen und Belegungsplan.' : 'Material reservieren und eigene Reservationen ansehen.'),
       ]);
 
 String _positionen(J r) => [
@@ -116,8 +119,8 @@ class _ReservationenSeiteState extends State<ReservationenSeite> with AlarmSchli
 
   Future<void> _laden() async {
     try {
-      final f = store.modul('fahrzeuge') ? jl((await store.api.call('res/list'))['data']) : <J>[];
-      final a = store.modul('material') ? jl((await store.api.call('material/mine'))['reservationen']) : <J>[];
+      final f = _fahrzeugeAn(store) ? jl((await store.api.call('res/list'))['data']) : <J>[];
+      final a = _materialAn(store) ? jl((await store.api.call('material/mine'))['reservationen']) : <J>[];
       if (mounted) setState(() => (_fahrzeuge = f, _material = a, _err = null));
     } catch (e) {
       if (mounted) setState(() => _err = fehlerText(e));
@@ -166,7 +169,7 @@ class _ReservationenSeiteState extends State<ReservationenSeite> with AlarmSchli
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
                   Wrap(spacing: 8, runSpacing: 6, children: [
                     FilledButton.icon(onPressed: () => _oeffnen(ReservierenSeite(s: store)), icon: const Icon(Icons.add), label: const Text('Reservieren')),
-                    if (store.modul('fahrzeuge')) OutlinedButton.icon(onPressed: () => _oeffnen(BelegungsplanSeite(s: store)), icon: const Icon(Icons.calendar_month), label: const Text('Belegungsplan')),
+                    if (_fahrzeugeAn(store)) OutlinedButton.icon(onPressed: () => _oeffnen(BelegungsplanSeite(s: store)), icon: const Icon(Icons.calendar_month), label: const Text('Belegungsplan')),
                   ]),
                   Padding(padding: const EdgeInsets.only(top: 16, bottom: 4), child: Text('Meine Reservationen', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
                   if (_err != null) Text(_err!, style: const TextStyle(color: accRed)),
@@ -200,8 +203,8 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
   final _wagen = <String>{}, _gebeten = <String>{};
   final _korb = <MatWunsch>[];
 
-  bool get _mitFahrzeugen => store.modul('fahrzeuge');
-  bool get _mitMaterial => store.modul('material');
+  bool get _mitFahrzeugen => _fahrzeugeAn(store);
+  bool get _mitMaterial => _materialAn(store);
   J? get _gewaehlte => _planungen.where((p) => p['id'] == _planung).firstOrNull;
   bool get _zeitOk => _bis.isAfter(_von);
   bool get _fahrzeugeErlaubt => _planung != null || jb(_katalog?['selbstbedienung']) || jb(_katalog?['fuerAndere']);
@@ -249,7 +252,7 @@ class _ReservierenSeiteState extends State<ReservierenSeite> with AlarmSchliesst
       final l = jl((await store.api.call('res/plans'))['data']);
       if (mounted) setState(() => _planungen = l);
     } catch (_) {} // ohne Planungen bleibt der freie Zweck
-    if (!_mitFahrzeugen || !store.modul('fahrzeugakte')) return;
+    if (!_mitFahrzeugen || !store.modul('fahrzeugakte') || !store.funktion('fahrzeugakte.fahrtenbuch')) return;
     try {
       final l = jl((await store.api.call('trips/mine'))['personen']);
       if (mounted) setState(() => _personen = l);
@@ -613,7 +616,7 @@ class _BelegungsplanSeiteState extends State<BelegungsplanSeite> with AlarmSchli
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                for (final f in [('alles', 'Alles'), ('fahrzeug', 'Fahrzeuge'), if (store.modul('material')) ('material', 'Material'), ('eigene', 'Nur meine')])
+                for (final f in [('alles', 'Alles'), ('fahrzeug', 'Fahrzeuge'), if (_materialAn(store)) ('material', 'Material'), ('eigene', 'Nur meine')])
                   Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(label: Text(f.$2), showCheckmark: false, selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1))),

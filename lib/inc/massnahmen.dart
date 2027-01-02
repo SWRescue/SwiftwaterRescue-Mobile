@@ -88,7 +88,7 @@ class _MassnahmenKarteState extends State<MassnahmenKarte> {
   }
 
   Future<void> _laden() async {
-    if (!s.api.neu || s.demo) return;
+    if (!s.api.neu || s.demo || !s.funktion('org.massnahmen')) return;
     try {
       final l = jl((await _abfragen(s))['massnahmen']).where(massnahmeOffen).toList();
       if (mounted) setState(() => _offen = l);
@@ -96,7 +96,7 @@ class _MassnahmenKarteState extends State<MassnahmenKarte> {
   }
 
   @override
-  Widget build(BuildContext context) => _offen.isEmpty
+  Widget build(BuildContext context) => _offen.isEmpty || !s.funktion('org.massnahmen')
       ? const SizedBox.shrink()
       : MCard(title: '${tr(_titel)} (${_offen.length})', children: [
           for (final x in _offen.take(_hoechstens))

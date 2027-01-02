@@ -28,6 +28,9 @@ class ApiError implements Exception {
   /// Fehlende Ausbildungen zu [code], mit dem nötigen Rang, wenn auch er fehlt
   final Ausbildungsmangel? mangel;
   bool get unauth => status == 401;
+
+  /// Nicht gekauft oder für die ganze Organisation ausgeschaltet
+  bool get umfangFehlt => code == 'lizenz.modul_fehlt' || code == 'funktion.ausgeschaltet';
   bool get offline => status == 0;
   @override
   String toString() => message;

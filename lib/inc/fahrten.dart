@@ -27,10 +27,10 @@ import 'util.dart';
 const _stufen = {'einsatzbereit': ('✓', 'einsatzbereit'), 'eingeschraenkt': ('⚠', 'eingeschränkt'), 'nicht_einsatzbereit': ('⛔', 'nicht einsatzbereit')};
 
 /// Karte im Menü (ohne Einsatz): nur mit dem Modul «Fahrzeugakte»
-Widget? fahrtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('fahrzeugakte')
+Widget? fahrtenKarte(BuildContext c, IncStore s) => !s.api.neu || s.demo || !s.modul('fahrzeugakte') || !s.funktion('fahrzeugakte.fahrtenbuch')
     ? null
     : MCard(title: 'Fahrten', buttons: [
-        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => FahrtenSeite(konto: s.acc))), child: const Text('🚐 Fahrten öffnen')),
+        OutlinedButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => FahrtenSeite(konto: s.acc, schaeden: s.funktion('fahrzeugakte.schaeden')))), child: const Text('🚐 Fahrten öffnen')),
       ], children: const [
         Mut('Fahrt starten, bestätigen oder nachtragen, QR-Code am Fahrzeug scannen und Schaden melden.'),
       ]);
@@ -128,8 +128,11 @@ class _PersonenwahlState extends State<Personenwahl> {
 }
 
 class FahrtenSeite extends StatefulWidget {
-  const FahrtenSeite({super.key, required this.konto, this.api, this.puffer});
+  const FahrtenSeite({super.key, required this.konto, this.api, this.puffer, this.schaeden = true});
   final Account konto;
+
+  /// Schäden melden ist für die Organisation eingeschaltet
+  final bool schaeden;
 
   /// im Test ersetzbar
   final Api? api;
@@ -261,7 +264,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
     final d = _d;
     if (d == null) return;
     final r = await Navigator.of(context).push<FahrtErgebnis>(
-        MaterialPageRoute(builder: (_) => FahrtFormSeite(api: api, puffer: puffer, daten: d, fahrt: fahrt, fahrzeugId: fahrzeugId, eintrag: eintrag)));
+        MaterialPageRoute(builder: (_) => FahrtFormSeite(api: api, puffer: puffer, daten: d, fahrt: fahrt, fahrzeugId: fahrzeugId, eintrag: eintrag, schaeden: widget.schaeden)));
     if (r == null || !mounted) return;
     hinweis(context, r.gesendet ? 'Fahrt gespeichert.' : 'Keine Verbindung: Die Fahrt wartet auf dem Gerät und geht später hinaus.');
     if (r.schaden) {
@@ -305,7 +308,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
                         : FilledButton(
                             onPressed: _unterwegs(f) || f['faehrt'] != true ? null : () => Navigator.pop(c, 'start'),
                             child: Text(_unterwegs(f) ? 'unterwegs' : (f['ausbildungFehlt'] == true ? 'Trotzdem losfahren' : 'Fahrt starten'))),
-                    OutlinedButton(onPressed: () => Navigator.pop(c, 'schaden'), child: const Text('⚠ Schaden melden')),
+                    if (widget.schaeden) OutlinedButton(onPressed: () => Navigator.pop(c, 'schaden'), child: const Text('⚠ Schaden melden')),
                   ]))));
       if (!mounted) return;
       switch (wahl) {
@@ -448,7 +451,7 @@ class _FahrtenSeiteState extends State<FahrtenSeite> {
                   FilledButton.icon(onPressed: _busy ? null : _startWahl, icon: const Icon(Icons.play_arrow), label: const Text('Fahrt starten')),
                   OutlinedButton.icon(onPressed: _busy ? null : _scannen, icon: const Icon(Icons.qr_code_scanner), label: const Text('QR-Code scannen')),
                   OutlinedButton.icon(onPressed: _busy ? null : () => _formular(), icon: const Icon(Icons.add), label: const Text('Fahrt nachtragen')),
-                  OutlinedButton.icon(onPressed: _busy ? null : () => _schaden(), icon: const Icon(Icons.warning_amber), label: const Text('Schaden melden')),
+                  if (widget.schaeden) OutlinedButton.icon(onPressed: _busy ? null : () => _schaden(), icon: const Icon(Icons.warning_amber), label: const Text('Schaden melden')),
                 ]),
                 const SizedBox(height: 16),
                 Text('Meine letzten Fahrten', style: titel),
@@ -488,7 +491,8 @@ typedef FahrtErgebnis = ({bool gesendet, bool schaden, String fahrzeugId, String
 
 /// Fahrt nachtragen, abschliessen, bestätigen oder korrigieren. [eintrag]: eine wartende, vom Server abgelehnte Fahrt ändern
 class FahrtFormSeite extends StatefulWidget {
-  const FahrtFormSeite({super.key, required this.api, required this.puffer, required this.daten, this.fahrt, this.fahrzeugId, this.eintrag});
+  const FahrtFormSeite({super.key, required this.api, required this.puffer, required this.daten, this.fahrt, this.fahrzeugId, this.eintrag, this.schaeden = true});
+  final bool schaeden;
   final Api api;
   final Fahrtenpuffer puffer;
   final J daten;
@@ -725,7 +729,7 @@ class _FahrtFormSeiteState extends State<FahrtFormSeite> {
             ],
           ],
           _text('bemerkung', 'Bemerkung', 500, zeilen: 3),
-          if (!_korrigieren && widget.daten['nachfrageOrdnung'] == true) ...[
+          if (!_korrigieren && widget.schaeden && widget.daten['nachfrageOrdnung'] == true) ...[
             const Text('Fahrzeug in Ordnung?', style: TextStyle(fontWeight: FontWeight.bold)),
             Wrap(spacing: 6, children: [
               ChoiceChip(label: const Text('👍 Ja'), selected: _inOrdnung == true, onSelected: (_) => setState(() => _inOrdnung = true)),
